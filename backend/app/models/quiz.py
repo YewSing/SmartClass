@@ -251,3 +251,23 @@ class Game(Base):
     started_at: Mapped[datetime] = mapped_column(nullable=False)        # naive MYT
     updated_at: Mapped[datetime] = mapped_column(nullable=False)        # naive MYT, the last change of phase
     ended_at: Mapped[Optional[datetime]] = mapped_column()              # naive MYT
+    # the phase it was in when it ended (S49): a question still running then was never over
+    ended_in: Mapped[Optional[str]] = mapped_column(String(16))
+
+
+NICKNAME_MAX_CHARS = 24
+
+
+class GamePlayer(Base):
+    """How a student is shown on game leaderboards (FR-613) — S49: a nickname instead of their name, or
+    `hidden` (still ranked, never named). No row = their name, shown."""
+    __tablename__ = "m6_players"
+    __table_args__ = (
+        CheckConstraint(f"nickname IS NULL OR char_length(nickname) BETWEEN 1 AND {NICKNAME_MAX_CHARS}",
+                        name="ck_m6_players_nickname"),
+    )
+
+    student_id: Mapped[int] = mapped_column(ForeignKey("students.id", ondelete="CASCADE"), primary_key=True)
+    nickname: Mapped[Optional[str]] = mapped_column(String(NICKNAME_MAX_CHARS))
+    hidden: Mapped[bool] = mapped_column(nullable=False, default=False, server_default="false")
+    updated_at: Mapped[datetime] = mapped_column(nullable=False)        # naive MYT

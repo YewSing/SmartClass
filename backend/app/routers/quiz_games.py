@@ -12,8 +12,17 @@ from app.core.database import AsyncSessionLocal, get_db, run_after_commit
 from app.core.deps import require_role
 from app.models.user import User
 from app.routers.interaction import ws_user
-from app.schemas.quiz import AnswerIn, GameLecturerOut, GameNumberIn, GameStudentOut
-from app.services.game import live, play
+from app.schemas.quiz import (
+    AnswerIn,
+    CourseLeaderboardOut,
+    GameLeaderboardOut,
+    GameLecturerOut,
+    GameNumberIn,
+    GameProfileIn,
+    GameProfileOut,
+    GameStudentOut,
+)
+from app.services.game import leaderboard, live, play
 
 router = APIRouter(tags=["quizzes"])
 
@@ -102,6 +111,50 @@ async def answer_question(quiz_id: int, question_id: int, body: AnswerIn, db: As
                           actor: User = Depends(_student)):
     """Answer the current question: once, while its time runs (409 otherwise)."""
     return await play.answer(db, actor, quiz_id, question_id, body)
+
+
+# ── leaderboards (FR-613, FR-614) — S49 ──────────────────────────────────────
+
+_Number = Query(None, ge=1, le=10_000, description="After this question (default: the last one that is over)")
+
+
+@router.get(LECTURER + "/leaderboard", response_model=GameLeaderboardOut)
+async def game_leaderboard(quiz_id: int, number: Optional[int] = _Number, db: AsyncSession = Depends(get_db),
+                           actor: User = Depends(_lecturer)):
+    """Top five after a question (404 for a graded quiz, and before the start)."""
+    return await leaderboard.lecturer_game_board(db, actor, quiz_id, number)
+
+
+@router.get(STUDENT + "/leaderboard", response_model=GameLeaderboardOut)
+async def my_game_leaderboard(quiz_id: int, number: Optional[int] = _Number, db: AsyncSession = Depends(get_db),
+                              actor: User = Depends(_student)):
+    """Top five after a question and the student's own place (404 for a graded quiz, and before the start)."""
+    return await leaderboard.student_game_board(db, actor, quiz_id, number)
+
+
+@router.get("/lecturer/courses/{course_id}/game-leaderboard", response_model=CourseLeaderboardOut)
+async def course_leaderboard(course_id: int, db: AsyncSession = Depends(get_db), actor: User = Depends(_lecturer)):
+    """Points across the course's games, of the students enrolled now."""
+    return await leaderboard.lecturer_course_board(db, actor, course_id)
+
+
+@router.get("/student/me/courses/{course_id}/game-leaderboard", response_model=CourseLeaderboardOut)
+async def my_course_leaderboard(course_id: int, db: AsyncSession = Depends(get_db),
+                                actor: User = Depends(_student)):
+    return await leaderboard.student_course_board(db, actor, course_id)
+
+
+@router.get("/student/me/game-profile", response_model=GameProfileOut)
+async def my_game_profile(db: AsyncSession = Depends(get_db), actor: User = Depends(_student)):
+    """How the student is shown on leaderboards."""
+    return await leaderboard.read_profile(db, actor)
+
+
+@router.put("/student/me/game-profile", response_model=GameProfileOut)
+async def set_my_game_profile(body: GameProfileIn, db: AsyncSession = Depends(get_db),
+                              actor: User = Depends(_student)):
+    """A nickname (null: the account name) and whether to be left off leaderboards."""
+    return await leaderboard.set_profile(db, actor, body)
 
 
 # ── live ─────────────────────────────────────────────────────────────────────

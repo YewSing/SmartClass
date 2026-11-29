@@ -132,7 +132,7 @@ async def end(db: AsyncSession, quiz: Quiz, game: Game, now: datetime) -> None:
     await quiz_grading.on_submit(db, [a.id for a in attempts])
     if quiz.status != "closed":
         quiz.status, quiz.updated_at = "closed", now
-    game.ended_at = now
+    game.ended_at, game.ended_in = now, game.phase
     await _to(db, game, "ended", now)
 
 

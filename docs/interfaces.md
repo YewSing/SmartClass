@@ -904,3 +904,25 @@ the start. Every request answers with the caller's own state.
   (`QUIZ_SWEEP_SECONDS`) reveals what is over and ends a game without a change of phase for `QUIZ_GAME_IDLE_SECONDS` (2 h).
 - **For code:** lock order quiz, game, attempts (`engine`); an answer share-locks the game. `quiz_grading.on_graded`:
   listeners called with the answer ids after the AI's scores are committed.
+
+### Leaderboards (S49, FR-613, FR-614)
+
+`app/services/game/leaderboard.py`. Table `m6_players` (one row per student: `nickname` ≤ 24 chars, `hidden`). Graded
+quizzes have no leaderboard: 404 (after the access check). Access as for the game (403 otherwise).
+
+- **Game:** `GET /lecturer/quizzes/{id}/game/leaderboard` · `GET /student/me/quizzes/{id}/game/leaderboard`, both
+  `?number=N` (optional) → `{game_id, quiz_id, phase, number, question_count, final, player_count, top, mine}`. The board
+  after question `number` (default: the last one that is over, revealed or skipped; null in the lobby); a later one is 422.
+  A question still running when the game ended was never over (`m6_games.ended_in` keeps the phase it ended in).
+  404 before the start. A question whose time ran out is revealed first. Everyone who joined is ranked by the sum of
+  `m6_answers.points` of questions 1..N; entries `{rank, name, hidden, points, gained (on question N), me}`. `top` = the
+  first five; `mine` = the student's own entry (null for a lecturer or a student who didn't join). `final` once ended.
+  Clients fetch it when the state's phase becomes revealed, skipped or ended (it isn't pushed).
+- **Course:** `GET /lecturer/courses/{course_id}/game-leaderboard` (teaches the course) · `GET /student/me/courses/
+  {course_id}/game-leaderboard` (enrolled now) → `{course_id, course_code, game_count, player_count, top, mine}`; entries
+  as above with `games` (joined) instead of `gained`. Sums every game quiz of the course, for students enrolled now.
+- **Ranks:** most points first, equal points share a rank (1, 2, 2, 4), ties listed by student id.
+- **Names:** the nickname, else the account name. `hidden` players keep their place with `name: null` for everyone,
+  the lecturer too (projector); only they see their own name (`me`). Read when shown, so a change applies to past boards.
+- **Profile:** `GET /student/me/game-profile` · `PUT {nickname (null/"" = none; spaces collapsed; no control or invisible
+  characters), hidden}` → `{nickname, hidden, shown_as}` (`shown_as` null when hidden). Students only (403).

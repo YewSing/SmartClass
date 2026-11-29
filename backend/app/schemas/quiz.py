@@ -1,5 +1,6 @@
 """Quiz settings and questions (FR-603–FR-606) — S40; draft review (FR-604) — S42; short-answer
 scores (FR-616, FR-617) — S45; results (FR-618, FR-619) — S46."""
+import unicodedata
 from datetime import datetime
 from typing import Annotated, Literal, Optional
 
@@ -12,6 +13,7 @@ from app.models.quiz import (
     FEEDBACK_MAX_CHARS,
     MAX_OPTIONS,
     MIN_OPTIONS,
+    NICKNAME_MAX_CHARS,
     OPTION_MAX_CHARS,
     QUESTION_TEXT_MAX_CHARS,
     SOURCE_FILE_MAX_CHARS,
@@ -400,6 +402,75 @@ class GameStudentOut(GameOut):
     joined: bool
     points: int                                     # the student's own so far, revealed questions only
     answer: Optional[GameAnswerOut]
+
+
+# ── leaderboards (FR-613, FR-614) — S49 ──────────────────────────────────────
+
+def _nickname(v: Optional[str]) -> Optional[str]:
+    """Spaces collapsed; empty = none. No control or invisible characters (they'd fake an empty name)."""
+    if v is None:
+        return None
+    if any(unicodedata.category(ch)[0] == "C" for ch in v):
+        raise ValueError("The nickname contains an invalid character")
+    v = " ".join(v.split())
+    if len(v) > NICKNAME_MAX_CHARS:
+        raise ValueError(f"A nickname has at most {NICKNAME_MAX_CHARS} characters")
+    return v or None
+
+
+class GameProfileIn(BaseModel):
+    """Both fields are set every time (PUT)."""
+    model_config = ConfigDict(extra="forbid")
+    nickname: Annotated[Optional[str], Field(max_length=4 * NICKNAME_MAX_CHARS), AfterValidator(_nickname)]
+    hidden: StrictBool
+
+
+class GameProfileOut(BaseModel):
+    nickname: Optional[str]
+    hidden: bool
+    shown_as: Optional[str]                         # what others see; null when hidden
+
+
+class LeaderboardEntryOut(BaseModel):
+    """One player. `name` is the nickname, else the account name; null (and `hidden`) for one who opted
+    out, who still keeps their place in the ranking."""
+    rank: int                                       # 1 = most points; ties share a rank (1, 2, 2, 4)
+    name: Optional[str]
+    hidden: bool
+    points: int
+    me: bool
+
+
+class GameLeaderboardEntryOut(LeaderboardEntryOut):
+    gained: int                                     # on question `number`
+
+
+class GameLeaderboardOut(BaseModel):
+    """A game's leaderboard after question `number` (null: nothing has been asked yet)."""
+    game_id: int
+    quiz_id: int
+    phase: GamePhase
+    number: Optional[int]
+    question_count: int
+    final: bool                                     # the game has ended
+    player_count: int
+    top: list[GameLeaderboardEntryOut]              # the first five
+    mine: Optional[GameLeaderboardEntryOut]         # the student's own (their name even when hidden); null for a
+                                                    # lecturer and a student who didn't join
+
+
+class CourseLeaderboardEntryOut(LeaderboardEntryOut):
+    games: int                                      # games of the course they joined
+
+
+class CourseLeaderboardOut(BaseModel):
+    """Points added up across the course's game quizzes, of the students enrolled now."""
+    course_id: int
+    course_code: str
+    game_count: int                                 # games started in the course
+    player_count: int
+    top: list[CourseLeaderboardEntryOut]
+    mine: Optional[CourseLeaderboardEntryOut]
 
 
 # ── short-answer scores, for the lecturer (FR-616, FR-617) — S45 ─────────────
