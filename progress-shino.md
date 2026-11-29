@@ -59,6 +59,11 @@ Yew Sing's log is [PROGRESS.md](PROGRESS.md); never edit it. Test removals need 
 - REVIEW: S43 - settings can only be changed in a draft, and a quiz with attempts can't go back to a draft, so its closing time can't be extended and its release choice can't be changed. S46 needs its own release action (FR-618); Shino to decide whether a running quiz's closing time may be extended (it would also have to move the attempts' `ends_at`).
 - REVIEW: S44 - every autosave answers with the whole attempt (all questions, up to 50). Fine for now; check it on a phone in S51.
 - REVIEW: S44 - the 1-second sweep logs a full traceback every second while its tables are missing or the database is down: run `alembic upgrade head` before starting the backend on this branch.
+- REVIEW (checkpoint a2219ea..a8f087c, 2026-11-29): S45-S49 no high-severity problems. check.sh passes in one run (pytest 1813, 24 min, app unit tests pass). One Alembic head (`d6e7f8a9b0c2`; the dev DB is at it). No M1/M3/M4/M8 file changed (only M5's `interaction.py` rename and a note in `docs/requests-for-shino.md`). No TEST-CHANGE in this range. Game locks keep one order (quiz, game, attempts); the game read path locks only the game, so no deadlock with `end`.
+- REVIEW: S46 - its `[~]` check (one clean check.sh run) is now met by S48's, S49's and this checkpoint's runs; Shino to tick it.
+- REVIEW: S45 - NFR-45 (grades within 60 s) and NFR-49 (80% agreement) aren't measured, and with `LLM_RPM` 10 about 10 students a minute are graded (shared with the assistant). `LLM_FAKE=1` has no canned grades, so the S50/S51/S53 E2E flows will see short answers stay pending unless a task adds them.
+- REVIEW: S48/S49 - a game's short-answer points arrive after the reveal (AI grading), so the leaderboard after such a question, or even the final one, can still change for a few seconds; S52 should re-read the board on the `_graded` push. Nicknames aren't unique or filtered.
+- REVIEW: the S16 test `test_slow_moodle_is_cut_off_by_the_timeout` (3 s margin) has failed whole rounds; it is planned for S80 but would be worth doing earlier now that a full check.sh takes 25-35 min.
 
 ### Requests for Yew Sing
 <!-- Interface gaps in M1/M3/M4/M8 that a task needed. Copy each to docs/requests-for-shino.md style when sending. -->
