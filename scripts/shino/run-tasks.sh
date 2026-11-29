@@ -222,6 +222,9 @@ $review" >> "$log" 2>&1
 
 mkdir -p .claude/logs
 export SMARTCLASS_LOOP=1
+# A task runs check.sh (25-35 min) in the background and waits for it; claude -p would stop that job
+# 10 minutes after the turn ends and leave its pytest holding the test DB.
+export CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0
 done_rounds=0; waits=0; continues=0; resume_args=()
 [ "${SMARTCLASS_RESUME:-0}" = "1" ] && resume_args=(--append-system-prompt "$RESUME_NOTE")
 while [ "$done_rounds" -lt "$N" ]; do
