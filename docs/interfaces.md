@@ -817,6 +817,21 @@ and unknown ids); a game is 409; all but the first are 404 before the start. Eve
   - `submissions` by name: `{student_id, student_name, matric_no, status, started_at, submitted_at, auto_submitted,
     marks}` (`marks` null while in progress). A student who left the course since still counts.
 
+### Student app quiz screens (S51)
+
+No API change; the student app (`mobile/student`, HomeStack) uses the S43/S44/S46 endpoints above.
+
+- Home "Quizzes" section (`dash-quizzes`, `dash-quizzes-all`, `dash-quizzes-empty`): open and upcoming cards. `Quizzes`
+  (`quizzes-list`): every card in the server's order. A card (`quiz-card`) is labelled `"<title>, <badge>"` (Open, In
+  progress, Upcoming, Submitted, Missed); a graded open card opens `QuizAttempt`, a submitted one `QuizResult`; game cards
+  open nothing (S52).
+- `QuizAttempt`: intro (`quiz-intro`, `quiz-start` "Start quiz" / "Continue quiz"), then the questions (`quiz-clock`,
+  `quiz-progress`, `quiz-save-status`, options labelled `"<text>, selected"`, `quiz-short-<number>`, `quiz-submit` →
+  `quiz-confirm-submit`, or `quiz-next` with a timer per question), then `quiz-submitted` (`quiz-see-result`). Answers
+  are saved one request at a time (`services/quiz.js` `createAutosaver`); at 0:00 the screen re-reads the attempt.
+- `QuizResult` (`result-head`, `result-marks`, `result-waiting` + `result-refresh`, `result-question-<n>`,
+  `result-feedback`): only the released parts. The student Topbar back button is `topbar-back`.
+
 ### Quiz read interface for Modules 7 and 8 (S47, FR-609, FR-620, FR-621)
 
 `app/services/quiz_read.py`. Read only, frozen dataclasses (fields only ever added), **no permission checks**: the

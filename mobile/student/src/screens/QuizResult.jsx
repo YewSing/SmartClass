@@ -1,0 +1,187 @@
+// The student's own result of a graded quiz (plan-shino.md S51; FR-618). Shows only what the lecturer
+// released: the server sends null for a part that isn't out, and a question's mark, reason and feedback
+// only when both marks and answers are out. Never ranked against classmates (FR-605, FR-613).
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { View, Text, ScrollView, StyleSheet, RefreshControl, ActivityIndicator } from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
+import { useFocusEffect } from '@react-navigation/native'
+import Topbar from '../components/Topbar'
+import Badge from '../components/Badge'
+import { Btn, LoadError } from '../components/InteractionParts'
+import * as api from '../services/api'
+import { marksLabel, percentLabel, resultView, questionVerdict, optionMark, whenLabel } from '../services/quiz'
+import { C } from '../theme'
+
+const OPTION_LOOK = {
+  'mine-right': { icon: 'checkmark-circle', color: C.greenDk, box: 'right', note: 'Your answer' },
+  right: { icon: 'checkmark-circle-outline', color: C.greenDk, box: 'right', note: 'Correct answer' },
+  'mine-wrong': { icon: 'close-circle', color: C.redDk, box: 'wrong', note: 'Your answer' },
+  mine: { icon: 'radio-button-on', color: C.primary, box: 'mine', note: 'Your answer' },
+  none: { icon: 'radio-button-off', color: C.gray400, box: null, note: null },
+}
+
+function ResultQuestion({ q }) {
+  const v = questionVerdict(q)
+  return (
+    <View style={styles.card} testID={`result-question-${q.number}`}>
+      <View style={styles.qTop}>
+        <Text style={styles.qNum}>Question {q.number}</Text>
+        {v ? <Badge variant={v.variant}>{v.label}</Badge> : null}
+      </View>
+      <Text style={styles.qText}>{q.text}</Text>
+      {q.type === 'mcq' ? (
+        <View style={styles.options}>
+          {(q.options ?? []).map(o => {
+            const mark = optionMark(q, o.index)
+            const look = OPTION_LOOK[mark]
+            return (
+              <View key={o.index} style={[styles.option, look.box && styles[`opt_${look.box}`]]}
+                accessibilityLabel={`${o.text}${look.note ? `, ${look.note.toLowerCase()}` : ''}`}>
+                <Ionicons name={look.icon} size={18} color={look.color} />
+                <Text style={styles.optionText}>{o.text}</Text>
+                {look.note ? <Text style={[styles.optionNote, { color: look.color }]}>{look.note}</Text> : null}
+              </View>
+            )
+          })}
+          {q.option_index == null ? <Text style={styles.muted}>You didn't answer this question.</Text> : null}
+        </View>
+      ) : (
+        <View style={styles.short}>
+          <Text style={styles.label}>Your answer</Text>
+          <Text style={styles.answer}>{q.answer_text?.trim() ? q.answer_text : 'No answer'}</Text>
+          {q.suggested_answer ? (
+            <>
+              <Text style={styles.label}>Suggested answer</Text>
+              <Text style={styles.answer}>{q.suggested_answer}</Text>
+            </>
+          ) : null}
+        </View>
+      )}
+      {q.reason ? <Text style={styles.note}><Text style={styles.noteHead}>Marking: </Text>{q.reason}</Text> : null}
+      {q.feedback ? (
+        <Text style={styles.note} testID="result-feedback"><Text style={styles.noteHead}>Lecturer: </Text>{q.feedback}</Text>
+      ) : null}
+      {q.explanation ? <Text style={styles.explain}>{q.explanation}</Text> : null}
+    </View>
+  )
+}
+
+export default function QuizResult({ navigation, route }) {
+  const { quizId } = route.params ?? {}
+  const [result, setResult] = useState(null)
+  const [error, setError] = useState(null)
+  const [refreshing, setRefreshing] = useState(false)
+  const busy = useRef(false)
+
+  const load = useCallback(async () => {
+    if (busy.current) return
+    busy.current = true
+    try {
+      setResult(await api.getQuizResult(quizId))
+      setError(null)
+    } catch (e) {
+      setError(e.message || "Couldn't load your result.")
+    } finally {
+      busy.current = false
+    }
+  }, [quizId])
+
+  useFocusEffect(useCallback(() => { load() }, [load]))
+  const onRefresh = async () => { setRefreshing(true); await load(); setRefreshing(false) }
+
+  // While short answers are still being marked, look again now and then
+  const pending = result?.marks?.pending_count > 0
+  useEffect(() => {
+    if (!pending) return undefined
+    const id = setInterval(load, 15000)
+    return () => clearInterval(id)
+  }, [pending, load])
+
+  const view = resultView(result)
+  return (
+    <View style={styles.flex}>
+      <Topbar title={result?.title ?? 'Result'} sub={result?.course_code} onBack={() => navigation.goBack()} />
+      <ScrollView
+        contentContainerStyle={styles.body}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.primary} colors={[C.primary]} />}
+      >
+        {error ? <LoadError title="Couldn't load your result" message={error} onRetry={load} testID="result-error" /> : null}
+        {!result && !error ? <ActivityIndicator style={styles.spinner} color={C.primary} /> : null}
+        {result ? (
+          <View style={styles.card} testID="result-head">
+            <Text style={styles.title}>{result.title}</Text>
+            <Text style={styles.muted}>
+              {result.submitted_at ? `Submitted ${whenLabel(result.submitted_at)}` : 'Not submitted yet'}
+              {result.auto_submitted ? ' · when time ran out' : ''}
+            </Text>
+            {view.kind === 'released' && view.marks ? (
+              <View style={styles.marks} testID="result-marks">
+                <Text style={styles.score}>{marksLabel(result.marks)}</Text>
+                <Text style={styles.percent}>{percentLabel(result.marks)}</Text>
+              </View>
+            ) : null}
+            {pending ? (
+              <Text style={styles.pending} testID="result-pending">
+                {result.marks.pending_count} answer{result.marks.pending_count === 1 ? ' is' : 's are'} still being marked. The total may go up.
+              </Text>
+            ) : null}
+            {view.kind === 'waiting' || view.kind === 'in_progress' ? (
+              <View style={styles.waiting} testID="result-waiting">
+                <Ionicons name="hourglass-outline" size={18} color={C.textSub} />
+                <Text style={styles.waitingText}>
+                  {view.kind === 'in_progress'
+                    ? 'This attempt is still running.'
+                    : "Your results aren't out yet. They show here once your lecturer releases them."}
+                </Text>
+              </View>
+            ) : null}
+            {view.kind === 'waiting' ? <Btn label="Check again" icon="refresh" onPress={load} testID="result-refresh" /> : null}
+            {view.kind === 'released' && !view.marks ? (
+              <Text style={styles.muted} testID="result-no-marks">Your lecturer has released the answers, not the marks.</Text>
+            ) : null}
+            {view.kind === 'released' && !view.answers ? (
+              <Text style={styles.muted} testID="result-no-answers">Your lecturer hasn't released the answers.</Text>
+            ) : null}
+          </View>
+        ) : null}
+        {view.kind === 'released' && view.answers
+          ? (result.questions ?? []).map(q => <ResultQuestion key={q.id} q={q} />)
+          : null}
+      </ScrollView>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1, backgroundColor: C.bg },
+  body: { padding: 16, paddingBottom: 40, gap: 12 },
+  spinner: { marginTop: 48 },
+  card: { backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 12, padding: 14, gap: 8 },
+  title: { fontSize: 16, fontWeight: '600', color: C.text },
+  muted: { fontSize: 13, color: C.textSub, lineHeight: 19 },
+  marks: { flexDirection: 'row', alignItems: 'baseline', gap: 10, marginTop: 4 },
+  score: { fontSize: 28, fontWeight: '600', color: C.text },
+  percent: { fontSize: 15, fontWeight: '500', color: C.primary },
+  pending: { fontSize: 13, color: C.yellowDk, backgroundColor: C.yellowLt, borderRadius: 8, padding: 10 },
+  waiting: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', backgroundColor: C.gray50, borderRadius: 8, padding: 10 },
+  waitingText: { flex: 1, fontSize: 13, color: C.text, lineHeight: 19 },
+  qTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  qNum: { fontSize: 12, fontWeight: '500', color: C.textSub },
+  qText: { fontSize: 15, color: C.text, lineHeight: 22 },
+  options: { gap: 6 },
+  option: {
+    flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingVertical: 9,
+    borderRadius: 10, borderWidth: 1, borderColor: C.border,
+  },
+  opt_right: { borderColor: '#BBF7D0', backgroundColor: C.greenLt },
+  opt_wrong: { borderColor: '#FECACA', backgroundColor: C.redLt },
+  opt_mine: { borderColor: C.primary, backgroundColor: C.blueLt },
+  optionText: { flex: 1, fontSize: 14, color: C.text },
+  optionNote: { fontSize: 11, fontWeight: '600' },
+  short: { gap: 4 },
+  label: { fontSize: 12, fontWeight: '500', color: C.textSub, marginTop: 2 },
+  answer: { fontSize: 14, color: C.text, lineHeight: 20 },
+  note: { fontSize: 13, color: C.text, lineHeight: 19 },
+  noteHead: { fontWeight: '600' },
+  explain: { fontSize: 13, color: C.textSub, lineHeight: 19, backgroundColor: C.gray50, borderRadius: 8, padding: 10 },
+})

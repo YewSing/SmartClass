@@ -1,0 +1,185 @@
+# Student graded quiz (plan-shino.md S51; FR-607, FR-608, FR-618): quiz cards on Home, a timed attempt
+# whose answers are saved as they are given, leaving and resuming it with the saved answers, the server
+# submitting it when the time runs out, and the result once the lecturer releases it.
+# Run: bash scripts/e2e-mobile.sh student quiz-graded
+# Needs the local Moodle up (student4 signs in) and student4 already in SmartClass.
+# quiz-graded.setup.sh publishes the quizzes (E2E051) and starts the lecturer actor, which scores the
+# short answer, closes the quiz and releases marks and answers once the attempt is submitted.
+appId: host.exp.exponent
+---
+- extendedWaitUntil:
+    visible: "Welcome back|Continue"
+    timeout: 180000
+- runFlow:
+    when:
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- extendedWaitUntil:
+    visible: "Welcome back"
+    timeout: 60000
+
+- tapOn:
+    id: "login-username"
+- inputText: "student4"
+- tapOn:
+    id: "login-password"
+- inputText: "Student123!"
+- hideKeyboard
+- tapOn: "Sign In"
+
+# Home lists the quizzes still to do: the open one and the upcoming one (which can't be opened yet)
+- extendedWaitUntil:
+    visible: "Good morning,|Good afternoon,|Good evening,"
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: "dash-quizzes"
+    direction: DOWN
+    timeout: 30000
+# (cards are found by their label "<title>, <badge>": the feed may also name the quiz)
+- scrollUntilVisible:
+    element: "E2E Upcoming quiz, Upcoming"
+    direction: DOWN
+    timeout: 20000
+- assertVisible: "E2E Timed quiz, Open"
+- takeScreenshot: quiz-home-cards
+
+# The intro, then the attempt starts with the server's clock
+- tapOn: "E2E Timed quiz, Open"
+- extendedWaitUntil:
+    visible:
+      id: "quiz-intro"
+    timeout: 20000
+- assertVisible: "Start quiz"
+- tapOn:
+    id: "quiz-start"
+- extendedWaitUntil:
+    visible:
+      id: "quiz-clock"
+    timeout: 20000
+- assertVisible: "0 of 3 answered"
+
+# Answers are saved as they are given
+- tapOn: "Boundary value analysis"
+- extendedWaitUntil:
+    visible: "Boundary value analysis, selected"
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "Saved"
+    timeout: 15000
+- tapOn:
+    id: "quiz-short-3"
+- inputText: "Unit testing"
+- hideKeyboard
+- assertVisible: "2 of 3 answered"
+- takeScreenshot: quiz-attempt
+
+# Leaving keeps the time running; the card says the quiz is in progress
+- back
+- extendedWaitUntil:
+    visible: "E2E Timed quiz, In progress"
+    timeout: 20000
+- tapOn: "E2E Timed quiz, In progress"
+- extendedWaitUntil:
+    visible: "Continue quiz"
+    timeout: 20000
+- tapOn:
+    id: "quiz-start"
+
+# Resumed with the saved answers (both reached the server before leaving)
+- extendedWaitUntil:
+    visible:
+      id: "quiz-clock"
+    timeout: 20000
+- assertVisible: "Boundary value analysis, selected"
+- assertVisible: "Unit testing"
+- assertVisible: "2 of 3 answered"
+
+# Question 2 stays unanswered: when the time runs out the server submits the attempt
+- extendedWaitUntil:
+    visible:
+      id: "quiz-submitted"
+    timeout: 180000
+- assertVisible: "Time's up"
+- assertVisible: "2 of 3 answered"
+- takeScreenshot: quiz-time-up
+- tapOn:
+    id: "quiz-see-result"
+
+# The result shows once the lecturer releases it (the actor does so right after the submit)
+- extendedWaitUntil:
+    visible:
+      id: "result-head"
+    timeout: 20000
+- repeat:
+    while:
+      notVisible:
+        id: "result-marks"
+    times: 20
+    commands:
+      - runFlow:
+          when:
+            visible:
+              id: "result-refresh"
+          commands:
+            - tapOn:
+                id: "result-refresh"
+      - extendedWaitUntil:
+          visible:
+            id: "result-marks"
+          timeout: 3000
+          optional: true
+- assertVisible:
+    id: "result-marks"
+- assertVisible: "2 / 3"
+- assertVisible: "67%"
+- scrollUntilVisible:
+    element: "Boundary value analysis, your answer"
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: "result-question-2"
+    direction: DOWN
+    timeout: 20000
+- assertVisible: "Not answered"
+- assertVisible: "Equivalence partitioning, correct answer"
+- scrollUntilVisible:
+    element:
+      id: "result-feedback"
+    direction: DOWN
+    timeout: 20000
+- assertVisible: ".*E2E: Good, unit testing is a test level.*"
+- assertVisible: "Suggested answer"
+- takeScreenshot: quiz-result
+
+# Back on Home the timed quiz has left the to-do list; All quizzes still lists it as submitted
+- back
+- extendedWaitUntil:
+    visible:
+      id: "dash-quizzes"
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: "dash-quizzes-all"
+    direction: DOWN
+    timeout: 20000
+# the cards have been read again once the upcoming one shows
+- scrollUntilVisible:
+    element: "E2E Upcoming quiz, Upcoming"
+    direction: DOWN
+    timeout: 20000
+- assertNotVisible: "E2E Timed quiz, .*"
+- tapOn:
+    id: "dash-quizzes-all"
+- extendedWaitUntil:
+    visible:
+      id: "quizzes-list"
+    timeout: 20000
+- assertVisible: "E2E Timed quiz, Submitted"
+- tapOn: "E2E Timed quiz, Submitted"
+- extendedWaitUntil:
+    visible:
+      id: "result-marks"
+    timeout: 20000

@@ -10,7 +10,9 @@ export default function Topbar({ title, sub, onBack, right }) {
     <View style={[styles.container, { paddingTop: insets.top + 8 }]}>
       <View style={styles.inner}>
         {onBack ? (
-          <TouchableOpacity onPress={onBack} style={styles.backBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <TouchableOpacity onPress={onBack} style={styles.backBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            testID="topbar-back" accessibilityRole="button" accessibilityLabel="Back">
+
             <Ionicons name="arrow-back" size={22} color={C.text} />
           </TouchableOpacity>
         ) : (

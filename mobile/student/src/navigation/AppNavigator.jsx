@@ -17,6 +17,9 @@ import Notifications from '../screens/Notifications'
 import NotificationPrefs from '../screens/NotificationPrefs'
 import LiveClass from '../screens/LiveClass'
 import MyQuestions from '../screens/MyQuestions'
+import Quizzes from '../screens/Quizzes'
+import QuizAttempt from '../screens/QuizAttempt'
+import QuizResult from '../screens/QuizResult'
 import Attendance from '../screens/Attendance'
 import AttSessionDetail from '../screens/AttSessionDetail'
 import AttReportStatus from '../screens/AttReportStatus'
@@ -43,6 +46,9 @@ function HomeStack() {
       <Stack.Screen name="NotificationPrefs" component={NotificationPrefs} />
       <Stack.Screen name="LiveClass" component={LiveClass} />
       <Stack.Screen name="MyQuestions" component={MyQuestions} />
+      <Stack.Screen name="Quizzes" component={Quizzes} />
+      <Stack.Screen name="QuizAttempt" component={QuizAttempt} options={{ gestureEnabled: false }} />
+      <Stack.Screen name="QuizResult" component={QuizResult} />
     </Stack.Navigator>
   )
 }

@@ -17,6 +17,7 @@ import {
 } from '../services/dashboard'
 import { timeLabel } from '../services/notifications'
 import { liveClasses } from '../services/interaction'
+import { QuizHomeSection } from '../components/QuizParts'
 import { C } from '../theme'
 
 function greeting() {
@@ -94,6 +95,8 @@ function Dashboard({ data, navigation }) {
           )
         })}
       </View>
+
+      <QuizHomeSection navigation={navigation} />
 
       <SectionTitle>Attendance rate</SectionTitle>
       <View style={dashStyles.card}>

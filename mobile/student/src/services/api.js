@@ -128,6 +128,28 @@ export const getMySignals = (sessionId) => apiCall('GET', `/interaction/${sessio
 export const getMyQuestions = (before = null, limit = 50) =>
   apiCall('GET', `/student/me/questions?limit=${limit}${before != null ? `&before=${before}` : ''}`)
 
+// ─── Quizzes (Module 6: FR-607, FR-608, FR-618) ───────────────────────────────
+// The server times every attempt; a 409 means time is up (or the quiz isn't open).
+
+export const getMyQuizzes = () => apiCall('GET', '/student/me/quizzes')
+
+// Start (201) or resume (200) the one graded attempt
+export const startQuizAttempt = (quizId) => apiCall('POST', `/student/me/quizzes/${quizId}/attempt`)
+
+export const getQuizAttempt = (quizId) => apiCall('GET', `/student/me/quizzes/${quizId}/attempt`)
+
+// body: { option_index } or { text }; null clears
+export const saveQuizAnswer = (quizId, questionId, body) =>
+  apiCall('PUT', `/student/me/quizzes/${quizId}/attempt/answers/${questionId}`, body)
+
+// Per-question timer: done with this question (after the last one the attempt is submitted)
+export const nextQuizQuestion = (quizId, questionId) =>
+  apiCall('POST', `/student/me/quizzes/${quizId}/attempt/next`, { question_id: questionId })
+
+export const submitQuizAttempt = (quizId) => apiCall('POST', `/student/me/quizzes/${quizId}/attempt/submit`)
+
+export const getQuizResult = (quizId) => apiCall('GET', `/student/me/quizzes/${quizId}/result`)
+
 // ─── Classes ──────────────────────────────────────────────────────────────────
 
 export const getEnrolledClasses = async () => {
