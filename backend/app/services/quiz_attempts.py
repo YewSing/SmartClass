@@ -26,7 +26,7 @@ from app.core.database import run_after_commit
 from app.models.class_ import ClassOccurrence, Course, Enrollment
 from app.models.quiz import Quiz, QuizAnswer, QuizAttempt, QuizQuestion
 from app.models.user import Student, User
-from app.schemas.quiz import AnswerIn, AttemptOptionOut, AttemptOut, AttemptQuestionOut
+from app.schemas.quiz import AnswerIn, AttemptOut, AttemptQuestionOut
 from app.services import quiz_grading, quiz_publish, quiz_store, quiz_timer
 
 _random = random.SystemRandom()     # tests replace this
@@ -59,7 +59,8 @@ async def _refuse_if_over(db: AsyncSession, attempt: QuizAttempt) -> None:
 
 # ── loading ──────────────────────────────────────────────────────────────────
 
-async def _quiz(db: AsyncSession, actor: User, quiz_id: int, *, share_lock: bool = False) -> tuple[Quiz, int]:
+async def enrolled_quiz(db: AsyncSession, actor: User, quiz_id: int, *, share_lock: bool = False
+                        ) -> tuple[Quiz, int]:
     """The quiz and the caller's students.id; 403 unless it is out and they are enrolled in its course."""
     student_id = await db.scalar(select(Student.id).where(Student.user_id == actor.id))
     quiz = None
@@ -74,6 +75,12 @@ async def _quiz(db: AsyncSession, actor: User, quiz_id: int, *, share_lock: bool
         quiz = (await db.execute(stmt.execution_options(populate_existing=True))).scalar_one_or_none()
     if quiz is None:
         raise HTTPException(status.HTTP_403_FORBIDDEN, detail="You can't take this quiz")
+    return quiz, student_id
+
+
+async def _quiz(db: AsyncSession, actor: User, quiz_id: int, *, share_lock: bool = False) -> tuple[Quiz, int]:
+    """`enrolled_quiz`, 409 for a game."""
+    quiz, student_id = await enrolled_quiz(db, actor, quiz_id, share_lock=share_lock)
     if quiz.type != "graded":
         raise _conflict("This quiz is a live game. Join it in class.")
     return quiz, student_id
@@ -118,8 +125,7 @@ def _place(attempt: QuizAttempt, question_id: int) -> int:
 def _question_out(question: QuizQuestion, item: dict, number: int, answer: QuizAnswer | None) -> AttemptQuestionOut:
     return AttemptQuestionOut(
         id=question.id, number=number, type=question.type, text=question.text,
-        options=([AttemptOptionOut(index=i, text=question.options[i]) for i in item["options"]]
-                 if question.type == "mcq" else None),
+        options=quiz_store.options_out(question, item),
         option_index=answer.option_index if answer else None,
         answer_text=answer.text if answer else None,
         answered_at=answer.answered_at if answer else None)
@@ -157,8 +163,8 @@ async def _out(db: AsyncSession, quiz: Quiz, attempt: QuizAttempt, now: datetime
 
 # ── start / resume ───────────────────────────────────────────────────────────
 
-def _layout(quiz: Quiz, questions: list[QuizQuestion]) -> list[dict]:
-    """The attempt's own order of questions and options (shuffled when the quiz says so)."""
+def layout_of(quiz: Quiz, questions: list[QuizQuestion]) -> list[dict]:
+    """An attempt's or a game's order of questions and options (shuffled when the quiz says so)."""
     items = []
     for q in questions:
         order = list(range(len(q.options))) if q.type == "mcq" else None
@@ -178,7 +184,7 @@ async def _create(db: AsyncSession, quiz: Quiz, student_id: int) -> tuple[QuizAt
         raise _conflict("This quiz isn't open yet")
     if window == "closed":
         raise _conflict("This quiz is closed")
-    values = QuizAttempt(layout=_layout(quiz, questions))
+    values = QuizAttempt(layout=layout_of(quiz, questions))
     quiz_timer.start_clock(quiz, values, now, len(questions))
     # a second device may be starting at the same moment: the first one's attempt stands
     created = await db.scalar(
@@ -214,7 +220,8 @@ async def read(db: AsyncSession, actor: User, quiz_id: int) -> AttemptOut:
     return await _out(db, quiz, attempt, now)
 
 
-def _checked(question: QuizQuestion, body: AnswerIn) -> tuple[int | None, str | None]:
+def checked(question: QuizQuestion, body: AnswerIn) -> tuple[int | None, str | None]:
+    """The option or the text answered (both None: nothing); 422 when it doesn't fit the question."""
     if question.type == "mcq":
         if body.text is not None:
             raise _invalid("Choose one of the options")
@@ -235,7 +242,7 @@ async def save_answer(db: AsyncSession, actor: User, quiz_id: int, question_id: 
         await _refuse(db, "This question's time is over" if place < attempt.current_index
                       else "This question hasn't started yet")
     question = await db.get(QuizQuestion, question_id)
-    option_index, text = _checked(question, body)
+    option_index, text = checked(question, body)
     answer = (await db.execute(
         select(QuizAnswer).where(QuizAnswer.attempt_id == attempt.id, QuizAnswer.question_id == question_id)
         .execution_options(populate_existing=True))).scalar_one_or_none()

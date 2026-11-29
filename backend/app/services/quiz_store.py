@@ -25,7 +25,16 @@ from app.core.timezone import now_myt
 from app.models.class_ import ClassOccurrence, Course
 from app.models.quiz import TIMER_LIMITS, Quiz, QuizAttempt, QuizQuestion
 from app.models.user import Lecturer, User
-from app.schemas.quiz import AiScope, QuestionIn, QuestionOut, QuizCreate, QuizDetailOut, QuizOut, QuizUpdate
+from app.schemas.quiz import (
+    AiScope,
+    AttemptOptionOut,
+    QuestionIn,
+    QuestionOut,
+    QuizCreate,
+    QuizDetailOut,
+    QuizOut,
+    QuizUpdate,
+)
 from app.services.audit_service import write_log
 
 DEFAULTS: dict[str, Any] = {
@@ -162,6 +171,13 @@ async def questions_of(db: AsyncSession, quiz_id: int) -> list[QuizQuestion]:
         select(QuizQuestion).where(QuizQuestion.quiz_id == quiz_id)
         .order_by(QuizQuestion.position, QuizQuestion.id)
         .execution_options(populate_existing=True))).scalars())
+
+
+def options_out(question: QuizQuestion, item: dict) -> list[AttemptOptionOut] | None:
+    """A question's options in the order of the layout's `item` (`QuizAttempt`, `Game`); None for a short answer."""
+    if question.type != "mcq":
+        return None
+    return [AttemptOptionOut(index=i, text=question.options[i]) for i in item["options"]]
 
 
 async def detail(db: AsyncSession, quiz: Quiz) -> QuizDetailOut:

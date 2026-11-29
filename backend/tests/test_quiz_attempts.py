@@ -708,7 +708,7 @@ async def test_a_shuffled_per_question_quiz_follows_its_own_order(shino_class, m
 def test_options_that_refer_to_each_other_keep_their_order(monkeypatch, options, kept):
     monkeypatch.setattr(quiz_attempts, "_random", random.Random(1))
     quiz = Quiz(shuffle=True)
-    [item] = quiz_attempts._layout(quiz, [question_row(1, options=options)])
+    [item] = quiz_attempts.layout_of(quiz, [question_row(1, options=options)])
     assert (item["options"] == [0, 1, 2, 3]) is kept and sorted(item["options"]) == [0, 1, 2, 3]
 
 

@@ -11,14 +11,17 @@ from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.class_ import ClassOccurrence, Course, Enrollment
-from app.models.quiz import Quiz, QuizAttempt, QuizQuestion
+from app.models.quiz import Game, Quiz, QuizAttempt, QuizQuestion
 from app.schemas.quiz import QuizCardOut, QuizCardState
 from app.services import quiz_publish, quiz_store
 
 
-def card_state(quiz: Quiz, attempt: QuizAttempt | None, now: datetime) -> QuizCardState:
+def card_state(quiz: Quiz, attempt: QuizAttempt | None, now: datetime, game_running: bool = False) -> QuizCardState:
     """`attempted` once the student's attempt is over. One they can still continue is `open`
-    (the card's `attempt_status` tells the app to say Resume)."""
+    (the card's `attempt_status` tells the app to say Resume). So is a game that is being played, also
+    when its closing time passes meanwhile: the lecturer ends it."""
+    if game_running:
+        return "open"
     window = quiz_publish.window(quiz, now)
     if attempt is None:
         return window
@@ -45,17 +48,18 @@ async def list_cards(db: AsyncSession, student_id: int) -> list[QuizCardOut]:
                       .where(QuizQuestion.quiz_id == Quiz.id, QuizQuestion.approved)
                       .correlate(Quiz).scalar_subquery())
     rows = (await db.execute(
-        select(Quiz, Course.code, Course.name, QuizAttempt, question_count)
+        select(Quiz, Course.code, Course.name, QuizAttempt, question_count, Game.id.is_not(None))
         .join(Course, Course.id == Quiz.course_id)
         .outerjoin(QuizAttempt, and_(QuizAttempt.quiz_id == Quiz.id, QuizAttempt.student_id == student_id))
+        .outerjoin(Game, and_(Game.quiz_id == Quiz.id, Game.phase != "ended"))
         .where(Quiz.course_id.in_(enrolled), Quiz.status.in_(("published", "closed"))))).all()
     now = quiz_store.clock()
     return _in_order([
         QuizCardOut(
             id=quiz.id, course_id=quiz.course_id, course_code=code, course_name=name, title=quiz.title,
-            type=quiz.type, state=card_state(quiz, attempt, now), timer_mode=quiz.timer_mode,
+            type=quiz.type, state=card_state(quiz, attempt, now, playing), timer_mode=quiz.timer_mode,
             timer_seconds=quiz.timer_seconds, question_count=count, opens_at=quiz.opens_at,
             closes_at=quiz.closes_at, published_at=quiz.published_at,
             attempt_status=attempt.status if attempt else None,
             submitted_at=attempt.submitted_at if attempt else None)
-        for quiz, code, name, attempt, count in rows])
+        for quiz, code, name, attempt, count, playing in rows])

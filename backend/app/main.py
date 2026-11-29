@@ -7,11 +7,12 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from app.routers import auth, admin_users, admin_students, admin_courses, admin_moodle, admin_devices, device, classes, sessions, attendance, attendance_flags, attendance_stats, audit, face_review, assistant, student_face, face_verification, class_schedule, notifications, push_tokens, notification_preferences, announcements, dashboard, interaction, quizzes, student_quizzes
+from app.routers import auth, admin_users, admin_students, admin_courses, admin_moodle, admin_devices, device, classes, sessions, attendance, attendance_flags, attendance_stats, audit, face_review, assistant, student_face, face_verification, class_schedule, notifications, push_tokens, notification_preferences, announcements, dashboard, interaction, quizzes, quiz_games, student_quizzes
 from app.services.attendance_flags import unmatched_face_cleanup_loop
 from app.services.notifications.announcements import announcement_moodle_loop
 from app.services.interaction.sessions import interaction_sweep_loop
 from app.services.notifications.retention import retention_loop as notification_retention_loop
+from app.services.game.engine import game_sweep_loop
 from app.services.quiz_grading import quiz_grading_loop
 from app.services.quiz_release import quiz_release_loop
 from app.services.quiz_timer import quiz_sweep_loop
@@ -50,6 +51,7 @@ async def lifespan(app: FastAPI):
              asyncio.create_task(announcement_moodle_loop()),
              asyncio.create_task(interaction_sweep_loop()),
              asyncio.create_task(quiz_sweep_loop()),
+             asyncio.create_task(game_sweep_loop()),
              asyncio.create_task(quiz_grading_loop()),
              asyncio.create_task(quiz_release_loop())]
     try:
@@ -109,6 +111,7 @@ app.include_router(announcements.router)
 app.include_router(dashboard.router)
 app.include_router(interaction.router)
 app.include_router(quizzes.router)
+app.include_router(quiz_games.router)
 app.include_router(student_quizzes.router)
 
 # pdf.js for the student app's in-app PDF viewer (FR-809). It's a public library with no course data.

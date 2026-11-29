@@ -151,6 +151,11 @@ class Settings(BaseSettings):
     QUIZ_DEFAULT_QUIZ_SECONDS: int = 1800      # ...or for the whole quiz (60-14400)
     QUIZ_MAX_QUESTIONS: int = 50               # in one quiz
     QUIZ_SWEEP_SECONDS: float = 1.0            # submits attempts whose time is up (NFR-47: within 2 s); <= 0 = off
+    # live game (S48, FR-610-FR-612): a right answer earns the base points, plus the speed points x the share
+    # of the question's time that was left (rounded down) when the quiz has the speed bonus on
+    QUIZ_GAME_BASE_POINTS: int = 100
+    QUIZ_GAME_SPEED_POINTS: int = 100
+    QUIZ_GAME_IDLE_SECONDS: int = 7200         # a game left alone this long is ended; <= 0 = never
     # AI draft (S41, FR-601-FR-603)
     QUIZ_DRAFT_DEFAULT_QUESTIONS: int = 10     # multiple-choice questions when the prompt gives no number
     QUIZ_DRAFT_MAX_QUESTIONS: int = 20         # per draft

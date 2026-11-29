@@ -4,6 +4,8 @@
 - Short answers: the AI, in the background. `grade_pending` (every `QUIZ_GRADE_SECONDS`) takes the pending
   ones (`is_pending`) from the table, so nothing is lost when the server restarts or the AI is down: they
   stay pending and are tried again. No lock or transaction is held while the LLM works.
+- Games (S48): `game.engine` grades multiple choice when a question is revealed. The short answers are graded
+  here from then on (`engine` sets their `grade_after`) and earn their points with it.
 - The scores are final. The lecturer may change a short answer's score with feedback (`change_score`); the
   AI never writes over a score that is there.
 
@@ -13,12 +15,13 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import timedelta
 from decimal import Decimal
 
 from fastapi import HTTPException, status
-from sqlalchemy import Select, and_, case, select, update
+from sqlalchemy import Select, and_, case, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -35,7 +38,11 @@ from app.services.quiz.checks import Grade
 log = logging.getLogger(__name__)
 
 # a short answer that waits for its score (join the attempt)
-is_pending = and_(QuizAnswer.score.is_(None), QuizAnswer.text.is_not(None), QuizAttempt.status == "submitted")
+is_pending = and_(QuizAnswer.score.is_(None), QuizAnswer.text.is_not(None),
+                  or_(QuizAttempt.status == "submitted", QuizAnswer.grade_after.is_not(None)))
+
+# called with the ids of the answers after the AI's scores are committed (the live game registers here)
+on_graded: list[Callable[[list[int]], Awaitable[None]]] = []
 
 
 def _score(value: float) -> Decimal:
@@ -80,7 +87,7 @@ async def _due_jobs() -> list[_Job]:
             .join(QuizAttempt, QuizAttempt.id == QuizAnswer.attempt_id)
             .join(Quiz, Quiz.id == QuizAttempt.quiz_id)
             .join(QuizQuestion, QuizQuestion.id == QuizAnswer.question_id)
-            .where(is_pending, Quiz.type == "graded",
+            .where(is_pending, or_(Quiz.type == "graded", QuizAnswer.grade_after.is_not(None)),
                    QuizAnswer.grade_after.is_(None) | (QuizAnswer.grade_after <= quiz_store.clock()))
             .order_by(QuizAnswer.grade_after.asc().nulls_first(), QuizAttempt.submitted_at, QuizAttempt.id,
                       QuizQuestion.position, QuizAnswer.id)
@@ -103,17 +110,25 @@ async def _due_jobs() -> list[_Job]:
 
 async def _save(job: _Job, grades: list[Grade]) -> None:
     now = quiz_store.clock()
+    saved: list[int] = []
     async with AsyncSessionLocal() as db:
         for answer_id, grade in zip(job.answer_ids, grades, strict=True):
-            await db.execute(
+            score = _score(grade.score)
+            right = score >= SHORT_CORRECT_FROM
+            saved.extend((await db.execute(
                 update(QuizAnswer)
                 # the lecturer may have scored it meanwhile: that score stands
                 .where(QuizAnswer.id == answer_id, QuizAnswer.score.is_(None))
-                .values(score=_score(grade.score), correct=_score(grade.score) >= SHORT_CORRECT_FROM, graded_by="ai",
-                        graded_at=now, reason=grade.reason, confidence=_score(grade.confidence),
+                .values(score=score, correct=right, points=QuizAnswer.points_possible * int(right),    # games only
+                        graded_by="ai", graded_at=now, reason=grade.reason, confidence=_score(grade.confidence),
                         flagged=grade.confidence < settings.QUIZ_GRADE_CONFIDENT, grade_after=None)
-                .execution_options(synchronize_session=False))
+                .returning(QuizAnswer.id).execution_options(synchronize_session=False))).scalars())
         await db.commit()
+    for listener in on_graded:
+        try:
+            await listener(saved)
+        except Exception as exc:        # the scores are saved: a listener must not have them graded again
+            log.warning("quiz graded listener failed: %s", exc.__class__.__name__)
 
 
 async def _put_off(job: _Job, seconds: float, *, tries: int) -> None:

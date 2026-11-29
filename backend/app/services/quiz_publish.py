@@ -27,6 +27,7 @@ from app.models.user import Student, User
 from app.schemas.quiz import QuizDetailOut
 from app.services import notify, quiz_store, quiz_timer
 from app.services.audit_service import write_log
+from app.services.game import engine
 
 EVENT_PUBLISHED = "quiz.published"
 
@@ -112,15 +113,25 @@ async def unpublish(db: AsyncSession, actor: User, quiz_id: int) -> QuizDetailOu
         raise _conflict("This quiz is not published")
     if await quiz_store.has_attempts(db, quiz.id):
         raise _conflict("Students have already started this quiz, so it can't be unpublished")
+    game = await engine.find(db, quiz.id, "update")
+    if game is not None:
+        if game.phase != "ended":
+            raise _conflict("End the game before unpublishing this quiz")
+        await db.delete(game)       # nobody played it: it may be started again
     quiz.published_at = quiz.released_at = None
     return await _move(db, actor, quiz, "draft", "QUIZ_UNPUBLISH")
 
 
 async def close(db: AsyncSession, actor: User, quiz_id: int) -> QuizDetailOut:
     """Published → closed, whatever its closing time. Graded attempts still running are submitted as
-    they are, in the same transaction. Results that come out on closing follow (`quiz_release`)."""
+    they are and a running game is ended, in the same transaction. Results that come out on closing follow
+    (`quiz_release`)."""
     quiz = await quiz_store.get_quiz(db, actor, quiz_id, lock=True)
     if quiz.status != "published":
         raise _conflict("Only a published quiz can be closed")
     await quiz_timer.end_attempts(db, quiz)
-    return await _move(db, actor, quiz, "closed", "QUIZ_CLOSE")
+    out = await _move(db, actor, quiz, "closed", "QUIZ_CLOSE")
+    game = await engine.find_running(db, quiz)
+    if game is not None:
+        await engine.end(db, quiz, game, quiz_store.clock())
+    return out

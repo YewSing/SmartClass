@@ -66,7 +66,7 @@ async def join_interaction(
     return _out(await sessions.join(db, session), member)
 
 
-async def _ws_user(db: AsyncSession, token: Optional[str]) -> Optional[User]:
+async def ws_user(db: AsyncSession, token: Optional[str]) -> Optional[User]:
     """The active lecturer/student an access token belongs to, or None."""
     payload = decode_token(token) if token else {}
     if payload.get("type") != "access" or payload.get("role") not in _WS_ROLES:
@@ -93,7 +93,7 @@ async def interaction_ws(attendance_session_id: int, websocket: WebSocket,
     closed (1000). Client text is ignored."""
     await websocket.accept()
     async with AsyncSessionLocal() as db:
-        actor = await _ws_user(db, token)
+        actor = await ws_user(db, token)
         member = st = None
         if actor is not None:
             try:

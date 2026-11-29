@@ -22,6 +22,7 @@ QUESTION_TYPES = ("mcq", "short")
 ORIGINS = ("from_material", "extended")
 SOURCE_TYPES = ("page", "slide", "section")     # as in Module 8's Passage.location_type (FR-814)
 ATTEMPT_STATUSES = ("in_progress", "submitted")
+GAME_PHASES = ("lobby", "question", "paused", "revealed", "skipped", "ended")
 
 TITLE_MAX_CHARS = 200
 # timer limits in seconds, per timer mode (mirrored by ck_m6_quizzes_timer_seconds)
@@ -144,7 +145,7 @@ class QuizAttempt(Base):
     layout ends at `question_ends_at`; both are as of the last touch, so read them through
     `quiz_timer.settle`. `layout` is the attempt's own order, fixed when it starts:
     `[{"question_id": 5, "options": [2, 0, 1]}, ...]` (`options`: stored option indexes in the order
-    shown, null for a short answer)."""
+    shown, null for a short answer). A game's attempt has none of these: the `Game` keeps the time."""
     __tablename__ = "m6_attempts"
     __table_args__ = (
         UniqueConstraint("quiz_id", "student_id", name="uq_m6_attempts_quiz_student"),
@@ -173,7 +174,11 @@ class QuizAnswer(Base):
     `graded_by`/`graded_at`. A short answer of a submitted attempt without a score is pending. `reason`
     and `confidence` are the AI's and stay when the lecturer changes the score with `feedback`; `flagged`
     = the AI wasn't confident and no lecturer has set the score yet. A question without an answer has no
-    row and scores 0."""
+    row and scores 0.
+
+    In a game (S48, FR-612) `points_possible` is what the answer earns if it is right, fixed when it arrives
+    (the speed bonus depends on that moment). `points` is what it earned: null until it is graded, and that
+    never happens before its question is revealed."""
     __tablename__ = "m6_answers"
     __table_args__ = (
         UniqueConstraint("attempt_id", "question_id", name="uq_m6_answers_attempt_question"),
@@ -182,6 +187,8 @@ class QuizAnswer(Base):
                         name="ck_m6_answers_text_length"),
         CheckConstraint("graded_by IS NULL OR graded_by IN ('auto','ai','lecturer')", name="ck_m6_answers_graded_by"),
         CheckConstraint("confidence IS NULL OR confidence BETWEEN 0 AND 1", name="ck_m6_answers_confidence"),
+        CheckConstraint("points IS NULL OR (points_possible IS NOT NULL AND points BETWEEN 0 AND points_possible)",
+                        name="ck_m6_answers_points"),
         CheckConstraint(f"reason IS NULL OR char_length(reason) <= {REASON_MAX_CHARS}",
                         name="ck_m6_answers_reason_length"),
         CheckConstraint(f"feedback IS NULL OR char_length(feedback) <= {FEEDBACK_MAX_CHARS}",
@@ -204,6 +211,43 @@ class QuizAnswer(Base):
     confidence: Mapped[Optional[Decimal]] = mapped_column(Numeric(4, 3))
     flagged: Mapped[bool] = mapped_column(nullable=False, default=False, server_default="false")
     feedback: Mapped[Optional[str]] = mapped_column(Text)               # the lecturer's
-    # AI grading that failed: how often the reply was unusable, and when to try again
+    points_possible: Mapped[Optional[int]] = mapped_column()            # game only
+    points: Mapped[Optional[int]] = mapped_column()                     # game only
+    # AI grading: how often the reply was unusable, and when to try (again). A game's short answer gets
+    # `grade_after` when its question is revealed; until then nobody grades it.
     grade_tries: Mapped[int] = mapped_column(nullable=False, default=0, server_default="0")
     grade_after: Mapped[Optional[datetime]] = mapped_column()           # naive MYT
+
+
+class Game(Base):
+    """The live game of a game quiz (FR-610), one per quiz; rules in `services.game.engine` (S48).
+
+    Phases: lobby, then per question: question (counting down to `question_ends_at`), paused (with
+    `paused_left_ms` to go), revealed or skipped, and in the end ended. `position` is the current question's
+    place in `layout` (-1 in the lobby). `layout` is as in `QuizAttempt`, the same for every player.
+    A running question may be past its time: `engine.settle` brings it up to now."""
+    __tablename__ = "m6_games"
+    __table_args__ = (
+        UniqueConstraint("quiz_id", name="uq_m6_games_quiz"),
+        CheckConstraint("phase IN ('lobby','question','paused','revealed','skipped','ended')",
+                        name="ck_m6_games_phase"),
+        CheckConstraint("position >= -1 AND (phase = 'ended' OR (phase = 'lobby') = (position = -1))",
+                        name="ck_m6_games_position"),
+        CheckConstraint("(phase = 'question') = (question_ends_at IS NOT NULL)", name="ck_m6_games_countdown"),
+        CheckConstraint("(phase = 'paused') = (paused_left_ms IS NOT NULL) "
+                        "AND (paused_left_ms IS NULL OR paused_left_ms > 0)", name="ck_m6_games_paused"),
+        CheckConstraint("(phase = 'ended') = (ended_at IS NOT NULL)", name="ck_m6_games_ended"),
+        Index("ix_m6_games_running", "question_ends_at", postgresql_where=text("phase <> 'ended'")),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    quiz_id: Mapped[int] = mapped_column(ForeignKey("m6_quizzes.id", ondelete="CASCADE"), nullable=False)
+    started_by_user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    phase: Mapped[str] = mapped_column(String(16), nullable=False, default="lobby")
+    position: Mapped[int] = mapped_column(nullable=False, default=-1)
+    layout: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False)
+    question_ends_at: Mapped[Optional[datetime]] = mapped_column()      # naive MYT, the server's countdown
+    paused_left_ms: Mapped[Optional[int]] = mapped_column()
+    started_at: Mapped[datetime] = mapped_column(nullable=False)        # naive MYT
+    updated_at: Mapped[datetime] = mapped_column(nullable=False)        # naive MYT, the last change of phase
+    ended_at: Mapped[Optional[datetime]] = mapped_column()              # naive MYT

@@ -324,6 +324,84 @@ class AttemptOut(BaseModel):
     questions: list[AttemptQuestionOut]
 
 
+# ── live games (FR-610–FR-612) — S48 ─────────────────────────────────────────
+
+GamePhase = Literal["lobby", "question", "paused", "revealed", "skipped", "ended"]
+
+
+class GameNumberIn(BaseModel):
+    """The question meant (1-based), so a repeated request never hits the next one."""
+    model_config = ConfigDict(extra="forbid")
+    number: Annotated[int, Field(strict=True, ge=1, le=_MAX_ID)]
+
+
+class GameQuestionOut(BaseModel):
+    """A question while it is played, for both roles (the lecturer's screen is on the projector). Its
+    answer, suggested answer, explanation, topic and source must never be added (NFR-41): they are in
+    `GameRevealOut`."""
+    id: int
+    number: int                                     # 1-based, in this game's order
+    type: Literal["mcq", "short"]
+    text: str
+    options: Optional[list[AttemptOptionOut]]       # in this game's order
+
+
+class GameRevealOut(BaseModel):
+    """What everyone sees once a question is revealed (FR-611). No names, no texts of others."""
+    correct_option_index: Optional[int]             # mcq
+    suggested_answer: Optional[str]                 # short
+    explanation: Optional[str]
+    option_counts: Optional[list[int]]              # mcq: how many chose each option, by option index
+    answered_count: int
+    correct_count: int
+    incorrect_count: int
+    pending_count: int                              # short answers the AI hasn't graded yet
+
+
+class GameOut(BaseModel):
+    """The part of a game's state that everyone shares. `question` and `reveal` follow the phase; the one
+    with the later `server_time` of two states is the newer."""
+    game_id: int
+    quiz_id: int
+    title: str
+    course_code: str
+    phase: GamePhase
+    timer_seconds: int
+    speed_bonus: bool
+    question_count: int
+    current_number: Optional[int]                   # null in the lobby
+    question_ends_at: Optional[datetime]            # counting down only
+    remaining_seconds: Optional[float]              # counting down, or where it was paused
+    server_time: datetime
+    started_at: datetime
+    ended_at: Optional[datetime]
+    question: Optional[GameQuestionOut]             # question, paused, revealed
+    reveal: Optional[GameRevealOut]                 # revealed
+
+
+class GameLecturerOut(GameOut):
+    role: Literal["lecturer"] = "lecturer"
+    player_count: int
+    answered_count: int                             # of the current question
+
+
+class GameAnswerOut(BaseModel):
+    """The student's own answer to the current question. The last three are null until it is revealed."""
+    option_index: Optional[int]
+    answer_text: Optional[str]
+    pending: Optional[bool]                         # revealed, but the AI hasn't graded it yet
+    correct: Optional[bool]
+    points: Optional[int]
+
+
+class GameStudentOut(GameOut):
+    """Student view: nothing of other students, and no question before they joined."""
+    role: Literal["student"] = "student"
+    joined: bool
+    points: int                                     # the student's own so far, revealed questions only
+    answer: Optional[GameAnswerOut]
+
+
 # ── short-answer scores, for the lecturer (FR-616, FR-617) — S45 ─────────────
 
 ShortAnswerState = Literal["pending", "flagged", "graded"]

@@ -724,7 +724,7 @@ By hand: `app/services/quiz_questions.py`; with the AI: `app/services/quiz/refin
 - `GET /student/me/quizzes` (students; enrolled courses, own attempt) → `{quizzes: [{id, course_id, course_code,
   course_name, title, type, state, timer_mode, timer_seconds, question_count (published), opens_at, closes_at,
   published_at, attempt_status, submitted_at}]}`. Never anything of the questions (NFR-41). `state`: upcoming,
-  open, attempted (submitted, or its time or the quiz is over), closed (not attempted). `open` with
+  open (also a game being played, S48), attempted (submitted, or its time or the quiz is over), closed (not attempted). `open` with
   `attempt_status: in_progress` = resume. Order: open (soonest to close first), upcoming (soonest to open), the
   rest newest first.
 
@@ -856,4 +856,51 @@ caller checks NFR-04 first (a student only ever gets their own id). `student_id`
     questions_asked` (questions at least one student answered), `questions_answered, correct_count`.
 - Dates are the MYT date the attempt was submitted, inclusive; `from_date > to_date` and an unknown `audience` raise
   `ValueError`. Unknown ids → `[]` / `False`.
-- For S48: submit a player's `m6_attempts` row only when the game ends, and set `m6_answers.correct` and `score` (0–1).
+- A game's rows come from S48: its attempts are submitted when the game ends, so nothing shows before. The answers to a
+  skipped question, or to one cut off by the end, are deleted.
+
+### Live games (S48, FR-610–FR-612)
+
+`app/services/game/` (`engine.py` rules and timers, `state.py` what each viewer sees, `live.py` websocket, `play.py`
+access and actions). Table `m6_games`, one game per quiz: it is played once. Lecturers of the quiz's course run it, students
+enrolled in the course play (403 for everyone else, unknown ids and, for students, drafts); a graded quiz is 409; 404 before
+the start. Every request answers with the caller's own state.
+
+- **Lecturer**, under `/lecturer/quizzes/{id}/game` → `GameLecturerOut`:
+  - `POST ""`: start (201), or the running game (200). 409 for a draft, outside the opening times, or once played. After
+    the commit `game.started` (`game_id`, `quiz_id`, `quiz_title`, `course_code`; link `/quizzes/{quiz_id}/game`) goes to
+    the course's active enrolled students.
+    Audited `GAME_START` (target `m6_game`). `GET ""`: the state.
+  - `POST /release | /reveal | /pause | /resume | /skip {number}`: the question meant (1-based), required. Doing again what
+    is done changes nothing (200); another question or the wrong phase is 409. `release`: the next question. `reveal`: end its
+    time now (it also happens by itself when the time is up). `skip`: no reveal, no points, its answers are deleted.
+  - `POST /end`: ends the game (repeating it changes nothing), submits the players' attempts and closes the quiz. A question
+    still running counts for nothing. Audited `GAME_END`. `POST /lecturer/quizzes/{id}/close` ends a running game too;
+    unpublish is 409 while one runs, and forgets an ended game nobody joined (it can be started again).
+- **Student**, under `/student/me/quizzes/{id}/game` → `GameStudentOut`: `GET ""` (before joining: no question) ·
+  `POST /join` (any time until the end, at the current question; again: nothing changes) · `PUT /answers/{question_id}`
+  (`AnswerIn`: `option_index` or `text`). The first answer stands: the same one again is 200 at any time, another one 409.
+  409 also before joining, while paused, when the time is up, and for any other question than the current one.
+- **`WS /quizzes/{id}/game/ws?token=<access JWT>`** for the same people (1008 otherwise, also before the start). Every
+  message is `{"type": "state", ...}` with the viewer's whole state: on connecting and after the commit of each change.
+  Changes of phase go to everyone; a join or an answer to the lecturers and that student. Client text is ignored. 1011 = a
+  send stalled: reconnect. The socket stays open after the end. Of two states the one with the later `server_time` is newer.
+- **State**, both roles: `{role, game_id, quiz_id, title, course_code, phase, timer_seconds, speed_bonus, question_count,
+  current_number (null in the lobby), question_ends_at, remaining_seconds, server_time, started_at, ended_at, question,
+  reveal}`. Count down from `remaining_seconds`. `phase`: lobby, question, paused, revealed, skipped, ended.
+  - `question` `{id, number, type, text, options: [{index, text}]}` in question, paused and revealed; send back `index`.
+  - `reveal` (phase revealed only) `{correct_option_index, suggested_answer, explanation, option_counts (by option index),
+    answered_count, correct_count, incorrect_count, pending_count}`. Nothing of it, and nothing about who was right, exists
+    before (NFR-41), for the lecturer neither: their screen is on the projector.
+  - lecturer: `+ player_count, answered_count`. Student: `+ joined, points` (total so far), `answer {option_index,
+    answer_text, pending, correct, points}` (the last three null until revealed).
+- **Points** (FR-612): `QUIZ_GAME_BASE_POINTS` (100) for a right answer, plus `QUIZ_GAME_SPEED_POINTS` (100) × the share of
+  the question's time left when the server got it, rounded down, when `speed_bonus` is on. `m6_answers.points_possible` is
+  fixed then; `points` is set at the reveal (0 when wrong). A total is the sum of `points` (S49).
+- **Short answers** are graded by the AI once revealed (S45's queue; `grade_after` marks them) and earn their points then:
+  `pending` until that. Right from 0.5, as in a graded quiz. Viewers get the new state when they are graded.
+- **Time:** a pause keeps the time left. `closes_at` says until when a game can be started; a running one goes on, and its
+  card stays `open`. Question and option order (`shuffle`) are the game's, the same for everyone. The sweep
+  (`QUIZ_SWEEP_SECONDS`) reveals what is over and ends a game without a change of phase for `QUIZ_GAME_IDLE_SECONDS` (2 h).
+- **For code:** lock order quiz, game, attempts (`engine`); an answer share-locks the game. `quiz_grading.on_graded`:
+  listeners called with the answer ids after the AI's scores are committed.
