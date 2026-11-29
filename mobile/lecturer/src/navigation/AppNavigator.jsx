@@ -23,13 +23,15 @@ import ClassDetail from '../screens/ClassDetail'
 import AttendanceSessions from '../screens/AttendanceSessions'
 import AttendanceDetail from '../screens/AttendanceDetail'
 import AnalyticsHome from '../screens/AnalyticsHome'
-import ComingSoon from '../components/ComingSoon'
 import FaceVerification from '../screens/FaceVerification'
 import Notifications from '../screens/Notifications'
 import NotificationPrefs from '../screens/NotificationPrefs'
 import LiveInteraction from '../screens/LiveInteraction'
 import InteractionSummary from '../screens/InteractionSummary'
 import InteractionSessions from '../screens/InteractionSessions'
+import QuizList from '../screens/QuizList'
+import QuizCompose from '../screens/QuizCompose'
+import QuizEditor from '../screens/QuizEditor'
 import AdminAccounts from '../screens/AdminAccounts'
 import AdminAudit from '../screens/AdminAudit'
 import AdminMoodleSync from '../screens/AdminMoodleSync'
@@ -89,15 +91,13 @@ function InteractionStack() {
   )
 }
 
-// Quizzes (Module 6) are being rebuilt (plan-shino.md S02)
-function QuizHome() {
-  return <ComingSoon title="Quizzes" icon="help-circle-outline" />
-}
-
+// Quizzes (Module 6, S50): the course's quizzes, a new AI draft from a prompt, and the draft's review
 function QuizStack() {
   return (
     <Stack.Navigator screenOptions={useStackOptions()}>
-      <Stack.Screen name="QuizHome" component={QuizHome} />
+      <Stack.Screen name="QuizHome" component={QuizList} />
+      <Stack.Screen name="QuizCompose" component={QuizCompose} />
+      <Stack.Screen name="QuizEditor" component={QuizEditor} />
     </Stack.Navigator>
   )
 }

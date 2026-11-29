@@ -25,7 +25,7 @@ from app.schemas.quiz import AiScope, QuestionIn, QuizCreate, QuizDetailOut, Qui
 from app.services import quiz_store
 from app.services.kb import llm, retrieval_api
 from app.services.kb.search import Passage
-from app.services.quiz import prompts
+from app.services.quiz import fake, prompts
 from app.services.quiz.checks import NotCovered, PlanReply, TooFewQuestions, check_plan, check_questions
 
 T = TypeVar("T")
@@ -44,7 +44,9 @@ def _invalid(detail: str) -> HTTPException:
 
 async def ask(messages: list[dict], check: Callable[[dict], T], *, max_tokens: int) -> T:
     """The checked reply. When `check` raises a ValueError the model gets one more try, told what was
-    wrong; a second ValueError is raised as it is."""
+    wrong; a second ValueError is raised as it is. With `LLM_FAKE` (E2E runs) the reply is canned."""
+    if settings.LLM_FAKE:
+        return check(fake.reply(messages))
     data = await llm.chat_json(messages, max_tokens=max_tokens)
     try:
         return check(data)

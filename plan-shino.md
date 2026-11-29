@@ -118,7 +118,7 @@ Run the loop with `/shino-run-plan [rounds]` (or `bash scripts/shino/run-tasks.s
   Done when: the lecturer starts a game quiz (`game.started`), releases one question at a time with a server countdown, can pause, skip, end; students answer once per question; late joiners enter at the current question; after each question the correct answer, class answer split and explanation are revealed; scoring is base points plus an optional speed bonus; a game websocket pushes state after commit and never sends the correct answer early. Tests with the clock monkeypatched.
 - [x] **S49 [API] Leaderboards (FR-613, FR-614).** Depends on: S48.
   Done when: per-question and final game leaderboard (top five + own rank), nickname or opt-out per student, a course leaderboard summing game points; graded quizzes have no leaderboard endpoint (404). Tests.
-- [ ] **S50 [UI] Lecturer quiz authoring and review.** Depends on: S42, S43, S20.
+- [x] **S50 [UI] Lecturer quiz authoring and review.** Depends on: S42, S43, S20.
   Done when: the lecturer writes a prompt, sees the filled settings and draft questions with topic/source/origin labels, edits/reorders/regenerates/refines/approves, and publishes. Playwright `quiz-authoring.spec.js` passes with `LLM_FAKE=1`.
 - [ ] **S51 [UI] Student graded quiz and results.** Depends on: S44, S46, S20.
   Done when: quiz cards on the student app, a timed attempt with autosave and resume, auto-submit at time up, and the released result view. Maestro `quiz-graded.yaml` passes.

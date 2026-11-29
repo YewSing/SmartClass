@@ -107,10 +107,13 @@ test('desktop: every screen and dialog opens without a runtime error', async ({ 
     await visible(page.getByLabel('Back')).click()
   }
 
-  // Quiz: being rebuilt (plan-shino.md S02), so a "Coming soon" placeholder
+  // Quiz: the course's quizzes and the AI draft button (plan-shino.md S50), then the new-quiz page
   await page.getByTestId('sidenav-Quiz').click()
   await expectScreen(page, 'Quizzes')
-  await expect(visible(page.getByTestId('coming-soon'))).toBeVisible()
+  await visible(page.getByTestId('quiz-new')).click()
+  await expectScreen(page, 'Describe the quiz')
+  await visible(page.getByLabel('Back')).click()
+  await expect(visible(page.getByTestId('quiz-new'))).toBeVisible()
 
   // Analytics: placeholder plus the attendance report export
   await page.getByTestId('sidenav-Analytics').click()

@@ -201,6 +201,30 @@ export const exportInteractionCsv = async (id, filename) => {
   return saveCsv(await res.text(), filename)
 }
 
+// ─── Quizzes (Module 6: FR-601–FR-606, S50) ──────────────────────────────────
+
+const qz = (id) => `/lecturer/quizzes/${id}`
+
+export const getQuizzes = (courseId) => apiCall('GET', `/lecturer/quizzes?course_id=${courseId}`)
+export const getQuiz = (id) => apiCall('GET', qz(id))
+export const createQuiz = (body) => apiCall('POST', '/lecturer/quizzes', body)
+export const draftQuiz = (courseId, prompt, materialIds) =>
+  apiCall('POST', '/lecturer/quizzes/draft', { course_id: courseId, prompt, material_ids: materialIds?.length ? materialIds : null })
+export const updateQuiz = (id, changes) => apiCall('PATCH', qz(id), changes)
+export const deleteQuiz = (id) => apiCall('DELETE', qz(id))
+export const publishQuiz = (id) => apiCall('POST', `${qz(id)}/publish`)
+export const unpublishQuiz = (id) => apiCall('POST', `${qz(id)}/unpublish`)
+export const closeQuiz = (id) => apiCall('POST', `${qz(id)}/close`)
+export const addQuizQuestion = (id, body) => apiCall('POST', `${qz(id)}/questions`, body)
+export const editQuizQuestion = (id, qid, body) => apiCall('PUT', `${qz(id)}/questions/${qid}`, body)
+export const deleteQuizQuestion = (id, qid) => apiCall('DELETE', `${qz(id)}/questions/${qid}`)
+export const reorderQuizQuestions = (id, ids) => apiCall('PUT', `${qz(id)}/questions/order`, { question_ids: ids })
+export const approveQuizQuestions = (id, ids, approved) =>
+  apiCall('PUT', `${qz(id)}/questions/approval`, { question_ids: ids, approved })
+export const regenerateQuizQuestion = (id, qid, instruction) =>
+  apiCall('POST', `${qz(id)}/questions/${qid}/regenerate`, { instruction: instruction?.trim() || null })
+export const refineQuiz = (id, prompt) => apiCall('POST', `${qz(id)}/refine`, { prompt })
+
 // ─── Classes ──────────────────────────────────────────────────────────────────
 
 // Moodle full names often start with the code ("WIA2005 Algorithm Design"), and screens show both
