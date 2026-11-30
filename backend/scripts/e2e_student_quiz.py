@@ -11,8 +11,8 @@ questions and one short answer, no shuffle, manual release) is written, approved
 UPCOMING_TITLE is published to open tomorrow.
 
 `actor` waits (in the background while the flow runs) until the student's attempt of the timed quiz
-is submitted (the flow lets the time run out), scores the short answer by hand with FEEDBACK (the
-E2E backend's LLM_FAKE has no canned grades), closes the quiz and releases marks and answers.
+is submitted (the flow lets the time run out), scores the short answer by hand with FEEDBACK (whatever
+the E2E backend's LLM_FAKE grader gave it, S53), closes the quiz and releases marks and answers.
 Access tokens are made in memory and never written to disk.
 
 `teardown` (also run first by `setup`) removes the course with its quizzes (questions, attempts and

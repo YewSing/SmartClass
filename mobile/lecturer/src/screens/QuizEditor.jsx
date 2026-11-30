@@ -180,7 +180,12 @@ export default function QuizEditor({ navigation, route }) {
                   label={quiz.status === 'published' ? 'Host live game' : 'See the game'}
                   disabled={!!busy} onPress={() => navigation.navigate('QuizHost', { quizId: quiz.id, title: quiz.title })} />
               </View>
-            ) : null}
+            ) : (
+              <View style={styles.host}>
+                <Btn kind="primary" icon="bar-chart-outline" wide testID="quiz-results" label="See results"
+                  disabled={!!busy} onPress={() => navigation.navigate('QuizResults', { quizId: quiz.id, title: quiz.title })} />
+              </View>
+            )}
             <Text style={styles.help}>
               {quiz.status === 'published'
                 ? 'Students can see this quiz. Its questions can no longer be edited here; take it back to a draft to change them (only before anyone has attempted it).'

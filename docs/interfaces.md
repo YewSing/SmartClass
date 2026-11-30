@@ -832,6 +832,22 @@ No API change; the student app (`mobile/student`, HomeStack) uses the S43/S44/S4
 - `QuizResult` (`result-head`, `result-marks`, `result-waiting` + `result-refresh`, `result-question-<n>`,
   `result-feedback`): only the released parts. The student Topbar back button is `topbar-back`.
 
+### Lecturer results screen (S53, FR-617–FR-619)
+
+No API change; the lecturer app (QuizStack) uses the S45/S46 endpoints above. `LLM_FAKE=1` now also grades short
+answers (`quiz/fake.py::grades`: every key word of the suggested answer → 1, some → 0.5 with confidence 0.4, so
+flagged, none → 0), so E2E short answers no longer stay pending.
+
+- `QuizEditor` of a published or closed graded quiz has `quiz-results` ("See results") → `QuizResults`: `results-summary`
+  (`results-stat-submitted|average|highest|lowest`, `results-note`), `results-release` (`results-release-text`, choice
+  `results-release-choice-none|marks|answers|both`, `results-release-save`; no choice while `can_release` is false),
+  `results-distribution` (10 `results-band`, aria-label `"<from>–<to>%: <count>"`), `results-missed-row` /
+  `results-question-row` (+ `-rate`), `results-short` (filter `results-filter-flagged|pending|all`, `results-answer` with
+  `-text`, `-state`, `-score`, `-reason`, `-feedback`, `-rescore`; `results-answers-empty`), the re-score sheet
+  `results-score-sheet` (`results-score-0|0.25|0.5|0.75|1`, `results-score-feedback`, `results-score-error`,
+  `results-score-save`), `results-submission` (+ `-marks`), `results-refresh`. Two columns at ≥ wide layout; re-reads
+  every 5 s while short answers are pending.
+
 ### Live game screens (S52, FR-610–FR-615)
 
 No API change; both apps use the S48/S49 endpoints and `WS /quizzes/{id}/game/ws` (`services/game.js` in each app:

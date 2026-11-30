@@ -9,7 +9,11 @@ import pytest
 from app.core.config import settings
 from app.services.kb import llm
 from app.services.kb.search import Passage
-from app.services.quiz import draft, fake
+from app.services import quiz_grading
+from app.services.quiz import draft, fake, grading
+from tests.test_quiz_attempts import MINUTE
+from tests.test_quiz_grading import answered, listed
+from tests.test_quiz_publish import clock  # noqa: F401 (fixture)
 
 
 def passage(chunk_id: int) -> Passage:
@@ -100,6 +104,30 @@ async def test_draft_regenerate_and_refine_with_the_fake(shino_class, faked):
 
         # nothing named and nothing to add: the AI found nothing to change
         await _post(api, f"{url}/refine", {"prompt": "Make it nicer"}, 422)
+
+
+async def test_fake_grades_by_the_suggested_answers_words(faked):
+    got = await grading.grade([
+        grading.ShortAnswer("Name a level.", "Unit testing", "It is unit testing, I think"),
+        grading.ShortAnswer("Name a level.", "Unit testing", "Testing of the system"),
+        grading.ShortAnswer("Name a level.", "Unit testing", "No idea"),
+    ])
+    assert [(g.number, g.score) for g in got] == [(1, 1), (2, 0.5), (3, 0)]
+    # only the partly right one is uncertain, so it alone is flagged for the lecturer
+    assert [g.confidence < settings.QUIZ_GRADE_CONFIDENT for g in got] == [False, True, False]
+    assert all(g.reason for g in got)
+
+
+@pytest.mark.db
+async def test_fake_grades_go_through_the_grading_queue(shino_class, faked, clock):     # noqa: F811
+    c = shino_class
+    quiz = await answered(c, "the SHA answer", "an answer", "nothing at all")
+    clock.now += MINUTE
+    assert await quiz_grading.grade_pending() is True
+    got = (await listed(c, quiz))
+    assert [(a["state"], a["score"], a["graded_by"]) for a in got["answers"]] == [
+        ("graded", 1, "ai"), ("flagged", 0.5, "ai"), ("graded", 0, "ai")]
+    assert (got["pending_count"], got["flagged_count"]) == (0, 1)
 
 
 @pytest.mark.db

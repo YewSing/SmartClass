@@ -10,6 +10,7 @@ calling the LLM. Each reply has the shape the real prompt asks for and passes th
   "extended" unless the lecturer wants only the material, so both labels show.
 - a refine request changes the questions it names ("question 2") and adds one when it says "add".
 Every question text carries a running number, so a regenerated or added question is always new.
+- grades (S53): by the suggested answer's words the answer has (all, some, none); "some" is flagged.
 """
 from __future__ import annotations
 
@@ -128,9 +129,32 @@ def changes(messages: list[dict]) -> dict:
     return {"changes": out}
 
 
+def _words(text: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z0-9]+", text.casefold()) if len(w) >= 3}
+
+
+def grades(messages: list[dict]) -> dict:
+    """S53: a grade for each short answer, by the words it shares with the suggested answer. Every key word
+    → 1 (sure); some → 0.5 with a low confidence, so it is flagged for the lecturer; none → 0 (sure)."""
+    user = next(m["content"] for m in messages if m["role"] == "user")
+    out = []
+    for item in (json.loads(line) for line in user.splitlines() if line.startswith("{")):
+        key, said = _words(item["suggested_answer"]), _words(item["student_answer"])
+        if key and key <= said:
+            grade = (1, "Gives every key point of the suggested answer.", 0.95)
+        elif key & said:
+            grade = (0.5, "Gives part of the suggested answer.", 0.4)
+        else:
+            grade = (0, "Does not give the suggested answer.", 0.9)
+        out.append({"number": item["number"], "score": grade[0], "reason": grade[1], "confidence": grade[2]})
+    return {"grades": out}
+
+
 def reply(messages: list[dict]) -> dict:
     """The canned reply to one of the quiz prompts (`prompts.py`)."""
     system = messages[0]["content"]
+    if "You grade one university student's short answers" in system:
+        return grades(messages)
     if "turn it into quiz settings" in system:
         return plan(_request(messages))
     if "say what it is about" in system:

@@ -225,6 +225,14 @@ export const regenerateQuizQuestion = (id, qid, instruction) =>
   apiCall('POST', `${qz(id)}/questions/${qid}/regenerate`, { instruction: instruction?.trim() || null })
 export const refineQuiz = (id, prompt) => apiCall('POST', `${qz(id)}/refine`, { prompt })
 
+// Results and short-answer review (S45/S46, shown in S53; graded quizzes only)
+export const getQuizResults = (id) => apiCall('GET', `${qz(id)}/results`)
+// state: pending | flagged | graded, or all
+export const getShortAnswers = (id, state) => apiCall('GET', `${qz(id)}/short-answers${state ? `?state=${state}` : ''}`)
+export const scoreShortAnswer = (id, answerId, score, feedback) =>
+  apiCall('PUT', `${qz(id)}/short-answers/${answerId}/score`, { score, feedback })
+export const setQuizRelease = (id, marks, answers) => apiCall('PUT', `${qz(id)}/release`, { marks, answers })
+
 // Live game (S48/S49, hosted in S52). Every call answers with the lecturer's state of the game.
 export const startGame = (id) => apiCall('POST', `${qz(id)}/game`)
 export const getGame = (id) => apiCall('GET', `${qz(id)}/game`)
