@@ -62,9 +62,11 @@ test('card badges and actions follow the state and the student own attempt', () 
   assert.equal(cardAction(card({ state: 'attempted', attempt_status: 'in_progress' })), 'result')
   assert.deepEqual(cardBadge(card({ state: 'closed' })), { variant: 'gray', label: 'Missed' })
   assert.equal(cardAction(card({ state: 'closed' })), null)
-  // a game is played live in class (S52), never started here
-  assert.equal(cardAction(card({ type: 'game' })), null)
-  assert.equal(cardAction(card({ type: 'game', state: 'attempted', attempt_status: 'submitted' })), null)
+  // a game is played live in class (S52): its card opens the game while open, and the podium once played
+  assert.equal(cardAction(card({ type: 'game' })), 'game')
+  assert.equal(cardAction(card({ type: 'game', state: 'attempted', attempt_status: 'submitted' })), 'game')
+  assert.equal(cardAction(card({ type: 'game', state: 'upcoming' })), null)
+  assert.equal(cardAction(card({ type: 'game', state: 'closed' })), null)
 })
 
 test('cards say when they close, open or were submitted', () => {

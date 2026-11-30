@@ -150,6 +150,15 @@ export const submitQuizAttempt = (quizId) => apiCall('POST', `/student/me/quizze
 
 export const getQuizResult = (quizId) => apiCall('GET', `/student/me/quizzes/${quizId}/result`)
 
+// Live game (S48/S49, played in S52). Every call answers with the student's own state of the game;
+// 404 before the lecturer starts it.
+export const getMyGame = (quizId) => apiCall('GET', `/student/me/quizzes/${quizId}/game`)
+export const joinGame = (quizId) => apiCall('POST', `/student/me/quizzes/${quizId}/game/join`)
+// body: { option_index } or { text }; the first answer stands
+export const answerGame = (quizId, questionId, body) =>
+  apiCall('PUT', `/student/me/quizzes/${quizId}/game/answers/${questionId}`, body)
+export const getMyGameLeaderboard = (quizId) => apiCall('GET', `/student/me/quizzes/${quizId}/game/leaderboard`)
+
 // ─── Classes ──────────────────────────────────────────────────────────────────
 
 export const getEnrolledClasses = async () => {

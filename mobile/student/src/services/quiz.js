@@ -59,8 +59,10 @@ export function cardBadge(c) {
   }
 }
 
-// What tapping the card does: start, resume, see the result, or nothing (a game is played live, S52)
+// What tapping the card does: start, resume, see the result, the live game (S52: open while it can be
+// joined or runs, and once played to see the final podium), or nothing
 export function cardAction(c) {
+  if (c.type === 'game') return c.state === 'open' || c.state === 'attempted' ? 'game' : null
   if (c.type !== 'graded') return null
   if (c.attempt_status === 'submitted' || c.state === 'attempted') return 'result'
   if (c.state === 'open') return c.attempt_status === 'in_progress' ? 'resume' : 'start'

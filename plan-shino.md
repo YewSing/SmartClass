@@ -122,7 +122,7 @@ Run the loop with `/shino-run-plan [rounds]` (or `bash scripts/shino/run-tasks.s
   Done when: the lecturer writes a prompt, sees the filled settings and draft questions with topic/source/origin labels, edits/reorders/regenerates/refines/approves, and publishes. Playwright `quiz-authoring.spec.js` passes with `LLM_FAKE=1`.
 - [~] **S51 [UI] Student graded quiz and results.** Depends on: S44, S46, S20.
   Done when: quiz cards on the student app, a timed attempt with autosave and resume, auto-submit at time up, and the released result view. Maestro `quiz-graded.yaml` passes.
-- [ ] **S52 [UI] Live game (lecturer host and student play, FR-615).** Depends on: S48, S49, S50.
+- [~] **S52 [UI] Live game (lecturer host and student play, FR-615).** Depends on: S48, S49, S50.
   Done when: the lecturer hosts from the browser (question, live answer counts, pause/skip/end, reveal, leaderboard); students play on the phone with countdown, correct/wrong feedback, streak indicator and a final podium. Playwright `quiz-game.spec.js` and Maestro `quiz-game.yaml` pass.
 - [ ] **S53 [UI] Lecturer results and short-answer review.** Depends on: S46, S50.
   Done when: results screen (distribution, averages, per-question correct rate, most-missed) and flagged short answers the lecturer can re-score with feedback; release controls. Playwright `quiz-results.spec.js` passes.

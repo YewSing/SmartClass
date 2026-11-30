@@ -832,6 +832,25 @@ No API change; the student app (`mobile/student`, HomeStack) uses the S43/S44/S4
 - `QuizResult` (`result-head`, `result-marks`, `result-waiting` + `result-refresh`, `result-question-<n>`,
   `result-feedback`): only the released parts. The student Topbar back button is `topbar-back`.
 
+### Live game screens (S52, FR-610–FR-615)
+
+No API change; both apps use the S48/S49 endpoints and `WS /quizzes/{id}/game/ws` (`services/game.js` in each app:
+`connectGameLive` reconnects on any close and refreshes the token once on 1008; `newerState` keeps the later
+`server_time`; the leaderboard is read again when `boardKey` changes: phase, question, or a short answer's grade).
+
+- **Lecturer (browser):** `QuizEditor` of a published game has `quiz-host` ("Host live game", "See the game" once
+  closed) → `QuizHost` (QuizStack): `game-start` (not started), then `game-phase`, `game-progress`, `game-player-count`,
+  `game-players` (lobby), `game-question-text`, `game-option` / `game-option-correct` + `game-option-count` (after the
+  reveal only), `game-clock` (aria-label "Time left m:ss" / "Paused at m:ss"), `game-answered`, `game-reveal-summary`,
+  `game-explanation`, controls `game-release | game-reveal | game-pause | game-resume | game-skip | game-end` (second tap
+  confirms), `game-board` + `game-board-row`, `game-skipped`, `game-ended`. Two columns at ≥ wide layout.
+- **Student (phone):** a game card opens `QuizGame` (HomeStack) while `open` and once `attempted`; the `game.started`
+  link `/quizzes/{id}/game` opens it too. `game-waiting` (polls every 3 s until the start), `game-join`, `game-lobby`,
+  `game-clock`, options labelled `"<text>"`, `", your answer"`, `", your answer, correct|wrong"`, `", correct answer"`,
+  `game-short-input`/`game-short-send`, `game-answer-sent`, `game-paused`, `game-feedback` (Correct! +N points / Not
+  quite / No answer / Being marked), `game-streak` ("N in a row", from 2; kept per game in the app while it runs, the
+  server keeps none), `game-points`, `game-rank`, `game-skipped`, `game-final` + `game-podium`.
+
 ### Quiz read interface for Modules 7 and 8 (S47, FR-609, FR-620, FR-621)
 
 `app/services/quiz_read.py`. Read only, frozen dataclasses (fields only ever added), **no permission checks**: the

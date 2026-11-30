@@ -1,0 +1,118 @@
+# Student live game (plan-shino.md S52; FR-610–FR-615): the game card on Home opens the game, the
+# student joins the lobby, answers each question before its countdown ends, sees right/wrong feedback
+# with points after each reveal and a streak of right answers, and the podium with their own place at
+# the end. Run: bash scripts/e2e-mobile.sh student quiz-game
+# Needs the local Moodle up (student4 signs in) and student4 already in SmartClass.
+# quiz-game.setup.sh publishes the game (E2E052) and starts the lecturer actor, which starts the game,
+# waits for student4 to join, releases each question, waits for the answer, reveals it and ends the game.
+appId: host.exp.exponent
+---
+- extendedWaitUntil:
+    visible: "Welcome back|Continue"
+    timeout: 180000
+- runFlow:
+    when:
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- extendedWaitUntil:
+    visible: "Welcome back"
+    timeout: 60000
+
+- tapOn:
+    id: "login-username"
+- inputText: "student4"
+- tapOn:
+    id: "login-password"
+- inputText: "Student123!"
+- hideKeyboard
+- tapOn: "Sign In"
+
+# Home lists the game among the quizzes to do
+- extendedWaitUntil:
+    visible: "Good morning,|Good afternoon,|Good evening,"
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: "dash-quizzes"
+    direction: DOWN
+    timeout: 30000
+- scrollUntilVisible:
+    element: "E2E Live game, Open"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "E2E Live game, Open"
+
+# Join (the actor has started the game), then the lobby until the first question
+- extendedWaitUntil:
+    visible:
+      id: "game-join"
+    timeout: 60000
+- tapOn:
+    id: "game-join"
+- extendedWaitUntil:
+    visible:
+      id: "game-lobby|game-question"
+    timeout: 30000
+- takeScreenshot: game-lobby
+
+# Question 1 with its countdown: answer right; the feedback comes only with the reveal
+- extendedWaitUntil:
+    visible:
+      id: "game-clock"
+    timeout: 60000
+- assertVisible: "Question 1 of 3"
+- tapOn: "Boundary value analysis"
+- extendedWaitUntil:
+    visible: "Boundary value analysis, your answer"
+    timeout: 10000
+- assertVisible:
+    id: "game-answer-sent"
+- assertNotVisible:
+    id: "game-feedback"
+- extendedWaitUntil:
+    visible: "Correct!"
+    timeout: 60000
+- assertVisible: "Boundary value analysis, your answer, correct"
+- assertVisible: "\\+\\d+ points"
+- takeScreenshot: game-reveal-right
+
+# Question 2: right again, so a streak of 2
+- extendedWaitUntil:
+    visible: "Question 2 of 3 · Choose one"
+    timeout: 60000
+- tapOn: "Equivalence partitioning"
+- extendedWaitUntil:
+    visible: "Correct!"
+    timeout: 60000
+- assertVisible:
+    id: "game-streak"
+- assertVisible: "2 in a row"
+- takeScreenshot: game-streak
+
+# Question 3: a wrong answer shows the right one and ends the streak
+- extendedWaitUntil:
+    visible: "Question 3 of 3 · Choose one"
+    timeout: 60000
+- tapOn: "System testing"
+- extendedWaitUntil:
+    visible: "Not quite"
+    timeout: 60000
+- assertVisible: "System testing, your answer, wrong"
+- assertVisible: "Unit testing, correct answer"
+- assertNotVisible:
+    id: "game-streak"
+- takeScreenshot: game-reveal-wrong
+
+# The end: the podium with the student's own place
+- extendedWaitUntil:
+    visible:
+      id: "game-final"
+    timeout: 60000
+- assertVisible: "Game over"
+- extendedWaitUntil:
+    visible:
+      id: "game-podium"
+    timeout: 20000
+- assertVisible: "You finished #1 · .*"
+- takeScreenshot: game-podium

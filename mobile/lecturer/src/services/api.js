@@ -225,6 +225,14 @@ export const regenerateQuizQuestion = (id, qid, instruction) =>
   apiCall('POST', `${qz(id)}/questions/${qid}/regenerate`, { instruction: instruction?.trim() || null })
 export const refineQuiz = (id, prompt) => apiCall('POST', `${qz(id)}/refine`, { prompt })
 
+// Live game (S48/S49, hosted in S52). Every call answers with the lecturer's state of the game.
+export const startGame = (id) => apiCall('POST', `${qz(id)}/game`)
+export const getGame = (id) => apiCall('GET', `${qz(id)}/game`)
+// action: release | reveal | pause | resume | skip, for question `number` (1-based)
+export const gameAction = (id, action, number) => apiCall('POST', `${qz(id)}/game/${action}`, { number })
+export const endGame = (id) => apiCall('POST', `${qz(id)}/game/end`)
+export const getGameLeaderboard = (id) => apiCall('GET', `${qz(id)}/game/leaderboard`)
+
 // ─── Classes ──────────────────────────────────────────────────────────────────
 
 // Moodle full names often start with the code ("WIA2005 Algorithm Design"), and screens show both

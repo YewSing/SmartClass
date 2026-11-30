@@ -32,6 +32,7 @@ import InteractionSessions from '../screens/InteractionSessions'
 import QuizList from '../screens/QuizList'
 import QuizCompose from '../screens/QuizCompose'
 import QuizEditor from '../screens/QuizEditor'
+import QuizHost from '../screens/QuizHost'
 import AdminAccounts from '../screens/AdminAccounts'
 import AdminAudit from '../screens/AdminAudit'
 import AdminMoodleSync from '../screens/AdminMoodleSync'
@@ -98,6 +99,7 @@ function QuizStack() {
       <Stack.Screen name="QuizHome" component={QuizList} />
       <Stack.Screen name="QuizCompose" component={QuizCompose} />
       <Stack.Screen name="QuizEditor" component={QuizEditor} />
+      <Stack.Screen name="QuizHost" component={QuizHost} />
     </Stack.Navigator>
   )
 }

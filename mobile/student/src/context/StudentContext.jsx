@@ -144,7 +144,7 @@ export function StudentProvider({ children }) {
     if (!target) return false
     if (target.kind === 'screen') {
       // initial: false keeps the tab's main page under it, so Back returns there
-      navigateTo(target.tab, { screen: target.screen, initial: target.screen === 'HomeScreen' })
+      navigateTo(target.tab, { screen: target.screen, params: target.params, initial: target.screen === 'HomeScreen' })
       return true
     }
     // An attendance session: its screen needs the course it belongs to

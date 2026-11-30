@@ -114,7 +114,9 @@ test('student links open their screens; links without a screen yet open nothing'
   assert.deepEqual(linkTarget('/attendance/sessions/42'), { kind: 'session', sessionId: 42 })
   assert.deepEqual(linkTarget('/profile/face'), { kind: 'screen', tab: 'Profile', screen: 'FaceEnrolment' })
   assert.deepEqual(linkTarget('/home'), { kind: 'screen', tab: 'Home', screen: 'HomeScreen' })
-  for (const l of ['/announcements/3', '/quizzes/7', '/interaction/5', '/attendance/sessions/x',
+  // game.started (S52): the live game
+  assert.deepEqual(linkTarget('/quizzes/7/game'), { kind: 'screen', tab: 'Home', screen: 'QuizGame', params: { quizId: 7 } })
+  for (const l of ['/announcements/3', '/quizzes/7', '/quizzes/x/game', '/interaction/5', '/attendance/sessions/x',
                    'https://evil.example/home', '//home', null, undefined, 42]) {
     assert.equal(linkTarget(l), null, String(l))
   }

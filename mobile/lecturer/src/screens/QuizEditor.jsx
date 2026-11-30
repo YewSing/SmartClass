@@ -174,6 +174,13 @@ export default function QuizEditor({ navigation, route }) {
           </>
         ) : (
           <Card testID="quiz-published-card">
+            {quiz.type === 'game' ? (
+              <View style={styles.host}>
+                <Btn kind="primary" tone="orange" icon="game-controller-outline" wide testID="quiz-host"
+                  label={quiz.status === 'published' ? 'Host live game' : 'See the game'}
+                  disabled={!!busy} onPress={() => navigation.navigate('QuizHost', { quizId: quiz.id, title: quiz.title })} />
+              </View>
+            ) : null}
             <Text style={styles.help}>
               {quiz.status === 'published'
                 ? 'Students can see this quiz. Its questions can no longer be edited here; take it back to a draft to change them (only before anyone has attempted it).'
@@ -215,5 +222,6 @@ const styles = StyleSheet.create({
   multi: { minHeight: 64 },
   refine: { marginTop: 12 },
   deleteRow: { alignItems: 'center' },
+  host: { marginBottom: 8 },
   confirm: { fontSize: 12, color: C.redDk, marginTop: -6, marginBottom: 10 },
 })

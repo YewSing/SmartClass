@@ -14,6 +14,7 @@ export function openQuizCard(navigation, card) {
   const action = cardAction(card)
   if (action === 'start' || action === 'resume') navigation.navigate('QuizAttempt', { quizId: card.id, card })
   else if (action === 'result') navigation.navigate('QuizResult', { quizId: card.id })
+  else if (action === 'game') navigation.navigate('QuizGame', { quizId: card.id, card })
 }
 
 export function QuizCard({ card, onPress, first }) {
