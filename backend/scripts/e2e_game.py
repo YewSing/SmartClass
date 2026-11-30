@@ -63,6 +63,8 @@ QUESTIONS = [
 ]
 ACTOR_TIMEOUT_SECONDS = 15 * 60
 REVEAL_PAUSE_SECONDS = 6       # the reveal stays on the phone this long before the next question
+ANSWER_PAUSE_SECONDS = 8       # the sent answer stays on the phone this long before the reveal (a slow
+                               # emulator needs a few seconds to check it before it turns into right/wrong)
 
 
 def _links(quiz_ids) -> list[str]:
@@ -210,7 +212,10 @@ def actor(api: str) -> None:
     base = f"/lecturer/quizzes/{qid}/game"
     with httpx.Client(base_url=api, timeout=15) as c:
         def state():
-            return c.get(base, headers=lecturer).json()
+            r = c.get(base, headers=lecturer)
+            if r.is_error:      # e.g. 403 once the flow failed and teardown removed the course
+                sys.exit(f"actor: reading the game failed ({r.status_code}: {r.text[:200]})")
+            return r.json()
 
         c.post(base, headers=lecturer).raise_for_status()
         print("actor: game started", flush=True)
@@ -220,6 +225,7 @@ def actor(api: str) -> None:
             time.sleep(2)
             c.post(f"{base}/release", json={"number": number}, headers=lecturer).raise_for_status()
             _wait(f"an answer to question {number}", lambda: state()["answered_count"] >= 1, deadline)
+            time.sleep(ANSWER_PAUSE_SECONDS)
             c.post(f"{base}/reveal", json={"number": number}, headers=lecturer).raise_for_status()
             print(f"actor: question {number} answered and revealed", flush=True)
             time.sleep(REVEAL_PAUSE_SECONDS)

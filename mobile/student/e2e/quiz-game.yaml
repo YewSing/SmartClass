@@ -4,7 +4,7 @@
 # the end. Run: bash scripts/e2e-mobile.sh student quiz-game
 # Needs the local Moodle up (student4 signs in) and student4 already in SmartClass.
 # quiz-game.setup.sh publishes the game (E2E052) and starts the lecturer actor, which starts the game,
-# waits for student4 to join, releases each question, waits for the answer, reveals it and ends the game.
+# waits for student4 to join, releases each question, waits for the answer (and a few seconds more), reveals it and ends the game.
 appId: host.exp.exponent
 ---
 - extendedWaitUntil:

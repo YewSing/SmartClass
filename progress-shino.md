@@ -72,6 +72,9 @@ Yew Sing's log is [PROGRESS.md](PROGRESS.md); never edit it. Test removals need 
 - S51 follow-ups: a `/quizzes/{id}` (or `/result`) notification link still opens nothing in the student app (`linkTarget` test lists it as screenless); a save that fails just before the student leaves the attempt isn't retried once the screen is gone.
 - TEST-CHANGE: mobile/student/src/services/quiz.test.js (card badges and actions) - S52 game cards now open QuizGame while `open` (lobby or running) and once `attempted` (final podium); S51's test asserted they opened nothing "until S52". Two cases added (`upcoming`, `closed` still open nothing); nothing removed.
 
+- TEST-CHANGE: mobile/student/e2e/quiz-graded.yaml (student graded quiz) - S51 manual check, 2026-11-30: two `scrollUntilVisible` steps so question 3 (its field, then its saved "Unit testing" after resuming) is reached on shorter phones; the same element is still required, every other step unchanged.
+- S51/S52 `[~]` closed (2026-11-30, orchestrating session on Shino's yes): Maestro `quiz-graded.yaml` and `quiz-game.yaml` pass on `Pixel_3a_API_35` (`AVD=Pixel_3a_API_35 bash scripts/e2e-mobile.sh student <flow>`; no `Pixel_4_API_35` here). quiz-game: `scripts/e2e_game.py` actor now waits `ANSWER_PAUSE_SECONDS` (8) after the answer before revealing, so the phone's "your answer" state can be checked, and stops with the HTTP error instead of a KeyError when the game can't be read.
+
 ### Requests for Yew Sing
 <!-- Interface gaps in M1/M3/M4/M8 that a task needed. Copy each to docs/requests-for-shino.md style when sending. -->
 - FYI (2026-11-25, checkpoint review): `alembic check` on a fresh DB reports M4's index `ix_face_review_entries_flagged_at` is in a migration but not in the model; a later autogenerate would drop it.

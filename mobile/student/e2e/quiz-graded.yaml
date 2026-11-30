@@ -68,6 +68,12 @@ appId: host.exp.exponent
 - extendedWaitUntil:
     visible: "Saved"
     timeout: 15000
+# (question 3 is below the first screen on shorter phones)
+- scrollUntilVisible:
+    element:
+      id: "quiz-short-3"
+    direction: DOWN
+    timeout: 15000
 - tapOn:
     id: "quiz-short-3"
 - inputText: "Unit testing"
@@ -93,7 +99,10 @@ appId: host.exp.exponent
       id: "quiz-clock"
     timeout: 20000
 - assertVisible: "Boundary value analysis, selected"
-- assertVisible: "Unit testing"
+- scrollUntilVisible:
+    element: "Unit testing"
+    direction: DOWN
+    timeout: 15000
 - assertVisible: "2 of 3 answered"
 
 # Question 2 stays unanswered: when the time runs out the server submits the attempt
