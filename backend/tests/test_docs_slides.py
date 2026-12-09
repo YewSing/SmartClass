@@ -73,15 +73,17 @@ def test_module_split_names_both_students_and_all_eight_modules():
 
 
 def test_fr_counts_match_the_report():
-    m = re.search(r"(\d+) functional requirements in my modules\. (\d+) Done, (\d+) Partly .*?"
-                  r"(\d+) Not done .*?(\d+) Deferred on M6", REPORT.read_text(encoding="utf-8"))
+    m = re.search(r"(\d+) functional requirements in my modules\. (\d+) Done, (\d+) In progress .*?"
+                  r"(\d+) Partly .*?(\d+) Not done .*?(\d+) Deferred on M6",
+                  REPORT.read_text(encoding="utf-8"))
     assert m, "report summary line not found"
-    total, done, partly, not_done, deferred = m.groups()
+    total, done, in_progress, partly, not_done, deferred = m.groups()
     text = _all_text()
     assert f"{done} of {total} functional requirements done" in text
     fr_chart = next(sh for s in _deck().slides for sh in s.shapes if sh.name == "fr-chart")
     series = {s.name: sum(s.values) for s in fr_chart.chart.plots[0].series}
-    assert series == {"Done": int(done), "Partly": int(partly), "Not done": int(not_done),
+    assert series == {"Done": int(done), "In progress": int(in_progress),
+                      "Partly": int(partly), "Not done": int(not_done),
                       "Deferred on M6": int(deferred)}
 
 
@@ -99,9 +101,12 @@ def test_test_counts_match_the_report():
     assert values[0] + values[2] + values[3] + values[4] == int(total)
 
 
-def test_all_t103_diagrams_are_in_the_deck_and_nothing_else():
-    wanted = {hashlib.sha256(p.read_bytes()).hexdigest() for p in DIAGRAMS.glob("*.png")}
-    assert len(wanted) == 11
+def test_only_the_architecture_and_module_diagrams_are_in_the_deck():
+    # The design diagrams (class, ERD, activity, navigation, wireframes) stay in
+    # docs/diagrams/ for the report; the deck carries only the two that a panel needs.
+    kept = ["01-system-architecture.png", "02-module-diagram.png"]
+    wanted = {hashlib.sha256((DIAGRAMS / name).read_bytes()).hexdigest() for name in kept}
+    assert len(wanted) == len(kept)
     found = set()
     for slide in _deck().slides:
         for sh in slide.shapes:
