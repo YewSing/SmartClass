@@ -6,7 +6,7 @@ Spec: `docs/requirements/*.md`, `docs/use-cases/UC-M*.md`. Rules: `CLAUDE.md` �
 
 **Tags:** `[API]` backend · `[UI]` mobile/web, done only when its E2E flow passes · `[INFRA]` tooling · `[HUMAN]` the loop skips it; Yew Sing does it · `[OPUS]` in the hybrid loop (OpenCode builds), Claude Opus builds this one fully: hard design or computer-vision work
 
-**Picking rule:** the first `[ ]` task, top to bottom, whose `Depends on` tasks are all `[x]` or `[~]` and which isn't `[HUMAN]`. **A `[HUMAN] Checkpoint` stops the loop:** no task below an unticked checkpoint may start. Other `[HUMAN]` tasks are simply skipped.
+**Picking rule:** the first `[ ]` task, top to bottom, whose `Depends on` tasks are all `[x]` or `[~]` and which isn't `[HUMAN]`. **A `[HUMAN] Checkpoint` stops the loop:** no task below an unticked checkpoint may start. Other `[HUMAN]` tasks are simply skipped. **Exception (Yew Sing, 2026-11-14):** T98, T103, T104 and T105 do not depend on the T48 attendance run and may start while T48 is unticked; every other task below T48 still waits for it.
 
 ---
 
@@ -125,7 +125,7 @@ These M8 tasks run before everything else after the T04 checkpoint, so the stude
 - [x] **T46b [API] Retire `face_worker/` and the old `/internal/*` recognition path (NFR-01, NFR-02).** Depends on: T42, T43.
   Done when: `backend/face_worker/` is deleted; `/internal/active-session`, `/internal/face-match` and `/internal/face-review` are removed, so `device_client/` + `POST /device/faces` is the only way a camera records attendance; the server's face packages (insightface, onnxruntime, opencv) move from `face_worker/requirements.txt` into a backend requirements file so face enrolment and `/device/faces` still work after a fresh install; `CLAUDE.md` and `README.md` run instructions point at `device_client/` instead (no "Face Worker" terminal); code only the old path used is removed (unused `INTERNAL_API_KEY` may stay so old `.env` files load); `/admin/face-review`, its table and `frontend/admin`'s FaceReviewQueue stay until T96, but nothing adds new rows and any existing rows are deleted (NFR-02, a data migration or the T43 retention job); `test_devices.py::test_device_endpoints_refuse_the_old_shared_internal_key` now expects 404 for the removed endpoints (`TEST-CHANGE:` line in PROGRESS.md); check.sh and `pytest -m db` pass.
 - [ ] **T47 [HUMAN] Run the device client on the Raspberry Pi** with the Pi camera at the door; measure NFR-11 (fps) and NFR-10; record results in PROGRESS.md.
-- [ ] **T48 [HUMAN] Checkpoint: full attendance run.** Yew Sing runs one class end to end with the camera: a scheduled session opens by itself, Present and Late recognition, a student flags and the lecturer confirms, override to Excused, close, and check the statuses in Moodle. A Claude session reviews the work so far.
+- [x] **T48 [HUMAN] Checkpoint: full attendance run.** Yew Sing runs one class end to end with the camera: a scheduled session opens by itself, Present and Late recognition, a student flags and the lecturer confirms, override to Excused, close, and check the statuses in Moodle. A Claude session reviews the work so far.
 
 ## 4. Module 8 — AI Learning Assistant
 
@@ -166,8 +166,25 @@ These M8 tasks run before everything else after the T04 checkpoint, so the stude
 - [x] **T95 [HUMAN] Confirm with Shino that `frontend/admin` can go.** Shino confirmed on 2026-11-09 that her modules won't use it.
 - [x] **T96 [INFRA] Retire `frontend/admin`.** Depends on: T22, T46, T95.
   Done when: PROGRESS.md lists every old admin view and where it went (Users → accounts; FaceData, FaceReviewQueue → verification fallback; AuditLog → audit log; Students, Lecturers, Enrollment, ClassManagement → replaced by Moodle sync; Dashboard → removed); `frontend/admin/` is deleted; `scripts/check.sh`, README and CLAUDE.md no longer refer to it; no backend endpoint is removed unless a test shows nothing uses it; `bash scripts/check.sh` and the admin-area Playwright flows pass.
-- [ ] **T98 [INFRA] Docs refresh.** Depends on: all API tasks of M1/M3/M4/M8.
+- [x] **T98 [INFRA] Docs refresh.** Depends on: all API tasks of M1/M3/M4/M8.
   Done when: README and CLAUDE.md run instructions match reality (device client, Moodle plugin, E2E); `docs/interfaces.md` is complete.
 - [ ] **T99 [HUMAN] UAT preparation** (VPS deploy, test accounts, consent forms, and installable Android APKs of the student and lecturer apps pointed at the server, e.g. with EAS Build, because Expo Go needs the laptop's dev server).
+
+## 6. Monitoring session (AP2) preparation
+
+Goal: be ready for the AP2 monitoring session. Scored by `docs/private/Supervisor Rubric.pdf` (system analysis and design 8, development 8, evaluation 8, testing 3, error handling 1, plus soft skills) and the AP2 slide brief: objectives, requirements, methodology, system development, testing and evaluation, AP1 feedback, each with evidence (screenshots, results). Added 2026-11-14. Formats: diagrams in Lucidchart, report in Google Docs, slides as a PowerPoint file. The `[INFRA]` doc tasks can be done by Claude; the `[HUMAN]` ones need Yew Sing.
+
+- [x] **T103 [INFRA] Design diagrams in Lucidchart (rubric: system analysis and design).** Depends on: —.
+  Done when: one Lucidchart document (Lucid connector) holds System Architecture, Module Diagram, Class Diagram, ERD (from the real Alembic schema), Activity Diagrams (attendance, face enrolment, AI chat), Navigation Diagram for both apps, and Wireframes or screen mock-ups; each matches the code; the share link and PNG exports (`docs/diagrams/`) are noted in PROGRESS.md. If the Lucid connector is not authorised, mark `[~]`.
+- [x] **T104 [INFRA] Project report and evidence in a Google Doc.** Depends on: T98, T103.
+  Done when: a Google Doc (Drive connector) holds the AP2 report sections the supervisor rubric scores: requirements (FR/NFR status table: Done / Deferred on M6 / Not done), system design (the T103 diagrams), development (modules, screenshots in the report, no face or card images or secrets), testing (counts per level: unit, integration, system/E2E, live LLM, with commands, test-case tables, latest results) and error handling (Moodle down gives 503, face-enrolment retake message, LLM quota), and the UAT results once T107 is done. The doc is created inside the shared Drive folder `18XVzURpJaiZAvPjdW_5QO8l7DRXF9yvz` (`create_file` with `parentId`). The doc link is noted in PROGRESS.md. If the Google connector is not authorised, mark `[~]`.
+- [x] **T105 [INFRA] AP2 slides as a .pptx.** Depends on: T103, T104.
+  Done when: `docs/ap2-slides.pptx` (pptx skill) has one section per AP2 brief item (objectives progress, requirements progress, methodology, system development, testing and evaluation, AP1 feedback) using the diagrams and screenshots from T103/T104, speaker notes with likely supervisor questions and short answers, and the Yew Sing / Shino module split. Slides stay local in git (git-ignore the file if it holds screenshots of private data); a copy goes to the same Drive folder as T104 (`18XVzURpJaiZAvPjdW_5QO8l7DRXF9yvz`); if the upload fails, say so in PROGRESS.md and the run-plan session uploads it.
+- [x] **T106 [HUMAN] Fill the AP1 feedback slide.** Depends on: T105.
+  Done when: the panel's AP1 comments (see `docs/private/Panel Rubric.pdf` and the AP1 feedback) are listed with what was done for each.
+- [ ] **T107 [HUMAN] Small UAT.** Depends on: T99.
+  Done when: a few classmates or a lecturer try both apps with a task list, results and feedback are recorded in `docs/testing/uat.md` (rubric: "conduct UAT successfully").
+- [x] **T108 [HUMAN] Demo rehearsal and backup.** Depends on: T48, T105.
+  Done when: Moodle, backend, lecturer web and student app start cleanly from a cold boot; one full demo run is timed; a screen recording of it exists as a fallback; the Pi/webcam run and the AI assistant answer are in it.
 
 **Deferred (not in this plan, waiting on M6):** FR-820–FR-824.
