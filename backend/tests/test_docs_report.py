@@ -33,14 +33,14 @@ def test_every_fr_of_my_modules_has_a_status():
 
 def test_statuses_use_the_report_words_and_the_summary_adds_up():
     counts = Counter(_status_rows().values())
-    assert set(counts) <= {"Done", "Partly", "Not done", "Deferred on M6"}, counts
-    m = re.search(r"(\d+) functional requirements in my modules\. (\d+) Done, (\d+) Partly .*?"
-                  r"(\d+) Not done .*?(\d+) Deferred on M6", _report())
+    assert set(counts) <= {"Done", "In progress", "Partly", "Not done", "Deferred on M6"}, counts
+    m = re.search(r"(\d+) functional requirements in my modules\. (\d+) Done, (\d+) In progress .*?"
+                  r"(\d+) Partly .*?(\d+) Not done .*?(\d+) Deferred on M6", _report())
     assert m, "summary line not found"
-    total, done, partly, not_done, deferred = map(int, m.groups())
+    total, done, in_progress, partly, not_done, deferred = map(int, m.groups())
     assert total == sum(counts.values())
-    assert (done, partly, not_done, deferred) == (
-        counts["Done"], counts["Partly"], counts["Not done"], counts["Deferred on M6"])
+    assert (done, in_progress, partly, not_done, deferred) == (
+        counts["Done"], counts["In progress"], counts["Partly"], counts["Not done"], counts["Deferred on M6"])
 
 
 def test_deferred_frs_are_the_m6_ones():

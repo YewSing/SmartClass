@@ -61,3 +61,8 @@ backend/moodle/seed_config.local.json
 
 # Private documents (proposal, rubrics, FYP reports): names and matric numbers, never committed
 docs/private/
+
+# Codex backup tooling (local only)
+.codex/
+.agents/
+AGENTS.md
