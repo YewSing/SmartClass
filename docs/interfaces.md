@@ -1066,3 +1066,39 @@ Frozen dataclasses; fields only ever added.
   sessions: attendance, participation), `ANALYTICS_MIN_GRADED_QUIZZES` (3 complete scores), `ANALYTICS_MIN_GAMES`
   (2 games held), `ANALYTICS_MIN_TOPIC_QUESTIONS` (3 graded answers on the topic). The figures are still filled in;
   screens show "not enough data" and the at-risk rules skip them. `minimums=Minimums(...)` overrides them per call.
+
+### Lecturer analytics views (S61, FR-703, FR-704, FR-707, FR-714, FR-716)
+
+`app/routers/analytics.py` over `app/services/analytics/views.py` and `rules.py`; read only, no schema change.
+Lecturers must teach the class (`ensure_teaches_occurrence`: 403, also for an unknown class); admins see every class
+(404 for an unknown one); students 403. Everything is the class's **course** (all its classes), lecturer view (unreleased
+quiz results included). Optional `?from=&to=` (inclusive dates; 422 if from > to).
+
+- `GET /lecturer/classes/{occurrence_id}/analytics` → `{occurrence_id, course_id, course_code, course_name, from_date,
+  to_date, student_count, at_risk_count, attendance_trend: [{session_id, date, class_type, class_label, present, late,
+  excused, absent, rate}], participation_trend: [{session_id, date, expected, participants, poll_answers, questions,
+  anonymous_questions, reactions, quick_answers, upvotes, confusion, participation, per_student}] (class level,
+  anonymous included, no identity), graded_quizzes: [{quiz_id, title, date, takers, complete, average, lowest,
+  highest}], games: [{quiz_id, title, date, players, questions_asked, answers, correct_rate}], topics: [{quiz_type,
+  topic, students, question_count, answered_count, correct_count, pending_count, correct_rate, enough_data}] (graded
+  first), most_missed_topics (lowest correct rate, enough data only, `ANALYTICS_MOST_MISSED_TOPICS` = 5),
+  lowest_engagement_sessions (lowest `per_student`, `ANALYTICS_LOWEST_SESSIONS` = 3), students: [{student_id,
+  matric_no, name, attendance_rate, absences, consecutive_absences, attendance_enough_data, participation,
+  participation_per_session, questions (named only), participation_enough_data, graded_average,
+  graded_trend, graded_enough_data, games_played, games_held, at_risk: [rule]}]}`. Confusion is only in
+  `participation_trend` (per session), never per student (FR-515).
+- `GET /lecturer/classes/{occurrence_id}/analytics/students/{student_id}` (students.id) → `{occurrence_id, course_name,
+  from_date, to_date, indicators` (S60 `StudentIndicators` without `participation.confusion` and
+  `participation.by_session[].confusion`, FR-515), `attendance_by_session: [{session_id, date, class_type,
+  status}]` (excused included), `at_risk: [{rule, value, threshold, detail}]}`; 404 if not enrolled in the course.
+  Stored alerts and their follow-up arrive with S64/S65.
+- `GET /lecturer/classes/{occurrence_id}/analytics/export.csv` → `text/csv` attachment
+  `analytics_<course>[_<from>_<to>].csv`, one row per student: `Matric no, Name, Attendance rate %, Absences,
+  Consecutive absences, Participation, Participation per session, Questions, Graded average %,
+  Graded trend, Games played, Games held, At-risk rules, Not enough data`. Formula-like text gets a leading `'`.
+- **At-risk rules (FR-708)**, `rules.evaluate(indicators, rule_settings=None)` (pure): `attendance_rate` (rate <
+  `ANALYTICS_RISK_MIN_ATTENDANCE` 80), `consecutive_absences` (≥ `ANALYTICS_RISK_CONSECUTIVE_ABSENCES` 3),
+  `declining_scores` (`declining_run` ≥ `ANALYTICS_RISK_DECLINING_QUIZZES` 3), `participation_drop` (average of the
+  last `ANALYTICS_RISK_RECENT_SESSIONS` 2 counted sessions below the earlier average by more than
+  `ANALYTICS_RISK_PARTICIPATION_DROP` 0.5; earlier average must be > 0). Each skips "not enough data". Per-course
+  overrides and on/off: S63.
