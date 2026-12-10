@@ -88,8 +88,8 @@ test.describe('at 1280 px', () => {
 
     // The Questions tab: distribution, most missed, each question with its correct rate and options
     await byId(page, 'results-tab-questions').click()
-    await expect(all(page, 'results-band')).toHaveCount(10)
-    for (const label of ['0–10%: 1', '50–60%: 1', '90–100%: 1', '10–20%: 0']) {
+    await expect(all(page, 'results-band')).toHaveCount(3)                      // only ranges with students
+    for (const label of ['0–10%: 1', '50–60%: 1', '90–100%: 1']) {
       await expect(page.getByLabel(label, { exact: true }).filter({ visible: true })).toHaveCount(1)
     }
     await expect(all(page, 'results-question-row')).toHaveCount(3)

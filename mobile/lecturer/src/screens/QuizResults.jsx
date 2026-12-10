@@ -36,17 +36,18 @@ function Bar({ share, tone = C.primary }) {
   )
 }
 
+// Only the score ranges some student is in, as horizontal bars: "50–60%  ███  2 students"
 function Distribution({ bands }) {
-  const bars = distributionBars(bands)
+  const bars = distributionBars(bands).filter(b => b.count > 0)
   return (
     <View style={s.bands}>
       {bars.map(b => (
         <View key={b.key} style={s.band} testID="results-band" accessibilityLabel={`${b.label}: ${b.count}`}>
-          <Text style={s.bandCount}>{b.count || ''}</Text>
+          <Text style={s.bandLabel}>{b.label}</Text>
           <View style={s.bandTrack}>
-            <View style={[s.bandFill, { height: `${Math.round(b.share * 100)}%` }]} />
+            <View style={[s.bandFill, { width: `${Math.max(4, Math.round(b.share * 100))}%` }]} />
           </View>
-          <Text style={s.bandLabel} numberOfLines={1}>{b.key}</Text>
+          <Text style={s.bandCount}>{b.count} student{b.count === 1 ? '' : 's'}</Text>
         </View>
       ))}
     </View>
@@ -311,7 +312,7 @@ export default function QuizResults({ navigation, route }) {
 
         {tab === 'attempts' ? (
           <>
-            <Text style={s.listTitle}>Attempts <Text style={s.listSub}>tap a row to view / score answers</Text></Text>
+            <Text style={s.listTitle}>Attempts</Text>
             <View style={s.list} testID="results-submissions">
               {results.submissions.length ? results.submissions.map((sub, i) => {
                 const st = attemptState(sub)
@@ -343,7 +344,7 @@ export default function QuizResults({ navigation, route }) {
           </>
         ) : (
           <>
-            <QuizSection tint="blue" badge="Score distribution (%)" testID="results-distribution">
+            <QuizSection tint="blue" badge="Score distribution" testID="results-distribution">
               {results.graded_count ? <Distribution bands={results.distribution} />
                 : <Muted testID="results-distribution-empty">No fully marked submissions yet.</Muted>}
             </QuizSection>
@@ -395,7 +396,7 @@ const s = StyleSheet.create({
   filterPillOn: { backgroundColor: C.primary, borderColor: C.primary },
   filterText: { fontSize: 12, fontWeight: '700', color: C.textSub },
   filterTextOn: { color: '#fff' },
-  listTitle: { fontSize: 15, fontWeight: '800', color: C.text, marginTop: 8, marginBottom: 8 },
+  listTitle: { fontSize: 15, fontWeight: '700', color: C.text, marginTop: 8, marginBottom: 8 },
   listSub: { fontSize: 12, fontWeight: '400', color: C.textSub },
   list: { backgroundColor: C.card, borderRadius: 12, borderWidth: 1, borderColor: C.border, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 12 },
@@ -425,12 +426,12 @@ const s = StyleSheet.create({
   emptyText: { fontSize: 14, fontWeight: '700', color: C.text },
   track: { height: 6, borderRadius: 3, backgroundColor: C.gray100, overflow: 'hidden', marginTop: 6 },
   fill: { height: 6, borderRadius: 3 },
-  bands: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, marginTop: 4 },
-  band: { flex: 1, alignItems: 'center', minWidth: 0 },
-  bandCount: { fontSize: 11, color: C.textSub, height: 14 },
-  bandTrack: { width: '100%', height: 80, justifyContent: 'flex-end', backgroundColor: C.gray50, borderRadius: 4 },
-  bandFill: { width: '100%', backgroundColor: C.primary, borderRadius: 4 },
-  bandLabel: { fontSize: 10, color: C.textHint, marginTop: 4 },
+  bands: { gap: 8, marginTop: 2 },
+  band: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  bandLabel: { width: 70, fontSize: 12, fontWeight: '600', color: C.textSub },
+  bandTrack: { flex: 1, height: 12, backgroundColor: C.gray100, borderRadius: 6, overflow: 'hidden' },
+  bandFill: { height: 12, backgroundColor: C.primary, borderRadius: 6 },
+  bandCount: { width: 76, fontSize: 12, color: C.text, textAlign: 'right' },
   qRow: { paddingVertical: 8, borderTopWidth: 1, borderTopColor: C.border, marginTop: 6 },
   qHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   qNum: { fontSize: 12, fontWeight: '600', color: C.textSub },
