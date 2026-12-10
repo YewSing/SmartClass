@@ -1069,7 +1069,7 @@ Frozen dataclasses; fields only ever added.
 
 ### Lecturer analytics views (S61, FR-703, FR-704, FR-707, FR-714, FR-716)
 
-`app/routers/analytics.py` over `app/services/analytics/views.py` and `rules.py`; read only, no schema change.
+`app/routers/analytics.py` over `app/services/analytics/views.py` and `rules.py`; read only.
 Lecturers must teach the class (`ensure_teaches_occurrence`: 403, also for an unknown class); admins see every class
 (404 for an unknown one); students 403. Everything is the class's **course** (all its classes), lecturer view (unreleased
 quiz results included). Optional `?from=&to=` (inclusive dates; 422 if from > to).
@@ -1100,8 +1100,27 @@ quiz results included). Optional `?from=&to=` (inclusive dates; 422 if from > to
   `ANALYTICS_RISK_MIN_ATTENDANCE` 80), `consecutive_absences` (≥ `ANALYTICS_RISK_CONSECUTIVE_ABSENCES` 3),
   `declining_scores` (`declining_run` ≥ `ANALYTICS_RISK_DECLINING_QUIZZES` 3), `participation_drop` (average of the
   last `ANALYTICS_RISK_RECENT_SESSIONS` 2 counted sessions below the earlier average by more than
-  `ANALYTICS_RISK_PARTICIPATION_DROP` 0.5; earlier average must be > 0). Each skips "not enough data". Per-course
-  overrides and on/off: S63.
+  `ANALYTICS_RISK_PARTICIPATION_DROP` 0.5; earlier average must be > 0). Each skips "not enough data". The views
+  use the course's own settings (S63, below).
+
+### At-risk thresholds per course (S63, FR-708, FR-709, FR-715)
+
+Table `m7_rule_settings` (one row per course, migration `f8a9b0c1d2e4`): nullable thresholds `min_attendance,
+consecutive_absences, declining_quizzes, participation_drop, recent_sessions` (NULL = the `ANALYTICS_RISK_*`
+default) and `attendance_rate_on, consecutive_absences_on, declining_scores_on, participation_drop_on` (default
+true), `updated_by`, `updated_at`. No row = all defaults, every rule on. In code:
+`app/services/analytics/rule_settings.for_course(db, course_id) -> rules.RuleSettings` (thresholds + `enabled`
+frozenset); `rules.evaluate` never runs a rule that is off. S64 evaluation should load settings through it.
+
+- `GET /lecturer/classes/{occurrence_id}/analytics/rules` (teaching lecturer or admin, as the views) →
+  `{course_id, min_attendance, consecutive_absences, declining_quizzes, participation_drop, recent_sessions` (what
+  applies now), `enabled: {attendance_rate, consecutive_absences, declining_scores, participation_drop: bool},
+  defaults: {<5 thresholds>}, overridden: [threshold names the course set], updated_at, updated_by}`.
+- `PUT` same path (teaching lecturer only: other lecturers, admins, students 403; unknown class 403) with any of
+  the five thresholds and `enabled: {rule: bool}`; only fields sent change, a threshold sent as `null` goes back to the
+  default. Limits (422): `min_attendance` 0-100, `consecutive_absences` 1-50, `declining_quizzes` 2-20,
+  `participation_drop` 0 ≤ x < 1, `recent_sessions` 1-20; unknown fields/rules 422. A real change writes audit
+  `ANALYTICS_RULES_UPDATE` (target `course`, old/new of the changed stored fields); a no-op writes nothing.
 
 ### Student's own insights (S62, FR-705)
 

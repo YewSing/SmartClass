@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.services import attendance_read, quiz_read
 from app.services.analytics import indicators, rules
+from app.services.analytics import rule_settings as rule_config
 from app.services.analytics.indicators import Minimums, StudentIndicators
 from app.services.interaction.summary import safe_cell
 
@@ -280,7 +281,8 @@ async def class_dashboard(db: AsyncSession, *, occurrence_id: int, course_id: in
     games = await quiz_read.course_game_participation(db, course_id, from_date, to_date)
     topic_rows = await quiz_read.course_topic_results(db, course_id, from_date, to_date)
 
-    rows = [_row(s, rules.evaluate(s, rule_settings)) for s in students]
+    rs = rule_settings or await rule_config.for_course(db, course_id)      # the course's own settings (FR-709)
+    rows = [_row(s, rules.evaluate(s, rs)) for s in students]
     engagement = _engagement(totals, records)
     topics = _topics(topic_rows, mins)
     missed = sorted((t for t in topics if t.enough_data and t.correct_rate is not None),
@@ -308,6 +310,7 @@ async def student_view(db: AsyncSession, *, occurrence_id: int, course_id: int, 
     if ind is None:
         return None
     marks = await attendance_read.student_records(db, student_id, course_id, from_date, to_date)
+    rule_settings = rule_settings or await rule_config.for_course(db, course_id)
     return StudentView(
         occurrence_id=occurrence_id, course_name=course_name, from_date=from_date, to_date=to_date,
         indicators=_for_lecturer(ind),

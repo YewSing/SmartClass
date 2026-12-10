@@ -10,7 +10,8 @@ behind it. Every rule skips an indicator that is "not enough data" (FR-706).
   lower than the average of the sessions before them by more than `participation_drop` (a share, 0-1);
   needs at least one earlier session with participation above 0.
 
-Defaults come from the settings (`ANALYTICS_RISK_*`). S63 adds per-course overrides and on/off per rule.
+Defaults come from the settings (`ANALYTICS_RISK_*`); a course's own thresholds and on/off choices (FR-709) are
+loaded by `rule_settings.for_course` (S63). A rule that is off (`enabled`) is never evaluated.
 """
 from __future__ import annotations
 
@@ -33,6 +34,7 @@ class RuleSettings:
     declining_quizzes: int
     participation_drop: float
     recent_sessions: int
+    enabled: frozenset[Rule] = frozenset(RULES)      # rules that are on (FR-709)
 
     @classmethod
     def from_settings(cls) -> RuleSettings:
@@ -58,25 +60,27 @@ def _avg(xs: list[int]) -> float:
 def evaluate(ind: StudentIndicators, rs: RuleSettings | None = None) -> tuple[RuleHit, ...]:
     rs = rs or RuleSettings.from_settings()
     hits: list[RuleHit] = []
+    on = rs.enabled
 
     a = ind.attendance
-    if a.enough_data and a.rate is not None and a.rate < rs.min_attendance:
+    if "attendance_rate" in on and a.enough_data and a.rate is not None and a.rate < rs.min_attendance:
         hits.append(RuleHit("attendance_rate", a.rate, rs.min_attendance,
                             f"Attendance {a.rate:g}% over {a.counted_sessions} sessions "
                             f"(minimum {rs.min_attendance:g}%)"))
-    if a.enough_data and a.consecutive_absences >= rs.consecutive_absences:
+    if "consecutive_absences" in on and a.enough_data and a.consecutive_absences >= rs.consecutive_absences:
         hits.append(RuleHit("consecutive_absences", a.consecutive_absences, rs.consecutive_absences,
                             f"Absent from the last {a.consecutive_absences} sessions in a row"))
 
     g = ind.graded
-    if g.enough_data and g.declining_run >= rs.declining_quizzes:
+    if "declining_scores" in on and g.enough_data and g.declining_run >= rs.declining_quizzes:
         done = [p.percent for p in g.scores if p.complete][-g.declining_run:]
         hits.append(RuleHit("declining_scores", g.declining_run, rs.declining_quizzes,
                             "Graded-quiz scores falling: " + " → ".join(f"{x:g}%" for x in done)))
 
     p = ind.participation
     series = [s.participation for s in p.by_session]
-    if p.enough_data and rs.recent_sessions > 0 and len(series) > rs.recent_sessions:
+    if ("participation_drop" in on and p.enough_data and rs.recent_sessions > 0
+            and len(series) > rs.recent_sessions):
         earlier, recent = series[:-rs.recent_sessions], series[-rs.recent_sessions:]
         before, now = _avg(earlier), _avg(recent)
         if before > 0:

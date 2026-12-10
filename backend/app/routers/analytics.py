@@ -15,11 +15,12 @@ from app.core.database import get_db
 from app.core.deps import ensure_teaches_occurrence, require_role
 from app.models.class_ import ClassOccurrence
 from app.models.user import User
-from app.services.analytics import insights, views
+from app.services.analytics import insights, rule_settings, views
 
 router = APIRouter(tags=["analytics"])
 
 _staff = require_role("lecturer", "admin")
+_lecturer = require_role("lecturer")
 _student = require_role("student")
 
 
@@ -78,6 +79,22 @@ async def student_analytics(occurrence_id: int, student_id: int, from_: date | N
     if view is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not in this course")
     return view
+
+
+@router.get("/lecturer/classes/{occurrence_id}/analytics/rules", response_model=rule_settings.RuleSettingsOut)
+async def get_rules(occurrence_id: int, db: AsyncSession = Depends(get_db), actor: User = Depends(_staff)):
+    """The course's at-risk thresholds and which rules are on (FR-709): defaults with the course's own values."""
+    occ = await _class(db, actor, occurrence_id)
+    return await rule_settings.read(db, occ.course_id)
+
+
+@router.put("/lecturer/classes/{occurrence_id}/analytics/rules", response_model=rule_settings.RuleSettingsOut)
+async def put_rules(occurrence_id: int, body: rule_settings.RuleSettingsIn, db: AsyncSession = Depends(get_db),
+                    actor: User = Depends(_lecturer)):
+    """Change the course's thresholds or turn rules on/off; teaching lecturer only, audited (FR-709, FR-715).
+    Only the fields sent change; a threshold sent as null goes back to the default."""
+    occ = await _class(db, actor, occurrence_id)
+    return await rule_settings.update(db, actor, occ.course_id, body)
 
 
 @router.get("/student/me/insights", response_model=insights.StudentInsights)
