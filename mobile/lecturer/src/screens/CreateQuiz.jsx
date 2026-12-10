@@ -212,7 +212,9 @@ export default function CreateQuiz({ navigation, route }) {
 
   const openAi = () => {
     setAiError(null)
-    if (!quiz && courseId != null) loadMaterials(courseId)
+    setChosen([])
+    const id = quiz?.course_id ?? courseId
+    if (id != null) loadMaterials(id)
     setSheet({ kind: 'ai' })
   }
 
@@ -241,7 +243,7 @@ export default function CreateQuiz({ navigation, route }) {
     if (!text) { setAiError('Say what to change, e.g. "make question 3 harder".'); return }
     setAiError(null)
     try {
-      await run('ai', () => api.refineQuiz(quiz.id, text), { done: 'Draft updated', quiet: true })
+      await run('ai', () => api.refineQuiz(quiz.id, text, chosen), { done: 'Draft updated', quiet: true })
       setPrompt(''); setSheet(null)
     } catch (e) {
       setAiError(e.message ?? 'The AI could not change the draft')
@@ -522,6 +524,26 @@ export default function CreateQuiz({ navigation, route }) {
         {quiz ? (
           <>
             <Text style={kit.hint}>For example “make question 3 harder” or “add two questions on test oracles”.</Text>
+            <Text style={kit.subLabel}>Materials (optional)</Text>
+            {materials == null ? <ActivityIndicator color={C.primary} style={styles.spin} /> : materials.length ? (
+              <>
+                <Text style={kit.hint}>Pick files for the AI to use from now on; with none picked, it keeps using the same ones as before.</Text>
+                <View style={kit.chips}>
+                  {materials.map(m => {
+                    const on = chosen.includes(m.id)
+                    return (
+                      <TouchableOpacity key={m.id} style={[kit.chip, on && kit.chipOn]} testID="quiz-refine-material"
+                        disabled={busy === 'ai'}
+                        onPress={() => setChosen(cur => cur.includes(m.id) ? cur.filter(x => x !== m.id) : [...cur, m.id])}
+                        accessibilityRole="checkbox" accessibilityState={{ checked: on }}>
+                        <Text style={[kit.chipText, on && kit.chipTextOn]} numberOfLines={1}>{m.title}</Text>
+                      </TouchableOpacity>
+                    )
+                  })}
+                </View>
+              </>
+            ) : <Text style={kit.hint}>No indexed materials in this course yet.</Text>}
+            <Text style={kit.subLabel}>What to change</Text>
             <TextInput style={[kit.input, styles.multi]} multiline value={prompt} onChangeText={setPrompt} maxLength={PROMPT_MAX}
               editable={busy !== 'ai'} testID="quiz-refine-input" textAlignVertical="top" />
             {aiError ? <Text style={styles.error} testID="quiz-refine-error">{aiError}</Text> : null}

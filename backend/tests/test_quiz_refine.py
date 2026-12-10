@@ -395,8 +395,31 @@ async def test_a_course_without_materials_is_422(shino_class, script, search):
 
 
 @pytest.mark.db
+async def test_refine_can_choose_the_materials_from_now_on(shino_class, script, search):
+    c = shino_class
+    quiz = await approved_quiz(c)
+    await set_scope(quiz, material_ids=[1])
+    search(passage(1, material_id=1, title="Old.pdf"), passage(2, material_id=2, title="Chosen.pdf"))
+    fake = script(about(), changes(new(short("X?", origin="from_material", source=1))))
+    body = {"prompt": "Add one on the chosen file", "material_ids": [2]}
+    after = await call(c, "POST", f"{URL}/{quiz['id']}/refine", 200, json=body)
+    assert after["questions"][3]["source_file"] == "Chosen.pdf"
+    assert "Old.pdf" not in fake.calls[1][-1]["content"]                  # only the chosen material reaches the AI
+    assert (await scope_of(quiz))["material_ids"] == [2]
+    # an empty list goes back to every material; leaving it out keeps the choice
+    script(about(), changes(new(short("Y?"))))
+    await call(c, "POST", f"{URL}/{quiz['id']}/refine", 200, json={"prompt": "Add one", "material_ids": []})
+    assert (await scope_of(quiz))["material_ids"] is None
+    await set_scope(quiz, material_ids=[2])
+    script(about(), changes(new(short("Z?"))))
+    await refine_(c, quiz, prompt="Add another")
+    assert (await scope_of(quiz))["material_ids"] == [2]
+
+
+@pytest.mark.db
 @pytest.mark.parametrize("body", [{}, {"prompt": ""}, {"prompt": "  "}, {"prompt": "x" * 2001}, {"prompt": None},
-                                  {"prompt": "a\x00b"}, {"prompt": "x", "extra": 1}])
+                                  {"prompt": "a\x00b"}, {"prompt": "x", "extra": 1},
+                                  {"prompt": "x", "material_ids": [0]}, {"prompt": "x", "material_ids": list(range(1, 52))}])
 async def test_bad_refine_input_is_422(shino_class, script, body):
     c = shino_class
     quiz = await quiz_with(c)

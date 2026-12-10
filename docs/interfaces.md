@@ -698,8 +698,10 @@ By hand: `app/services/quiz_questions.py`; with the AI: `app/services/quiz/refin
   not a change.
 - `POST /questions/{qid}/regenerate {instruction? ≤ 2000}`: the AI writes a different question of the same type
   in its place.
-- `POST /refine {prompt ≤ 2000}`: the AI replaces, removes and adds questions as asked ("make question 3
+- `POST /refine {prompt ≤ 2000, material_ids?}`: the AI replaces, removes and adds questions as asked ("make question 3
   harder"); all others stay exactly as they are. It doesn't change settings (422 "nothing to change").
+  `material_ids` (≤ 50), when given, replaces the materials the AI may use from then on (`[]` = every material of
+  the course); left out, the draft keeps its choice.
 - All need a draft without attempts (409), and a question of another quiz is 404. At most
   `QUIZ_MAX_QUESTIONS` (50) per quiz (422).
 - AI changes keep to `m6_quizzes.ai_scope` (`AiScope`: only_material, material_ids, sections), saved with the

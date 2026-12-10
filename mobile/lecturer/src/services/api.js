@@ -227,7 +227,9 @@ export const approveQuizQuestions = (id, ids, approved) =>
   apiCall('PUT', `${qz(id)}/questions/approval`, { question_ids: ids, approved })
 export const regenerateQuizQuestion = (id, qid, instruction) =>
   apiCall('POST', `${qz(id)}/questions/${qid}/regenerate`, { instruction: instruction?.trim() || null })
-export const refineQuiz = (id, prompt) => apiCall('POST', `${qz(id)}/refine`, { prompt })
+// materialIds: the materials the AI may use from now on (left out: keep the draft's choice)
+export const refineQuiz = (id, prompt, materialIds) =>
+  apiCall('POST', `${qz(id)}/refine`, materialIds?.length ? { prompt, material_ids: materialIds } : { prompt })
 
 // Results and short-answer review (S45/S46, shown in S53; graded quizzes only)
 export const getQuizResults = (id) => apiCall('GET', `${qz(id)}/results`)

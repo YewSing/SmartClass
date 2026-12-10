@@ -151,6 +151,8 @@ async def refine(db: AsyncSession, actor: User, quiz_id: int, body: QuizRefineIn
 
     plan = await read_request(body.prompt, draft.questions)
     scope = draft.scope
+    if "material_ids" in body.model_fields_set:
+        scope = scope.model_copy(update={"material_ids": body.material_ids or None})
     if plan.only_material is not None:
         scope = scope.model_copy(update={"only_material": plan.only_material})
     passages = await request_passages(draft.course.id, body.prompt, plan, draft.questions, scope)

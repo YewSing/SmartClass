@@ -445,3 +445,7 @@ Tests: lecturer unit 95/95; Playwright dashboard, live-session, desktop pass. NO
 - TEST-CHANGE: quiz-graded.yaml (student Maestro) - "All quizzes" now lists courses; the flow opens course E2E051 to
   find the submitted quiz. Not re-run (no emulator in this session).
 
+- 2026-12-10, later: "Change with AI" on a draft can also pick materials. Interface: `POST /lecturer/quizzes/{id}/refine`
+  takes optional `material_ids` (replaces the draft's chosen materials; `[]` = all; left out = keep). Tests:
+  `test_quiz_refine.py` +1 and two more bad-input cases (86 pass). Also: the attempt page's Marks show "score / total";
+  the score distribution lists only ranges with students.

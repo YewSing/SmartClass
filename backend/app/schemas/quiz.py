@@ -191,9 +191,11 @@ class QuestionRegenerateIn(BaseModel):
 
 
 class QuizRefineIn(BaseModel):
-    """What to change in the draft, e.g. "make question 3 harder"."""
+    """What to change in the draft, e.g. "make question 3 harder". `material_ids`, when given, replaces the
+    materials the AI may use from now on (an empty list: every material of the course)."""
     model_config = ConfigDict(extra="forbid")
     prompt: Annotated[str, Field(min_length=1, max_length=DRAFT_PROMPT_MAX_CHARS), AfterValidator(_required)]
+    material_ids: Optional[Annotated[list[_MaterialId], Field(max_length=MAX_DRAFT_MATERIALS)]] = None
 
 
 class QuestionOut(BaseModel):
