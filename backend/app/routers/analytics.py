@@ -1,8 +1,8 @@
 """Module 7 analytics: lecturer views (FR-703, FR-704, FR-707, FR-714, FR-716) — S61; a student's own
-insights (FR-705) — S62.
+insights (FR-705) — S62; at-risk thresholds (S63) and the alert list with follow-up (FR-712) — S65.
 
 A student reaches only their own insights in a course they're enrolled in. A lecturer reaches a class's analytics only if they teach it (`ensure_teaches_occurrence`, 403 also for an
-unknown class); an administrator may open any class (404 if it doesn't exist). Read only.
+unknown class); an administrator may open any class (404 if it doesn't exist) but changes nothing.
 """
 from datetime import date
 
@@ -15,7 +15,7 @@ from app.core.database import get_db
 from app.core.deps import ensure_teaches_occurrence, require_role
 from app.models.class_ import ClassOccurrence
 from app.models.user import User
-from app.services.analytics import insights, rule_settings, views
+from app.services.analytics import alert_followup, insights, rule_settings, views
 
 router = APIRouter(tags=["analytics"])
 
@@ -95,6 +95,26 @@ async def put_rules(occurrence_id: int, body: rule_settings.RuleSettingsIn, db: 
     Only the fields sent change; a threshold sent as null goes back to the default."""
     occ = await _class(db, actor, occurrence_id)
     return await rule_settings.update(db, actor, occ.course_id, body)
+
+
+@router.get("/lecturer/classes/{occurrence_id}/analytics/alerts", response_model=alert_followup.AlertList)
+async def list_alerts(occurrence_id: int, state: alert_followup.StateFilter = Query("active"),
+                      include_dismissed: bool = Query(False), db: AsyncSession = Depends(get_db),
+                      actor: User = Depends(_staff)):
+    """The course's at-risk students with their rules and evidence (FR-712). Default: active alerts not dismissed;
+    `state=cleared|all` for history, `include_dismissed=true` to see dismissed ones too."""
+    occ = await _class(db, actor, occurrence_id)
+    return await alert_followup.list_for_course(db, occ.course_id, state, include_dismissed)
+
+
+@router.post("/lecturer/classes/{occurrence_id}/analytics/alerts/{alert_id}/follow-up",
+             response_model=alert_followup.AlertOut)
+async def follow_up_alert(occurrence_id: int, alert_id: int, body: alert_followup.FollowUpIn,
+                          db: AsyncSession = Depends(get_db), actor: User = Depends(_lecturer)):
+    """Mark an alert acknowledged, followed up or dismissed, with an optional note; teaching lecturer only,
+    audited (FR-712, FR-715). 404 if the alert isn't one of the class's course."""
+    occ = await _class(db, actor, occurrence_id)
+    return await alert_followup.follow_up(db, actor, occ.course_id, alert_id, body)
 
 
 @router.get("/student/me/insights", response_model=insights.StudentInsights)

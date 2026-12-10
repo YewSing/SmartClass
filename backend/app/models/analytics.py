@@ -46,6 +46,8 @@ class Alert(Base):
         CheckConstraint("state IN ('active','cleared')", name="ck_m7_alerts_state"),
         CheckConstraint("rule IN ('attendance_rate','consecutive_absences','declining_scores','participation_drop')",
                         name="ck_m7_alerts_rule"),
+        CheckConstraint("follow_up IS NULL OR follow_up IN ('acknowledged','followed_up','dismissed')",
+                        name="ck_m7_alerts_follow_up"),
         Index("uq_m7_alerts_active", "course_id", "student_id", "rule", unique=True,
               postgresql_where=text("state = 'active'")),
         Index("ix_m7_alerts_course", "course_id", "state"),
@@ -62,6 +64,11 @@ class Alert(Base):
     raised_at: Mapped[datetime] = mapped_column(nullable=False)        # naive MYT, the rule first held
     last_seen_at: Mapped[datetime] = mapped_column(nullable=False)     # ...last evaluation it still held
     cleared_at: Mapped[Optional[datetime]] = mapped_column()           # ...first evaluation it no longer held
+    # S65 (FR-712): the lecturer's follow-up, latest only (the audit log keeps every change)
+    follow_up: Mapped[Optional[str]] = mapped_column(String(16))       # acknowledged | followed_up | dismissed
+    follow_up_note: Mapped[Optional[str]] = mapped_column(Text)
+    follow_up_by: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    follow_up_at: Mapped[Optional[datetime]] = mapped_column()         # naive MYT
 
 
 class EvalState(Base):

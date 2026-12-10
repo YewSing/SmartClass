@@ -1144,6 +1144,26 @@ alert_id, student_id, rule, message}` with `message` = "<name> (<matric>) — <r
 notification. No longer holding (below threshold, not enough data, rule off, student left) → `cleared`; holding again
 later is a new alert and a new notification. S65 adds the lecturer's follow-up on these rows.
 
+### At-risk list and follow-up (S65, FR-712, FR-715)
+
+`app/routers/analytics.py` over `app/services/analytics/alert_followup.py`; migration `b0c1d2e3f4a6` adds to
+`m7_alerts`: `follow_up` (null | acknowledged | followed_up | dismissed), `follow_up_note`, `follow_up_by` (users.id),
+`follow_up_at` (naive MYT). Latest follow-up only; every change is in the audit log.
+
+- `GET /lecturer/classes/{occurrence_id}/analytics/alerts?state=active|cleared|all&include_dismissed=false`
+  (teaching lecturer, `ensure_teaches_occurrence`, 403 otherwise; admins any class, 404 if unknown; 422 for another
+  state). Default = the working list: active alerts that aren't dismissed. → `{course_id, state, include_dismissed,
+  student_count, alert_count, students: [{student_id, name, matric_no, alerts: [{id, student_id, rule, rule_label,
+  state, value, threshold, detail, raised_at, last_seen_at, cleared_at, follow_up, follow_up_note, follow_up_by,
+  follow_up_by_name, follow_up_at}]}]}`; students by name, their alerts newest first.
+- `POST /lecturer/classes/{occurrence_id}/analytics/alerts/{alert_id}/follow-up` body `{status: acknowledged |
+  followed_up | dismissed, note?: ≤1000 chars, blank = none}` (teaching lecturer only; admins, students and other
+  lecturers 403; an alert not of the class's course 404; 422 for bad bodies) → the alert as above. Any status can
+  follow any other. A real change writes audit `ANALYTICS_ALERT_FOLLOW_UP` (target `m7_alert`, old `{follow_up, note,
+  course_id, student_id, rule}`, new `{follow_up, note}`); re-sending the same status and note is not audited.
+  The follow-up never changes evaluation: a dismissed alert still holding stays active (just hidden); when it clears
+  and recurs the new alert has no follow-up and returns to the list.
+
 ### Student's own insights (S62, FR-705)
 
 `GET /student/me/insights?course_id=` (students only; lecturers/admins 403) in `app/routers/analytics.py` over
