@@ -174,5 +174,13 @@ class Settings(BaseSettings):
     QUIZ_RELEASE_SECONDS: float = 5.0          # looks for quizzes whose results come out by themselves; <= 0 = off
     QUIZ_MOST_MISSED: int = 5                  # questions in the lecturer's most-missed list (S46, FR-619)
 
+    # ── Module 7: learning analytics (S60, FR-702, FR-706) ───────────────────
+    # Below these an indicator is "not enough data" (shown as such, never alerted on).
+    ANALYTICS_MIN_SESSIONS: int = 3            # counted class sessions (attendance, participation)
+    ANALYTICS_MIN_GRADED_QUIZZES: int = 3      # complete graded scores (average, trend)
+    ANALYTICS_MIN_GAMES: int = 2               # games held in the course (game participation)
+    ANALYTICS_MIN_TOPIC_QUESTIONS: int = 3     # graded answers on one topic (topic mastery)
+    ANALYTICS_TREND_FLAT_POINTS: float = 2.0   # a score trend under this many points per quiz is "flat"
+
 
 settings = Settings()

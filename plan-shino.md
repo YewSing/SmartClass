@@ -126,11 +126,11 @@ Run the loop with `/shino-run-plan [rounds]` (or `bash scripts/shino/run-tasks.s
   Done when: the lecturer hosts from the browser (question, live answer counts, pause/skip/end, reveal, leaderboard); students play on the phone with countdown, correct/wrong feedback, streak indicator and a final podium. Playwright `quiz-game.spec.js` and Maestro `quiz-game.yaml` pass.
 - [x] **S53 [UI] Lecturer results and short-answer review.** Depends on: S46, S50.
   Done when: results screen (distribution, averages, per-question correct rate, most-missed) and flagged short answers the lecturer can re-score with feedback; release controls. Playwright `quiz-results.spec.js` passes.
-- [ ] **S54 [HUMAN] Checkpoint: quizzes in class.** Shino runs a game quiz and a graded quiz with a few phones, then ticks `[x]`.
+- [x] **S54 [HUMAN] Checkpoint: quizzes in class.** Shino runs a game quiz and a graded quiz with a few phones, then ticks `[x]`.
 
 ## 4. Module 7 — Learning Analytics and Early Warning
 
-- [ ] **S60 [API] Indicators (FR-701, FR-702, FR-706, FR-713).** Depends on: S54.
+- [x] **S60 [API] Indicators (FR-701, FR-702, FR-706, FR-713).** Depends on: S54.
   Done when: `app/services/analytics/indicators.py` computes per student per course every FR-702 figure, reading only `attendance_read`, `interaction_read` and `quiz_read` (Late counts as attended, Excused is not an absence); "not enough data" below configurable minimums; anonymous questions only in class totals. Tests per indicator with built fixtures.
 - [ ] **S61 [API] Lecturer class and student views (FR-703, FR-704, FR-707, FR-714, FR-716).** Depends on: S60.
   Done when: class dashboard (attendance trend by session, participation trend, quiz performance by quiz and topic, at-risk count, most-missed topics, lowest-engagement sessions), student-level view, CSV export; lecturers who don't teach the class get 403 via `ensure_teaches_occurrence`, admins see all. Tests including cross-lecturer denial.

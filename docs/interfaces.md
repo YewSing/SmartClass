@@ -1030,3 +1030,39 @@ quizzes have no leaderboard: 404 (after the access check). Access as for the gam
   the lecturer too (projector); only they see their own name (`me`). Read when shown, so a change applies to past boards.
 - **Profile:** `GET /student/me/game-profile` · `PUT {nickname (null/"" = none; spaces collapsed; no control or invisible
   characters), hidden}` → `{nickname, hidden, shown_as}` (`shown_as` null when hidden). Students only (403).
+
+## Module 7 — Learning analytics indicators (S60, Shino; FR-701, FR-702, FR-706, FR-713)
+
+`app/services/analytics/indicators.py`. Read only (never commits), built only from `attendance_read` (M3),
+`interaction_read` (M5) and `quiz_read` (M6). **No permission checks**: the caller checks NFR-04 / FR-714 first.
+Frozen dataclasses; fields only ever added.
+
+| Function | Arguments | Returns |
+|---|---|---|
+| `course_indicators` | `db, course_id, from_date=None, to_date=None, *, minimums=None` | `list[StudentIndicators]`, every enrolled student, by matric no. Lecturer view (unreleased quiz results included) |
+| `student_indicators` | `db, student_id, course_id, *, audience, from_date=None, to_date=None, minimums=None` | `StudentIndicators`, or `None` if not enrolled. `audience="student"` for the student's own view: only released quiz results (FR-618) |
+| `class_totals` | `db, course_id, from_date=None, to_date=None` | `ClassTotals`: interaction totals over the closed sessions, anonymous questions included, no identity |
+| `build_student` | the rows of the three reads for one student | `StudentIndicators` (pure, no DB) |
+
+- `StudentIndicators`: `student_id, matric_no, name, course_id, course_code, attendance, participation, graded, games,
+  topics_graded, topics_game`.
+- `attendance`: `present, late, excused, absent, counted_sessions, rate` (percent or None), `absences` (= absent),
+  `consecutive_absences, longest_absences, last_attended, enough_data`. Late = attended; Excused is neither (FR-308).
+- `participation`: `sessions` (closed sessions of the student's classes, Excused ones left out), `polls_answered,
+  questions` (named only, FR-713), `reactions, quick_answers, upvotes, confusion, participation` (= polls + questions +
+  reactions), `per_session`, `by_session` (oldest first: `session_id, date, status, polls_answered, questions,
+  reactions, quick_answers, upvotes, confusion, participation`), `enough_data`. A running class counts once closed.
+- `graded`: `scores` (every graded quiz taken, oldest first: `quiz_id, quiz_title, date, percent, complete`),
+  `quizzes, average, latest, trend` (`up|down|flat` by least-squares slope, flat within `ANALYTICS_TREND_FLAT_POINTS`;
+  None under 2 scores), `declining_run` (scores at the end each lower than the one before: [80, 70, 60] → 3),
+  `enough_data`. Figures use complete scores only (no short answer waiting for a grade).
+- `games`: `games_held` (played by anyone in the course), `games_played, participation_rate, questions_answered,
+  correct_count, correct_rate, enough_data`.
+- `topics_graded` / `topics_game` (never mixed): `quiz_type, topic, question_count, answered_count, correct_count,
+  pending_count, correct_rate, enough_data`; by topic name, no topic last.
+- `ClassTotals`: `course_id, sessions, polls_run, poll_answers, questions, anonymous_questions, upvotes, quick_answers,
+  reactions, confusion, by_session` (M5 `SessionInteractionTotals`, closed sessions, oldest first).
+- **Not enough data (FR-706):** `enough_data` is false below the minimums `ANALYTICS_MIN_SESSIONS` (3 counted
+  sessions: attendance, participation), `ANALYTICS_MIN_GRADED_QUIZZES` (3 complete scores), `ANALYTICS_MIN_GAMES`
+  (2 games held), `ANALYTICS_MIN_TOPIC_QUESTIONS` (3 graded answers on the topic). The figures are still filled in;
+  screens show "not enough data" and the at-risk rules skip them. `minimums=Minimums(...)` overrides them per call.

@@ -464,3 +464,9 @@ Tests: lecturer unit 95/95; Playwright dashboard, live-session, desktop pass. NO
   test_the_states_have_exactly_the_documented_fields - the three new state fields are added to the expected lists; they
   say only whether and when the game goes on (no answer or identity, NFR-41).
 - Not run: Playwright quiz-game.spec.js and Maestro quiz-game.yaml (UI only added; their testIDs are unchanged).
+
+### S60 — Indicators (FR-701, FR-702, FR-706, FR-713) — 2026-12-10
+- Changed: new `app/services/analytics/indicators.py` (`course_indicators`, `student_indicators(audience=)`, `class_totals`, pure `build_student`) reading only `attendance_read`, `interaction_read`, `quiz_read`; `ANALYTICS_MIN_*` / `ANALYTICS_TREND_FLAT_POINTS` in config.
+- Decisions: participation counted per closed session of the student's records (Excused skipped; a running class counts once closed) = polls + named questions + reactions; graded average/trend/declining run use complete scores only; `enough_data` flags each indicator but the figures stay filled; anonymous questions only in `class_totals`.
+- Interface: new "Module 7 — Learning analytics indicators" section in `docs/interfaces.md`. No schema change.
+- Tests: `test_analytics_indicators.py` (41, no DB), `test_analytics_indicators_db.py` (9, db); check.sh 1889 passed, 2 failed: M4 `test_eval_card_quality.py` ONNX "bad allocation" (out of memory under load), 3/3 pass alone. Reviewer: pass; noted one query per closed session in `_session_counts` (fine at current scale). Note: the docker CLI hangs on this machine (postgres on :5433 still works).
