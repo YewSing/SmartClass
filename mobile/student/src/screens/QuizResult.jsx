@@ -20,15 +20,40 @@ const OPTION_LOOK = {
   none: { icon: 'radio-button-off', color: C.gray400, box: null, note: null },
 }
 
+// One labelled part of a question's result, in its own tinted box so the parts are easy to tell apart
+const BLOCK = {
+  yours: { icon: 'person-circle-outline', bg: C.blueLt, bar: C.primary, fg: C.blueDk },
+  right: { icon: 'checkmark-circle-outline', bg: C.greenLt, bar: C.green, fg: C.greenDk },
+  marking: { icon: 'sparkles-outline', bg: C.purpleLt, bar: C.purple, fg: C.purple },
+  lecturer: { icon: 'chatbubble-ellipses-outline', bg: C.orangeLt, bar: C.orange, fg: C.orangeDk },
+  explain: { icon: 'bulb-outline', bg: C.gray50, bar: C.gray400, fg: C.textSub },
+}
+
+function Block({ kind, title, children, testID }) {
+  const b = BLOCK[kind]
+  return (
+    <View style={[styles.block, { backgroundColor: b.bg, borderLeftColor: b.bar }]} testID={testID}>
+      <View style={styles.blockHead}>
+        <Ionicons name={b.icon} size={15} color={b.fg} />
+        <Text style={[styles.blockTitle, { color: b.fg }]}>{title}</Text>
+      </View>
+      <Text style={styles.blockText}>{children}</Text>
+    </View>
+  )
+}
+
 function ResultQuestion({ q }) {
   const v = questionVerdict(q)
   return (
     <View style={styles.card} testID={`result-question-${q.number}`}>
       <View style={styles.qTop}>
-        <Text style={styles.qNum}>Question {q.number}</Text>
+        <View style={styles.qChip}><Text style={styles.qNum}>Question {q.number}</Text></View>
+        <View style={styles.grow} />
+        {q.score != null ? <Text style={styles.qScore}>{Math.round(q.score * 100) / 100} / 1</Text> : null}
         {v ? <Badge variant={v.variant}>{v.label}</Badge> : null}
       </View>
       <Text style={styles.qText}>{q.text}</Text>
+      <View style={styles.divider} />
       {q.type === 'mcq' ? (
         <View style={styles.options}>
           {(q.options ?? []).map(o => {
@@ -46,22 +71,14 @@ function ResultQuestion({ q }) {
           {q.option_index == null ? <Text style={styles.muted}>You didn't answer this question.</Text> : null}
         </View>
       ) : (
-        <View style={styles.short}>
-          <Text style={styles.label}>Your answer</Text>
-          <Text style={styles.answer}>{q.answer_text?.trim() ? q.answer_text : 'No answer'}</Text>
-          {q.suggested_answer ? (
-            <>
-              <Text style={styles.label}>Suggested answer</Text>
-              <Text style={styles.answer}>{q.suggested_answer}</Text>
-            </>
-          ) : null}
-        </View>
+        <>
+          <Block kind="yours" title="Your answer">{q.answer_text?.trim() ? q.answer_text : 'No answer'}</Block>
+          {q.suggested_answer ? <Block kind="right" title="Suggested answer">{q.suggested_answer}</Block> : null}
+        </>
       )}
-      {q.reason ? <Text style={styles.note}><Text style={styles.noteHead}>Marking: </Text>{q.reason}</Text> : null}
-      {q.feedback ? (
-        <Text style={styles.note} testID="result-feedback"><Text style={styles.noteHead}>Lecturer: </Text>{q.feedback}</Text>
-      ) : null}
-      {q.explanation ? <Text style={styles.explain}>{q.explanation}</Text> : null}
+      {q.reason ? <Block kind="marking" title="Marking">{q.reason}</Block> : null}
+      {q.feedback ? <Block kind="lecturer" title="Lecturer's feedback" testID="result-feedback">{q.feedback}</Block> : null}
+      {q.explanation ? <Block kind="explain" title="Explanation">{q.explanation}</Block> : null}
     </View>
   )
 }
@@ -165,9 +182,13 @@ const styles = StyleSheet.create({
   pending: { fontSize: 13, color: C.yellowDk, backgroundColor: C.yellowLt, borderRadius: 8, padding: 10 },
   waiting: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', backgroundColor: C.gray50, borderRadius: 8, padding: 10 },
   waitingText: { flex: 1, fontSize: 13, color: C.text, lineHeight: 19 },
-  qTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  qNum: { fontSize: 12, fontWeight: '500', color: C.textSub },
-  qText: { fontSize: 15, color: C.text, lineHeight: 22 },
+  qTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  qChip: { backgroundColor: C.blueLt, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
+  qNum: { fontSize: 12, fontWeight: '700', color: C.primary },
+  qScore: { fontSize: 13, fontWeight: '700', color: C.text },
+  grow: { flex: 1 },
+  qText: { fontSize: 15, fontWeight: '600', color: C.text, lineHeight: 22 },
+  divider: { height: 1, backgroundColor: C.border, marginVertical: 2 },
   options: { gap: 6 },
   option: {
     flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingVertical: 9,
@@ -178,10 +199,8 @@ const styles = StyleSheet.create({
   opt_mine: { borderColor: C.primary, backgroundColor: C.blueLt },
   optionText: { flex: 1, fontSize: 14, color: C.text },
   optionNote: { fontSize: 11, fontWeight: '600' },
-  short: { gap: 4 },
-  label: { fontSize: 12, fontWeight: '500', color: C.textSub, marginTop: 2 },
-  answer: { fontSize: 14, color: C.text, lineHeight: 20 },
-  note: { fontSize: 13, color: C.text, lineHeight: 19 },
-  noteHead: { fontWeight: '600' },
-  explain: { fontSize: 13, color: C.textSub, lineHeight: 19, backgroundColor: C.gray50, borderRadius: 8, padding: 10 },
+  block: { borderRadius: 8, borderLeftWidth: 3, paddingHorizontal: 10, paddingVertical: 8, gap: 4 },
+  blockHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  blockTitle: { fontSize: 12, fontWeight: '700' },
+  blockText: { fontSize: 14, color: C.text, lineHeight: 20 },
 })
