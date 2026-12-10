@@ -1,5 +1,5 @@
-// Live results of a graded quiz (Module 6, plan-shino.md S53; FR-617–FR-619), in Shino's layout
-// (2026-12-10). The "Live results" card comes first (in progress, submitted, average
+// Live results of a graded quiz (Module 6, plan-shino.md S53; FR-617–FR-619).
+// The "Live results" card comes first (in progress, submitted, average
 // score; highest/lowest, the quiz's status and Release results / Close now / Back to draft), then the two
 // tabs under it:
 //   Student attempts — every student's attempt; tapping one opens QuizAttempt (every question of it).

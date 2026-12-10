@@ -1,5 +1,5 @@
 // Lecturer quiz results and short-answer review (plan-shino.md S53; FR-617–FR-619), on the live results
-// page of Shino's layout (2026-12-10): the Live results card, then Student attempts / Questions tabs;
+// page: the Live results card, then Student attempts / Questions tabs;
 // a student's attempt opens on its own page with every question.
 // backend/scripts/e2e_quiz_results.py publishes the graded quiz "E2E Results quiz" in WIA0000 (two
 // multiple choice, one short answer), three students take it through the real API (3/3; 1/2 right with a
@@ -84,7 +84,7 @@ test.describe('at 1280 px', () => {
     await expect(byId(page, 'results-stat-highest')).toHaveText('3 / 3')
     await expect(byId(page, 'results-stat-lowest')).toHaveText('0 / 3')
     await expect(all(page, 'results-stat-not-submitted')).toHaveCount(0)
-    await expect(all(page, 'results-stat-needs-review')).toHaveCount(0)            // no review step (2026-12-10)
+    await expect(all(page, 'results-stat-needs-review')).toHaveCount(0)            // no review step
 
     // The Questions tab: distribution, most missed, each question with its correct rate and options
     await byId(page, 'results-tab-questions').click()

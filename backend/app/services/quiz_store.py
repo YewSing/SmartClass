@@ -208,7 +208,7 @@ async def create(db: AsyncSession, actor: User, body: QuizCreate,
 
 async def copy(db: AsyncSession, actor: User, quiz_id: int, course_id: int) -> QuizDetailOut:
     """A new draft in `course_id` with the quiz's settings, AI scope and questions (approval kept), so one
-    quiz can be published to several courses (Shino's request 2026-12-10). Any status may be copied;
+    quiz can be published to several courses. Any status may be copied;
     the copy has no attempts, results or game. The lecturer must teach both courses."""
     quiz = await get_quiz(db, actor, quiz_id)
     await ensure_teaches_course(db, actor, course_id)

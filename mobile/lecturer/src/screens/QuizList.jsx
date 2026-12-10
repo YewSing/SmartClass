@@ -1,4 +1,4 @@
-// The lecturer's Quiz tab (Module 6; Shino's layout, 2026-12-10). The top bar
+// The lecturer's Quiz tab (Module 6). The top bar
 // holds "Create quiz" and "Draft (N)". Every course taught is a card with its code chip, students, class
 // time and how many published quizzes it has; tapping it opens CourseQuizzes (that course's published,
 // scheduled and closed quizzes). Drafts show only under "Draft", each with its own Publish button and

@@ -107,7 +107,7 @@ test('desktop: every screen and dialog opens without a runtime error', async ({ 
     await visible(page.getByLabel('Back')).click()
   }
 
-  // Quiz: course cards with Create quiz / Draft in the top bar, then the one-page Create quiz (2026-12-10)
+  // Quiz: course cards with Create quiz / Draft in the top bar, then the one-page Create quiz
   await page.getByTestId('sidenav-Quiz').click()
   await expect(visible(page.getByTestId('quiz-drafts'))).toBeVisible()
   await visible(page.getByTestId('quiz-new')).click()

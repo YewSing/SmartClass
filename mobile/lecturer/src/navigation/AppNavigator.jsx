@@ -94,7 +94,7 @@ function InteractionStack() {
   )
 }
 
-// Quizzes (Module 6; Shino's layout, 2026-12-10): course cards with their quizzes, Create quiz
+// Quizzes (Module 6): course cards with their quizzes, Create quiz
 // (one page: questions, details, publish), the live game host and a graded quiz's live results
 function QuizStack() {
   return (

@@ -219,7 +219,7 @@ async def read_results(quiz_id: int, db: AsyncSession = Depends(get_db), actor: 
 @router.get("/{quiz_id}/attempts/{student_id}", response_model=LecturerAttemptOut)
 async def read_attempt(quiz_id: int, student_id: int, db: AsyncSession = Depends(get_db),
                        actor: User = Depends(_lecturer)):
-    """One student's attempt: every question with their answer, the right one and the score (2026-12-10)."""
+    """One student's attempt: every question with their answer, the right one and the score."""
     return await quiz_results.lecturer_attempt(db, actor, quiz_id, student_id)
 
 

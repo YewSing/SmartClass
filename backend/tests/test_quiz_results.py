@@ -542,7 +542,7 @@ async def test_reading_results_changes_nothing(shino_class, grader):     # noqa:
         assert len((await s.execute(select(QuizAttempt))).scalars().all()) == 1
 
 
-# ── one student's attempt for the lecturer (2026-12-10) ──────────────────────
+# ── one student's attempt for the lecturer ───────────────────────────────────
 
 async def attempt_of(c, quiz, student_id, expect=200, **kw):
     return await call(c, "GET", f"{URL}/{quiz['id']}/attempts/{student_id}", expect, **kw)

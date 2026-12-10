@@ -504,7 +504,7 @@ def test_question_schema_refuses(body):
         QuestionIn(**body)
 
 
-# ── copy to another course (publish to several courses, 2026-12-10) ──────────
+# ── copy to another course (publish to several courses) ──────────────────────
 
 async def teach_other_course(c) -> int:
     """Give the SH101 lecturer a class of SH202 too; returns SH202's course id."""

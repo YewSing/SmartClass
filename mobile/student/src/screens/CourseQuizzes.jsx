@@ -1,4 +1,4 @@
-// One course's quizzes for the student (Shino's request 2026-12-10): every quiz of the course tapped on the
+// One course's quizzes for the student: every quiz of the course tapped on the
 // Quizzes page (open, upcoming, submitted and closed, in the server's order), with All / Open / Upcoming /
 // Done pills. Data: GET /student/me/quizzes (the course's cards).
 import { useState } from 'react'

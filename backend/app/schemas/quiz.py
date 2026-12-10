@@ -578,7 +578,7 @@ class StudentResultOut(BaseModel):
 
 
 class LecturerAttemptQuestionOut(StudentResultQuestionOut):
-    """One question of a student's attempt as the lecturer sees it (2026-12-10): everything, always. For a
+    """One question of a student's attempt as the lecturer sees it: everything, always. For a
     short answer also its id (to change the score), state, who graded it and the AI's confidence."""
     answer_id: Optional[int]
     state: Optional[ShortAnswerState]               # short answers of a submitted attempt only

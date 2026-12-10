@@ -87,7 +87,7 @@ export function cardMeta(c) {
 // Home shows the quizzes the student can still do something with
 export const activeCards = (cards) => (cards ?? []).filter(c => c.state === 'open' || c.state === 'upcoming')
 
-// The Quizzes page (Shino's request 2026-12-10): "Open now" first, the nearest closing time on top (no
+// The Quizzes page: "Open now" first, the nearest closing time on top (no
 // closing time last); then one group per course with all its quizzes (open, upcoming, done, closed)
 export function openNow(cards) {
   const end = (c) => (c.closes_at ? new Date(c.closes_at).getTime() : Infinity)

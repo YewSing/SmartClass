@@ -57,7 +57,7 @@ async function openGameQuiz(page, openTab) {
   await openTab()
   await expect(visible(page.getByTestId('quiz-new'))).toBeVisible()
   await visible(page.getByTestId('quiz-course-WIA0000')).click()       // the course's own quiz page
-  // a published game opens straight on its host page (2026-12-10 layout)
+  // a published game opens straight on its host page
   await visible(all(page, 'quiz-row').filter({ hasText: 'E2E Live game' })).click()
 }
 

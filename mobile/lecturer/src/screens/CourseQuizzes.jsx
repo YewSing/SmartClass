@@ -1,4 +1,4 @@
-// One course's quizzes for the lecturer (Module 6; Shino's request 2026-12-10): the published, scheduled
+// One course's quizzes for the lecturer (Module 6): the published, scheduled
 // and closed quizzes of the course tapped on the Quiz page, with All / Open / Closed / Scheduled pills.
 // Drafts are not here; they are only under the Quiz page's "Draft" button. A graded quiz opens its live
 // results, a game quiz its host page. Data: GET /lecturer/quizzes?course_id=.

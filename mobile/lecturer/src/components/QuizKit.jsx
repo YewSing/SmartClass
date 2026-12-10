@@ -1,4 +1,4 @@
-// Building blocks of the quiz pages in Shino's style (2026-12-10): a section card with a
+// Building blocks of the quiz pages: a section card with a
 // coloured title chip, a number field with −/+ steppers, a date-time field with a calendar picker that
 // works on web too, and small coloured action buttons for the question cards.
 import { useState } from 'react'

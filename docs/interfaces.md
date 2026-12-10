@@ -720,12 +720,12 @@ By hand: `app/services/quiz_questions.py`; with the AI: `app/services/quiz/refin
   - unpublish: published or closed → draft; 409 for a draft or once the quiz has attempts (close it instead).
   - close: published only (409); submits the graded attempts still running (S44). `status` stays `published` when `closes_at` passes by itself, so use
     `quiz_publish.window(quiz, now)` → upcoming|open|closed, never `status` alone, to tell whether it can be taken.
-- `POST /lecturer/quizzes/{id}/copy {course_id}` → 201 `QuizDetailOut` (2026-12-10, Shino's request): a new **draft**
+- `POST /lecturer/quizzes/{id}/copy {course_id}` → 201 `QuizDetailOut`: a new **draft**
   in `course_id` with the quiz's settings, AI scope and questions (order, origin, source and approval kept); the quiz
   may have any status and is not changed. 403 unless the lecturer teaches both courses; 422 for extra fields. The
   lecturer app's Create quiz uses it to publish one quiz to several courses (copy, then publish each copy).
   `app/services/quiz_store.py::copy`.
-- `GET /lecturer/quizzes/{id}/attempts/{student_id}` → 200 `LecturerAttemptOut` (2026-12-10): one student's attempt
+- `GET /lecturer/quizzes/{id}/attempts/{student_id}` → 200 `LecturerAttemptOut`: one student's attempt
   for the teaching lecturer — `student_id/name`, `matric_no`, `status`, `started_at`, `submitted_at`,
   `auto_submitted`, `marks` (null while in progress) and every published question in the quiz's order
   (`LecturerAttemptQuestionOut` = the student result question with all fields filled, plus `answer_id`, `state`
@@ -843,7 +843,7 @@ No API change; the student app (`mobile/student`, HomeStack) uses the S43/S44/S4
 - `QuizResult` (`result-head`, `result-marks`, `result-waiting` + `result-refresh`, `result-question-<n>`,
   `result-feedback`): only the released parts. The student Topbar back button is `topbar-back`.
 
-### Lecturer quiz pages in Shino's layout (2026-12-10)
+### Lecturer quiz pages
 
 Replaces the S50 `QuizCompose` + `QuizEditor` pages and the S53 two-column results; same endpoints plus `/copy`.
 

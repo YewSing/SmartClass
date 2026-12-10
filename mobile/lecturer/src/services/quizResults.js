@@ -33,7 +33,7 @@ export function summaryStats(r) {
   ]
 }
 
-// The "Live results" card (Shino's layout, 2026-12-10): in progress, submitted, average score
+// The "Live results" card: in progress, submitted, average score
 export function liveCells(r) {
   const [submitted, average] = summaryStats(r)
   return [

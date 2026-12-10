@@ -1,5 +1,5 @@
 // Building blocks of the quiz pages (Module 6, plan-shino.md S50): a row of choice buttons, the question
-// editor and the "regenerate" sheet. The rest of Shino's style parts are in QuizKit.
+// editor and the "regenerate" sheet. The other quiz page parts are in QuizKit.
 import { useEffect, useState } from 'react'
 import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'

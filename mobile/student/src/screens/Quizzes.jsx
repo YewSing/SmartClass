@@ -1,4 +1,4 @@
-// The student's quizzes (plan-shino.md S51; FR-607; layout Shino's request 2026-12-10): "Open now" at the
+// The student's quizzes (plan-shino.md S51; FR-607): "Open now" at the
 // top, the one closing soonest first; then one card per course (code, name, how many quizzes) that opens
 // CourseQuizzes with all of that course's quizzes. It is the Quiz tab's first page (no back button
 // there) and also opens from Home's "All quizzes".

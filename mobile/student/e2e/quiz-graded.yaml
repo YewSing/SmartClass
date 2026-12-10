@@ -186,7 +186,7 @@ appId: host.exp.exponent
     visible:
       id: "quizzes-list"
     timeout: 20000
-# the quizzes page lists courses (2026-12-10); the course's own page has its quizzes
+# the quizzes page lists courses; the course's own page has its quizzes
 - scrollUntilVisible:
     element:
       id: "quizzes-course-E2E051"
