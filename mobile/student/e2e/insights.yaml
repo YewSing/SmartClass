@@ -1,0 +1,132 @@
+# Student insights (plan-shino.md S67; FR-705, FR-706): the Insights tab shows the student's own
+# attendance, engagement, graded quiz results, class games and topic mastery per course, and "Not enough
+# data yet" where there are too few classes or quizzes to judge.
+# Run: bash scripts/e2e-mobile.sh student insights
+# Needs the local Moodle up (student4 signs in) and student4 already in SmartClass.
+# insights.setup.sh seeds E2E067 (4 closed classes: present, late, absent, present; 4 named class actions
+# and one anonymous question; one released graded quiz, 2 of 3 right on "Sorting") and E2E068 (no data).
+appId: host.exp.exponent
+---
+- extendedWaitUntil:
+    visible: "Welcome back|Continue"
+    timeout: 180000
+- runFlow:
+    when:
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- extendedWaitUntil:
+    visible: "Welcome back"
+    timeout: 60000
+
+- tapOn:
+    id: "login-username"
+- inputText: "student4"
+- tapOn:
+    id: "login-password"
+- inputText: "Student123!"
+- hideKeyboard
+- tapOn: "Sign In"
+
+- extendedWaitUntil:
+    visible: "Good morning,|Good afternoon,|Good evening,"
+    timeout: 60000
+
+# The Insights tab, on the course with data
+- tapOn:
+    id: "tab-insights"
+- extendedWaitUntil:
+    visible:
+      id: "insights-course-E2E067"
+    timeout: 30000
+- tapOn:
+    id: "insights-course-E2E067"
+- extendedWaitUntil:
+    visible:
+      id: "insights-E2E067"
+    timeout: 30000
+- assertVisible: "E2E Insights Course"
+
+# Attendance: late counts as attended, 3 of 4 = 75%, every class listed
+- assertVisible:
+    id: "insights-attendance-figure"
+    text: "75%"
+- assertVisible: "Attended 3 classes of 4"
+- assertVisible:
+    id: "insights-attendance-sessions"
+- takeScreenshot: insights-attendance
+
+# Engagement: 4 named actions over 4 classes (the anonymous question is not counted)
+- scrollUntilVisible:
+    element:
+      id: "insights-engagement-figure"
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: "insights-engagement-figure"
+    text: "1.0"
+- assertVisible: "actions per class, over 4 classes"
+
+# Graded quizzes: one released result, so the average reads "not enough data", the score is listed
+- scrollUntilVisible:
+    element:
+      id: "insights-graded-figure"
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: "insights-graded-figure"
+    text: "Not enough data yet"
+- assertVisible: "E2E Insights quiz"
+- assertVisible: "66.7%"
+- takeScreenshot: insights-quizzes
+
+# No class games yet
+- scrollUntilVisible:
+    element:
+      id: "insights-games-figure"
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: "insights-games-figure"
+    text: "Not enough data yet"
+- assertVisible: "No class games yet."
+
+# Topic mastery: Sorting 2 of 3 right in graded quizzes; game topics kept apart (none)
+- scrollUntilVisible:
+    element:
+      id: "insights-mastery-game-empty"
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: "insights-mastery-graded"
+- assertVisible: "Sorting"
+- assertVisible: "67%"
+- assertVisible: "2 of 3 questions right"
+- assertVisible: "No game topics yet."
+- takeScreenshot: insights-mastery
+
+# The course without data: every indicator says "not enough data"
+- scrollUntilVisible:
+    element:
+      id: "insights-course-E2E068"
+    direction: UP
+    timeout: 20000
+- tapOn:
+    id: "insights-course-E2E068"
+- extendedWaitUntil:
+    visible:
+      id: "insights-E2E068"
+    timeout: 30000
+- assertVisible: "E2E Insights New Course"
+- assertVisible:
+    id: "insights-attendance-figure"
+    text: "Not enough data yet"
+- assertVisible: "0 classes so far; the rate shows after a few more."
+- assertNotVisible: "E2E Insights quiz"
+- scrollUntilVisible:
+    element:
+      id: "insights-graded-figure"
+    direction: DOWN
+    timeout: 20000
+- assertVisible: "No released graded quiz results yet."
+- takeScreenshot: insights-no-data

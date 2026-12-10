@@ -75,6 +75,9 @@ Yew Sing's log is [PROGRESS.md](PROGRESS.md); never edit it. Test removals need 
 - TEST-CHANGE: mobile/student/e2e/quiz-graded.yaml (student graded quiz) - S51 manual check, 2026-11-30: two `scrollUntilVisible` steps so question 3 (its field, then its saved "Unit testing" after resuming) is reached on shorter phones; the same element is still required, every other step unchanged.
 - S51/S52 `[~]` closed (2026-11-30, orchestrating session on Shino's yes): Maestro `quiz-graded.yaml` and `quiz-game.yaml` pass on `Pixel_3a_API_35` (`AVD=Pixel_3a_API_35 bash scripts/e2e-mobile.sh student <flow>`; no `Pixel_4_API_35` here). quiz-game: `scripts/e2e_game.py` actor now waits `ANSWER_PAUSE_SECONDS` (8) after the answer before revealing, so the phone's "your answer" state can be checked, and stops with the HTTP error instead of a KeyError when the game can't be read.
 
+- S67 `[~]` (2026-12-11): Maestro `insights.yaml` not run. The default AVD `Pixel_4_API_35` doesn't exist on this machine, and `AVD=Pixel_3a_API_35 bash scripts/e2e-mobile.sh student insights` needs an approval the loop session can't get. The seed (`e2e_student_insights.py setup`) was run against the dev backend instead, and the API reply matched every value the flow asserts; then teardown. To close: run that command and tick `[x]` if it passes.
+- S67: `components/ComingSoon.jsx` in the student app is now unused (the Insights tab replaced its last use); remove it in S90.
+
 ### Requests for Yew Sing
 <!-- Interface gaps in M1/M3/M4/M8 that a task needed. Copy each to docs/requests-for-shino.md style when sending. -->
 - FYI (2026-11-25, checkpoint review): `alembic check` on a fresh DB reports M4's index `ix_face_review_entries_flagged_at` is in a migration but not in the model; a later autogenerate would drop it.
@@ -512,3 +515,9 @@ Tests: lecturer unit 95/95; Playwright dashboard, live-session, desktop pass. NO
 - Decisions: `at_risk.alert` link opens the course's first class in the "At risk" section (`linkTarget` params); the at-risk list reloads on opening and after a threshold save; stale responses dropped. E2E seed `scripts/e2e_analytics.py` uses its own course E2E701 (accounts E2EA0001–4 kept) and evaluates once itself; Playwright backend runs with `ANALYTICS_EVAL_SECONDS=0`.
 - Interface/schema: none (UI only; `getLecturerAllClasses` now carries `course_id`); link routing noted in `docs/interfaces.md`. Dev DB needed `alembic upgrade head` (S63–S65).
 - Tests: `analytics.test.js` (7); `e2e-web/analytics.spec.js` 2/2 at 1280 px and 390 px (phone test also alone); desktop/export/tabs specs pass; `desktop.spec.js` checks the overview tab instead of the removed placeholder; `notifications.test.js` link expectation now includes params. check.sh 1977 passed. Reviewer: pass (round 2). notifications.spec fails on stale dev data, see Next.
+
+### S67 — Student insights — 2026-12-11
+- Changed: student app Insights tab (`screens/Insights.jsx`, replaces the Participation "Coming soon" tab): course chips, then attendance (rate, counts, per-class marks, absence streak), engagement in class, graded quizzes (average, trend, scores), class games, topic mastery (graded and game apart); `services/insights.js` view helpers; `getInsightCourses`/`getMyInsights` in `api.js`.
+- Decisions: a figure with `enough_data: false` reads "Not enough data yet" but its raw counts stay visible; courses come from `GET /classes` (one per `course_id`, by code); stale replies for a previously picked course are dropped; figures reload on refocus and pull-to-refresh.
+- Interface/schema: none (consumes S62 `GET /student/me/insights`); app note added to `docs/interfaces.md`. E2E seed `backend/scripts/e2e_student_insights.py` (E2E067 with data, E2E068 without, student4) + `e2e/insights.setup.sh`.
+- Tests: `insights.test.js` (14); Maestro `insights.yaml` written but not run (no `Pixel_4_API_35`, see Next) → `[~]`; seed checked against the dev API. check.sh 1977 passed. Reviewer: pass.

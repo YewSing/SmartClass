@@ -1181,3 +1181,7 @@ from > to). Quiz figures are the student's view: only released results (FR-618).
 own confusion presses, per session; anonymous questions not counted, FR-713), `graded` (S60 `GradedQuizIndicator`,
 released only), `games` (S60 `GameIndicator`), `topic_mastery: {graded: [TopicMastery], game: [TopicMastery]}`}`.
 No matric no, name or student id in the reply. Every indicator carries `enough_data` (FR-706).
+- **Student app (S67):** the Insights tab (`tab-insights`, replaces the old Participation placeholder) lists the
+  student's courses from `GET /classes` (one chip per `course_id`) and shows this reply per course; a figure with
+  `enough_data: false` reads "Not enough data yet" while its raw counts stay visible. E2E data:
+  `backend/scripts/e2e_student_insights.py setup|teardown` (courses E2E067 with data, E2E068 without, for student4).

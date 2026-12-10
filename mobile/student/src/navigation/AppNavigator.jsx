@@ -25,8 +25,8 @@ import CourseQuizzes from '../screens/CourseQuizzes'
 import Attendance from '../screens/Attendance'
 import AttSessionDetail from '../screens/AttSessionDetail'
 import AttReportStatus from '../screens/AttReportStatus'
-import ComingSoon from '../components/ComingSoon'
 import Profile from '../screens/Profile'
+import Insights from '../screens/Insights'
 import Assistant from '../screens/Assistant'
 import AssistantPdf from '../screens/AssistantPdf'
 import Flashcards from '../screens/Flashcards'
@@ -81,15 +81,11 @@ function AttendanceStack() {
   )
 }
 
-// Participation, live class, quizzes and insights (Modules 5–7) are being rebuilt (plan-shino.md S02)
-function Participation() {
-  return <ComingSoon title="Participation" icon="stats-chart-outline" />
-}
-
-function ParticipationStack() {
+// The student's own learning insights per course (Module 7, plan-shino.md S67)
+function InsightsStack() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="ParticipationScreen" component={Participation} />
+      <Stack.Screen name="InsightsScreen" component={Insights} />
     </Stack.Navigator>
   )
 }
@@ -123,7 +119,7 @@ const TAB_ICONS = {
   Attendance:    { active: 'calendar',            inactive: 'calendar-outline' },
   Quiz:          { active: 'help-circle',         inactive: 'help-circle-outline' },
   Assistant:     { active: 'sparkles',            inactive: 'sparkles-outline' },
-  Participation: { active: 'stats-chart',         inactive: 'stats-chart-outline' },
+  Insights:      { active: 'stats-chart',         inactive: 'stats-chart-outline' },
   Profile:       { active: 'person',              inactive: 'person-outline' },
 }
 
@@ -157,7 +153,7 @@ function MainTabs() {
       <Tab.Screen name="Attendance"    component={AttendanceStack}    options={{ title: 'Attendance', tabBarTestID: 'tab-attendance' }} />
       <Tab.Screen name="Quiz"          component={QuizStack}          options={{ title: 'Quiz', tabBarTestID: 'tab-quiz' }} />
       <Tab.Screen name="Assistant"     component={AssistantStack}     options={{ title: 'Assistant' }} />
-      <Tab.Screen name="Participation" component={ParticipationStack} options={{ title: 'Participation' }} />
+      <Tab.Screen name="Insights"      component={InsightsStack}      options={{ title: 'Insights', tabBarTestID: 'tab-insights' }} />
       <Tab.Screen name="Profile"       component={ProfileStack}       options={{ title: 'Profile' }} />
     </Tab.Navigator>
   )

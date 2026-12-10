@@ -3,6 +3,7 @@ import {
 } from './client'
 import { enrolmentParts } from './faceEnrolment'
 import { toCourseView } from './attendance'
+import { coursesFromClasses } from './insights'
 import { registerPush, unregisterPush } from './pushRegistration'
 import { pushEnv } from './pushDevice'
 
@@ -160,6 +161,13 @@ export const answerGame = (quizId, questionId, body) =>
 export const getMyGameLeaderboard = (quizId) => apiCall('GET', `/student/me/quizzes/${quizId}/game/leaderboard`)
 // Every question of the finished game with the right answer and the student's own
 export const getMyGameReview = (quizId) => apiCall('GET', `/student/me/quizzes/${quizId}/game/review`)
+
+// ─── Insights (Module 7, S67) ────────────────────────────────────────────────
+
+// The student's own courses (one per course, from their classes) and their own insights in one (FR-705)
+export const getInsightCourses = async () => coursesFromClasses(await apiCall('GET', '/classes'))
+export const getMyInsights = (courseId) =>
+  apiCall('GET', `/student/me/insights?course_id=${encodeURIComponent(courseId)}`)
 
 // ─── Classes ──────────────────────────────────────────────────────────────────
 

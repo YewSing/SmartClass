@@ -144,7 +144,7 @@ Run the loop with `/shino-run-plan [rounds]` (or `bash scripts/shino/run-tasks.s
   Done when: per-course at-risk list with rules and evidence; acknowledge / followed up / dismissed with optional note, audited. Tests.
 - [x] **S66 [UI] Lecturer analytics.** Depends on: S61, S65, S20.
   Done when: class dashboard charts, student drill-down, at-risk list with actions, threshold settings, CSV export. Playwright `analytics.spec.js` passes at 1280 px and phone width.
-- [ ] **S67 [UI] Student insights.** Depends on: S62, S20.
+- [~] **S67 [UI] Student insights.** Depends on: S62, S20.
   Done when: the student sees their own attendance, engagement, quiz performance and topic mastery per course, with "not enough data" states. Maestro `insights.yaml` passes.
 - [ ] **S68 [HUMAN] Checkpoint: analytics with real data.** Shino checks the numbers against a class she ran, then ticks `[x]`.
 
