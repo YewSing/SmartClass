@@ -1,5 +1,5 @@
-// One student's attempt at a graded quiz, for the lecturer (Module 6, FR-617/FR-619; layout after Shino's
-// shino-new branch, 2026-12-10). An "Attempt" card with the student's total and status, then every
+// One student's attempt at a graded quiz, for the lecturer (Module 6, FR-617/FR-619; layout by Shino,
+// 2026-12-10). An "Attempt" card with the student's total and status, then every
 // question in the quiz's order: the options with the student's choice and the right one, or their short
 // answer beside the ideal answer, each with its verdict and score. A short answer's score can be changed
 // with feedback. Data: GET /lecturer/quizzes/{id}/attempts/{student_id}, PUT .../short-answers/{id}/score.

@@ -229,7 +229,7 @@ export function quizMeta(q, code) {
   return [n, t, code].filter(Boolean).join(' · ')
 }
 
-// ── the Create quiz page's "Quiz details" (Shino's layout from shino-new, 2026-12-10) ─────────────
+// ── the Create quiz page's "Quiz details" (Shino's layout, 2026-12-10) ─────────────
 // A graded quiz has one time limit for the whole quiz, in minutes; a live game times each question, in
 // seconds (Shino, 2026-12-10: no per-question timer for a regular quiz).
 

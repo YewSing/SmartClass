@@ -1,4 +1,4 @@
-// Create quiz (Module 6, FR-601–FR-606; Shino's one-page layout from her shino-new branch, 2026-12-10).
+// Create quiz (Module 6, FR-601–FR-606; Shino's one-page layout, 2026-12-10).
 // One page, top to bottom:
 //   Build questions  — "Draft with AI" (a sheet: class, materials synced from Moodle, the lecturer's
 //                       message and a level; once there are questions it asks the AI to change the draft)

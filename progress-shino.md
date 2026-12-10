@@ -392,8 +392,8 @@ Tests: lecturer unit 95/95; Playwright dashboard, live-session, desktop pass. NO
 - Tests: `quizResults.test.js` 7 (lecturer app 149), `test_quiz_fake.py` +2 (12); Playwright `quiz-results.spec.js` 2/2, `quiz-authoring` + `quiz-game` + `desktop` 8/8 re-run; check.sh passes in one run (pytest 1825, M6 live 15). Reviewer PASS (note: the phone-width test relies on the serial 1280 px test before it).
 - Next: S54 `[HUMAN]` checkpoint (quizzes in class) stops the loop.
 
-### Quiz pages in Shino's shino-new layout, student Quiz tab — 2026-12-10 (Shino's request, outside the task list)
-- Changed (lecturer): `QuizList` is shino-new's page: "Create quiz" + "Draft (N)" in the top bar and one coloured card
+### Quiz pages in Shino's layout, student Quiz tab — 2026-12-10 (Shino's request, outside the task list)
+- Changed (lecturer): `QuizList` is Shino's layout: "Create quiz" + "Draft (N)" in the top bar and one coloured card
   per course (code chip, students, class time, published-quiz count). Tapping a card opens the new `CourseQuizzes`
   page (that course's published, scheduled and closed quizzes, All/Open/Closed/Scheduled pills). Drafts show only in
   the Draft sheet, each with its own Publish button. New one-page `CreateQuiz` (replaces `QuizCompose` + `QuizEditor`):
@@ -401,7 +401,7 @@ Tests: lecturer unit 95/95; Playwright dashboard, live-session, desktop pass. NO
   with AI) and Add question manually side by side; Review questions with coloured Approve/Edit/Regenerate/move/Delete;
   Quiz details (title, type, timer in minutes or seconds, open/close calendar picker, shuffle, release); Finish (publish
   to class(es), Save as draft, Publish). `QuizResults` is "Live Results": tabs Student Attempts / Questions under the
-  shino-new "Live results" card (In progress, Submitted, Needs review, Avg score; highest/lowest, status, Release
+  "Live results" card (In progress, Submitted, Needs review, Avg score; highest/lowest, status, Release
   results / Close now / Back to draft). Attempts: All / Graded / Needs review pills and the student list; tapping a
   student shows their short answers to re-score. Release moved to a "Release results" sheet (FR-618 kept).
   Shared bits in `components/QuizKit.jsx`; `QuizParts` keeps only Choice, QuestionSheet, RegenerateSheet.

@@ -843,7 +843,7 @@ No API change; the student app (`mobile/student`, HomeStack) uses the S43/S44/S4
 - `QuizResult` (`result-head`, `result-marks`, `result-waiting` + `result-refresh`, `result-question-<n>`,
   `result-feedback`): only the released parts. The student Topbar back button is `topbar-back`.
 
-### Lecturer quiz pages in Shino's shino-new layout (2026-12-10)
+### Lecturer quiz pages in Shino's layout (2026-12-10)
 
 Replaces the S50 `QuizCompose` + `QuizEditor` pages and the S53 two-column results; same endpoints plus `/copy`.
 
