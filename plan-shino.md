@@ -134,7 +134,7 @@ Run the loop with `/shino-run-plan [rounds]` (or `bash scripts/shino/run-tasks.s
   Done when: `app/services/analytics/indicators.py` computes per student per course every FR-702 figure, reading only `attendance_read`, `interaction_read` and `quiz_read` (Late counts as attended, Excused is not an absence); "not enough data" below configurable minimums; anonymous questions only in class totals. Tests per indicator with built fixtures.
 - [x] **S61 [API] Lecturer class and student views (FR-703, FR-704, FR-707, FR-714, FR-716).** Depends on: S60.
   Done when: class dashboard (attendance trend by session, participation trend, quiz performance by quiz and topic, at-risk count, most-missed topics, lowest-engagement sessions), student-level view, CSV export; lecturers who don't teach the class get 403 via `ensure_teaches_occurrence`, admins see all. Tests including cross-lecturer denial.
-- [ ] **S62 [API] Student's own insights (FR-705).** Depends on: S60.
+- [x] **S62 [API] Student's own insights (FR-705).** Depends on: S60.
   Done when: `GET /student/me/insights?course_id=` returns only the caller's attendance, engagement, quiz performance and topic mastery (graded and game separately); any attempt to read another student's data is impossible by construction. Tests.
 - [ ] **S63 [API] At-risk rules and thresholds (FR-708, FR-709, FR-715).** Depends on: S60.
   Done when: rules (a)–(d) with defaults in config and per-course overrides in `m7_rule_settings` (teaching lecturer only, each change audited); each rule can be turned off; rules skip "not enough data". Tests for every rule at, below and above the threshold.

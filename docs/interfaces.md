@@ -1102,3 +1102,18 @@ quiz results included). Optional `?from=&to=` (inclusive dates; 422 if from > to
   last `ANALYTICS_RISK_RECENT_SESSIONS` 2 counted sessions below the earlier average by more than
   `ANALYTICS_RISK_PARTICIPATION_DROP` 0.5; earlier average must be > 0). Each skips "not enough data". Per-course
   overrides and on/off: S63.
+
+### Student's own insights (S62, FR-705)
+
+`GET /student/me/insights?course_id=` (students only; lecturers/admins 403) in `app/routers/analytics.py` over
+`app/services/analytics/insights.py`; read only, no schema change. There is no student parameter: the student is
+the signed-in user's own `students` row, so no request can read another student's data. 403 when the course isn't one
+the student is enrolled in (also for an unknown course); 422 without `course_id`. Optional `?from=&to=` (422 if
+from > to). Quiz figures are the student's view: only released results (FR-618).
+
+→ `{course_id, course_code, course_name, from_date, to_date, attendance` (S60 `AttendanceIndicator`),
+`attendance_by_session: [{session_id, date, class_type, status}]` (closed sessions, excused included),
+`engagement` (S60 `ParticipationIndicator`: own polls answered, named questions, reactions, quick answers, upvotes,
+own confusion presses, per session; anonymous questions not counted, FR-713), `graded` (S60 `GradedQuizIndicator`,
+released only), `games` (S60 `GameIndicator`), `topic_mastery: {graded: [TopicMastery], game: [TopicMastery]}`}`.
+No matric no, name or student id in the reply. Every indicator carries `enough_data` (FR-706).

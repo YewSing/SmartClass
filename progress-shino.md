@@ -476,3 +476,9 @@ Tests: lecturer unit 95/95; Playwright dashboard, live-session, desktop pass. NO
 - Decisions: a class shows its whole course's analytics (indicators are per course); lecturers via `ensure_teaches_occurrence`, admins see all (404 unknown); confusion presses never per student in any lecturer view or CSV (FR-515 guardrail, reviewer round 1), only per session; rule (d) = last 2 counted sessions vs earlier average. S63 adds per-course overrides, on/off and audit on top of `rules.py`.
 - Interface: new "Lecturer analytics views" section in `docs/interfaces.md`. No schema change.
 - Tests: `test_analytics_rules.py` (22, pure: every rule at/below/above, not enough data), `test_analytics_views.py` (8, db: dashboard figures, student view, CSV, cross-lecturer/student/unknown 403, admin 200/404, 422 range). check.sh 1921 passed. Reviewer: pass after the confusion fix.
+
+### S62 — Student's own insights (FR-705) — 2026-12-10
+- Changed: new `GET /student/me/insights?course_id=[&from=&to=]` in `app/routers/analytics.py` over new `app/services/analytics/insights.py` (`my_insights`): attendance + marks by session, engagement, graded (released only) and game quizzes, topic mastery `{graded, game}`.
+- Decisions: no student parameter at all; the student is the caller's own `students` row, so another student's data can't be named. 403 for a course they aren't enrolled in (also unknown), lecturers/admins 403. The student's own confusion count stays in `engagement` (their own data; lecturer views still drop it, FR-515). No matric/name/id in the reply.
+- Interface: new "Student's own insights" section in `docs/interfaces.md`. No schema change.
+- Tests: `test_analytics_insights.py` (8, db: figures, released-only incl. marks-only release, extra `student_id` param ignored, other course/outsider/unknown 403, roles, empty, date range). Reviewer: pass (low: date-range test checks attendance only).

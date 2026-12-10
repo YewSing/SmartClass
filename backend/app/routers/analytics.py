@@ -1,6 +1,7 @@
-"""Module 7 lecturer analytics (FR-703, FR-704, FR-707, FR-714, FR-716) — S61.
+"""Module 7 analytics: lecturer views (FR-703, FR-704, FR-707, FR-714, FR-716) — S61; a student's own
+insights (FR-705) — S62.
 
-A lecturer reaches a class's analytics only if they teach it (`ensure_teaches_occurrence`, 403 also for an
+A student reaches only their own insights in a course they're enrolled in. A lecturer reaches a class's analytics only if they teach it (`ensure_teaches_occurrence`, 403 also for an
 unknown class); an administrator may open any class (404 if it doesn't exist). Read only.
 """
 from datetime import date
@@ -14,11 +15,12 @@ from app.core.database import get_db
 from app.core.deps import ensure_teaches_occurrence, require_role
 from app.models.class_ import ClassOccurrence
 from app.models.user import User
-from app.services.analytics import views
+from app.services.analytics import insights, views
 
 router = APIRouter(tags=["analytics"])
 
 _staff = require_role("lecturer", "admin")
+_student = require_role("student")
 
 
 async def _class(db: AsyncSession, actor: User, occurrence_id: int) -> ClassOccurrence:
@@ -76,3 +78,13 @@ async def student_analytics(occurrence_id: int, student_id: int, from_: date | N
     if view is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not in this course")
     return view
+
+
+@router.get("/student/me/insights", response_model=insights.StudentInsights)
+async def my_insights(course_id: int = Query(...), from_: date | None = Query(None, alias="from"),
+                      to: date | None = Query(None), db: AsyncSession = Depends(get_db),
+                      actor: User = Depends(_student)):
+    """The caller's own attendance, engagement, quiz performance and topic mastery in one enrolled course
+    (FR-705). There is no student parameter: the data is always the signed-in student's own."""
+    _range(from_, to)
+    return await insights.my_insights(db, actor, course_id, from_, to)
