@@ -13,12 +13,6 @@ export const RULE_LABELS = {
 
 export const ruleLabel = (rule) => RULE_LABELS[rule] ?? rule
 
-export const RANGES = [
-  { label: 'This semester', value: 'semester' },
-  { label: 'This month', value: 'month' },
-  { label: 'This week', value: 'week' },
-]
-
 const pad = n => String(n).padStart(2, '0')
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 
@@ -200,3 +194,236 @@ export function rulesBody(form, settings) {
 
 // What a student's at-risk rule says in the drill-down
 export const hitText = (h) => `${ruleLabel(h.rule)}: ${h.detail}`
+
+// ─── time range (S66 rework, like Moodle's Attendance report) ────────────────
+// A range is { kind: 'semester' } or { kind: 'week' | 'month' | 'custom', from, to } with YYYY-MM-DD dates.
+
+export const RANGE_KINDS = [
+  { value: 'semester', label: 'Whole semester' },
+  { value: 'week', label: 'Week' },
+  { value: 'month', label: 'Month' },
+  { value: 'custom', label: 'Custom' },
+]
+
+const FULL_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September',
+  'October', 'November', 'December']
+
+// "2026-12-07" → a local Date, or null when it isn't a real date
+export function parseYmd(text) {
+  const m = typeof text === 'string' && text.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/)
+  if (!m) return null
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+  return d.getMonth() === Number(m[2]) - 1 && d.getDate() === Number(m[3]) ? d : null
+}
+
+function weekOf(day) {
+  const mon = new Date(day.getFullYear(), day.getMonth(), day.getDate() - ((day.getDay() + 6) % 7))
+  const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6)
+  return { kind: 'week', from: ymd(mon), to: ymd(sun) }
+}
+
+function monthOf(day) {
+  return { kind: 'month', from: ymd(new Date(day.getFullYear(), day.getMonth(), 1)),
+    to: ymd(new Date(day.getFullYear(), day.getMonth() + 1, 0)) }
+}
+
+// The range of a kind around `today`: the whole week (Mon–Sun) or month it is in; custom starts as this month
+export function makeRange(kind, today = new Date()) {
+  if (kind === 'week') return weekOf(today)
+  if (kind === 'month') return monthOf(today)
+  if (kind === 'custom') return { ...monthOf(today), kind: 'custom' }
+  return { kind: 'semester' }
+}
+
+// One week or month earlier (dir -1) or later (dir 1); other kinds don't step
+export function stepRange(range, dir) {
+  const start = parseYmd(range?.from)
+  if (!start) return range
+  if (range.kind === 'week') return weekOf(new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7 * dir))
+  if (range.kind === 'month') return monthOf(new Date(start.getFullYear(), start.getMonth() + dir, 1))
+  return range
+}
+
+export const canStep = (range) => range?.kind === 'week' || range?.kind === 'month'
+
+// True when the range already reaches today, so › would only show the future
+export function isLatest(range, today = new Date()) {
+  const end = parseYmd(range?.to)
+  return !end || end >= new Date(today.getFullYear(), today.getMonth(), today.getDate())
+}
+
+// The custom range from the picker's two dates, or { error }
+export function customRange(fromText, toText) {
+  const from = parseYmd(fromText)
+  const to = parseYmd(toText)
+  if (!from || !to) return { error: 'Enter both dates as YYYY-MM-DD.' }
+  if (from > to) return { error: 'The start date must not be after the end date.' }
+  return { range: { kind: 'custom', from: ymd(from), to: ymd(to) } }
+}
+
+// The query params of a range: {} for the whole semester
+export const rangeParams = (range) => (range?.from && range?.to ? { from: range.from, to: range.to } : {})
+
+// "Whole semester", "1–7 Dec", "30 Nov – 6 Dec", "29 Dec 2026 – 4 Jan 2027", "December 2026"
+export function rangeLabel(range) {
+  const a = parseYmd(range?.from)
+  const b = parseYmd(range?.to)
+  if (!a || !b) return 'Whole semester'
+  if (range.kind === 'month') return `${FULL_MONTHS[a.getMonth()]} ${a.getFullYear()}`
+  const mon = d => MONTHS[d.getMonth()]
+  if (a.getFullYear() !== b.getFullYear()) {
+    return `${a.getDate()} ${mon(a)} ${a.getFullYear()} – ${b.getDate()} ${mon(b)} ${b.getFullYear()}`
+  }
+  if (a.getMonth() !== b.getMonth()) return `${a.getDate()} ${mon(a)} – ${b.getDate()} ${mon(b)}`
+  if (a.getDate() === b.getDate()) return `${a.getDate()} ${mon(a)}`
+  return `${a.getDate()}–${b.getDate()} ${mon(a)}`
+}
+
+// ─── sections and their CSV ──────────────────────────────────────────────────
+
+export const SECTIONS = [
+  { key: 'overview', label: 'Overview', csv: 'everything' },
+  { key: 'attendance', label: 'Attendance', csv: 'attendance' },
+  { key: 'participation', label: 'Participation', csv: 'participation' },
+  { key: 'quizzes', label: 'Quizzes', csv: 'quizzes' },
+  { key: 'students', label: 'Students', csv: 'students' },
+  { key: 'risk', label: 'At risk', csv: 'at_risk' },
+  { key: 'settings', label: 'Thresholds', csv: null },
+]
+
+export const csvSection = (key) => SECTIONS.find(s => s.key === key)?.csv ?? null
+
+// The server's file name: analytics_<course>[_<section>][_<from>_<to>].csv
+export function csvFilename(code, section, params = {}) {
+  const safe = String(code ?? '').split('').filter(ch => /[A-Za-z0-9_-]/.test(ch)).join('') || 'course'
+  const part = section && section !== 'everything' ? `_${section}` : ''
+  // the at-risk list is the current one whatever the range, so its name carries no dates
+  const span = section !== 'at_risk' && params.from && params.to
+    ? `_${params.from.replaceAll('-', '')}_${params.to.replaceAll('-', '')}` : ''
+  return `analytics_${safe}${part}${span}.csv`
+}
+
+// ─── colours by threshold ────────────────────────────────────────────────────
+// good (green) at or above the threshold plus the near band, near (orange) just above it, bad (red) below it
+
+export const NEAR_POINTS = 10          // attendance: within 10 percentage points above the minimum is "near"
+export const QUIZ_PASS = 50            // quiz averages and topic mastery: below 50% is weak (no S63 rule for it)
+
+export function toneFor(value, threshold, near = NEAR_POINTS) {
+  if (value == null || threshold == null) return 'none'
+  if (value < threshold) return 'bad'
+  if (value < threshold + near) return 'near'
+  return 'good'
+}
+
+// ─── chart data ──────────────────────────────────────────────────────────────
+
+// How much data a chart has: 'none', 'one' (shown as a figure with a sentence) or 'many' (a chart)
+export function density(points = []) {
+  const n = points.filter(p => p.value != null).length
+  return n === 0 ? 'none' : n === 1 ? 'one' : 'many'
+}
+
+// Attendance rate per class against the course's minimum attendance (S63 `min_attendance`)
+export function attendanceSeries(trend = [], minAttendance = null) {
+  const points = attendanceBars(trend).map(p => ({ ...p, tone: toneFor(p.value, minAttendance) }))
+  return { points, max: 100, threshold: minAttendance, thresholdText: minAttendance == null ? null : `Minimum ${pct(minAttendance)}` }
+}
+
+// Participation per expected student per class. The dashed line is the course's drop threshold: the class's
+// average lowered by the S63 `participation_drop` share (e.g. 50% below average).
+export function participationSeries(trend = [], drop = null) {
+  const base = participationBars(trend)
+  const vals = base.map(p => p.value).filter(v => v != null)
+  const avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null
+  const threshold = avg == null || drop == null ? null : Math.round(avg * (1 - drop) * 100) / 100
+  const points = base.map(p => ({ ...p, tone: toneFor(p.value, threshold, threshold == null ? 0 : threshold * 0.25) }))
+  const top = Math.max(0, ...vals, threshold ?? 0)
+  return { points, max: top || 1, threshold,
+    thresholdText: threshold == null ? null : `${Math.round(drop * 100)}% below average (${num(threshold, 2)})` }
+}
+
+// The sentence shown instead of a chart with one class
+export function oneClassText(kind, point) {
+  if (kind === 'attendance') return `1 class so far: ${point.text} attended`
+  return `1 class so far: ${point.text} contributions per student`
+}
+
+// Present / Late / Excused / Absent over all classes in the range
+export function attendanceSplit(trend = []) {
+  const sum = k => trend.reduce((a, s) => a + (s[k] ?? 0), 0)
+  return [
+    { key: 'present', label: 'Present', value: sum('present'), tone: 'good' },
+    { key: 'late', label: 'Late', value: sum('late'), tone: 'near' },
+    { key: 'excused', label: 'Excused', value: sum('excused'), tone: 'none' },
+    { key: 'absent', label: 'Absent', value: sum('absent'), tone: 'bad' },
+  ]
+}
+
+// The whole range's attendance rate: (present + late) / (all - excused), 1 decimal; null without classes
+export function overallAttendance(trend = []) {
+  const split = Object.fromEntries(attendanceSplit(trend).map(x => [x.key, x.value]))
+  const counted = split.present + split.late + split.absent
+  return counted ? Math.round(1000 * (split.present + split.late) / counted) / 10 : null
+}
+
+// Students on track / needing attention / at risk. At risk = an open alert (the At-risk tab); needs attention =
+// a rule holds in this range or attendance is near or below the minimum; everyone else is on track.
+export function standingSplit(students = [], openIds = [], minAttendance = null) {
+  const open = new Set(openIds)
+  let risk = 0
+  let attention = 0
+  for (const s of students) {
+    if (open.has(s.student_id)) risk++
+    else if (s.at_risk?.length || (s.attendance_enough_data && ['near', 'bad'].includes(toneFor(s.attendance_rate, minAttendance)))) attention++
+  }
+  return [
+    { key: 'on_track', label: 'On track', value: students.length - risk - attention, tone: 'good' },
+    { key: 'attention', label: 'Needs attention', value: attention, tone: 'near' },
+    { key: 'at_risk', label: 'At risk', value: risk, tone: 'bad' },
+  ]
+}
+
+// The students with the most absences (none with 0), most first
+export function mostAbsent(students = [], n = 5) {
+  return students.filter(s => s.absences > 0)
+    .sort((a, b) => b.absences - a.absences || b.consecutive_absences - a.consecutive_absences || a.name.localeCompare(b.name))
+    .slice(0, n)
+}
+
+// Graded quizzes: the average with its lowest–highest range, coloured against QUIZ_PASS
+export function quizBars(graded = []) {
+  return graded.map(q => ({
+    key: String(q.quiz_id), label: q.title, sub: shortDate(q.date), value: q.average, low: q.lowest, high: q.highest,
+    text: pct(q.average), tone: toneFor(q.average, QUIZ_PASS),
+  }))
+}
+
+// Topic mastery of one quiz type, weakest first; topics without enough data last and grey
+export function topicBars(topics = [], type = 'graded') {
+  return topics.filter(t => t.quiz_type === type)
+    .map(t => {
+      const value = t.correct_rate == null ? null : Math.round(t.correct_rate * 1000) / 10
+      return { key: `${type}-${t.topic}`, label: t.topic ?? 'No topic', value, text: ratePct(t.correct_rate),
+        enough: t.enough_data, sub: `${t.answered_count} answers from ${t.students} students`,
+        tone: t.enough_data ? toneFor(value, QUIZ_PASS) : 'none' }
+    })
+    .sort((a, b) => (b.enough - a.enough) || ((a.value ?? 101) - (b.value ?? 101)) || a.label.localeCompare(b.label))
+}
+
+// The KPI cards. `riskCount` is the At-risk tab's number (students with open alerts), so the two always agree.
+export function kpis(d, riskCount, minAttendance = null) {
+  if (!d) return []
+  const base = Object.fromEntries(overviewStats(d).map(s => [s.key, s]))
+  const att = overallAttendance(d.attendance_trend)
+  const graded = (d.graded_quizzes ?? []).map(q => q.average).filter(v => v != null)
+  const quizAvg = graded.length ? graded.reduce((a, b) => a + b, 0) / graded.length : null
+  return [
+    { ...base.students, tab: 'students' },
+    { key: 'at-risk', label: 'At risk', value: riskCount == null ? '…' : String(riskCount),
+      sub: 'students with open alerts', tone: riskCount ? 'bad' : riskCount === 0 ? 'good' : 'none', tab: 'risk' },
+    { key: 'sessions', label: 'Classes', value: base.sessions.value, tab: 'attendance' },
+    { key: 'attendance', label: 'Attendance', value: pct(att), tone: toneFor(att, minAttendance), tab: 'attendance' },
+    { ...base['quiz-average'], tone: toneFor(quizAvg, QUIZ_PASS), tab: 'quizzes' },
+  ]
+}

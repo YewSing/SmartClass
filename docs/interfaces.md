@@ -1096,6 +1096,16 @@ quiz results included). Optional `?from=&to=` (inclusive dates; 422 if from > to
   `analytics_<course>[_<from>_<to>].csv`, one row per student: `Matric no, Name, Attendance rate %, Absences,
   Consecutive absences, Participation, Participation per session, Questions, Graded average %,
   Graded trend, Games played, Games held, At-risk rules, Not enough data`. Formula-like text gets a leading `'`.
+  **S66:** optional `?section=everything|attendance|participation|quizzes|students|at_risk` (422 otherwise; default
+  `everything` = the file above, unchanged). `students` = the same per-student rows; `attendance` = one row per class
+  `Date, Class type, Class, Present, Late, Excused, Absent, Attendance rate %`; `participation` = one row per class
+  `Date, Expected students, Took part, Poll answers, Questions, Anonymous questions, Reactions, Quick answers, Upvotes,
+  I don't understand, Participation, Participation per student` (class level, no identity); `quizzes` = `Kind (Graded
+  quiz | Live game | Graded topic | Game topic), Name, Date, Students, Complete scores, Average %, Lowest %, Highest %,
+  Correct rate %, Enough data`; `at_risk` = the working list (active alerts not dismissed, as the S65 default list)
+  `Matric no, Name, Rule, Evidence, Since, Follow-up, Note, Followed up by, Followed up on`. File name
+  `analytics_<course>[_<section>][_<from>_<to>].csv` (no section part for `everything`; `at_risk` ignores the range,
+  so its name has no dates). Same access checks.
 - **At-risk rules (FR-708)**, `rules.evaluate(indicators, rule_settings=None)` (pure): `attendance_rate` (rate <
   `ANALYTICS_RISK_MIN_ATTENDANCE` 80), `consecutive_absences` (≥ `ANALYTICS_RISK_CONSECUTIVE_ABSENCES` 3),
   `declining_scores` (`declining_run` ≥ `ANALYTICS_RISK_DECLINING_QUIZZES` 3), `participation_drop` (average of the
@@ -1165,7 +1175,9 @@ later is a new alert and a new notification. S65 adds the lecturer's follow-up o
   and recurs the new alert has no follow-up and returns to the list.
 - **Lecturer app (S66):** the `at_risk.alert` link `/analytics/courses/{course_id}` opens the Analytics tab on that
   course's first class, "At risk" section (`linkTarget` → params `{courseId, section: 'risk'}`). E2E data:
-  `backend/scripts/e2e_analytics.py seed|teardown` (own course E2E701).
+  `backend/scripts/e2e_analytics.py seed|teardown` (own course E2E701). S66 rework: the At-risk KPI card and the
+  At-risk tab count are both the working list's `student_count` (students with open alerts); the per-student
+  `at_risk` rules of the class view only colour the Students tab.
 
 ### Student's own insights (S62, FR-705)
 

@@ -262,8 +262,10 @@ const an = (occId) => `/lecturer/classes/${occId}/analytics`
 export const getClassAnalytics = (occId, range = {}) => apiCall('GET', `${an(occId)}${rangeQuery(range)}`)
 export const getStudentAnalytics = (occId, studentId, range = {}) =>
   apiCall('GET', `${an(occId)}/students/${studentId}${rangeQuery(range)}`)
-export const exportAnalyticsCsv = async (occId, filename, range = {}) => {
-  const res = await apiCallRaw('GET', `${an(occId)}/export.csv${rangeQuery(range)}`)
+// section (S66): everything | attendance | participation | quizzes | students | at_risk
+export const exportAnalyticsCsv = async (occId, filename, range = {}, section = 'everything') => {
+  const q = rangeQuery(range)
+  const res = await apiCallRaw('GET', `${an(occId)}/export.csv${q}${q ? '&' : '?'}section=${encodeURIComponent(section)}`)
   return saveCsv(await res.text(), filename)
 }
 export const getRiskRules = (occId) => apiCall('GET', `${an(occId)}/rules`)

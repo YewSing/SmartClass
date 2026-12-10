@@ -4,6 +4,9 @@ import {
   ruleLabel, dateParams, rangeQuery, shortDate, pct, ratePct, num, trendLabel, attendanceBars, participationBars,
   overviewStats, studentCells, sortStudents, followUpBadge, followUpBody, replaceAlert, rulesForm, rulesBody,
   defaultText, THRESHOLDS, NOTE_MAX, hitText,
+  parseYmd, makeRange, stepRange, canStep, isLatest, customRange, rangeParams, rangeLabel, csvSection, csvFilename,
+  toneFor, density, attendanceSeries, participationSeries, oneClassText, attendanceSplit, overallAttendance,
+  standingSplit, mostAbsent, quizBars, topicBars, kpis,
 } from './analytics.js'
 
 const SETTINGS = {
@@ -117,4 +120,161 @@ test('threshold form: shows the values, sends only what changed, checks the limi
     const bad = { values: { ...form.values, [field]: text }, enabled: form.enabled }
     assert.ok(rulesBody(bad, SETTINGS).error, `${field}=${text}`)
   }
+})
+
+// ─── S66 rework: time range ──────────────────────────────────────────────────
+
+test('week and month ranges cover the whole period and step by one', () => {
+  const thu = new Date(2026, 11, 10)            // Thursday 10 Dec 2026
+  const week = makeRange('week', thu)
+  assert.deepEqual(week, { kind: 'week', from: '2026-12-07', to: '2026-12-13' })
+  assert.equal(rangeLabel(week), '7–13 Dec')
+  const back = stepRange(week, -1)
+  assert.deepEqual(back, { kind: 'week', from: '2026-11-30', to: '2026-12-06' })
+  assert.equal(rangeLabel(back), '30 Nov – 6 Dec')
+  assert.deepEqual(stepRange(back, 1), week)
+  // across a new year
+  const newYear = stepRange(stepRange(stepRange(week, 1), 1), 1)
+  assert.deepEqual(newYear, { kind: 'week', from: '2026-12-28', to: '2027-01-03' })
+  assert.equal(rangeLabel(newYear), '28 Dec 2026 – 3 Jan 2027')
+  // a Monday and a Sunday stay in their own week
+  assert.equal(makeRange('week', new Date(2026, 11, 7)).from, '2026-12-07')
+  assert.equal(makeRange('week', new Date(2026, 11, 13)).from, '2026-12-07')
+
+  const month = makeRange('month', thu)
+  assert.deepEqual(month, { kind: 'month', from: '2026-12-01', to: '2026-12-31' })
+  assert.equal(rangeLabel(month), 'December 2026')
+  assert.deepEqual(stepRange(month, -1), { kind: 'month', from: '2026-11-01', to: '2026-11-30' })
+  assert.deepEqual(stepRange(month, 1), { kind: 'month', from: '2027-01-01', to: '2027-01-31' })
+  assert.deepEqual(stepRange(makeRange('month', new Date(2028, 0, 31)), 1), { kind: 'month', from: '2028-02-01', to: '2028-02-29' })
+
+  assert.ok(isLatest(week, thu))
+  assert.ok(!isLatest(back, thu))
+  assert.ok(canStep(week) && canStep(month) && !canStep({ kind: 'semester' }) && !canStep({ kind: 'custom' }))
+  assert.deepEqual(stepRange({ kind: 'semester' }, 1), { kind: 'semester' })
+})
+
+test('whole semester and custom ranges', () => {
+  const sem = makeRange('semester')
+  assert.deepEqual(rangeParams(sem), {})
+  assert.equal(rangeLabel(sem), 'Whole semester')
+  assert.deepEqual(rangeParams(makeRange('week', new Date(2026, 11, 10))), { from: '2026-12-07', to: '2026-12-13' })
+
+  assert.deepEqual(customRange('2026-11-03', ' 2026-12-01 '), { range: { kind: 'custom', from: '2026-11-03', to: '2026-12-01' } })
+  assert.equal(rangeLabel({ kind: 'custom', from: '2026-11-03', to: '2026-12-01' }), '3 Nov – 1 Dec')
+  assert.equal(rangeLabel({ kind: 'custom', from: '2026-12-04', to: '2026-12-04' }), '4 Dec')
+  assert.equal(customRange('2026-12-04', '2026-12-04').range.from, '2026-12-04')
+  assert.ok(customRange('2026-12-05', '2026-12-04').error)
+  assert.ok(customRange('2026-02-30', '2026-03-04').error)      // not a real date
+  assert.ok(customRange('4/12/2026', '2026-12-04').error)
+  assert.ok(customRange('', '').error)
+  assert.equal(parseYmd('2026-13-01'), null)
+  assert.equal(makeRange('custom', new Date(2026, 11, 10)).kind, 'custom')
+})
+
+test('section CSV names follow the server', () => {
+  assert.equal(csvSection('overview'), 'everything')
+  assert.equal(csvSection('risk'), 'at_risk')
+  assert.equal(csvSection('settings'), null)
+  assert.equal(csvFilename('E2E701', 'everything'), 'analytics_E2E701.csv')
+  assert.equal(csvFilename('E2E701', 'attendance', { from: '2026-12-07', to: '2026-12-13' }),
+    'analytics_E2E701_attendance_20261207_20261213.csv')
+  assert.equal(csvFilename('WIA 2005/x', 'at_risk'), 'analytics_WIA2005x_at_risk.csv')
+  assert.equal(csvFilename('E2E701', 'at_risk', { from: '2026-12-07', to: '2026-12-13' }), 'analytics_E2E701_at_risk.csv')
+})
+
+// ─── S66 rework: chart data ──────────────────────────────────────────────────
+
+test('colours: green at or above, orange near, red below the threshold', () => {
+  assert.equal(toneFor(95, 80), 'good')
+  assert.equal(toneFor(90, 80), 'good')
+  assert.equal(toneFor(85, 80), 'near')
+  assert.equal(toneFor(80, 80), 'near')
+  assert.equal(toneFor(79.9, 80), 'bad')
+  assert.equal(toneFor(null, 80), 'none')
+  assert.equal(toneFor(50, null), 'none')
+})
+
+test('attendance and participation lines, with the threshold and how much data there is', () => {
+  const trend = [{ session_id: 1, date: '2026-11-02', rate: 100, per_student: 2 },
+    { session_id: 2, date: '2026-11-09', rate: 75, per_student: 1 },
+    { session_id: 3, date: '2026-11-16', rate: 50, per_student: 0 }]
+  const att = attendanceSeries(trend, 80)
+  assert.deepEqual(att.points.map(p => [p.label, p.text, p.tone]),
+    [['2 Nov', '100%', 'good'], ['9 Nov', '75%', 'bad'], ['16 Nov', '50%', 'bad']])
+  assert.equal(att.threshold, 80)
+  assert.equal(att.thresholdText, 'Minimum 80%')
+  const part = participationSeries(trend, 0.5)
+  assert.equal(part.threshold, 0.5)                    // average 1.0, 50% below it
+  assert.deepEqual(part.points.map(p => p.tone), ['good', 'good', 'bad'])
+  assert.equal(part.max, 2)
+  assert.equal(part.thresholdText, '50% below average (0.5)')
+
+  assert.equal(density(att.points), 'many')
+  const one = attendanceSeries([{ session_id: 4, date: '2026-12-01', rate: 0 }], 80)
+  assert.equal(density(one.points), 'one')
+  assert.equal(oneClassText('attendance', one.points[0]), '1 class so far: 0% attended')
+  assert.equal(oneClassText('participation', participationSeries([{ session_id: 4, date: null, per_student: 0.5 }], 0.5).points[0]),
+    '1 class so far: 0.5 contributions per student')
+  assert.equal(density(attendanceSeries([], 80).points), 'none')
+  assert.equal(density(attendanceSeries([{ session_id: 5, rate: null }], 80).points), 'none')
+})
+
+test('donuts: attendance split and student standing', () => {
+  const trend = [{ present: 3, late: 0, excused: 0, absent: 1 }, { present: 2, late: 1, excused: 1, absent: 0 }]
+  assert.deepEqual(attendanceSplit(trend).map(x => [x.key, x.value]),
+    [['present', 5], ['late', 1], ['excused', 1], ['absent', 1]])
+  assert.equal(overallAttendance(trend), 85.7)
+  assert.equal(overallAttendance([]), null)
+
+  const students = [
+    { student_id: 1, at_risk: ['attendance_rate'], attendance_rate: 25, attendance_enough_data: true },
+    { student_id: 2, at_risk: ['attendance_rate'], attendance_rate: 66.7, attendance_enough_data: true },  // no open alert
+    { student_id: 3, at_risk: [], attendance_rate: 85, attendance_enough_data: true },                    // near 80%
+    { student_id: 4, at_risk: [], attendance_rate: 100, attendance_enough_data: true },
+    { student_id: 5, at_risk: [], attendance_rate: 0, attendance_enough_data: false },                    // too little data
+  ]
+  assert.deepEqual(standingSplit(students, [1], 80).map(x => [x.key, x.value]),
+    [['on_track', 2], ['attention', 2], ['at_risk', 1]])
+})
+
+test('most absences, quiz averages with their range, weakest topics first', () => {
+  const st = [{ name: 'A', absences: 1, consecutive_absences: 0 }, { name: 'B', absences: 3, consecutive_absences: 3 },
+    { name: 'C', absences: 0, consecutive_absences: 0 }, { name: 'D', absences: 1, consecutive_absences: 1 }]
+  assert.deepEqual(mostAbsent(st).map(s => s.name), ['B', 'D', 'A'])
+  assert.equal(mostAbsent(st, 1).length, 1)
+
+  const q = quizBars([{ quiz_id: 9, title: 'Quiz 1', date: '2026-11-20', average: 75, lowest: 33.3, highest: 100 },
+    { quiz_id: 10, title: 'Quiz 2', date: '2026-11-27', average: 40, lowest: 0, highest: 80 },
+    { quiz_id: 11, title: 'Quiz 3', date: '2026-12-01', average: null, lowest: null, highest: null }])
+  assert.deepEqual(q.map(b => [b.label, b.text, b.low, b.high, b.tone]),
+    [['Quiz 1', '75%', 33.3, 100, 'good'], ['Quiz 2', '40%', 0, 80, 'bad'], ['Quiz 3', '—', null, null, 'none']])
+
+  const topics = [
+    { quiz_type: 'graded', topic: 'Sorting', correct_rate: 0.75, enough_data: true, answered_count: 12, students: 4 },
+    { quiz_type: 'graded', topic: 'Graphs', correct_rate: 0.3, enough_data: true, answered_count: 10, students: 4 },
+    { quiz_type: 'graded', topic: 'Heaps', correct_rate: 0, enough_data: false, answered_count: 1, students: 1 },
+    { quiz_type: 'game', topic: 'Sorting', correct_rate: 0.5, enough_data: true, answered_count: 8, students: 3 },
+  ]
+  const graded = topicBars(topics, 'graded')
+  assert.deepEqual(graded.map(t => [t.label, t.text, t.tone]),
+    [['Graphs', '30%', 'bad'], ['Sorting', '75%', 'good'], ['Heaps', '0%', 'none']])
+  assert.deepEqual(topicBars(topics, 'game').map(t => t.label), ['Sorting'])
+})
+
+test('KPI cards: the At-risk card is the open-alert count and turns red above 0', () => {
+  const d = { student_count: 4, at_risk_count: 0, attendance_trend: [{ present: 3, late: 0, excused: 0, absent: 1 }],
+    graded_quizzes: [{ average: 75 }] }
+  const cards = Object.fromEntries(kpis(d, 3, 80).map(k => [k.key, k]))
+  assert.equal(cards['at-risk'].value, '3')                         // not the range's live count (0)
+  assert.equal(cards['at-risk'].tone, 'bad')
+  assert.equal(cards['at-risk'].tab, 'risk')
+  assert.equal(cards['at-risk'].sub, 'students with open alerts')
+  assert.equal(cards.attendance.value, '75%')
+  assert.equal(cards.attendance.tone, 'bad')
+  assert.equal(cards['quiz-average'].tone, 'good')
+  assert.equal(cards.sessions.value, '1')
+  assert.equal(Object.fromEntries(kpis(d, 0, 80).map(k => [k.key, k]))['at-risk'].tone, 'good')
+  assert.equal(Object.fromEntries(kpis(d, null, 80).map(k => [k.key, k]))['at-risk'].value, '…')
+  assert.deepEqual(kpis(null, 0), [])
 })

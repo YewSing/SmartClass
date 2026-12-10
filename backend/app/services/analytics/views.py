@@ -31,7 +31,7 @@ from app.services.interaction.summary import safe_cell
 __all__ = [
     "SessionAttendance", "SessionEngagement", "GradedQuizPerformance", "GamePerformance", "TopicPerformance",
     "StudentRow", "ClassDashboard", "AttendanceMark", "StudentView",
-    "class_dashboard", "student_view", "dashboard_csv", "csv_filename",
+    "class_dashboard", "student_view", "dashboard_csv", "csv_filename", "CSV_SECTIONS", "section_csv",
 ]
 
 
@@ -345,7 +345,84 @@ def dashboard_csv(d: ClassDashboard) -> str:
     return out.getvalue()
 
 
-def csv_filename(d: ClassDashboard) -> str:
+def csv_filename(d: ClassDashboard, section: str = "everything") -> str:
     code = "".join(ch for ch in d.course_code if ch.isalnum() or ch in "-_") or "course"
-    span = "_".join(x.strftime("%Y%m%d") for x in (d.from_date, d.to_date) if x)
-    return f"analytics_{code}{'_' + span if span else ''}.csv"
+    part = "" if section == "everything" else f"_{section}"
+    # the at-risk list is the current one whatever the range, so its name carries no dates
+    span = "" if section == "at_risk" else "_".join(x.strftime("%Y%m%d") for x in (d.from_date, d.to_date) if x)
+    return f"analytics_{code}{part}{'_' + span if span else ''}.csv"
+
+
+# ── CSV per section (S66) ──────────────────────────────────────────────────────
+# The lecturer app exports the tab being viewed. `everything` (and `students`) is the per-student file above;
+# the others are class-level tables. Confusion presses appear only per session (FR-515), anonymous questions only
+# as class counts (FR-713).
+
+CSV_SECTIONS = ("everything", "attendance", "participation", "quizzes", "students", "at_risk")
+
+
+def _write(header: list[str], rows) -> str:
+    out = io.StringIO()
+    w = csv.writer(out)
+    w.writerow(header)
+    for row in rows:
+        w.writerow([safe_cell(v) for v in row])
+    return out.getvalue()
+
+
+def attendance_csv(d: ClassDashboard) -> str:
+    """One row per finished class: the status split and the attendance rate (FR-703)."""
+    return _write(["Date", "Class type", "Class", "Present", "Late", "Excused", "Absent", "Attendance rate %"],
+                  ((s.date, s.class_type, s.class_label, s.present, s.late, s.excused, s.absent, s.rate)
+                   for s in d.attendance_trend))
+
+
+def participation_csv(d: ClassDashboard) -> str:
+    """One row per finished class, class level only (FR-703, FR-716)."""
+    return _write(["Date", "Expected students", "Took part", "Poll answers", "Questions", "Anonymous questions",
+                   "Reactions", "Quick answers", "Upvotes", "I don't understand", "Participation",
+                   "Participation per student"],
+                  ((e.date, e.expected, e.participants, e.poll_answers, e.questions, e.anonymous_questions,
+                    e.reactions, e.quick_answers, e.upvotes, e.confusion, e.participation, e.per_student)
+                   for e in d.participation_trend))
+
+
+def _rate_pct(r: float | None) -> float | None:
+    return None if r is None else round(100 * r, 1)
+
+
+def quizzes_csv(d: ClassDashboard) -> str:
+    """Graded quizzes, live games and topics, each row marked with its kind; graded and game never mixed."""
+    rows: list[tuple] = []
+    rows += [("Graded quiz", q.title, q.date, q.takers, q.complete, q.average, q.lowest, q.highest, None, "")
+             for q in d.graded_quizzes]
+    rows += [("Live game", g.title, g.date, g.players, None, None, None, None, _rate_pct(g.correct_rate), "")
+             for g in d.games]
+    rows += [("Graded topic" if t.quiz_type == "graded" else "Game topic", t.topic or "No topic", None, t.students,
+              None, None, None, None, _rate_pct(t.correct_rate), "yes" if t.enough_data else "no")
+             for t in d.topics]
+    return _write(["Kind", "Name", "Date", "Students", "Complete scores", "Average %", "Lowest %", "Highest %",
+                   "Correct rate %", "Enough data"], rows)
+
+
+def at_risk_csv(alert_list) -> str:
+    """The working at-risk list (active alerts not dismissed, as the At-risk tab shows it), one row per alert."""
+    return _write(["Matric no", "Name", "Rule", "Evidence", "Since", "Follow-up", "Note", "Followed up by",
+                   "Followed up on"],
+                  ((s.matric_no, s.name, a.rule_label, a.detail, a.raised_at.date(),
+                    (a.follow_up or "").replace("_", " "), a.follow_up_note, a.follow_up_by_name,
+                    a.follow_up_at.date() if a.follow_up_at else None)
+                   for s in alert_list.students for a in s.alerts))
+
+
+def section_csv(d: ClassDashboard, section: str, alert_list=None) -> str:
+    """The CSV of one section; `alert_list` (S65 `AlertList`) is needed for `at_risk`."""
+    if section == "attendance":
+        return attendance_csv(d)
+    if section == "participation":
+        return participation_csv(d)
+    if section == "quizzes":
+        return quizzes_csv(d)
+    if section == "at_risk":
+        return at_risk_csv(alert_list)
+    return dashboard_csv(d)          # everything, students

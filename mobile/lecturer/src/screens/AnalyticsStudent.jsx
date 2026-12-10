@@ -5,7 +5,7 @@ import Topbar from '../components/Topbar'
 import Badge from '../components/Badge'
 import { Card, Heading, Muted, Btn, Stat } from '../components/InteractionParts'
 import * as api from '../services/api'
-import { dateParams, shortDate, pct, ratePct, num, trendLabel, hitText } from '../services/analytics'
+import { rangeParams, rangeLabel, shortDate, pct, ratePct, num, trendLabel, hitText } from '../services/analytics'
 import { statusLabel } from '../services/attendance'
 import { C } from '../theme'
 
@@ -45,16 +45,18 @@ function Topics({ title, topics, testID }) {
 }
 
 export default function AnalyticsStudent({ navigation, route }) {
+  // range: the Analytics tab's time range ({ kind, from?, to? }), kept for the drill-down
   const { occId, studentId, name, code, range } = route.params ?? {}
+  const rangeKey = JSON.stringify(rangeParams(range))
   const [view, setView] = useState(null)
   const [error, setError] = useState(null)
 
   const load = useCallback(async () => {
     setError(null)
     try {
-      setView(await api.getStudentAnalytics(occId, studentId, dateParams(range)))
+      setView(await api.getStudentAnalytics(occId, studentId, JSON.parse(rangeKey)))
     } catch (e) { setError(e.message) }
-  }, [occId, studentId, range])
+  }, [occId, studentId, rangeKey])
   useEffect(() => { load() }, [load])
 
   const ind = view?.indicators
@@ -68,6 +70,7 @@ export default function AnalyticsStudent({ navigation, route }) {
       <Topbar title={ind?.name ?? name ?? 'Student'} sub={[ind?.matric_no, code].filter(Boolean).join(' · ')}
         onBack={() => navigation.goBack()} />
       <ScrollView style={s.flex1} contentContainerStyle={s.content}>
+        <Text style={s.range} testID="analytics-student-range">{rangeLabel(range)}</Text>
         {error ? (
           <Card style={s.errorCard} testID="analytics-student-error">
             <Ionicons name="cloud-offline-outline" size={18} color={C.redDk} />
@@ -155,6 +158,7 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.bg },
   flex1: { flex: 1 },
   content: { padding: 16, paddingBottom: 32 },
+  range: { fontSize: 12, color: C.textSub, marginBottom: 8 },
   errorCard: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.redLt, borderColor: C.redLt },
   errorText: { fontSize: 13, color: C.redDk },
   hit: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingVertical: 4 },

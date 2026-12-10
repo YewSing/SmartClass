@@ -5,6 +5,7 @@ A student reaches only their own insights in a course they're enrolled in. A lec
 unknown class); an administrator may open any class (404 if it doesn't exist) but changes nothing.
 """
 from datetime import date
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import select
@@ -56,14 +57,21 @@ async def class_analytics(occurrence_id: int, from_: date | None = Query(None, a
     return await _dashboard(db, actor, occurrence_id, from_, to)
 
 
+CsvSection = Literal["everything", "attendance", "participation", "quizzes", "students", "at_risk"]
+
+
 @router.get("/lecturer/classes/{occurrence_id}/analytics/export.csv")
 async def class_analytics_csv(occurrence_id: int, from_: date | None = Query(None, alias="from"),
-                              to: date | None = Query(None), db: AsyncSession = Depends(get_db),
-                              actor: User = Depends(_staff)):
-    """The course analytics report as CSV, one row per student (FR-707)."""
+                              to: date | None = Query(None), section: CsvSection = Query("everything"),
+                              db: AsyncSession = Depends(get_db), actor: User = Depends(_staff)):
+    """The course analytics report as CSV (FR-707). `section` picks one tab of the lecturer app (S66); the default
+    `everything` is one row per student."""
     d = await _dashboard(db, actor, occurrence_id, from_, to)
-    return Response(content=views.dashboard_csv(d), media_type="text/csv; charset=utf-8",
-                    headers={"Content-Disposition": f'attachment; filename="{views.csv_filename(d)}"'})
+    alert_list = (await alert_followup.list_for_course(db, d.course_id, "active", False)
+                  if section == "at_risk" else None)
+    return Response(content=views.section_csv(d, section, alert_list), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition":
+                             f'attachment; filename="{views.csv_filename(d, section)}"'})
 
 
 @router.get("/lecturer/classes/{occurrence_id}/analytics/students/{student_id}",
