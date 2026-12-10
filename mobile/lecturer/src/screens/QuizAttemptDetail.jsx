@@ -13,7 +13,7 @@ import { Btn, LoadError, Loading } from '../components/InteractionParts'
 import { QuizSection } from '../components/QuizKit'
 import { useLecturer } from '../context/LecturerContext'
 import * as api from '../services/api'
-import { attemptBadge, attemptQuestion, attemptScore, attemptState, gradedByLabel, marksLabel } from '../services/quizResults'
+import { attemptBadge, attemptQuestion, attemptScore, attemptState, gradedByLabel, num } from '../services/quizResults'
 import { shownTime } from '../services/quiz'
 import { C } from '../interactionTheme'
 import { ScoreSheet } from './QuizResults'
@@ -80,7 +80,7 @@ export default function QuizAttemptDetail({ navigation, route }) {
               <Text style={s.label}>Score</Text>
             </View>
             <View style={s.cell}>
-              <Text style={s.mid} testID="attempt-marks">{marksLabel(attempt.marks)}</Text>
+              <Text style={s.mid} testID="attempt-marks">{attempt.marks ? `${num(attempt.marks.score)} / ${attempt.marks.max_score}` : '--'}</Text>
               <Text style={s.label}>Marks</Text>
             </View>
           </View>
