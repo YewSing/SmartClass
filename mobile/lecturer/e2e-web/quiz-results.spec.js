@@ -122,7 +122,7 @@ test.describe('at 1280 px', () => {
     // Open the student: every question with their answer, the right one and the score
     await halfRow.click()
     await expect(byId(page, 'attempt-summary')).toBeVisible()
-    await expect(byId(page, 'attempt-marks')).toHaveText('1.5 / 3 · 50%')
+    await expect(byId(page, 'attempt-marks')).toHaveText('1.5 / 3')
     const qs = all(page, 'attempt-question')
     await expect(qs).toHaveCount(3)
     await expect(all(page, 'attempt-question-verdict')).toHaveText(['Correct', 'Wrong', 'Correct'])
@@ -142,7 +142,7 @@ test.describe('at 1280 px', () => {
     await expect(all(page, 'results-score-sheet')).toHaveCount(0)
     await expect(all(page, 'attempt-question-score')).toHaveText(['1 / 1', '0 / 1', '1 / 1'])
     await expect(byId(page, 'attempt-answer-feedback')).toContainText('unit testing is right')
-    await expect(byId(page, 'attempt-marks')).toHaveText('2 / 3 · 67%')
+    await expect(byId(page, 'attempt-marks')).toHaveText('2 / 3')
     await visible(page.getByLabel('Back')).click()
 
     // Back on the results: the averages count the new mark
