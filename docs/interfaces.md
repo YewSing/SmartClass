@@ -720,6 +720,11 @@ By hand: `app/services/quiz_questions.py`; with the AI: `app/services/quiz/refin
   - unpublish: published or closed → draft; 409 for a draft or once the quiz has attempts (close it instead).
   - close: published only (409); submits the graded attempts still running (S44). `status` stays `published` when `closes_at` passes by itself, so use
     `quiz_publish.window(quiz, now)` → upcoming|open|closed, never `status` alone, to tell whether it can be taken.
+- `POST /lecturer/quizzes/{id}/copy {course_id}` → 201 `QuizDetailOut` (2026-12-10, Shino's request): a new **draft**
+  in `course_id` with the quiz's settings, AI scope and questions (order, origin, source and approval kept); the quiz
+  may have any status and is not changed. 403 unless the lecturer teaches both courses; 422 for extra fields. The
+  lecturer app's Create quiz uses it to publish one quiz to several courses (copy, then publish each copy).
+  `app/services/quiz_store.py::copy`.
 - A published quiz has its approved questions only: `quiz_publish.published_questions(db, quiz_id)`.
 - `GET /student/me/quizzes` (students; enrolled courses, own attempt) → `{quizzes: [{id, course_id, course_code,
   course_name, title, type, state, timer_mode, timer_seconds, question_count (published), opens_at, closes_at,
@@ -831,6 +836,31 @@ No API change; the student app (`mobile/student`, HomeStack) uses the S43/S44/S4
   are saved one request at a time (`services/quiz.js` `createAutosaver`); at 0:00 the screen re-reads the attempt.
 - `QuizResult` (`result-head`, `result-marks`, `result-waiting` + `result-refresh`, `result-question-<n>`,
   `result-feedback`): only the released parts. The student Topbar back button is `topbar-back`.
+
+### Lecturer quiz pages in Shino's shino-new layout (2026-12-10)
+
+Replaces the S50 `QuizCompose` + `QuizEditor` pages and the S53 two-column results; same endpoints plus `/copy`.
+
+- `QuizHome` (`QuizList`): top bar `quiz-new` ("Create quiz") and `quiz-drafts` ("Draft (N)", sheet `quiz-drafts-sheet`
+  with `quiz-draft-row` + `quiz-draft-publish`). One card per course taught (`api.getQuizCourses`: assistant courses +
+  `/classes?full=true` for time, room, students); `quiz-course-<code>` opens/closes it; pills
+  `quiz-filter-all|open|closed|scheduled`; `quiz-row` (+ `quiz-row-status`: Draft/Open/Scheduled/Closed from
+  `quiz.js::quizPhase`). A draft opens `CreateQuiz {quizId}`, a published game `QuizHost`, a graded quiz `QuizResults`.
+- `CreateQuiz` (one page): `quiz-generate` (Draft with AI sheet `quiz-ai-sheet`: `quiz-ai-course-<code>`, `quiz-sync`,
+  `quiz-material`, `quiz-prompt`, `quiz-level-beginner|intermediate|advanced`, `quiz-ai-go`, `quiz-compose-error`; once
+  the quiz has questions the same sheet changes the draft: `quiz-refine-input`, `quiz-refine-go`, `quiz-refine-error`),
+  `quiz-add-question`; review `quiz-approved-count`, `quiz-approve-all`, `quiz-question` cards (`quiz-q-text|answer|
+  option|suggested|origin|topic|source`, `quiz-q-approve|edit|regenerate|up|down|delete`, `quiz-q-delete-confirm`);
+  details `quiz-title`, `quiz-type-graded|game`, `quiz-mode-quiz|question`, `quiz-timelimit` (minutes for a whole-quiz
+  timer, seconds per question), `quiz-opens`/`quiz-closes` (calendar picker), `quiz-shuffle`, `quiz-speed`,
+  `quiz-release-on_close|manual`, `quiz-release-marks|answers`; finish `quiz-target-<code>`, `quiz-publish-hint`,
+  `quiz-finish-error`, `quiz-save-draft`, `quiz-publish`, `quiz-delete`. A new quiz is stored once it gets a question;
+  leaving it without saving asks, then deletes it.
+- `QuizResults` ("Live Results"): strip `results-summary` (`results-stat-not-submitted|in-progress|submitted|average|
+  highest|lowest`, `quiz-status`, `quiz-close`, `quiz-unpublish` only without attempts, `results-note`); tabs
+  `results-tab-attempts|questions`. Attempts: `results-release`, `results-short`, `results-submission` (tap →
+  `results-student-sheet`). Questions: `results-distribution`, `results-missed-row`, `results-question-row` (+ `-rate`,
+  options with "N chose"). Re-reads every 5 s while the quiz is published or answers are pending.
 
 ### Lecturer results screen (S53, FR-617–FR-619)
 

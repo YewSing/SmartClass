@@ -56,10 +56,9 @@ async function login(page) {
 async function openGameQuiz(page, openTab) {
   await openTab()
   await expect(visible(page.getByTestId('quiz-new'))).toBeVisible()
-  const pill = all(page, 'quiz-course-WIA0000')
-  if (await pill.count()) await pill.first().click()
+  await visible(page.getByTestId('quiz-course-WIA0000')).click()       // the course's own quiz page
+  // a published game opens straight on its host page (2026-12-10 layout)
   await visible(all(page, 'quiz-row').filter({ hasText: 'E2E Live game' })).click()
-  await expect(visible(page.getByTestId('quiz-host'))).toBeVisible()
 }
 
 async function noSidewaysScroll(page, width) {
@@ -77,8 +76,6 @@ test.describe('at 1280 px', () => {
       expect(players.length).toBeGreaterThanOrEqual(2)
       await login(page)
       await openGameQuiz(page, () => page.getByTestId('sidenav-Quiz').click())
-      await expect(visible(page.getByTestId('quiz-host'))).toHaveText(/Host live game/)
-      await visible(page.getByTestId('quiz-host')).click()
 
       // Not started yet: start it (students are notified)
       await expect(visible(page.getByTestId('game-start-card'))).toBeVisible()
@@ -170,10 +167,10 @@ test.describe('at 1280 px', () => {
       expect(final.phase).toBe('ended')
       expect(final.points).toBeGreaterThan(200)
 
-      // The quiz is closed now; the editor offers the game's results
+      // The quiz is closed now; the course's list shows it as closed
       await visible(page.getByLabel('Back')).click()
-      await expect(visible(page.getByTestId('quiz-status'))).toHaveText('Closed')
-      await expect(visible(page.getByTestId('quiz-host'))).toHaveText(/See the game/)
+      await expect(visible(all(page, 'quiz-row').filter({ hasText: 'E2E Live game' }).getByTestId('quiz-row-status')))
+        .toHaveText('Closed')
       expect(errors).toEqual([])
     })
 })
@@ -187,7 +184,6 @@ test.describe('at phone width', () => {
     await login(page)
     await openGameQuiz(page,
       () => visible(page.getByRole('tab', { name: 'Quiz' }).or(page.getByRole('link', { name: 'Quiz' }))).click())
-    await visible(page.getByTestId('quiz-host')).click()
     await expect(visible(page.getByTestId('game-phase'))).toHaveText('Ended')
     await expect(visible(page.getByTestId('game-board'))).toContainText('Final results')
     await noSidewaysScroll(page, 390)

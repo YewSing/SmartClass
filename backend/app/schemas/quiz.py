@@ -100,6 +100,12 @@ class QuizUpdate(BaseModel):
     speed_bonus: bool = None
 
 
+class QuizCopyIn(BaseModel):
+    """Copy a quiz into another course the lecturer teaches."""
+    model_config = ConfigDict(extra="forbid")
+    course_id: int = Field(ge=1, le=_MAX_ID)
+
+
 DRAFT_PROMPT_MAX_CHARS = 2000
 MAX_DRAFT_MATERIALS = 50
 _MaterialId = Annotated[int, Field(ge=1, le=_MAX_ID)]

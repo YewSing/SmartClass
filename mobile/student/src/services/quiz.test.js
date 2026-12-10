@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  openNow, byCourse,
   whenLabel, clockLabel, timerLabel, deadlineFrom, secondsLeft, isLowTime,
   cardBadge, cardAction, cardWhen, cardMeta, activeCards,
   answersFrom, answerBody, isAnswered, answeredCount, countdownSeconds, isLastQuestion, isTimeUp, saveLabel,
@@ -261,4 +262,17 @@ test('options mark the student pick and the right answer', () => {
   assert.equal(optionMark(q, 1), 'none')
   assert.equal(optionMark({ option_index: 2, correct_option_index: 2 }, 2), 'mine-right')
   assert.equal(optionMark({ option_index: 2, correct_option_index: null }, 2), 'mine')
+})
+
+test('Quizzes page: open ones by nearest closing time, then grouped by course', () => {
+  const cards = [
+    { id: 1, course_id: 9, course_code: 'WIB', course_name: 'B', state: 'open', closes_at: '2026-12-12T09:00:00' },
+    { id: 2, course_id: 8, course_code: 'WIA', course_name: 'A', state: 'open', closes_at: null },
+    { id: 3, course_id: 8, course_code: 'WIA', course_name: 'A', state: 'open', closes_at: '2026-12-11T09:00:00' },
+    { id: 4, course_id: 8, course_code: 'WIA', course_name: 'A', state: 'attempted', closes_at: '2026-12-10T09:00:00' },
+    { id: 5, course_id: 9, course_code: 'WIB', course_name: 'B', state: 'upcoming', closes_at: null },
+  ]
+  assert.deepEqual(openNow(cards).map(c => c.id), [3, 1, 2])
+  assert.deepEqual(byCourse(cards).map(g => [g.code, g.cards.map(c => c.id)]), [['WIA', [2, 3, 4]], ['WIB', [1, 5]]])
+  assert.deepEqual(openNow(null), [])
 })

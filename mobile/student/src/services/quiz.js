@@ -87,6 +87,22 @@ export function cardMeta(c) {
 // Home shows the quizzes the student can still do something with
 export const activeCards = (cards) => (cards ?? []).filter(c => c.state === 'open' || c.state === 'upcoming')
 
+// The Quizzes page (Shino's request 2026-12-10): "Open now" first, the nearest closing time on top (no
+// closing time last); then one group per course with all its quizzes (open, upcoming, done, closed)
+export function openNow(cards) {
+  const end = (c) => (c.closes_at ? new Date(c.closes_at).getTime() : Infinity)
+  return (cards ?? []).filter(c => c.state === 'open').sort((a, b) => end(a) - end(b))
+}
+
+export function byCourse(cards) {
+  const groups = new Map()
+  for (const c of cards ?? []) {
+    if (!groups.has(c.course_id)) groups.set(c.course_id, { id: c.course_id, code: c.course_code, name: c.course_name, cards: [] })
+    groups.get(c.course_id).cards.push(c)
+  }
+  return [...groups.values()].sort((a, b) => a.code.localeCompare(b.code))
+}
+
 // ─── the attempt (AttemptOut) ────────────────────────────────────────────────
 
 // The local answer per question id, from the server's saved answers

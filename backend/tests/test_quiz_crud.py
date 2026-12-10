@@ -502,3 +502,51 @@ def test_question_schema_trims_and_blanks_become_null():
 def test_question_schema_refuses(body):
     with pytest.raises(ValidationError):
         QuestionIn(**body)
+
+
+# ── copy to another course (publish to several courses, 2026-12-10) ──────────
+
+async def teach_other_course(c) -> int:
+    """Give the SH101 lecturer a class of SH202 too; returns SH202's course id."""
+    async with AsyncSessionLocal() as db:
+        other = await db.get(ClassOccurrence, c.other_occurrence_id)
+        db.add(ClassOccurrence(course_id=other.course_id, type="TUTORIAL", day_of_week="Wed",
+                               start_time="08:00", end_time="09:00", room="SH-R3", lecturer_id=c.lecturer_id))
+        await db.commit()
+        return other.course_id
+
+
+@pytest.mark.db
+async def test_copy_makes_a_draft_in_the_other_course_with_settings_and_questions(shino_class):
+    c = shino_class
+    other = await teach_other_course(c)
+    q = await create(c, graded(c, timer_mode="question", timer_seconds=45, shuffle=True, release="on_close"))
+    await insert(question_row(q["id"], 0, approved=True, origin="from_material", source_file="w5.pdf",
+                              source_type="slide", source_page=3),
+                 question_row(q["id"], 1, type="short", text="Why?", options=None, answer=None,
+                              suggested_answer="Because"))
+    await set_status(q["id"], "published")
+    got = await call(c, "POST", f"{URL}/{q['id']}/copy", 201, json={"course_id": other})
+    assert got["id"] != q["id"] and got["course_id"] == other and got["status"] == "draft"
+    same = ("title", "type", "timer_mode", "timer_seconds", "shuffle", "release", "release_marks",
+            "release_answers", "speed_bonus", "question_count", "approved_count")
+    assert {k: got[k] for k in same} == {k: q[k] for k in same} | {"question_count": 2, "approved_count": 1}
+    original = (await get(c, q["id"]))["questions"]
+    strip = lambda x: {k: v for k, v in x.items() if k != "id"}  # noqa: E731
+    assert [strip(x) for x in got["questions"]] == [strip(x) for x in original]
+    assert (await get(c, q["id"]))["status"] == "published"          # the original is untouched
+
+
+@pytest.mark.db
+async def test_copy_needs_both_courses_taught(shino_class):
+    c = shino_class
+    q = await create(c)
+    async with AsyncSessionLocal() as db:
+        other = (await db.get(ClassOccurrence, c.other_occurrence_id)).course_id
+    await call(c, "POST", f"{URL}/{q['id']}/copy", 403, json={"course_id": other})
+    await call(c, "POST", f"{URL}/{q['id']}/copy", 403, json={"course_id": c.course_id},
+               uid=c.other_lecturer_user_id)
+    await call(c, "POST", f"{URL}/{q['id']}/copy", 403, json={"course_id": c.course_id},
+               uid=c.student_user_ids[0], role="student")
+    await call(c, "POST", f"{URL}/{q['id']}/copy", 422, json={"course_id": c.course_id, "x": 1})
+    assert await count(Quiz) == 1

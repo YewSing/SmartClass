@@ -33,6 +33,54 @@ export function summaryStats(r) {
   ]
 }
 
+// Students with a short answer the AI flagged for the lecturer to check
+export function flaggedStudents(answers) {
+  return new Set((answers ?? []).filter(a => a.state === 'flagged').map(a => a.student_id))
+}
+
+// The "Live results" card (Shino's shino-new layout, 2026-12-10): in progress, submitted, needs review, average
+export function liveCells(r, needsReview) {
+  const [submitted, average] = summaryStats(r)
+  return [
+    { key: 'in-progress', label: 'In progress', value: String(r.in_progress_count), tone: 'text' },
+    { ...submitted, tone: 'green' },
+    { key: 'needs-review', label: 'Needs review', value: String(needsReview), tone: 'orange' },
+    { ...average, label: 'Avg score', tone: 'sub' },
+  ]
+}
+
+// Where one student's attempt stands: answering, being marked by the AI, needs the lecturer, or graded
+export function attemptState(sub, flagged) {
+  if (sub.status === 'in_progress') return 'in_progress'
+  if (flagged.has(sub.student_id)) return 'needs_review'
+  if (sub.marks?.pending_count) return 'marking'
+  return 'graded'
+}
+
+const ATTEMPT = {
+  in_progress: { label: 'In progress', variant: 'blue' },
+  marking: { label: 'Being marked', variant: 'gray' },
+  needs_review: { label: 'Needs review', variant: 'orange' },
+  graded: { label: 'Graded', variant: 'green' },
+}
+export const attemptBadge = (state) => ATTEMPT[state] ?? ATTEMPT.graded
+
+export const ATTEMPT_FILTERS = [
+  { key: 'all', label: 'All' },
+  { key: 'graded', label: 'Graded' },
+  { key: 'needs_review', label: 'Needs review' },
+]
+
+export function filterAttempts(subs, filter, flagged) {
+  return filter === 'all' ? subs : subs.filter(sub => attemptState(sub, flagged) === filter)
+}
+
+// The score at the right of a row: "50%", "1.5 / 3 so far", or "--" while answering
+export function attemptScore(sub) {
+  if (!sub.marks) return '--'
+  return sub.marks.pending_count ? `${num(sub.marks.score)} / ${sub.marks.max_score} so far` : `${Math.round(sub.marks.percent)}%`
+}
+
 // The line under the numbers: who hasn't finished, what is still to be marked
 export function progressNote(r) {
   const parts = []

@@ -19,6 +19,7 @@ from app.schemas.quiz import (
     QuestionIn,
     QuestionOrderIn,
     QuestionRegenerateIn,
+    QuizCopyIn,
     QuizCreate,
     QuizDetailOut,
     QuizDraftIn,
@@ -102,6 +103,14 @@ async def delete_quiz(quiz_id: int, db: AsyncSession = Depends(get_db), actor: U
     """Delete a draft and its questions (409 once published, closed or attempted)."""
     await quiz_store.delete(db, actor, quiz_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/{quiz_id}/copy", response_model=QuizDetailOut, status_code=status.HTTP_201_CREATED)
+async def copy_quiz(quiz_id: int, body: QuizCopyIn, db: AsyncSession = Depends(get_db),
+                    actor: User = Depends(_lecturer)):
+    """A draft copy of the quiz (settings and questions, approval kept) in another course the lecturer
+    teaches; used to publish one quiz to several courses."""
+    return await quiz_store.copy(db, actor, quiz_id, body.course_id)
 
 
 # ── publishing (FR-606) — S43 ────────────────────────────────────────────────

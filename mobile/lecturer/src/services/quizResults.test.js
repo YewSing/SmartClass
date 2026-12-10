@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  liveCells, flaggedStudents, attemptState, attemptBadge, filterAttempts, attemptScore,
   pct, num, marksLabel, summaryStats, progressNote, distributionBars, questionRows, mostMissed,
   releaseKey, releaseState, releaseBody, answerBadge, gradedByLabel, scoreLabel, scoreForm, scoreBody,
   answerFilters, FEEDBACK_MAX,
@@ -104,4 +105,24 @@ test('re-score form: nearest step, required feedback, limits', () => {
   assert.match(scoreBody({ score: 1, feedback: 'x'.repeat(FEEDBACK_MAX + 1) }).error, /at most 1000/)
   assert.deepEqual(scoreBody({ score: 0, feedback: ' Missing the key point ' }),
     { body: { score: 0, feedback: 'Missing the key point' } })
+})
+
+test('live results card and attempts: graded, needs review, in progress', () => {
+  const cells = liveCells(RESULTS, 1)
+  assert.deepEqual(cells.map(c => [c.key, c.value]), [['in-progress', '0'], ['submitted', '3 of 4'], ['needs-review', '1'], ['average', '58%']])
+  assert.equal(cells[3].label, 'Avg score')
+  const flagged = flaggedStudents([{ student_id: 2, state: 'flagged' }, { student_id: 3, state: 'graded' }])
+  assert.deepEqual([...flagged], [2])
+  const subs = [
+    { student_id: 1, status: 'submitted', marks: { score: 3, max_score: 3, percent: 100, pending_count: 0 } },
+    { student_id: 2, status: 'submitted', marks: { score: 1.5, max_score: 3, percent: 50, pending_count: 0 } },
+    { student_id: 3, status: 'submitted', marks: { score: 1, max_score: 3, percent: 33, pending_count: 1 } },
+    { student_id: 4, status: 'in_progress', marks: null },
+  ]
+  assert.deepEqual(subs.map(x => attemptState(x, flagged)), ['graded', 'needs_review', 'marking', 'in_progress'])
+  assert.deepEqual(filterAttempts(subs, 'graded', flagged).map(x => x.student_id), [1])
+  assert.deepEqual(filterAttempts(subs, 'needs_review', flagged).map(x => x.student_id), [2])
+  assert.equal(filterAttempts(subs, 'all', flagged).length, 4)
+  assert.equal(attemptBadge('needs_review').label, 'Needs review')
+  assert.deepEqual(subs.map(attemptScore), ['100%', '50%', '1 / 3 so far', '--'])
 })

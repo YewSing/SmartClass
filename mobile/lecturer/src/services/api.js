@@ -205,13 +205,17 @@ export const exportInteractionCsv = async (id, filename) => {
 
 const qz = (id) => `/lecturer/quizzes/${id}`
 
-export const getQuizzes = (courseId) => apiCall('GET', `/lecturer/quizzes?course_id=${courseId}`)
+// courseId null: the quizzes of every course the lecturer teaches
+export const getQuizzes = (courseId) =>
+  apiCall('GET', courseId == null ? '/lecturer/quizzes' : `/lecturer/quizzes?course_id=${courseId}`)
 export const getQuiz = (id) => apiCall('GET', qz(id))
 export const createQuiz = (body) => apiCall('POST', '/lecturer/quizzes', body)
 export const draftQuiz = (courseId, prompt, materialIds) =>
   apiCall('POST', '/lecturer/quizzes/draft', { course_id: courseId, prompt, material_ids: materialIds?.length ? materialIds : null })
 export const updateQuiz = (id, changes) => apiCall('PATCH', qz(id), changes)
 export const deleteQuiz = (id) => apiCall('DELETE', qz(id))
+// A draft copy in another course the lecturer teaches (to publish one quiz to several courses)
+export const copyQuiz = (id, courseId) => apiCall('POST', `${qz(id)}/copy`, { course_id: courseId })
 export const publishQuiz = (id) => apiCall('POST', `${qz(id)}/publish`)
 export const unpublishQuiz = (id) => apiCall('POST', `${qz(id)}/unpublish`)
 export const closeQuiz = (id) => apiCall('POST', `${qz(id)}/close`)
@@ -506,3 +510,25 @@ export const sendLecturerMessage = async (sessionId, content) =>
 // "Before next class" summary (FR-816)
 export const getBeforeClass = async (courseId) =>
   apiCall('GET', `/lecturer/assistant/before-class/${courseId}`)
+
+// The Quiz tab's courses: the courses taught (with indexed materials), each with its classes' times,
+// rooms and student count from /classes when that can be read
+export const getQuizCourses = async () => {
+  const [courses, classes] = await Promise.all([
+    getAssistantCourses(),
+    apiCall('GET', '/classes?full=true').catch(() => []),
+  ])
+  return courses.map(c => {
+    const mine = classes.filter(k => k.course_id === c.id)
+    const lecture = mine.find(k => k.type === 'LECTURE') ?? mine[0]
+    return {
+      ...c,
+      classType: lecture?.type ?? null,
+      day_of_week: lecture?.day_of_week ?? null,
+      start_time: lecture?.start_time ?? null,
+      end_time: lecture?.end_time ?? null,
+      room: lecture?.room ?? null,
+      enrolled: mine.length ? Math.max(...mine.map(k => k.enrolled_count ?? 0)) : null,
+    }
+  })
+}

@@ -30,8 +30,8 @@ import LiveInteraction from '../screens/LiveInteraction'
 import InteractionSummary from '../screens/InteractionSummary'
 import InteractionSessions from '../screens/InteractionSessions'
 import QuizList from '../screens/QuizList'
-import QuizCompose from '../screens/QuizCompose'
-import QuizEditor from '../screens/QuizEditor'
+import CreateQuiz from '../screens/CreateQuiz'
+import CourseQuizzes from '../screens/CourseQuizzes'
 import QuizHost from '../screens/QuizHost'
 import QuizResults from '../screens/QuizResults'
 import AdminAccounts from '../screens/AdminAccounts'
@@ -93,13 +93,14 @@ function InteractionStack() {
   )
 }
 
-// Quizzes (Module 6, S50): the course's quizzes, a new AI draft from a prompt, and the draft's review
+// Quizzes (Module 6; Shino's shino-new layout, 2026-12-10): course cards with their quizzes, Create quiz
+// (one page: questions, details, publish), the live game host and a graded quiz's live results
 function QuizStack() {
   return (
     <Stack.Navigator screenOptions={useStackOptions()}>
       <Stack.Screen name="QuizHome" component={QuizList} />
-      <Stack.Screen name="QuizCompose" component={QuizCompose} />
-      <Stack.Screen name="QuizEditor" component={QuizEditor} />
+      <Stack.Screen name="CourseQuizzes" component={CourseQuizzes} />
+      <Stack.Screen name="CreateQuiz" component={CreateQuiz} />
       <Stack.Screen name="QuizHost" component={QuizHost} />
       <Stack.Screen name="QuizResults" component={QuizResults} />
     </Stack.Navigator>

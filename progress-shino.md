@@ -391,3 +391,37 @@ Tests: lecturer unit 95/95; Playwright dashboard, live-session, desktop pass. NO
 - Decisions: score steps of 0.25 only (the server takes any 0–1); the release can't be changed while `can_release` is false (taking back "nothing" there is left to the API). Interface/schema changes: none (screen testIDs + the fake grader in `docs/interfaces.md` "Lecturer results screen (S53)").
 - Tests: `quizResults.test.js` 7 (lecturer app 149), `test_quiz_fake.py` +2 (12); Playwright `quiz-results.spec.js` 2/2, `quiz-authoring` + `quiz-game` + `desktop` 8/8 re-run; check.sh passes in one run (pytest 1825, M6 live 15). Reviewer PASS (note: the phone-width test relies on the serial 1280 px test before it).
 - Next: S54 `[HUMAN]` checkpoint (quizzes in class) stops the loop.
+
+### Quiz pages in Shino's shino-new layout, student Quiz tab — 2026-12-10 (Shino's request, outside the task list)
+- Changed (lecturer): `QuizList` is shino-new's page: "Create quiz" + "Draft (N)" in the top bar and one coloured card
+  per course (code chip, students, class time, published-quiz count). Tapping a card opens the new `CourseQuizzes`
+  page (that course's published, scheduled and closed quizzes, All/Open/Closed/Scheduled pills). Drafts show only in
+  the Draft sheet, each with its own Publish button. New one-page `CreateQuiz` (replaces `QuizCompose` + `QuizEditor`):
+  Build questions (Draft with AI sheet: class, materials + Sync Moodle, message, level; afterwards it changes the draft
+  with AI) and Add question manually side by side; Review questions with coloured Approve/Edit/Regenerate/move/Delete;
+  Quiz details (title, type, timer in minutes or seconds, open/close calendar picker, shuffle, release); Finish (publish
+  to class(es), Save as draft, Publish). `QuizResults` is "Live Results": tabs Student Attempts / Questions under the
+  shino-new "Live results" card (In progress, Submitted, Needs review, Avg score; highest/lowest, status, Release
+  results / Close now / Back to draft). Attempts: All / Graded / Needs review pills and the student list; tapping a
+  student shows their short answers to re-score. Release moved to a "Release results" sheet (FR-618 kept).
+  Shared bits in `components/QuizKit.jsx`; `QuizParts` keeps only Choice, QuestionSheet, RegenerateSheet.
+- Changed (student): new "Quiz" bottom tab (`tab-quiz`, QuizStack: Quizzes, QuizAttempt, QuizResult, QuizGame).
+  `Quizzes` shows "Open now" (closing soonest first) then one card per course with all its quizzes. Home's quiz links
+  unchanged. Not yet tried on a phone; Maestro `quiz-graded` not re-run.
+- Interface: new `POST /lecturer/quizzes/{id}/copy {course_id}` (draft copy in another course taught, for publishing
+  to several classes; `docs/interfaces.md`). `api.getQuizzes(null)` lists every course's quizzes; `api.getQuizCourses`.
+  No schema change, no migration.
+- Tests: backend `test_quiz_crud.py` +2 (copy). Lecturer `quiz.test.js` +3, `quizResults.test.js` +1 (needs review,
+  attempt states); student `quiz.test.js` +1 (open-now order, by course). check.sh passes (pytest 1827); Playwright
+  quiz-authoring, quiz-results, quiz-game, desktop 10/10.
+- TEST-CHANGE: quiz-authoring.spec.js - rewritten for the one-page Create quiz: the same checks (settings read from the
+  prompt, labels, edit, reorder, regenerate, AI change incl. the "nothing to change" error, add, delete, approve,
+  bad timer refused, publish) on the new controls; settings are read back through the API after publishing; the
+  phone test also covers Save as draft, drafts missing from the course page, and the Draft list before deleting.
+- TEST-CHANGE: quiz-results.spec.js - results open from the course page; the "To check" filter is replaced by the
+  Needs review number and pills; the flagged answer is checked and re-scored in the student's sheet; release goes
+  through the Release results sheet; question checks are on the Questions tab. Same assertions on numbers, release
+  and re-scoring.
+- TEST-CHANGE: quiz-game.spec.js - a published game row (on the course page) opens the host page directly; after the
+  game the row shows "Closed" instead of the old editor's "See the game".
+- TEST-CHANGE: desktop.spec.js - the Quiz step expects the Draft button and the one-page Create quiz ("Build questions").

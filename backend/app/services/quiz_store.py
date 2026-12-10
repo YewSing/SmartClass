@@ -206,6 +206,25 @@ async def create(db: AsyncSession, actor: User, body: QuizCreate,
     return await detail(db, quiz)
 
 
+async def copy(db: AsyncSession, actor: User, quiz_id: int, course_id: int) -> QuizDetailOut:
+    """A new draft in `course_id` with the quiz's settings, AI scope and questions (approval kept), so one
+    quiz can be published to several courses (Shino's request 2026-12-10). Any status may be copied;
+    the copy has no attempts, results or game. The lecturer must teach both courses."""
+    quiz = await get_quiz(db, actor, quiz_id)
+    await ensure_teaches_course(db, actor, course_id)
+    now = clock()
+    new = Quiz(course_id=course_id, created_by_user_id=actor.id, status="draft", ai_scope=quiz.ai_scope,
+               created_at=now, updated_at=now, **{name: getattr(quiz, name) for name in SETTINGS})
+    db.add(new)
+    await db.flush()
+    fields = ("type", "text", "options", "answer", "suggested_answer", "topic", "origin", "source_file",
+              "source_type", "source_page", "explanation", "approved")
+    db.add_all([QuizQuestion(quiz_id=new.id, position=q.position, created_at=now, updated_at=now,
+                             **{f: getattr(q, f) for f in fields}) for q in await questions_of(db, quiz.id)])
+    await db.flush()
+    return await detail(db, new)
+
+
 async def update(db: AsyncSession, actor: User, quiz_id: int, body: QuizUpdate) -> QuizDetailOut:
     quiz = await editable(db, actor, quiz_id)
     current = {name: getattr(quiz, name) for name in SETTINGS}

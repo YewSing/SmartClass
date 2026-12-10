@@ -55,6 +55,19 @@ function HomeStack() {
   )
 }
 
+// The Quiz tab (Module 6): every quiz of the student's courses, and taking one from there.
+// Home keeps its own copies of these screens for its quiz cards and notification links.
+function QuizStack() {
+  return (
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="QuizzesScreen" component={Quizzes} />
+      <Stack.Screen name="QuizAttempt" component={QuizAttempt} options={{ gestureEnabled: false }} />
+      <Stack.Screen name="QuizResult" component={QuizResult} />
+      <Stack.Screen name="QuizGame" component={QuizGame} />
+    </Stack.Navigator>
+  )
+}
+
 function AttendanceStack() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
@@ -105,6 +118,7 @@ function ProfileStack() {
 const TAB_ICONS = {
   Home:          { active: 'home',                inactive: 'home-outline' },
   Attendance:    { active: 'calendar',            inactive: 'calendar-outline' },
+  Quiz:          { active: 'help-circle',         inactive: 'help-circle-outline' },
   Assistant:     { active: 'sparkles',            inactive: 'sparkles-outline' },
   Participation: { active: 'stats-chart',         inactive: 'stats-chart-outline' },
   Profile:       { active: 'person',              inactive: 'person-outline' },
@@ -126,7 +140,7 @@ function MainTabs() {
           height: 60 + bottom,
         },
         tabBarLabelStyle: {
-          fontSize: 11,
+          fontSize: 10,
           fontWeight: '600',
         },
         tabBarIcon: ({ focused, color, size }) => {
@@ -138,6 +152,7 @@ function MainTabs() {
     >
       <Tab.Screen name="Home"          component={HomeStack}          options={{ title: 'Home' }} />
       <Tab.Screen name="Attendance"    component={AttendanceStack}    options={{ title: 'Attendance', tabBarTestID: 'tab-attendance' }} />
+      <Tab.Screen name="Quiz"          component={QuizStack}          options={{ title: 'Quiz', tabBarTestID: 'tab-quiz' }} />
       <Tab.Screen name="Assistant"     component={AssistantStack}     options={{ title: 'Assistant' }} />
       <Tab.Screen name="Participation" component={ParticipationStack} options={{ title: 'Participation' }} />
       <Tab.Screen name="Profile"       component={ProfileStack}       options={{ title: 'Profile' }} />

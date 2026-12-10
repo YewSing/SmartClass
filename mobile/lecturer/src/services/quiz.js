@@ -194,3 +194,87 @@ export function questionBody(form, original = null) {
   }
   return { body }
 }
+
+// Where a quiz stands for the lecturer's list: a draft; published but not open yet (scheduled); open;
+// or closed (closed by hand, or its close time has passed). Times are Malaysia time without a zone.
+export function quizPhase(q, now = new Date()) {
+  if (q.status === 'draft') return 'draft'
+  if (q.status === 'closed') return 'closed'
+  if (q.closes_at && new Date(q.closes_at) <= now) return 'closed'
+  if (q.opens_at && new Date(q.opens_at) > now) return 'scheduled'
+  return 'open'
+}
+
+const PHASE = {
+  draft: { label: 'Draft', dot: 'orange' },
+  scheduled: { label: 'Scheduled', dot: 'blue' },
+  open: { label: 'Open', dot: 'green' },
+  closed: { label: 'Closed', dot: 'gray' },
+}
+export const phaseBadge = (phase) => PHASE[phase] ?? PHASE.draft
+
+// The pills inside a course card (drafts show under All and in the Drafts list)
+export const QUIZ_FILTERS = ['all', 'open', 'closed', 'scheduled']
+
+export function filterQuizzes(quizzes, filter, now = new Date()) {
+  return filter === 'all' ? quizzes : quizzes.filter(q => quizPhase(q, now) === filter)
+}
+
+// "12 questions · 15 min · WIA2005"
+export function quizMeta(q, code) {
+  const n = `${q.question_count} question${q.question_count === 1 ? '' : 's'}`
+  const s = q.timer_seconds
+  const t = q.type === 'game' ? `${s} s each · live game`
+    : q.timer_mode === 'question' ? `${s} s per question` : `${Math.round(s / 60)} min`
+  return [n, t, code].filter(Boolean).join(' · ')
+}
+
+// ── the Create quiz page's "Quiz details" (Shino's layout from shino-new, 2026-12-10) ─────────────
+// A whole-quiz timer is shown in minutes, a per-question one (always for a game) in seconds.
+
+export const NEW_DETAILS = {
+  title: '', type: 'graded', timer_mode: 'quiz', amount: '15', opens_at: '', closes_at: '', shuffle: false,
+  release: 'manual', release_marks: true, release_answers: true, speed_bonus: true,
+}
+
+export function detailsForm(quiz) {
+  if (!quiz) return { ...NEW_DETAILS }
+  const f = settingsForm(quiz)
+  const perQuestion = quiz.type === 'game' || quiz.timer_mode === 'question'
+  const { timer_seconds: _, ...rest } = f
+  return { ...rest, amount: String(perQuestion ? quiz.timer_seconds : Math.max(1, Math.round(quiz.timer_seconds / 60))) }
+}
+
+export const perQuestion = (form) => form.type === 'game' || form.timer_mode === 'question'
+
+// The PATCH body for the quiz (only what changed), or { error }
+export function detailsPatch(form, quiz) {
+  const raw = String(form.amount).trim()
+  const n = Number(raw)
+  if (perQuestion(form)) {
+    const [lo, hi] = TIMER_LIMITS.question
+    if (!/^\d+$/.test(raw) || n < lo || n > hi) return { error: `The time per question must be ${lo} to ${hi} seconds.` }
+  } else {
+    const [lo, hi] = TIMER_LIMITS.quiz.map(x => x / 60)
+    if (!/^\d+$/.test(raw) || n < lo || n > hi) return { error: `The time limit must be ${lo} to ${hi} minutes.` }
+  }
+  const seconds = perQuestion(form) ? n : n * 60
+  return settingsPatch({ ...form, timer_seconds: String(seconds) }, quiz)
+}
+
+// Publishing to the chosen courses: the quiz itself goes to its own course when that is chosen; every
+// other chosen course gets a copy. With its own course left out, the draft is removed afterwards.
+export function publishPlan(ownCourseId, targets) {
+  if (!targets.length) return { error: 'Choose at least one class to publish to.' }
+  return { own: targets.includes(ownCourseId), copies: targets.filter(id => id !== ownCourseId) }
+}
+
+// The Finish section's line under the class chips
+export function finishHint(quiz, targets) {
+  const approved = quiz ? quiz.questions.filter(q => q.approved).length : 0
+  if (!approved) return 'Approve at least one question above before publishing.'
+  const left = quiz.questions.length - approved
+  const where = `the ${targets.length === 1 ? 'selected class' : `${targets.length} selected classes`}`
+  return `${approved} approved question${approved === 1 ? '' : 's'} will be published to ${where}` +
+    (left ? `; ${left} not approved will be left out.` : '.')
+}

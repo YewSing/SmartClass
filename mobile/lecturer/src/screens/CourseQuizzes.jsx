@@ -1,0 +1,83 @@
+// One course's quizzes for the lecturer (Module 6; Shino's request 2026-12-10): the published, scheduled
+// and closed quizzes of the course tapped on the Quiz page, with All / Open / Closed / Scheduled pills.
+// Drafts are not here; they are only under the Quiz page's "Draft" button. A graded quiz opens its live
+// results, a game quiz its host page. Data: GET /lecturer/quizzes?course_id=.
+import { useCallback, useRef, useState } from 'react'
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, RefreshControl } from 'react-native'
+import { useFocusEffect } from '@react-navigation/native'
+import { Ionicons } from '@expo/vector-icons'
+import Topbar from '../components/Topbar'
+import { LoadError, Loading } from '../components/InteractionParts'
+import { QuizRow } from '../components/QuizKit'
+import * as api from '../services/api'
+import { filterQuizzes, QUIZ_FILTERS } from '../services/quiz'
+import { C } from '../interactionTheme'
+
+export default function CourseQuizzes({ navigation, route }) {
+  const { courseId, code, name } = route.params
+  const [quizzes, setQuizzes] = useState(null)
+  const [error, setError] = useState(null)
+  const [filter, setFilter] = useState('all')
+  const [refreshing, setRefreshing] = useState(false)
+  const seq = useRef(0)
+
+  const load = useCallback(async () => {
+    const mine = ++seq.current
+    try {
+      const page = await api.getQuizzes(courseId)
+      if (mine === seq.current) { setQuizzes(page.quizzes.filter(q => q.status !== 'draft')); setError(null) }
+    } catch (e) {
+      if (mine === seq.current) setError(e.message ?? 'Could not load the quizzes')
+    }
+  }, [courseId])
+  useFocusEffect(useCallback(() => { load() }, [load]))
+
+  const open = (q) => q.type === 'game'
+    ? navigation.navigate('QuizHost', { quizId: q.id, title: q.title })
+    : navigation.navigate('QuizResults', { quizId: q.id, title: q.title })
+
+  const shown = quizzes ? filterQuizzes(quizzes, filter) : []
+  return (
+    <View style={styles.flex}>
+      <Topbar title={code} sub={name} onBack={() => navigation.goBack()} />
+      <ScrollView style={styles.flex} contentContainerStyle={styles.pad}
+        refreshControl={<RefreshControl refreshing={refreshing} tintColor={C.primary} colors={[C.primary]}
+          onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false) }} />}>
+        <View style={styles.filterRow}>
+          {QUIZ_FILTERS.map(f => {
+            const on = filter === f
+            const n = quizzes ? filterQuizzes(quizzes, f).length : 0
+            return (
+              <TouchableOpacity key={f} onPress={() => setFilter(f)} style={[styles.pill, on && styles.pillOn]}
+                testID={`quiz-filter-${f}`} accessibilityRole="tab" accessibilityState={{ selected: on }}>
+                <Text style={[styles.pillText, on && styles.pillTextOn]}>{f.charAt(0).toUpperCase() + f.slice(1)} ({n})</Text>
+              </TouchableOpacity>
+            )
+          })}
+        </View>
+        {error && quizzes == null ? <LoadError message={error} onRetry={load} testID="quiz-list-error" />
+          : quizzes == null ? <Loading text="Loading quizzes…" />
+            : shown.length ? shown.map(q => <QuizRow key={q.id} quiz={q} code={code} onPress={() => open(q)} />) : (
+              <View style={styles.empty} testID="quiz-empty">
+                <Ionicons name="help-circle-outline" size={32} color={C.gray300} />
+                <Text style={styles.emptyText}>
+                  {quizzes.length ? `No ${filter} quizzes.` : 'No published quizzes yet. Drafts are under “Draft” on the Quiz page.'}
+                </Text>
+              </View>
+            )}
+      </ScrollView>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1, backgroundColor: C.bg },
+  pad: { padding: 16, paddingBottom: 32 },
+  filterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
+  pill: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14, backgroundColor: C.gray100, borderWidth: 1, borderColor: C.border },
+  pillOn: { backgroundColor: C.primary, borderColor: C.primary },
+  pillText: { fontSize: 12, fontWeight: '700', color: C.textSub },
+  pillTextOn: { color: '#fff' },
+  empty: { alignItems: 'center', gap: 8, padding: 24 },
+  emptyText: { fontSize: 13, color: C.textSub, textAlign: 'center' },
+})
