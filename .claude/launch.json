@@ -4,19 +4,45 @@
     {
       "name": "lecturer-web",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "mobile/lecturer", "start", "--", "--port", "8082"],
+      "runtimeArgs": [
+        "--prefix",
+        "mobile/lecturer",
+        "start",
+        "--",
+        "--port",
+        "8082"
+      ],
       "port": 8082
+    },
+    {
+      "name": "lecturer-web-localhost",
+      "runtimeExecutable": "C:\\Program Files\\Git\\bin\\bash.exe",
+      "runtimeArgs": [
+        "-c",
+        "cd mobile/lecturer && CI=1 BROWSER=none EXPO_PUBLIC_API_URL=http://localhost:8000 npx expo start --web --port 8093"
+      ],
+      "port": 8093
     },
     {
       "name": "student-expo",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "mobile/student", "start", "--", "--port", "8081"],
+      "runtimeArgs": [
+        "--prefix",
+        "mobile/student",
+        "start",
+        "--",
+        "--port",
+        "8081"
+      ],
       "port": 8081
     },
     {
       "name": "backend",
       "runtimeExecutable": "C:\\Program Files\\Git\\bin\\bash.exe",
-      "runtimeArgs": ["-c", "cd backend && python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000"],
+      "runtimeArgs": [
+        "-c",
+        "cd backend && python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000"
+      ],
       "port": 8000,
       "url": "http://localhost:8000"
     }
