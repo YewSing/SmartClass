@@ -235,6 +235,8 @@ export const getQuizResults = (id) => apiCall('GET', `${qz(id)}/results`)
 export const getShortAnswers = (id, state) => apiCall('GET', `${qz(id)}/short-answers${state ? `?state=${state}` : ''}`)
 export const scoreShortAnswer = (id, answerId, score, feedback) =>
   apiCall('PUT', `${qz(id)}/short-answers/${answerId}/score`, { score, feedback })
+// One student's attempt: every question with their answer, the right one and the score (2026-12-10)
+export const getQuizAttempt = (id, studentId) => apiCall('GET', `${qz(id)}/attempts/${studentId}`)
 export const setQuizRelease = (id, marks, answers) => apiCall('PUT', `${qz(id)}/release`, { marks, answers })
 
 // Live game (S48/S49, hosted in S52). Every call answers with the lecturer's state of the game.

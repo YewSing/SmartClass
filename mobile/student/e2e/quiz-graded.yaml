@@ -163,7 +163,7 @@ appId: host.exp.exponent
 - assertVisible: "Suggested answer"
 - takeScreenshot: quiz-result
 
-# Back on Home the timed quiz has left the to-do list; All quizzes still lists it as submitted
+# Back on Home the timed quiz has left the to-do list; its course's quiz page still lists it as submitted
 - back
 - extendedWaitUntil:
     visible:
@@ -185,6 +185,18 @@ appId: host.exp.exponent
 - extendedWaitUntil:
     visible:
       id: "quizzes-list"
+    timeout: 20000
+# the quizzes page lists courses (2026-12-10); the course's own page has its quizzes
+- scrollUntilVisible:
+    element:
+      id: "quizzes-course-E2E051"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: "quizzes-course-E2E051"
+- extendedWaitUntil:
+    visible:
+      id: "course-quizzes-list"
     timeout: 20000
 - assertVisible: "E2E Timed quiz, Submitted"
 - tapOn: "E2E Timed quiz, Submitted"

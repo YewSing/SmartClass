@@ -725,6 +725,12 @@ By hand: `app/services/quiz_questions.py`; with the AI: `app/services/quiz/refin
   may have any status and is not changed. 403 unless the lecturer teaches both courses; 422 for extra fields. The
   lecturer app's Create quiz uses it to publish one quiz to several courses (copy, then publish each copy).
   `app/services/quiz_store.py::copy`.
+- `GET /lecturer/quizzes/{id}/attempts/{student_id}` → 200 `LecturerAttemptOut` (2026-12-10): one student's attempt
+  for the teaching lecturer — `student_id/name`, `matric_no`, `status`, `started_at`, `submitted_at`,
+  `auto_submitted`, `marks` (null while in progress) and every published question in the quiz's order
+  (`LecturerAttemptQuestionOut` = the student result question with all fields filled, plus `answer_id`, `state`
+  for short answers, `graded_by`, `confidence`); unanswered questions of a submitted attempt score 0. 404 when the
+  student hasn't started it, 409 for a game, 403 as for the quiz. `app/services/quiz_results.py::lecturer_attempt`.
 - A published quiz has its approved questions only: `quiz_publish.published_questions(db, quiz_id)`.
 - `GET /student/me/quizzes` (students; enrolled courses, own attempt) → `{quizzes: [{id, course_id, course_code,
   course_name, title, type, state, timer_mode, timer_seconds, question_count (published), opens_at, closes_at,
@@ -856,11 +862,17 @@ Replaces the S50 `QuizCompose` + `QuizEditor` pages and the S53 two-column resul
   `quiz-release-on_close|manual`, `quiz-release-marks|answers`; finish `quiz-target-<code>`, `quiz-publish-hint`,
   `quiz-finish-error`, `quiz-save-draft`, `quiz-publish`, `quiz-delete`. A new quiz is stored once it gets a question;
   leaving it without saving asks, then deletes it.
-- `QuizResults` ("Live Results"): strip `results-summary` (`results-stat-not-submitted|in-progress|submitted|average|
-  highest|lowest`, `quiz-status`, `quiz-close`, `quiz-unpublish` only without attempts, `results-note`); tabs
-  `results-tab-attempts|questions`. Attempts: `results-release`, `results-short`, `results-submission` (tap →
-  `results-student-sheet`). Questions: `results-distribution`, `results-missed-row`, `results-question-row` (+ `-rate`,
-  options with "N chose"). Re-reads every 5 s while the quiz is published or answers are pending.
+- `CourseQuizzes`: one course's published/scheduled/closed quizzes (`quiz-filter-all|open|closed|scheduled`,
+  `quiz-row`); drafts are only in the Draft sheet.
+- `QuizResults` ("Live Results"): the `results-summary` card first (`results-stat-in-progress|submitted|average`,
+  `results-stat-highest|lowest`, `quiz-status`, `results-release-open` → sheet `results-release`, `quiz-close`,
+  `quiz-unpublish` only without attempts, `results-note`), then tabs `results-tab-attempts|questions`. Attempts: every
+  `results-submission` (+ `-marks`), tap → `QuizAttempt` page. Questions: `results-distribution`,
+  `results-missed-row`, `results-question-row` (+ `-rate`, options with "N chose"). Re-reads every 5 s while the quiz
+  is published or answers are pending.
+- `QuizAttempt` (`QuizAttemptDetail`): `attempt-summary` (`attempt-score`, `attempt-marks`), one `attempt-question`
+  per question (`attempt-question-verdict`, `attempt-question-score`, `attempt-option-mine`, `attempt-answer-text`,
+  `attempt-answer-reason`, `attempt-answer-feedback`, `attempt-rescore` → `results-score-sheet`).
 
 ### Lecturer results screen (S53, FR-617–FR-619)
 

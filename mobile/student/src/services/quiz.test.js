@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  openNow, byCourse,
+  openNow, byCourse, courseFilter,
   whenLabel, clockLabel, timerLabel, deadlineFrom, secondsLeft, isLowTime,
   cardBadge, cardAction, cardWhen, cardMeta, activeCards,
   answersFrom, answerBody, isAnswered, answeredCount, countdownSeconds, isLastQuestion, isTimeUp, saveLabel,
@@ -275,4 +275,7 @@ test('Quizzes page: open ones by nearest closing time, then grouped by course', 
   assert.deepEqual(openNow(cards).map(c => c.id), [3, 1, 2])
   assert.deepEqual(byCourse(cards).map(g => [g.code, g.cards.map(c => c.id)]), [['WIA', [2, 3, 4]], ['WIB', [1, 5]]])
   assert.deepEqual(openNow(null), [])
+  assert.deepEqual(courseFilter(cards, 'done').map(c => c.id), [4])
+  assert.deepEqual(courseFilter(cards, 'upcoming').map(c => c.id), [5])
+  assert.equal(courseFilter(cards, 'all').length, 5)
 })

@@ -1,5 +1,6 @@
 // Lecturer quiz results and short-answer review (plan-shino.md S53; FR-617–FR-619), on the live results
-// page of Shino's shino-new layout (2026-12-10): numbers strip on top, Student attempts / Questions tabs.
+// page of Shino's shino-new layout (2026-12-10): the Live results card, then Student attempts / Questions tabs;
+// a student's attempt opens on its own page with every question.
 // backend/scripts/e2e_quiz_results.py publishes the graded quiz "E2E Results quiz" in WIA0000 (two
 // multiple choice, one short answer), three students take it through the real API (3/3; 1/2 right with a
 // half-right short answer; 0/3) and it is closed. The backend's LLM_FAKE grader marks the short answers a
@@ -74,14 +75,16 @@ test.describe('at 1280 px', () => {
     await login(page)
     await openResults(page, () => page.getByTestId('sidenav-Quiz').click())
 
-    // The short answers are marked by the (fake) AI, which flags the half-right one; the page looks again until then
-    await expect(byId(page, 'results-stat-needs-review')).toHaveText('1', { timeout: 90_000 })
+    // The short answers are marked by the (fake) AI; the page looks again until every attempt is graded
+    const halfRow = visible(all(page, 'results-submission').filter({ hasText: half.name }))
+    await expect(halfRow).toContainText('Graded', { timeout: 90_000 })
     await expect(byId(page, 'results-stat-submitted')).toHaveText(/^3 of \d+$/)
     await expect(byId(page, 'results-stat-in-progress')).toHaveText('0')
     await expect(byId(page, 'results-stat-average')).toHaveText('50%')
     await expect(byId(page, 'results-stat-highest')).toHaveText('3 / 3')
     await expect(byId(page, 'results-stat-lowest')).toHaveText('0 / 3')
     await expect(all(page, 'results-stat-not-submitted')).toHaveCount(0)
+    await expect(all(page, 'results-stat-needs-review')).toHaveCount(0)            // no review step (2026-12-10)
 
     // The Questions tab: distribution, most missed, each question with its correct rate and options
     await byId(page, 'results-tab-questions').click()
@@ -95,16 +98,10 @@ test.describe('at 1280 px', () => {
     await expect(all(page, 'results-missed-row-rate').first()).toHaveText('33%')
     await expect(all(page, 'results-question-row').nth(1)).toContainText('1 chose')
 
-    // Student attempts: All 3, Graded 2, Needs review 1 (the half-right short answer)
+    // Student attempts: every student, no categories
     await byId(page, 'results-tab-attempts').click()
-    await expect(byId(page, 'results-attempts-all')).toHaveText('All (3)')
-    await expect(byId(page, 'results-attempts-graded')).toHaveText('Graded (2)')
-    await expect(byId(page, 'results-attempts-needs_review')).toHaveText('Needs review (1)')
+    await expect(all(page, 'results-attempts-graded')).toHaveCount(0)
     await expect(all(page, 'results-submission')).toHaveCount(3)
-    await byId(page, 'results-attempts-needs_review').click()
-    await expect(all(page, 'results-submission')).toHaveCount(1)
-    const halfRow = visible(all(page, 'results-submission').filter({ hasText: half.name }))
-    await expect(halfRow).toContainText('Needs review')
     await expect(halfRow).toContainText('1.5 / 3 · 50%')
 
     // Nothing is out yet: students see neither marks nor answers
@@ -122,18 +119,20 @@ test.describe('at 1280 px', () => {
     expect(r.questions).toBeNull()                                   // the answers are still hidden
     await byId(page, 'results-release-close').click()
 
-    // Open the student: their flagged answer, with the AI's score and reason
+    // Open the student: every question with their answer, the right one and the score
     await halfRow.click()
-    const sheet = byId(page, 'results-student-sheet')
-    const flagged = sheet.getByTestId('results-answer')
-    await expect(flagged).toHaveCount(1)
-    await expect(flagged.getByTestId('results-answer-text')).toHaveText('Testing of the whole system')
-    await expect(flagged.getByTestId('results-answer-state')).toHaveText('Check this')
-    await expect(flagged.getByTestId('results-answer-score')).toHaveText('0.5 / 1')
-    await expect(flagged.getByTestId('results-answer-reason')).toContainText('part of the suggested answer')
+    await expect(byId(page, 'attempt-summary')).toBeVisible()
+    await expect(byId(page, 'attempt-marks')).toHaveText('1.5 / 3 · 50%')
+    const qs = all(page, 'attempt-question')
+    await expect(qs).toHaveCount(3)
+    await expect(all(page, 'attempt-question-verdict')).toHaveText(['Correct', 'Wrong', 'Correct'])
+    await expect(qs.nth(1).getByTestId('attempt-option-mine')).toHaveCount(1)          // their wrong choice is shown
+    await expect(byId(page, 'attempt-answer-text')).toHaveText('Testing of the whole system')
+    await expect(byId(page, 'attempt-answer-reason')).toContainText('part of the suggested answer')
+    await expect(all(page, 'attempt-question-score')).toHaveText(['1 / 1', '0 / 1', '0.5 / 1'])
 
-    // Re-score it: feedback is required
-    await flagged.getByTestId('results-answer-rescore').click()
+    // Change the short answer's score: feedback is required
+    await byId(page, 'attempt-rescore').click()
     await expect(byId(page, 'results-score-sheet')).toBeVisible()
     await byId(page, 'results-score-save').click()
     await expect(byId(page, 'results-score-error')).toHaveText('Write feedback for the student.')
@@ -141,19 +140,14 @@ test.describe('at 1280 px', () => {
     await byId(page, 'results-score-feedback').fill('E2E: the whole system is system testing; unit testing is right.')
     await byId(page, 'results-score-save').click()
     await expect(all(page, 'results-score-sheet')).toHaveCount(0)
-    // the answer in the student's sheet now shows the lecturer's score and feedback
-    await expect(flagged.getByTestId('results-answer-state')).toHaveText('Marked')
-    await expect(flagged.getByTestId('results-answer-score')).toHaveText('1 / 1')
-    await expect(flagged.getByTestId('results-answer-feedback')).toContainText('unit testing is right')
-    await expect(flagged).toContainText('Changed by you')
-    await byId(page, 'results-student-sheet-close').click()
+    await expect(all(page, 'attempt-question-score')).toHaveText(['1 / 1', '0 / 1', '1 / 1'])
+    await expect(byId(page, 'attempt-answer-feedback')).toContainText('unit testing is right')
+    await expect(byId(page, 'attempt-marks')).toHaveText('2 / 3 · 67%')
+    await visible(page.getByLabel('Back')).click()
 
-    // Nobody needs review now; the averages count the new mark
-    await expect(byId(page, 'results-stat-needs-review')).toHaveText('0')
-    await expect(byId(page, 'results-attempts-graded')).toHaveText('Graded (3)')
+    // Back on the results: the averages count the new mark
     await expect(byId(page, 'results-stat-average')).toHaveText('56%')      // (3 + 2 + 0) / 9
-    await byId(page, 'results-attempts-all').click()
-    await expect(visible(all(page, 'results-submission').filter({ hasText: half.name }))).toContainText('2 / 3 · 67%')
+    await expect(halfRow).toContainText('2 / 3 · 67%')
 
     // Now marks and answers: the student sees the right answers and the feedback
     await byId(page, 'results-release-open').click()

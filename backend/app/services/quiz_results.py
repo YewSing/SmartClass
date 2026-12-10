@@ -16,6 +16,7 @@ from collections import Counter, defaultdict
 from collections.abc import Iterable
 from decimal import ROUND_HALF_UP, Decimal
 
+from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -25,6 +26,8 @@ from app.models.quiz import QuizAnswer, QuizAttempt, QuizQuestion
 from app.models.user import Student, User
 from app.schemas.quiz import (
     AttemptOptionOut,
+    LecturerAttemptOut,
+    LecturerAttemptQuestionOut,
     MarksOut,
     QuestionResultOut,
     QuizResultsOut,
@@ -188,3 +191,53 @@ async def lecturer_results(db: AsyncSession, actor: User, quiz_id: int) -> QuizR
                           status=attempt.status, started_at=attempt.started_at, submitted_at=attempt.submitted_at,
                           auto_submitted=attempt.auto_submitted, marks=marks.get(attempt.id))
             for attempt, student, name in rows])
+
+
+async def lecturer_attempt(db: AsyncSession, actor: User, quiz_id: int, student_id: int) -> LecturerAttemptOut:
+    """One student's attempt for the lecturer: every published question in the quiz's order, with the
+    student's answer, the right answer and, once submitted, each score (unanswered = 0). 404 when the
+    student hasn't started the quiz; 409 for a game."""
+    quiz = await quiz_grading.graded_quiz(db, actor, quiz_id)
+    found = (await db.execute(
+        select(QuizAttempt, Student, User.name)
+        .join(Student, Student.id == QuizAttempt.student_id).join(User, User.id == Student.user_id)
+        .where(QuizAttempt.quiz_id == quiz.id, QuizAttempt.student_id == student_id))).one_or_none()
+    if found is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="This student has not started the quiz")
+    attempt, student, name = found
+    questions = await quiz_publish.published_questions(db, quiz.id)
+    answers = {a.question_id: a for a in (await db.execute(
+        select(QuizAnswer).where(QuizAnswer.attempt_id == attempt.id)
+        .execution_options(populate_existing=True))).scalars()}
+    done = attempt.status == "submitted"
+
+    def one(question: QuizQuestion, number: int) -> LecturerAttemptQuestionOut:
+        a = answers.get(question.id)
+        out = LecturerAttemptQuestionOut(
+            id=question.id, number=number, type=question.type, text=question.text,
+            options=([AttemptOptionOut(index=i, text=t) for i, t in enumerate(question.options)]
+                     if question.type == "mcq" else None),
+            option_index=a.option_index if a else None, answer_text=a.text if a else None,
+            correct_option_index=question.answer, suggested_answer=question.suggested_answer,
+            explanation=question.explanation, pending=None, score=None, correct=None, reason=None, feedback=None,
+            answer_id=a.id if a else None, state=None, graded_by=None, confidence=None)
+        if not done:
+            return out
+        if a is None:
+            out.pending, out.score, out.correct = False, 0.0, False
+            return out
+        out.pending = _pending(a)
+        if not out.pending:
+            out.score, out.correct = float(a.score), a.correct
+        out.reason, out.feedback, out.graded_by = a.reason, a.feedback, a.graded_by
+        out.confidence = None if a.confidence is None else float(a.confidence)
+        if question.type == "short":
+            out.state = quiz_grading.answer_state(a)
+        return out
+
+    return LecturerAttemptOut(
+        student_id=student.id, student_name=name, matric_no=student.matric_no, status=attempt.status,
+        started_at=attempt.started_at, submitted_at=attempt.submitted_at, auto_submitted=attempt.auto_submitted,
+        marks=marks_of(list(answers.values()), len(questions)) if done else None,
+        questions=[one(q, n) for n, q in enumerate(questions, start=1)])
+

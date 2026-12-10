@@ -94,6 +94,16 @@ export function openNow(cards) {
   return (cards ?? []).filter(c => c.state === 'open').sort((a, b) => end(a) - end(b))
 }
 
+// A course's quiz page: All / Open / Upcoming / Done (submitted or closed)
+export const COURSE_FILTERS = [
+  { key: 'all', label: 'All' }, { key: 'open', label: 'Open' }, { key: 'upcoming', label: 'Upcoming' }, { key: 'done', label: 'Done' },
+]
+export function courseFilter(cards, key) {
+  if (key === 'all') return cards
+  if (key === 'done') return cards.filter(c => c.state === 'attempted' || c.state === 'closed')
+  return cards.filter(c => c.state === key)
+}
+
 export function byCourse(cards) {
   const groups = new Map()
   for (const c of cards ?? []) {

@@ -194,6 +194,9 @@ def _state(answer: QuizAnswer) -> ShortAnswerState:
     return "flagged" if answer.flagged else "graded"
 
 
+answer_state = _state      # for quiz_results.lecturer_attempt
+
+
 def _short_answers(quiz_id: int) -> Select:
     return (select(QuizAnswer, QuizQuestion, Student, User.name)
             .join(QuizAttempt, QuizAttempt.id == QuizAnswer.attempt_id)

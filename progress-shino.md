@@ -425,3 +425,23 @@ Tests: lecturer unit 95/95; Playwright dashboard, live-session, desktop pass. NO
 - TEST-CHANGE: quiz-game.spec.js - a published game row (on the course page) opens the host page directly; after the
   game the row shows "Closed" instead of the old editor's "See the game".
 - TEST-CHANGE: desktop.spec.js - the Quiz step expects the Draft button and the one-page Create quiz ("Build questions").
+
+### Quiz pages, second round of Shino's changes — 2026-12-10 (Shino's request, outside the task list)
+- Changed (lecturer): Live Results shows the "Live results" card first (In progress, Submitted, Avg score; highest,
+  lowest, status, Release results / Close now / Back to draft) with the Student attempts / Questions tabs under it.
+  No "Needs review" and no attempt categories (Shino: no review step now). Tapping a student opens the new
+  `QuizAttemptDetail` page with every question (their choice and the right one, or their short answer beside the
+  ideal answer, verdict and score; "Change score" for short answers). Create quiz: a graded quiz has only a
+  whole-quiz time limit in minutes (a game keeps seconds per question).
+- Changed (student): the Quizzes page shows "Open now" and then course cards only; a card opens the new
+  `CourseQuizzes` page with that course's quizzes (All / Open / Upcoming / Done).
+- Interface: new `GET /lecturer/quizzes/{id}/attempts/{student_id}` (`docs/interfaces.md`). No schema change.
+- Tests: backend `test_quiz_results.py` +3 (attempt detail, in progress, access). Lecturer `quizResults.test.js` and
+  `quiz.test.js` updated (no needs-review; graded timer in minutes); student `quiz.test.js` +course filter.
+- TEST-CHANGE: quiz-results.spec.js - Needs review number and attempt pills removed (Shino dropped the review step);
+  the flagged-answer checks became checks on the student's attempt page (every question's verdict and score, their
+  short answer, the AI's reason) and the re-score with required feedback is done there. Release and numbers checks
+  unchanged.
+- TEST-CHANGE: quiz-graded.yaml (student Maestro) - "All quizzes" now lists courses; the flow opens course E2E051 to
+  find the submitted quiz. Not re-run (no emulator in this session).
+

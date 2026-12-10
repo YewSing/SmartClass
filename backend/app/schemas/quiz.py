@@ -577,6 +577,28 @@ class StudentResultOut(BaseModel):
     questions: Optional[list[StudentResultQuestionOut]]
 
 
+class LecturerAttemptQuestionOut(StudentResultQuestionOut):
+    """One question of a student's attempt as the lecturer sees it (2026-12-10): everything, always. For a
+    short answer also its id (to change the score), state, who graded it and the AI's confidence."""
+    answer_id: Optional[int]
+    state: Optional[ShortAnswerState]               # short answers of a submitted attempt only
+    graded_by: Optional[Literal["auto", "ai", "lecturer"]]
+    confidence: Optional[float]
+
+
+class LecturerAttemptOut(BaseModel):
+    """One student's attempt with every question in the quiz's order. Scores only once submitted."""
+    student_id: int
+    student_name: str
+    matric_no: str
+    status: Literal["in_progress", "submitted"]
+    started_at: datetime
+    submitted_at: Optional[datetime]
+    auto_submitted: bool
+    marks: Optional[MarksOut]
+    questions: list[LecturerAttemptQuestionOut]
+
+
 class ScoreBandOut(BaseModel):
     """Submissions with `from_percent` <= percent < `to_percent` (the last band includes 100)."""
     from_percent: int

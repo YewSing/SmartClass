@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  liveCells, flaggedStudents, attemptState, attemptBadge, filterAttempts, attemptScore,
+  liveCells, attemptState, attemptBadge, attemptScore, attemptQuestion,
   pct, num, marksLabel, summaryStats, progressNote, distributionBars, questionRows, mostMissed,
   releaseKey, releaseState, releaseBody, answerBadge, gradedByLabel, scoreLabel, scoreForm, scoreBody,
   answerFilters, FEEDBACK_MAX,
@@ -107,22 +107,22 @@ test('re-score form: nearest step, required feedback, limits', () => {
     { body: { score: 0, feedback: 'Missing the key point' } })
 })
 
-test('live results card and attempts: graded, needs review, in progress', () => {
-  const cells = liveCells(RESULTS, 1)
-  assert.deepEqual(cells.map(c => [c.key, c.value]), [['in-progress', '0'], ['submitted', '3 of 4'], ['needs-review', '1'], ['average', '58%']])
-  assert.equal(cells[3].label, 'Avg score')
-  const flagged = flaggedStudents([{ student_id: 2, state: 'flagged' }, { student_id: 3, state: 'graded' }])
-  assert.deepEqual([...flagged], [2])
+test('live results card, attempt states and one question of an attempt', () => {
+  const cells = liveCells(RESULTS)
+  assert.deepEqual(cells.map(c => [c.key, c.value]), [['in-progress', '0'], ['submitted', '3 of 4'], ['average', '58%']])
+  assert.equal(cells[2].label, 'Avg score')
   const subs = [
-    { student_id: 1, status: 'submitted', marks: { score: 3, max_score: 3, percent: 100, pending_count: 0 } },
-    { student_id: 2, status: 'submitted', marks: { score: 1.5, max_score: 3, percent: 50, pending_count: 0 } },
-    { student_id: 3, status: 'submitted', marks: { score: 1, max_score: 3, percent: 33, pending_count: 1 } },
-    { student_id: 4, status: 'in_progress', marks: null },
+    { status: 'submitted', marks: { score: 3, max_score: 3, percent: 100, pending_count: 0 } },
+    { status: 'submitted', marks: { score: 1, max_score: 3, percent: 33, pending_count: 1 } },
+    { status: 'in_progress', marks: null },
   ]
-  assert.deepEqual(subs.map(x => attemptState(x, flagged)), ['graded', 'needs_review', 'marking', 'in_progress'])
-  assert.deepEqual(filterAttempts(subs, 'graded', flagged).map(x => x.student_id), [1])
-  assert.deepEqual(filterAttempts(subs, 'needs_review', flagged).map(x => x.student_id), [2])
-  assert.equal(filterAttempts(subs, 'all', flagged).length, 4)
-  assert.equal(attemptBadge('needs_review').label, 'Needs review')
-  assert.deepEqual(subs.map(attemptScore), ['100%', '50%', '1 / 3 so far', '--'])
+  assert.deepEqual(subs.map(attemptState), ['graded', 'marking', 'in_progress'])
+  assert.equal(attemptBadge('marking').label, 'Being marked')
+  assert.deepEqual(subs.map(attemptScore), ['100%', '1 / 3 so far', '--'])
+  assert.deepEqual(attemptQuestion({ type: 'mcq', option_index: 2, score: 1, correct: true, pending: false }),
+    { answered: true, verdict: { label: 'Correct', variant: 'green' }, score: '1 / 1' })
+  assert.equal(attemptQuestion({ type: 'mcq', option_index: null, score: 0, correct: false, pending: false }).verdict.label, 'No answer')
+  assert.equal(attemptQuestion({ type: 'short', answer_text: 'x', score: 0.5, correct: true, pending: false }).score, '0.5 / 1')
+  assert.equal(attemptQuestion({ type: 'short', answer_text: 'x', score: null, pending: true }).verdict.label, 'Being marked')
+  assert.deepEqual(attemptQuestion({ type: 'mcq', option_index: 1, score: null, pending: null }), { answered: true, verdict: null, score: null })
 })

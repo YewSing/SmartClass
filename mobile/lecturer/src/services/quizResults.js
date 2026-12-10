@@ -33,26 +33,19 @@ export function summaryStats(r) {
   ]
 }
 
-// Students with a short answer the AI flagged for the lecturer to check
-export function flaggedStudents(answers) {
-  return new Set((answers ?? []).filter(a => a.state === 'flagged').map(a => a.student_id))
-}
-
-// The "Live results" card (Shino's shino-new layout, 2026-12-10): in progress, submitted, needs review, average
-export function liveCells(r, needsReview) {
+// The "Live results" card (Shino's shino-new layout, 2026-12-10): in progress, submitted, average score
+export function liveCells(r) {
   const [submitted, average] = summaryStats(r)
   return [
     { key: 'in-progress', label: 'In progress', value: String(r.in_progress_count), tone: 'text' },
     { ...submitted, tone: 'green' },
-    { key: 'needs-review', label: 'Needs review', value: String(needsReview), tone: 'orange' },
     { ...average, label: 'Avg score', tone: 'sub' },
   ]
 }
 
-// Where one student's attempt stands: answering, being marked by the AI, needs the lecturer, or graded
-export function attemptState(sub, flagged) {
+// Where one student's attempt stands: answering, short answers still being marked by the AI, or graded
+export function attemptState(sub) {
   if (sub.status === 'in_progress') return 'in_progress'
-  if (flagged.has(sub.student_id)) return 'needs_review'
   if (sub.marks?.pending_count) return 'marking'
   return 'graded'
 }
@@ -60,25 +53,26 @@ export function attemptState(sub, flagged) {
 const ATTEMPT = {
   in_progress: { label: 'In progress', variant: 'blue' },
   marking: { label: 'Being marked', variant: 'gray' },
-  needs_review: { label: 'Needs review', variant: 'orange' },
   graded: { label: 'Graded', variant: 'green' },
 }
 export const attemptBadge = (state) => ATTEMPT[state] ?? ATTEMPT.graded
-
-export const ATTEMPT_FILTERS = [
-  { key: 'all', label: 'All' },
-  { key: 'graded', label: 'Graded' },
-  { key: 'needs_review', label: 'Needs review' },
-]
-
-export function filterAttempts(subs, filter, flagged) {
-  return filter === 'all' ? subs : subs.filter(sub => attemptState(sub, flagged) === filter)
-}
 
 // The score at the right of a row: "50%", "1.5 / 3 so far", or "--" while answering
 export function attemptScore(sub) {
   if (!sub.marks) return '--'
   return sub.marks.pending_count ? `${num(sub.marks.score)} / ${sub.marks.max_score} so far` : `${Math.round(sub.marks.percent)}%`
+}
+
+// One question of a student's attempt (GET /attempts/{student_id}), as the detail page shows it
+export function attemptQuestion(q) {
+  const answered = q.type === 'mcq' ? q.option_index != null : !!q.answer_text
+  let verdict = null
+  if (q.pending) verdict = { label: 'Being marked', variant: 'gray' }
+  else if (q.score != null) {
+    verdict = !answered ? { label: 'No answer', variant: 'gray' }
+      : q.correct ? { label: 'Correct', variant: 'green' } : { label: 'Wrong', variant: 'red' }
+  }
+  return { answered, verdict, score: q.score == null ? null : `${num(q.score)} / 1` }
 }
 
 // The line under the numbers: who hasn't finished, what is still to be marked

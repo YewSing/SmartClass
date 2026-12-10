@@ -132,6 +132,10 @@ test('quiz details: minutes for a whole-quiz timer, seconds per question, only c
   assert.match(detailsPatch({ ...game, amount: '3' }, QUIZ).error, /5 to 600 seconds/)
   assert.equal(detailsPatch({ ...form, title: ' ' }, QUIZ).error, 'Give the quiz a title.')
   assert.equal(detailsForm({ ...QUIZ, type: 'game', timer_mode: 'question', timer_seconds: 30 }).amount, '30')
+  // a graded quiz has no per-question timer: one stored per question becomes the whole time in minutes
+  const perQ = { ...QUIZ, timer_mode: 'question', timer_seconds: 60, question_count: 3 }
+  assert.deepEqual([detailsForm(perQ).timer_mode, detailsForm(perQ).amount], ['quiz', '3'])
+  assert.deepEqual(detailsPatch(detailsForm(perQ), perQ).body, { timer_mode: 'quiz', timer_seconds: 180 })
 })
 
 test('publishing to classes: own course, copies, or none chosen', () => {

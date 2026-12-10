@@ -362,10 +362,9 @@ export default function CreateQuiz({ navigation, route }) {
   const set = (k) => (v) => setForm(f => ({ ...f, [k]: v }))
   const setType = (type) => setForm(f => ({
     ...f, type,
-    // a game always times each question: switch a whole-quiz time in minutes to seconds per question
-    ...(type === 'game' && !perQuestion(f) ? { timer_mode: 'question', amount: '20' } : null),
+    // a game times each question in seconds; a graded quiz has one time limit in minutes
+    ...(type !== f.type ? (type === 'game' ? { timer_mode: 'question', amount: '20' } : { timer_mode: 'quiz', amount: '15' }) : null),
   }))
-  const setMode = (mode) => setForm(f => f.timer_mode === mode ? f : ({ ...f, timer_mode: mode, amount: mode === 'quiz' ? '15' : '30' }))
   const [lo, hi] = perQuestion(form) ? TIMER_LIMITS.question : TIMER_LIMITS.quiz.map(x => x / 60)
   const working = !!busy
 
@@ -447,16 +446,7 @@ export default function CreateQuiz({ navigation, route }) {
               </TouchableOpacity>
             ))}
           </View>
-          {form.type === 'graded' ? (
-            <View style={kit.pills}>
-              {[['quiz', 'Time for the whole quiz'], ['question', 'Time per question']].map(([k, label]) => (
-                <TouchableOpacity key={k} style={[kit.pill, form.timer_mode === k && kit.pillOn]} onPress={() => setMode(k)}
-                  testID={`quiz-mode-${k}`} accessibilityRole="radio" aria-checked={form.timer_mode === k}>
-                  <Text style={[kit.pillText, form.timer_mode === k && kit.pillTextOn]}>{label}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          ) : <Text style={kit.hint}>A live game times each question.</Text>}
+          {form.type === 'game' ? <Text style={kit.hint}>A live game times each question.</Text> : null}
           <View style={styles.detailRow}>
             <View style={styles.detailCol}>
               <Text style={kit.subLabel}>{perQuestion(form) ? 'Seconds per question' : 'Time limit (min)'}</Text>

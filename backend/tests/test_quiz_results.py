@@ -540,3 +540,51 @@ async def test_reading_results_changes_nothing(shino_class, grader):     # noqa:
     async with AsyncSessionLocal() as s:
         assert (await s.get(Quiz, quiz["id"])).released_at is None
         assert len((await s.execute(select(QuizAttempt))).scalars().all()) == 1
+
+
+# ── one student's attempt for the lecturer (2026-12-10) ──────────────────────
+
+async def attempt_of(c, quiz, student_id, expect=200, **kw):
+    return await call(c, "GET", f"{URL}/{quiz['id']}/attempts/{student_id}", expect, **kw)
+
+
+async def test_lecturer_sees_every_question_of_a_students_attempt(shino_class, grader):     # noqa: F811
+    c = shino_class
+    quiz = await taken(c, close=False)
+    out = await attempt_of(c, quiz, c.student_ids[0])
+    assert (out["student_id"], out["status"], out["auto_submitted"]) == (c.student_ids[0], "submitted", False)
+    assert out["marks"] == {"score": 1.5, "max_score": 4, "percent": 37.5, "pending_count": 0}
+    qs = out["questions"]
+    assert [q["number"] for q in qs] == [1, 2, 3, 4]
+    assert [(q["type"], q["option_index"], q["correct_option_index"]) for q in qs[:3]] == [
+        ("mcq", 2, 2), ("mcq", 0, 2), ("mcq", None, 2)]
+    assert qs[0]["options"] == [{"index": i, "text": t} for i, t in enumerate("WXYZ")]
+    assert [(q["score"], q["correct"]) for q in qs] == [(1, True), (0, False), (0, False), (0.5, True)]
+    short = qs[3]
+    assert (short["answer_text"], short["suggested_answer"], short["feedback"]) == ("0.25 partly", "SHA-answer", "Wellspotted")
+    assert (short["state"], short["graded_by"]) == ("graded", "lecturer")
+    assert short["answer_id"] is not None and qs[2]["answer_id"] is None
+    assert [q["state"] for q in qs[:3]] == [None, None, None]        # states are of short answers only
+    # the lecturer's score change goes through the answer id given here
+    await set_score(c, quiz, short["answer_id"], 1, "Full marks")
+    assert (await attempt_of(c, quiz, c.student_ids[0]))["questions"][3]["score"] == 1
+
+
+async def test_an_attempt_in_progress_shows_answers_without_scores(shino_class, grader):     # noqa: F811
+    c = shino_class
+    quiz = await quiz_with(c, mcq=2, short=0)
+    await take(c, quiz, 1, None, done=False)
+    out = await attempt_of(c, quiz, c.student_ids[0])
+    assert (out["status"], out["marks"], out["submitted_at"]) == ("in_progress", None, None)
+    assert [(q["option_index"], q["score"], q["correct"], q["pending"]) for q in out["questions"]] == [
+        (1, None, None, None), (None, None, None, None)]
+
+
+async def test_attempt_access(shino_class, grader):     # noqa: F811
+    c = shino_class
+    quiz = await taken(c, close=False)
+    await attempt_of(c, quiz, c.student_ids[1], expect=404)          # never started
+    await attempt_of(c, quiz, c.student_ids[0], expect=403, uid=c.other_lecturer_user_id)
+    await attempt_of(c, quiz, c.student_ids[0], expect=403, uid=c.student_user_ids[0], role="student")
+    g = await create(c, game(c))
+    await attempt_of(c, g, c.student_ids[0], expect=409)

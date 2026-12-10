@@ -1,8 +1,8 @@
 // Live results of a graded quiz (Module 6, plan-shino.md S53; FR-617–FR-619), in Shino's layout from her
-// shino-new branch (2026-12-10). Two tabs under the top bar; the "Live results" card heads both: in
-// progress, submitted, needs review (students with a short answer the AI flagged), average score, then
-// highest/lowest, the quiz's status and Release results / Close now / Back to draft.
-//   Student attempts — All / Graded / Needs review; tap a student to see and re-score their short answers.
+// shino-new branch (2026-12-10). The "Live results" card comes first (in progress, submitted, average
+// score; highest/lowest, the quiz's status and Release results / Close now / Back to draft), then the two
+// tabs under it:
+//   Student attempts — every student's attempt; tapping one opens QuizAttempt (every question of it).
 //   Questions        — the score distribution, the most missed, and each question with its options (the
 //                      right one green, how many chose each) and correct rate.
 // The server (S45/S46) works it all out; the page re-reads it every few seconds while the quiz is open
@@ -19,9 +19,9 @@ import { Choice } from '../components/QuizParts'
 import { useLecturer } from '../context/LecturerContext'
 import * as api from '../services/api'
 import {
-  answerBadge, attemptBadge, attemptScore, attemptState, distributionBars, filterAttempts, flaggedStudents, gradedByLabel,
-  liveCells, marksLabel, mostMissed, progressNote, questionRows, ATTEMPT_FILTERS,
-  releaseBody, releaseState, scoreBody, scoreForm, scoreLabel, summaryStats, FEEDBACK_MAX, RELEASE_CHOICES, SCORE_STEPS,
+  attemptBadge, attemptScore, attemptState, distributionBars,
+  liveCells, marksLabel, mostMissed, progressNote, questionRows,
+  releaseBody, releaseState, scoreBody, scoreForm, summaryStats, FEEDBACK_MAX, RELEASE_CHOICES, SCORE_STEPS,
 } from '../services/quizResults'
 import { quizPhase, phaseBadge, shownTime } from '../services/quiz'
 import { C } from '../interactionTheme'
@@ -67,34 +67,8 @@ function QuestionLine({ q, testID }) {
   )
 }
 
-function AnswerCard({ a, onRescore, busy }) {
-  const badge = answerBadge(a.state)
-  return (
-    <Card style={s.answer} testID="results-answer">
-      <View style={s.answerHead}>
-        <Text style={ixStyles.title} numberOfLines={1}>{a.student_name}</Text>
-        <Text style={s.meta}>{a.matric_no}</Text>
-        <View style={s.grow} />
-        <View testID="results-answer-state"><Badge variant={badge.variant}>{badge.label}</Badge></View>
-      </View>
-      <Text style={s.meta} numberOfLines={2}>{a.question_text}</Text>
-      <Text style={s.said} testID="results-answer-text">{a.text}</Text>
-      <Text style={s.meta}>Suggested answer: {a.suggested_answer}</Text>
-      <View style={s.scoreRow}>
-        <Text style={s.score} testID="results-answer-score">{scoreLabel(a.score)}</Text>
-        <Text style={s.meta}>{gradedByLabel(a)}</Text>
-      </View>
-      {a.reason ? <Text style={s.reason} testID="results-answer-reason">AI: {a.reason}</Text> : null}
-      {a.feedback ? <Text style={s.feedback} testID="results-answer-feedback">Your feedback: {a.feedback}</Text> : null}
-      <View style={s.top}>
-        <Btn kind="soft" icon="create-outline" label="Change score" onPress={onRescore} disabled={busy}
-          testID="results-answer-rescore" />
-      </View>
-    </Card>
-  )
-}
 
-function ScoreSheet({ answer, onClose, onSave }) {
+export function ScoreSheet({ answer, onClose, onSave }) {
   const [form, setForm] = useState({ score: null, feedback: '' })
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -188,23 +162,19 @@ export default function QuizResults({ navigation, route }) {
   const { showToast } = useLecturer()
   const [quiz, setQuiz] = useState(null)
   const [results, setResults] = useState(null)
-  const [answers, setAnswers] = useState(null)        // every short answer of the quiz
   const [tab, setTab] = useState('attempts')
-  const [filter, setFilter] = useState('all')
   const [error, setError] = useState(null)
   const [choice, setChoice] = useState(null)          // release choice not saved yet
   const [releaseOpen, setReleaseOpen] = useState(false)
   const [busy, setBusy] = useState(null)
-  const [rescoring, setRescoring] = useState(null)    // the answer in the score sheet
-  const [studentId, setStudentId] = useState(null)    // the student whose answers are open
   const [confirm, setConfirm] = useState(null)
   const seq = useRef(0)
 
   const load = useCallback(async () => {
     const mine = ++seq.current
     try {
-      const [q, r, a] = await Promise.all([api.getQuiz(quizId), api.getQuizResults(quizId), api.getShortAnswers(quizId, null)])
-      if (mine === seq.current) { setQuiz(q); setResults(r); setAnswers(a.answers); setError(null) }
+      const [q, r] = await Promise.all([api.getQuiz(quizId), api.getQuizResults(quizId)])
+      if (mine === seq.current) { setQuiz(q); setResults(r); setError(null) }
     } catch (e) {
       if (mine === seq.current) setError(e.message ?? 'Could not load the results')
     }
@@ -228,7 +198,7 @@ export default function QuizResults({ navigation, route }) {
       } />
   )
 
-  if (!results || !answers || !quiz) {
+  if (!results || !quiz) {
     return (
       <View style={s.flex}>
         {header}
@@ -245,14 +215,9 @@ export default function QuizResults({ navigation, route }) {
   const missed = mostMissed(results)
   const rows = new Map(questionRows(results).map(r => [r.id, r]))
   const details = new Map(quiz.questions.map(q => [q.id, q]))
-  const flagged = flaggedStudents(answers)
-  const needsReview = results.submissions.filter(sub => attemptState(sub, flagged) === 'needs_review').length
   const [, , highest, lowest] = summaryStats(results)
   const note = progressNote(results)
   const phase = phaseBadge(quizPhase(quiz))
-  const subs = filterAttempts(results.submissions, filter, flagged)
-  const student = results.submissions.find(x => x.student_id === studentId)
-  const studentAnswers = answers.filter(a => a.student_id === studentId)
 
   const saveRelease = async () => {
     if (!body) return
@@ -268,11 +233,6 @@ export default function QuizResults({ navigation, route }) {
     } finally { setBusy(null) }
   }
 
-  const saveScore = async (b) => {
-    await api.scoreShortAnswer(quizId, rescoring.id, b.score, b.feedback)
-    showToast('Score saved', 'success')
-    await load()
-  }
 
   const twice = (key, go) => {
     if (confirm !== key) { setConfirm(key); return }
@@ -300,19 +260,14 @@ export default function QuizResults({ navigation, route }) {
     <View style={s.flex}>
       {header}
 
-      <View style={s.tabBar}>
-        <Tab on={tab === 'attempts'} icon="people-outline" label={`Student Attempts (${results.submissions.length})`}
-          onPress={() => setTab('attempts')} testID="results-tab-attempts" />
-        <Tab on={tab === 'questions'} icon="help-circle-outline" label={`Questions (${results.questions.length})`}
-          onPress={() => setTab('questions')} testID="results-tab-questions" />
-      </View>
-
       <ScrollView style={s.flex} contentContainerStyle={s.pad} keyboardShouldPersistTaps="handled">
         {/* Live results: the numbers first, in sight on both tabs */}
         <QuizSection tint="blue" badge="Live results" testID="results-summary"
-          right={<Badge variant={needsReview ? 'orange' : 'green'} dot>{needsReview ? `${needsReview} need review` : 'Nothing to review'}</Badge>}>
+          right={results.in_progress_count
+            ? <Badge variant="blue" dot>{results.in_progress_count} answering now</Badge>
+            : <Badge variant="green" dot>{results.submitted_count} submitted</Badge>}>
           <View style={s.summaryRow}>
-            {liveCells(results, needsReview).map(c => (
+            {liveCells(results).map(c => (
               <View key={c.key} style={s.summaryCell}>
                 <Text style={[s.summaryNum, { color: NUM[c.tone] }]} testID={`results-stat-${c.key}`}>{c.value}</Text>
                 <Text style={s.summaryLbl}>{c.label}</Text>
@@ -347,28 +302,23 @@ export default function QuizResults({ navigation, route }) {
           </View>
         </QuizSection>
 
+        <View style={s.tabBar}>
+          <Tab on={tab === 'attempts'} icon="people-outline" label={`Student attempts (${results.submissions.length})`}
+            onPress={() => setTab('attempts')} testID="results-tab-attempts" />
+          <Tab on={tab === 'questions'} icon="help-circle-outline" label={`Questions (${results.questions.length})`}
+            onPress={() => setTab('questions')} testID="results-tab-questions" />
+        </View>
+
         {tab === 'attempts' ? (
           <>
-            <View style={s.filterRow}>
-              {ATTEMPT_FILTERS.map(f => {
-                const on = filter === f.key
-                const n = filterAttempts(results.submissions, f.key, flagged).length
-                return (
-                  <TouchableOpacity key={f.key} onPress={() => setFilter(f.key)} style={[s.filterPill, on && s.filterPillOn]}
-                    testID={`results-attempts-${f.key}`} accessibilityRole="tab" accessibilityState={{ selected: on }}>
-                    <Text style={[s.filterText, on && s.filterTextOn]}>{f.label} ({n})</Text>
-                  </TouchableOpacity>
-                )
-              })}
-            </View>
             <Text style={s.listTitle}>Attempts <Text style={s.listSub}>tap a row to view / score answers</Text></Text>
             <View style={s.list} testID="results-submissions">
-              {subs.length ? subs.map((sub, i) => {
-                const st = attemptState(sub, flagged)
+              {results.submissions.length ? results.submissions.map((sub, i) => {
+                const st = attemptState(sub)
                 const b = attemptBadge(st)
                 return (
                   <TouchableOpacity key={sub.student_id} style={[s.row, i > 0 && s.rowBorder]} testID="results-submission"
-                    onPress={() => setStudentId(sub.student_id)}>
+                    onPress={() => navigation.navigate('QuizAttempt', { quizId, studentId: sub.student_id, name: sub.student_name })}>
                     <View style={s.grow}>
                       <Text style={s.rowStudent} numberOfLines={1}>{sub.student_name}</Text>
                       <Text style={s.rowMeta}>
@@ -385,7 +335,7 @@ export default function QuizResults({ navigation, route }) {
               }) : (
                 <View style={s.empty} testID="results-submissions-empty">
                   <Ionicons name="people-outline" size={32} color={C.textHint} />
-                  <Text style={s.emptyText}>{results.submissions.length ? 'No attempts here' : 'No attempts yet'}</Text>
+                  <Text style={s.emptyText}>No attempts yet</Text>
                   <Text style={s.emptySub}>Students take the quiz from the student app; this page updates by itself.</Text>
                 </View>
               )}
@@ -406,18 +356,6 @@ export default function QuizResults({ navigation, route }) {
         )}
       </ScrollView>
 
-      {/* One student's attempt: their short answers, each with "Change score" */}
-      <IxSheet visible={!!student} title={student?.student_name ?? ''} onClose={() => setStudentId(null)} testID="results-student-sheet">
-        {student ? (
-          <View>
-            <Text style={s.help}>{student.matric_no} · {marksLabel(student.marks)}</Text>
-            {studentAnswers.length ? studentAnswers.map(a => (
-              <AnswerCard key={a.id} a={a} busy={!!busy} onRescore={() => setRescoring(a)} />
-            )) : <Muted testID="results-student-none">No short answers to score — multiple choice is marked automatically.</Muted>}
-          </View>
-        ) : null}
-      </IxSheet>
-
       {/* What students see of their result (FR-618) */}
       <IxSheet visible={releaseOpen} title="Release results" onClose={() => setReleaseOpen(false)} testID="results-release">
         <Text style={s.help} testID="results-release-text">{rel.text}</Text>
@@ -431,7 +369,6 @@ export default function QuizResults({ navigation, route }) {
           </>
         ) : null}
       </IxSheet>
-      <ScoreSheet answer={rescoring} onClose={() => setRescoring(null)} onSave={saveScore} />
     </View>
   )
 }
@@ -473,7 +410,10 @@ const s = StyleSheet.create({
   dot: { width: 7, height: 7, borderRadius: 4 },
   statusText: { fontSize: 12, fontWeight: '700', color: C.text },
   statusMeta: { fontSize: 12, color: C.textSub, flexShrink: 1 },
-  tabBar: { flexDirection: 'row', backgroundColor: C.card, borderBottomWidth: 1, borderBottomColor: C.border },
+  tabBar: {
+    flexDirection: 'row', backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 12,
+    overflow: 'hidden', marginBottom: 12,
+  },
   tabBtn: {
     flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12,
     borderBottomWidth: 2, borderBottomColor: 'transparent',

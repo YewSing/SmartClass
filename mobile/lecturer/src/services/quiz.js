@@ -230,36 +230,35 @@ export function quizMeta(q, code) {
 }
 
 // ── the Create quiz page's "Quiz details" (Shino's layout from shino-new, 2026-12-10) ─────────────
-// A whole-quiz timer is shown in minutes, a per-question one (always for a game) in seconds.
+// A graded quiz has one time limit for the whole quiz, in minutes; a live game times each question, in
+// seconds (Shino, 2026-12-10: no per-question timer for a regular quiz).
 
 export const NEW_DETAILS = {
   title: '', type: 'graded', timer_mode: 'quiz', amount: '15', opens_at: '', closes_at: '', shuffle: false,
   release: 'manual', release_marks: true, release_answers: true, speed_bonus: true,
 }
 
+export const perQuestion = (form) => form.type === 'game'
+
 export function detailsForm(quiz) {
   if (!quiz) return { ...NEW_DETAILS }
-  const f = settingsForm(quiz)
-  const perQuestion = quiz.type === 'game' || quiz.timer_mode === 'question'
-  const { timer_seconds: _, ...rest } = f
-  return { ...rest, amount: String(perQuestion ? quiz.timer_seconds : Math.max(1, Math.round(quiz.timer_seconds / 60))) }
+  const { timer_seconds: _, ...rest } = settingsForm(quiz)
+  if (quiz.type === 'game') return { ...rest, timer_mode: 'question', amount: String(quiz.timer_seconds) }
+  // a graded quiz once set per question shows its whole time: seconds x questions, in minutes
+  const total = quiz.timer_mode === 'question' ? quiz.timer_seconds * Math.max(1, quiz.question_count ?? 1) : quiz.timer_seconds
+  return { ...rest, timer_mode: 'quiz', amount: String(Math.max(1, Math.round(total / 60))) }
 }
-
-export const perQuestion = (form) => form.type === 'game' || form.timer_mode === 'question'
 
 // The PATCH body for the quiz (only what changed), or { error }
 export function detailsPatch(form, quiz) {
   const raw = String(form.amount).trim()
   const n = Number(raw)
-  if (perQuestion(form)) {
-    const [lo, hi] = TIMER_LIMITS.question
-    if (!/^\d+$/.test(raw) || n < lo || n > hi) return { error: `The time per question must be ${lo} to ${hi} seconds.` }
-  } else {
-    const [lo, hi] = TIMER_LIMITS.quiz.map(x => x / 60)
-    if (!/^\d+$/.test(raw) || n < lo || n > hi) return { error: `The time limit must be ${lo} to ${hi} minutes.` }
+  const game = perQuestion(form)
+  const [lo, hi] = game ? TIMER_LIMITS.question : TIMER_LIMITS.quiz.map(x => x / 60)
+  if (!/^\d+$/.test(raw) || n < lo || n > hi) {
+    return { error: game ? `The time per question must be ${lo} to ${hi} seconds.` : `The time limit must be ${lo} to ${hi} minutes.` }
   }
-  const seconds = perQuestion(form) ? n : n * 60
-  return settingsPatch({ ...form, timer_seconds: String(seconds) }, quiz)
+  return settingsPatch({ ...form, timer_mode: game ? 'question' : 'quiz', timer_seconds: String(game ? n : n * 60) }, quiz)
 }
 
 // Publishing to the chosen courses: the quiz itself goes to its own course when that is chosen; every

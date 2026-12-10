@@ -21,6 +21,7 @@ import Quizzes from '../screens/Quizzes'
 import QuizAttempt from '../screens/QuizAttempt'
 import QuizResult from '../screens/QuizResult'
 import QuizGame from '../screens/QuizGame'
+import CourseQuizzes from '../screens/CourseQuizzes'
 import Attendance from '../screens/Attendance'
 import AttSessionDetail from '../screens/AttSessionDetail'
 import AttReportStatus from '../screens/AttReportStatus'
@@ -48,6 +49,7 @@ function HomeStack() {
       <Stack.Screen name="LiveClass" component={LiveClass} />
       <Stack.Screen name="MyQuestions" component={MyQuestions} />
       <Stack.Screen name="Quizzes" component={Quizzes} />
+      <Stack.Screen name="CourseQuizzes" component={CourseQuizzes} />
       <Stack.Screen name="QuizAttempt" component={QuizAttempt} options={{ gestureEnabled: false }} />
       <Stack.Screen name="QuizResult" component={QuizResult} />
       <Stack.Screen name="QuizGame" component={QuizGame} />
@@ -61,6 +63,7 @@ function QuizStack() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="QuizzesScreen" component={Quizzes} />
+      <Stack.Screen name="CourseQuizzes" component={CourseQuizzes} />
       <Stack.Screen name="QuizAttempt" component={QuizAttempt} options={{ gestureEnabled: false }} />
       <Stack.Screen name="QuizResult" component={QuizResult} />
       <Stack.Screen name="QuizGame" component={QuizGame} />
