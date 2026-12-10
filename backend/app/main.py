@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.routers import auth, admin_users, admin_students, admin_courses, admin_moodle, admin_devices, device, classes, sessions, attendance, attendance_flags, attendance_stats, audit, face_review, assistant, student_face, face_verification, class_schedule, notifications, push_tokens, notification_preferences, announcements, dashboard, interaction, quizzes, quiz_games, student_quizzes, analytics
+from app.services.analytics.alerts import alert_loop as analytics_alert_loop
 from app.services.attendance_flags import unmatched_face_cleanup_loop
 from app.services.notifications.announcements import announcement_moodle_loop
 from app.services.interaction.sessions import interaction_sweep_loop
@@ -53,7 +54,8 @@ async def lifespan(app: FastAPI):
              asyncio.create_task(quiz_sweep_loop()),
              asyncio.create_task(game_sweep_loop()),
              asyncio.create_task(quiz_grading_loop()),
-             asyncio.create_task(quiz_release_loop())]
+             asyncio.create_task(quiz_release_loop()),
+             asyncio.create_task(analytics_alert_loop())]
     try:
         yield
     finally:

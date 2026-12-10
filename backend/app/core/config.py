@@ -189,6 +189,11 @@ class Settings(BaseSettings):
     ANALYTICS_RISK_RECENT_SESSIONS: int = 2         # (d) "recent" = the last this-many counted sessions
     ANALYTICS_LOWEST_SESSIONS: int = 3              # lowest-engagement sessions on the class dashboard (FR-716)
     ANALYTICS_MOST_MISSED_TOPICS: int = 5           # most-missed topics on the class dashboard (FR-716)
+    # Rule evaluation and alerts (S64, FR-710, FR-711): the job looks every ANALYTICS_EVAL_SECONDS for courses
+    # with a newly closed class session or newly graded quiz answers, and evaluates every course at least every
+    # ANALYTICS_EVAL_DAILY_HOURS. ANALYTICS_EVAL_SECONDS <= 0 turns the job off.
+    ANALYTICS_EVAL_SECONDS: float = 60.0
+    ANALYTICS_EVAL_DAILY_HOURS: float = 24.0
 
 
 settings = Settings()

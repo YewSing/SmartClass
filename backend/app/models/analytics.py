@@ -1,12 +1,21 @@
-"""Module 7 per-course at-risk rule settings (FR-709, FR-715) — S63.
+"""Module 7 tables — S63 (rule settings), S64 (alerts and evaluation state).
 
-One row per course, written only when a teaching lecturer changes something. A NULL threshold means "use the
-default from config" (`ANALYTICS_RISK_*`), so a later change to a default still reaches courses that never set
-that value. Each rule (FR-708 a-d) can be turned off. No row = every default, every rule on."""
+`m7_rule_settings` (FR-709, FR-715): one row per course, written only when a teaching lecturer changes something.
+A NULL threshold means "use the default from config" (`ANALYTICS_RISK_*`), so a later change to a default still
+reaches courses that never set that value. Each rule (FR-708 a-d) can be turned off. No row = every default, every
+rule on.
+
+`m7_alerts` (FR-711): one row per time a rule starts to hold for a student. While the rule keeps holding the row
+stays `active` (its evidence is refreshed, no new alert); when it stops holding the row is `cleared`; if it holds
+again later that is a new row and a new alert. At most one active row per (course, student, rule).
+
+`m7_eval_state` (FR-710): per course, what the last evaluation saw (`trigger_key`: closed class sessions and graded
+quiz answers) and when it ran, so the evaluation job knows when a session was finalised, a quiz was graded, or a
+day has passed."""
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import Boolean, Float, ForeignKey, Integer, text
+from sqlalchemy import Boolean, CheckConstraint, Float, ForeignKey, Index, Integer, String, Text, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
@@ -29,3 +38,35 @@ class RuleSetting(Base):
     updated_at: Mapped[datetime] = mapped_column(
         nullable=False, server_default=text("(NOW() AT TIME ZONE 'Asia/Kuala_Lumpur')")
     )
+
+
+class Alert(Base):
+    __tablename__ = "m7_alerts"
+    __table_args__ = (
+        CheckConstraint("state IN ('active','cleared')", name="ck_m7_alerts_state"),
+        CheckConstraint("rule IN ('attendance_rate','consecutive_absences','declining_scores','participation_drop')",
+                        name="ck_m7_alerts_rule"),
+        Index("uq_m7_alerts_active", "course_id", "student_id", "rule", unique=True,
+              postgresql_where=text("state = 'active'")),
+        Index("ix_m7_alerts_course", "course_id", "state"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    course_id: Mapped[int] = mapped_column(ForeignKey("courses.id", ondelete="CASCADE"), nullable=False)
+    student_id: Mapped[int] = mapped_column(ForeignKey("students.id", ondelete="CASCADE"), nullable=False)
+    rule: Mapped[str] = mapped_column(String(32), nullable=False)
+    state: Mapped[str] = mapped_column(String(16), nullable=False, default="active")
+    value: Mapped[float] = mapped_column(Float, nullable=False)        # the student's figure (latest)
+    threshold: Mapped[float] = mapped_column(Float, nullable=False)    # what it was checked against (latest)
+    detail: Mapped[str] = mapped_column(Text, nullable=False)          # plain-language evidence (latest)
+    raised_at: Mapped[datetime] = mapped_column(nullable=False)        # naive MYT, the rule first held
+    last_seen_at: Mapped[datetime] = mapped_column(nullable=False)     # ...last evaluation it still held
+    cleared_at: Mapped[Optional[datetime]] = mapped_column()           # ...first evaluation it no longer held
+
+
+class EvalState(Base):
+    __tablename__ = "m7_eval_state"
+
+    course_id: Mapped[int] = mapped_column(ForeignKey("courses.id", ondelete="CASCADE"), primary_key=True)
+    trigger_key: Mapped[str] = mapped_column(String(200), nullable=False)
+    evaluated_at: Mapped[datetime] = mapped_column(nullable=False)     # naive MYT

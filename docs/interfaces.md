@@ -1122,6 +1122,28 @@ frozenset); `rules.evaluate` never runs a rule that is off. S64 evaluation shoul
   `participation_drop` 0 ≤ x < 1, `recent_sessions` 1-20; unknown fields/rules 422. A real change writes audit
   `ANALYTICS_RULES_UPDATE` (target `course`, old/new of the changed stored fields); a no-op writes nothing.
 
+### At-risk evaluation and alerts (S64, FR-710, FR-711)
+
+`app/services/analytics/alerts.py`; migration `a9b0c1d2e3f5`. No M3/M6 code calls it: the background job `run_due()`
+(started in `main.py`, every `ANALYTICS_EVAL_SECONDS`, default 60, ≤ 0 = off) observes their state through a
+per-course *trigger key*: closed `attendance_sessions` (count + latest `closed_at`), scored graded-quiz answers
+(count + latest `m6_answers.graded_at`) and `m7_rule_settings.updated_at`. A course is evaluated when its key changed
+since the last evaluation (a session finalised or re-closed, a quiz graded or re-graded, thresholds changed) or its
+last evaluation is `ANALYTICS_EVAL_DAILY_HOURS` (24) old. `m7_eval_state(course_id, trigger_key, evaluated_at)`
+keeps what was seen.
+
+`evaluate_course(db, course_id, now=None) -> Evaluation(course_id, raised, kept, cleared)` (alert ids; doesn't
+commit; one evaluation per course at a time, advisory lock) runs `rules.evaluate` with `rule_settings.for_course` on
+`indicators.course_indicators` and keeps table `m7_alerts`: `id, course_id, student_id (students.id), rule
+(attendance_rate | consecutive_absences | declining_scores | participation_drop), state (active | cleared), value,
+threshold, detail` (the latest evidence, as `RuleHit`), `raised_at, last_seen_at, cleared_at` (naive MYT). At most one
+active alert per (course, student, rule). A rule that starts to hold → new active alert and, after commit,
+`at_risk.alert` (important) to every active lecturer teaching a class of the course, payload `{course_id, course_code,
+alert_id, student_id, rule, message}` with `message` = "<name> (<matric>) — <rule label>: <evidence>." (subject
+`alert:{alert_id}`, link `/analytics/courses/{course_id}`). Still holding → evidence and `last_seen_at` refreshed, no
+notification. No longer holding (below threshold, not enough data, rule off, student left) → `cleared`; holding again
+later is a new alert and a new notification. S65 adds the lecturer's follow-up on these rows.
+
 ### Student's own insights (S62, FR-705)
 
 `GET /student/me/insights?course_id=` (students only; lecturers/admins 403) in `app/routers/analytics.py` over

@@ -138,7 +138,7 @@ Run the loop with `/shino-run-plan [rounds]` (or `bash scripts/shino/run-tasks.s
   Done when: `GET /student/me/insights?course_id=` returns only the caller's attendance, engagement, quiz performance and topic mastery (graded and game separately); any attempt to read another student's data is impossible by construction. Tests.
 - [x] **S63 [API] At-risk rules and thresholds (FR-708, FR-709, FR-715).** Depends on: S60.
   Done when: rules (a)–(d) with defaults in config and per-course overrides in `m7_rule_settings` (teaching lecturer only, each change audited); each rule can be turned off; rules skip "not enough data". Tests for every rule at, below and above the threshold.
-- [ ] **S64 [OPUS] [API] Evaluation and alerts (FR-710, FR-711).** Depends on: S63, S47.
+- [x] **S64 [OPUS] [API] Evaluation and alerts (FR-710, FR-711).** Depends on: S63, S47.
   Done when: rules are evaluated after an attendance session is finalised (by observing M3 state or an additive hook named in the task notes, no M3 behaviour change), after a quiz is graded, and daily; `m7_alerts` stores rule + evidence; `at_risk.alert` goes to the lecturer the first time a rule fires and not again until it clears and recurs. Tests with the clock monkeypatched.
 - [ ] **S65 [API] Alert list and follow-up (FR-712, FR-715).** Depends on: S64.
   Done when: per-course at-risk list with rules and evidence; acknowledge / followed up / dismissed with optional note, audited. Tests.
