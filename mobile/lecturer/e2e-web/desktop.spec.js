@@ -115,10 +115,10 @@ test('desktop: every screen and dialog opens without a runtime error', async ({ 
   await visible(page.getByLabel('Back')).click()
   await expect(visible(page.getByTestId('quiz-new'))).toBeVisible()
 
-  // Analytics: placeholder plus the attendance report export
+  // Analytics (S66): the course's overview, with the attendance report export kept
   await page.getByTestId('sidenav-Analytics').click()
   await expectScreen(page, 'Attendance report')
-  await expect(visible(page.getByTestId('coming-soon'))).toBeVisible()
+  await expect(visible(page.getByTestId('analytics-tab-overview'))).toBeVisible()
 
   // Sign out from the side navigation returns to the login page
   await page.getByLabel('Sign out').click()

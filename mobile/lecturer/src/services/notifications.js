@@ -109,7 +109,9 @@ export function timeLabel(iso, now = new Date()) {
 const LINK_ROUTES = [
   [/^\/attendance\/sessions\/(\d+)$/, m => ({ kind: 'session', sessionId: Number(m[1]) })],
   [/^\/face-verification$/,           () => ({ kind: 'screen', tab: 'Home', screen: 'FaceVerification' })],
-  [/^\/analytics\/courses\/\d+$/,     () => ({ kind: 'screen', tab: 'Analytics', screen: 'AnalyticsScreen' })],
+  // an at-risk alert (S64) opens the course's at-risk list (S66)
+  [/^\/analytics\/courses\/(\d+)$/,   m => ({ kind: 'screen', tab: 'Analytics', screen: 'AnalyticsScreen',
+    params: { courseId: Number(m[1]), section: 'risk' } })],
   [/^\/home$/,                        () => ({ kind: 'screen', tab: 'Home', screen: 'Dashboard' })],
 ]
 

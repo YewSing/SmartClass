@@ -378,7 +378,7 @@ export function LecturerProvider({ children }) {
     const target = linkTarget(link)
     if (!target) return false
     if (target.kind === 'screen') {
-      navigateTo(target.tab, { screen: target.screen, initial: target.screen === 'Dashboard' })
+      navigateTo(target.tab, { screen: target.screen, params: target.params, initial: target.screen === 'Dashboard' })
       return true
     }
     let session = findSessionById(sessionsRef.current, target.sessionId)

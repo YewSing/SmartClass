@@ -142,7 +142,7 @@ Run the loop with `/shino-run-plan [rounds]` (or `bash scripts/shino/run-tasks.s
   Done when: rules are evaluated after an attendance session is finalised (by observing M3 state or an additive hook named in the task notes, no M3 behaviour change), after a quiz is graded, and daily; `m7_alerts` stores rule + evidence; `at_risk.alert` goes to the lecturer the first time a rule fires and not again until it clears and recurs. Tests with the clock monkeypatched.
 - [x] **S65 [API] Alert list and follow-up (FR-712, FR-715).** Depends on: S64.
   Done when: per-course at-risk list with rules and evidence; acknowledge / followed up / dismissed with optional note, audited. Tests.
-- [ ] **S66 [UI] Lecturer analytics.** Depends on: S61, S65, S20.
+- [x] **S66 [UI] Lecturer analytics.** Depends on: S61, S65, S20.
   Done when: class dashboard charts, student drill-down, at-risk list with actions, threshold settings, CSV export. Playwright `analytics.spec.js` passes at 1280 px and phone width.
 - [ ] **S67 [UI] Student insights.** Depends on: S62, S20.
   Done when: the student sees their own attendance, engagement, quiz performance and topic mastery per course, with "not enough data" states. Maestro `insights.yaml` passes.

@@ -1163,6 +1163,9 @@ later is a new alert and a new notification. S65 adds the lecturer's follow-up o
   course_id, student_id, rule}`, new `{follow_up, note}`); re-sending the same status and note is not audited.
   The follow-up never changes evaluation: a dismissed alert still holding stays active (just hidden); when it clears
   and recurs the new alert has no follow-up and returns to the list.
+- **Lecturer app (S66):** the `at_risk.alert` link `/analytics/courses/{course_id}` opens the Analytics tab on that
+  course's first class, "At risk" section (`linkTarget` → params `{courseId, section: 'risk'}`). E2E data:
+  `backend/scripts/e2e_analytics.py seed|teardown` (own course E2E701).
 
 ### Student's own insights (S62, FR-705)
 

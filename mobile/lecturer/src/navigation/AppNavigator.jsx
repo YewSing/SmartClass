@@ -23,6 +23,7 @@ import ClassDetail from '../screens/ClassDetail'
 import AttendanceSessions from '../screens/AttendanceSessions'
 import AttendanceDetail from '../screens/AttendanceDetail'
 import AnalyticsHome from '../screens/AnalyticsHome'
+import AnalyticsStudent from '../screens/AnalyticsStudent'
 import FaceVerification from '../screens/FaceVerification'
 import Notifications from '../screens/Notifications'
 import NotificationPrefs from '../screens/NotificationPrefs'
@@ -113,6 +114,7 @@ function AnalyticsStack() {
   return (
     <Stack.Navigator screenOptions={useStackOptions()}>
       <Stack.Screen name="AnalyticsScreen" component={AnalyticsHome} />
+      <Stack.Screen name="AnalyticsStudent" component={AnalyticsStudent} />
     </Stack.Navigator>
   )
 }

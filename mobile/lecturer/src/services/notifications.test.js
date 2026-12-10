@@ -113,7 +113,8 @@ test('priority badges', () => {
 test('lecturer links open their screens; links without a screen yet open nothing', () => {
   assert.deepEqual(linkTarget('/attendance/sessions/42'), { kind: 'session', sessionId: 42 })
   assert.deepEqual(linkTarget('/face-verification'), { kind: 'screen', tab: 'Home', screen: 'FaceVerification' })
-  assert.deepEqual(linkTarget('/analytics/courses/3'), { kind: 'screen', tab: 'Analytics', screen: 'AnalyticsScreen' })
+  assert.deepEqual(linkTarget('/analytics/courses/3'),
+    { kind: 'screen', tab: 'Analytics', screen: 'AnalyticsScreen', params: { courseId: 3, section: 'risk' } })
   assert.deepEqual(linkTarget('/home'), { kind: 'screen', tab: 'Home', screen: 'Dashboard' })
   for (const l of ['/announcements/3', '/quizzes/7', '/interaction/5', '/profile/face', '/attendance/sessions/x',
                    'https://evil.example/home', '//home', null, undefined, 42]) {

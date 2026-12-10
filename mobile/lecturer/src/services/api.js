@@ -5,6 +5,7 @@ import { registerPush, unregisterPush } from './pushRegistration'
 import { pushEnv } from './pushDevice'
 import { saveCsv } from './saveCsv'
 import { dayMonth, hhmm, minutesBetween, rosterStatus, cleanReason } from './attendance'
+import { rangeQuery } from './analytics'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -253,6 +254,25 @@ export const setGameAuto = (id, on) => apiCall('POST', `${qz(id)}/game/auto`, { 
 export const getGameReview = (id) => apiCall('GET', `${qz(id)}/game/review`)
 export const getGameLeaderboard = (id) => apiCall('GET', `${qz(id)}/game/leaderboard`)
 
+// ─── Learning analytics (Module 7: FR-703–FR-716, S66) ───────────────────────
+// Per class, but the figures are the class's whole course. range: { from?, to? } (YYYY-MM-DD)
+
+const an = (occId) => `/lecturer/classes/${occId}/analytics`
+
+export const getClassAnalytics = (occId, range = {}) => apiCall('GET', `${an(occId)}${rangeQuery(range)}`)
+export const getStudentAnalytics = (occId, studentId, range = {}) =>
+  apiCall('GET', `${an(occId)}/students/${studentId}${rangeQuery(range)}`)
+export const exportAnalyticsCsv = async (occId, filename, range = {}) => {
+  const res = await apiCallRaw('GET', `${an(occId)}/export.csv${rangeQuery(range)}`)
+  return saveCsv(await res.text(), filename)
+}
+export const getRiskRules = (occId) => apiCall('GET', `${an(occId)}/rules`)
+export const saveRiskRules = (occId, body) => apiCall('PUT', `${an(occId)}/rules`, body)
+// state: active | cleared | all
+export const getRiskAlerts = (occId, { state = 'active', includeDismissed = false } = {}) =>
+  apiCall('GET', `${an(occId)}/alerts?state=${state}&include_dismissed=${includeDismissed}`)
+export const followUpAlert = (occId, alertId, body) => apiCall('POST', `${an(occId)}/alerts/${alertId}/follow-up`, body)
+
 // ─── Classes ──────────────────────────────────────────────────────────────────
 
 // Moodle full names often start with the code ("WIA2005 Algorithm Design"), and screens show both
@@ -278,6 +298,7 @@ export const getLecturerAllClasses = async () => {
   const list = await apiCall('GET', '/classes?full=1')
   return list.map(c => ({
     id: c.id,
+    course_id: c.course_id,
     code: c.course_code,
     name: courseName(c.course_code, c.course_name),
     type: c.type,
