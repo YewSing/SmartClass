@@ -97,6 +97,11 @@ Yew Sing's log is [PROGRESS.md](PROGRESS.md); never edit it. Test removals need 
 - TEST-CHANGE: mobile JS tests lecturer `services/dashboard.test.js`, student `services/dashboard.test.js`, `interactionEvents.test.js`, `interactionRefresh.test.js` and Maestro `student/e2e/interaction.yaml` - they tested removed pre-plan M2/M5 client code; rebuilt with S19/S20/S38.
 - TEST-CHANGE: lecturer `e2e-web/desktop.spec.js` (Quiz/Analytics part of "every screen opens") and `e2e-web/tabs.spec.js` ("page deeper inside another tab") - the quiz/analytics mock screens they walked through are now "Coming soon" placeholders; desktop now checks the placeholders, tabs uses the Assistant tab's "Before next class" page as the deeper page (same tab-reset behaviour).
 
+- Checkpoint review ea15760..1722790 (S61–S65, 2026-12-10): one Alembic head (`b0c1d2e3f4a6`); no M1/M3/M4/M8 edits; lecturer routes 403 for non-teaching lecturers, writes lecturer-only and audited; student insights caller-only; no per-student confusion (FR-515); no ranking in student views; CSV cells formula-safe. check.sh 1977 passed. `pytest -m db`: 6 failed, all Yew Sing's live M8 `test_in_syllabus_is_grounded` (known model variance, see 2026-11-21), rest passed.
+- REVIEW: S64 - the `at_risk.alert` payload's `message` (student name, matric, rule, numbers) replaces the template, so it is the push body sent through Expo and shown on a lock screen (PDPA). Low: keep the push text generic ("A student in {course_code} matches an at-risk rule.") and show the details only in the in-app feed/at-risk list.
+- REVIEW: S64 - the notification link is `/analytics/courses/{course_id}`, but the analytics API is per class (`/lecturer/classes/{occurrence_id}/analytics...`). S66 must route this link to the course's at-risk list.
+- REVIEW: S64 - trigger keys read `attendance_sessions` and `quiz_answers` directly (observing state, allowed by S64's Done when); the indicators themselves still use only the read interfaces. Note only.
+
 ## Log
 
 ### S01 — Shino task loop — 2026-11-21
