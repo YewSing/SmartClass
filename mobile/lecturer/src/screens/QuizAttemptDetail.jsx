@@ -80,7 +80,7 @@ export default function QuizAttemptDetail({ navigation, route }) {
               <Text style={s.label}>Score</Text>
             </View>
             <View style={s.cell}>
-              <Text style={s.mid} testID="attempt-marks">{attempt.marks ? `${num(attempt.marks.score)} / ${attempt.marks.max_score}` : '--'}</Text>
+              <Text style={s.big} testID="attempt-marks">{attempt.marks ? `${num(attempt.marks.score)} / ${attempt.marks.max_score}` : '--'}</Text>
               <Text style={s.label}>Marks</Text>
             </View>
           </View>
@@ -151,7 +151,6 @@ const s = StyleSheet.create({
   summaryRow: { flexDirection: 'row', gap: 10, marginBottom: 6 },
   cell: { flex: 1, alignItems: 'center' },
   big: { fontSize: 24, fontWeight: '800', color: C.text },
-  mid: { fontSize: 15, fontWeight: '700', color: C.text, marginTop: 6 },
   label: { fontSize: 11, color: C.textSub, marginTop: 2 },
   meta: { fontSize: 12, color: C.textSub, marginTop: 4 },
   right: { flexDirection: 'row', alignItems: 'center', gap: 6 },
