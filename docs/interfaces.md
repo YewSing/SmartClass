@@ -971,17 +971,27 @@ the start. Every request answers with the caller's own state.
   - `POST /end`: ends the game (repeating it changes nothing), submits the players' attempts and closes the quiz. A question
     still running counts for nothing. Audited `GAME_END`. `POST /lecturer/quizzes/{id}/close` ends a running game too;
     unpublish is 409 while one runs, and forgets an ended game nobody joined (it can be started again).
+  - `POST /auto {on: bool}`: go on by itself. With it on, a revealed or skipped question gives way after
+    `QUIZ_GAME_REVEAL_SECONDS` (8): the next question, or the end after the last one (done by the sweep). Turned on during
+    a reveal, the wait counts from then. The lecturer can still go on by hand. 409 once ended.
+  - `GET /review` → `GameReviewOut` (409 until the game has ended).
 - **Student**, under `/student/me/quizzes/{id}/game` → `GameStudentOut`: `GET ""` (before joining: no question) ·
   `POST /join` (any time until the end, at the current question; again: nothing changes) · `PUT /answers/{question_id}`
   (`AnswerIn`: `option_index` or `text`). The first answer stands: the same one again is 200 at any time, another one 409.
   409 also before joining, while paused, when the time is up, and for any other question than the current one.
+  `GET /review` → `GameReviewOut` once the game has ended (409 before), with the student's own answers.
+- **Review** `GameReviewOut {game_id, quiz_id, title, course_code, ended_at, player_count, my_points, questions}`; each
+  question `{id, number, type, text, options (game order), correct_option_index, suggested_answer, explanation, played,
+  option_counts, answered_count, correct_count, incorrect_count, my_option_index, my_answer_text, my_correct, my_points}`.
+  `played` is false for a question the game ended before; `my_*` are null for the lecturer and for an unanswered question.
 - **`WS /quizzes/{id}/game/ws?token=<access JWT>`** for the same people (1008 otherwise, also before the start). Every
   message is `{"type": "state", ...}` with the viewer's whole state: on connecting and after the commit of each change.
   Changes of phase go to everyone; a join or an answer to the lecturers and that student. Client text is ignored. 1011 = a
   send stalled: reconnect. The socket stays open after the end. Of two states the one with the later `server_time` is newer.
 - **State**, both roles: `{role, game_id, quiz_id, title, course_code, phase, timer_seconds, speed_bonus, question_count,
-  current_number (null in the lobby), question_ends_at, remaining_seconds, server_time, started_at, ended_at, question,
-  reveal}`. Count down from `remaining_seconds`. `phase`: lobby, question, paused, revealed, skipped, ended.
+  current_number (null in the lobby), question_ends_at, remaining_seconds, server_time, started_at, ended_at,
+  auto_advance, advance_at, advance_seconds, question, reveal}`. `advance_*` are set while a revealed or skipped question
+  waits to give way by itself. Count down from `remaining_seconds`. `phase`: lobby, question, paused, revealed, skipped, ended.
   - `question` `{id, number, type, text, options: [{index, text}]}` in question, paused and revealed; send back `index`.
   - `reveal` (phase revealed only) `{correct_option_index, suggested_answer, explanation, option_counts (by option index),
     answered_count, correct_count, incorrect_count, pending_count}`. Nothing of it, and nothing about who was right, exists

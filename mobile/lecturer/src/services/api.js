@@ -247,6 +247,10 @@ export const getGame = (id) => apiCall('GET', `${qz(id)}/game`)
 // action: release | reveal | pause | resume | skip, for question `number` (1-based)
 export const gameAction = (id, action, number) => apiCall('POST', `${qz(id)}/game/${action}`, { number })
 export const endGame = (id) => apiCall('POST', `${qz(id)}/game/end`)
+// Go on by itself a few seconds after each reveal (the next question, or the end after the last one)
+export const setGameAuto = (id, on) => apiCall('POST', `${qz(id)}/game/auto`, { on })
+// Every question of a finished game with its answer and how the class answered
+export const getGameReview = (id) => apiCall('GET', `${qz(id)}/game/review`)
 export const getGameLeaderboard = (id) => apiCall('GET', `${qz(id)}/game/leaderboard`)
 
 // ─── Classes ──────────────────────────────────────────────────────────────────

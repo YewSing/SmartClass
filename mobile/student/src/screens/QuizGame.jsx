@@ -69,6 +69,66 @@ function Option({ s, o, i, onPress, disabled }) {
   )
 }
 
+// The top five of the final leaderboard as a list, the student's own row marked
+function BoardList({ board }) {
+  if (!board?.top?.length) return null
+  return (
+    <View style={styles.boardList} testID="game-final-board">
+      {board.top.map((e, i) => (
+        <View key={`${e.rank}-${i}`} style={[styles.boardRow, e.me && styles.boardRowMe]}>
+          <Text style={styles.boardRank}>{e.rank}</Text>
+          <Text style={[styles.boardName, e.me && styles.stepMe]} numberOfLines={1}>{entryName(e)}</Text>
+          <Text style={styles.boardPoints}>{pointsLabel(e.points)}</Text>
+        </View>
+      ))}
+    </View>
+  )
+}
+
+// One question of the finished game: the right answer, the student's own, and the explanation
+function ReviewQuestion({ q }) {
+  const mineGiven = q.my_option_index != null || !!q.my_answer_text
+  return (
+    <View style={styles.rq} testID="game-review-question">
+      <View style={styles.rqHead}>
+        <View style={styles.rqNum}><Text style={styles.rqNumText}>Q{q.number}</Text></View>
+        <View style={styles.flex1} />
+        {!q.played ? <Text style={styles.rqTag}>Not played</Text>
+          : !mineGiven ? <Text style={styles.rqTag}>No answer</Text>
+            : q.my_correct == null ? <Text style={styles.rqTag}>Being marked</Text>
+              : <Text style={[styles.rqTag, { color: q.my_correct ? C.greenDk : C.redDk }]}>
+                {q.my_correct ? `Right · +${q.my_points ?? 0}` : 'Wrong'}
+              </Text>}
+      </View>
+      <Text style={styles.rqText}>{q.text}</Text>
+      {q.type === 'mcq' ? (q.options ?? []).map((o, i) => {
+        const right = o.index === q.correct_option_index
+        const mine = o.index === q.my_option_index
+        return (
+          <View key={o.index} style={[styles.rqOption, right && styles.rqRight, mine && !right && styles.rqWrong]}>
+            <Text style={[styles.rqLetter, right && styles.rqRightText]}>{'ABCDEF'[i] ?? i + 1}</Text>
+            <Text style={[styles.rqOptionText, right && styles.rqRightText]}>{o.text}</Text>
+            {mine ? <Text style={styles.rqMine}>Your answer</Text> : null}
+            {right ? <Ionicons name="checkmark-circle" size={16} color={C.green} /> : null}
+          </View>
+        )
+      }) : (
+        <>
+          <View style={styles.rqBox}>
+            <Text style={styles.rqBoxLabel}>Your answer</Text>
+            <Text style={styles.rqBoxText}>{q.my_answer_text || 'No answer'}</Text>
+          </View>
+          <View style={styles.suggested}>
+            <Text style={styles.suggestedLabel}>Suggested answer</Text>
+            <Text style={styles.suggestedText}>{q.suggested_answer}</Text>
+          </View>
+        </>
+      )}
+      {q.explanation ? <Text style={styles.rqExplain}>{q.explanation}</Text> : null}
+    </View>
+  )
+}
+
 function Podium({ board }) {
   const top = podium(board)
   if (!top.length) return null
@@ -101,6 +161,8 @@ export default function QuizGame({ navigation, route }) {
   const [boardFailed, setBoardFailed] = useState(false)
   const [boardTry, setBoardTry] = useState(0)
   const [outcomes, setOutcomes] = useState({})
+  const [advLeft, setAdvLeft] = useState(0)
+  const [review, setReview] = useState(null)
   const deadline = useRef(0)
   const alive = useRef(true)
 
@@ -156,6 +218,22 @@ export default function QuizGame({ navigation, route }) {
     const id = setInterval(() => setLeft(secondsLeft(deadline.current, Date.now())), 250)
     return () => clearInterval(id)
   }, [game])
+
+  // The game goes on by itself: count down to the next question (or the end)
+  useEffect(() => {
+    if (game?.advance_seconds == null) return undefined
+    const at = deadlineFrom(game.advance_seconds, Date.now())
+    setAdvLeft(secondsLeft(at, Date.now()))
+    const id = setInterval(() => setAdvLeft(secondsLeft(at, Date.now())), 250)
+    return () => clearInterval(id)
+  }, [game])
+
+  // Once the game is over: every question with the right answer and the student's own
+  const over = game?.phase === 'ended'
+  useEffect(() => {
+    if (!over) return
+    api.getMyGameReview(quizId).then(r => { if (alive.current) setReview(r) }).catch(() => {})
+  }, [over, quizId])
 
   // Outcomes for the streak, kept per game while the app runs
   const gameId = game?.game_id
@@ -332,6 +410,11 @@ export default function QuizGame({ navigation, route }) {
         {(view === 'revealed' || view === 'skipped') && roundBoard?.mine ? (
           <Text style={styles.rank} testID="game-rank">You're {rankLabel(roundBoard.mine)}</Text>
         ) : null}
+        {(view === 'revealed' || view === 'skipped') && game.advance_seconds != null ? (
+          <Text style={styles.advance} testID="game-advance">
+            {game.current_number >= game.question_count ? 'The game ends' : 'Next question'} in {Math.max(0, Math.ceil(advLeft))} s
+          </Text>
+        ) : null}
 
         {view === 'ended' ? (
           <Panel testID="game-final" style={styles.center}>
@@ -348,6 +431,13 @@ export default function QuizGame({ navigation, route }) {
             ) : (
               <Text style={styles.muted}>Loading the results…</Text>
             )}
+            <BoardList board={finalBoard} />
+          </Panel>
+        ) : null}
+        {view === 'ended' && review?.questions?.length ? (
+          <Panel testID="game-review">
+            <Text style={styles.reviewTitle}>Review the questions</Text>
+            {review.questions.map(q => <ReviewQuestion key={q.id} q={q} />)}
           </Panel>
         ) : null}
       </ScrollView>
@@ -400,6 +490,34 @@ const styles = StyleSheet.create({
   suggestedLabel: { fontSize: 12, fontWeight: '600', color: C.greenDk, marginBottom: 2 },
   suggestedText: { fontSize: 14, color: C.greenDk },
   explanation: { fontSize: 13, color: C.textSub, lineHeight: 19 },
+  advance: { fontSize: 14, fontWeight: '700', color: C.primary, textAlign: 'center' },
+  boardList: { alignSelf: 'stretch', marginTop: 12, borderTopWidth: 1, borderTopColor: C.border },
+  boardRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 4 },
+  boardRowMe: { backgroundColor: C.blueLt, borderRadius: 8 },
+  boardRank: { width: 22, fontSize: 13, fontWeight: '700', color: C.textSub, textAlign: 'center' },
+  boardName: { flex: 1, fontSize: 14, color: C.text },
+  boardPoints: { fontSize: 14, fontWeight: '700', color: C.text },
+  reviewTitle: { fontSize: 16, fontWeight: '700', color: C.text, marginBottom: 4 },
+  rq: { borderTopWidth: 1, borderTopColor: C.border, paddingVertical: 12, gap: 6 },
+  rqHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  rqNum: { backgroundColor: C.purpleLt, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2 },
+  rqNumText: { fontSize: 12, fontWeight: '800', color: C.purpleDk },
+  rqTag: { fontSize: 12, fontWeight: '700', color: C.textSub },
+  rqText: { fontSize: 15, fontWeight: '600', color: C.text, lineHeight: 21 },
+  rqOption: {
+    flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: C.border, borderRadius: 8,
+    paddingHorizontal: 10, paddingVertical: 8, backgroundColor: C.gray50,
+  },
+  rqRight: { borderColor: C.green, backgroundColor: C.greenLt },
+  rqWrong: { borderColor: C.red, backgroundColor: C.redLt },
+  rqLetter: { fontSize: 12, fontWeight: '800', color: C.textSub, width: 16 },
+  rqOptionText: { flex: 1, fontSize: 14, color: C.text },
+  rqRightText: { color: C.greenDk, fontWeight: '700' },
+  rqMine: { fontSize: 11, fontWeight: '700', color: C.textSub },
+  rqBox: { backgroundColor: C.blueLt, borderRadius: 10, padding: 12, borderLeftWidth: 3, borderLeftColor: C.primary },
+  rqBoxLabel: { fontSize: 12, fontWeight: '600', color: C.blueDk, marginBottom: 2 },
+  rqBoxText: { fontSize: 14, color: C.text },
+  rqExplain: { fontSize: 13, color: C.textSub, lineHeight: 19, backgroundColor: C.gray50, borderRadius: 8, padding: 10 },
   rank: { fontSize: 14, fontWeight: '600', color: C.text, textAlign: 'center' },
   podium: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 8, marginVertical: 8, alignSelf: 'stretch' },
   step: { flex: 1, alignItems: 'center', gap: 4, maxWidth: 120 },

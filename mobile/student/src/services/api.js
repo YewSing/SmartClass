@@ -158,6 +158,8 @@ export const joinGame = (quizId) => apiCall('POST', `/student/me/quizzes/${quizI
 export const answerGame = (quizId, questionId, body) =>
   apiCall('PUT', `/student/me/quizzes/${quizId}/game/answers/${questionId}`, body)
 export const getMyGameLeaderboard = (quizId) => apiCall('GET', `/student/me/quizzes/${quizId}/game/leaderboard`)
+// Every question of the finished game with the right answer and the student's own
+export const getMyGameReview = (quizId) => apiCall('GET', `/student/me/quizzes/${quizId}/game/review`)
 
 // ─── Classes ──────────────────────────────────────────────────────────────────
 

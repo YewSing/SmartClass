@@ -56,6 +56,20 @@ export function answeredLabel(s) {
 // ─── controls ────────────────────────────────────────────────────────────────
 // Every action names the question it is meant for, so a double click changes nothing (S48).
 
+// While the game goes on by itself: "Next question in 5 s" / "The game ends in 5 s"; null otherwise
+export function advanceLabel(s, seconds) {
+  if (!s || s.advance_seconds == null) return null
+  const n = Math.max(0, Math.ceil(seconds))
+  return isLastDone(s) ? `The game ends in ${n} s` : `Next question in ${n} s`
+}
+
+// One question of the review: "12 answered · 9 right · 3 wrong", or why it has nothing
+export function reviewCounts(q) {
+  if (!q.played) return 'Not played: the game ended before this question'
+  if (!q.answered_count) return 'Nobody answered'
+  return `${q.answered_count} answered · ${q.correct_count} right · ${q.incorrect_count} wrong`
+}
+
 export function hostControls(s) {
   if (!s) return []
   const n = s.current_number

@@ -449,3 +449,18 @@ Tests: lecturer unit 95/95; Playwright dashboard, live-session, desktop pass. NO
   takes optional `material_ids` (replaces the draft's chosen materials; `[]` = all; left out = keep). Tests:
   `test_quiz_refine.py` +1 and two more bad-input cases (86 pass). Also: the attempt page's Marks show "score / total";
   the score distribution lists only ranges with students.
+
+### Live game: auto-advance and the review after the game — 2026-12-10 (Shino's request, outside the task list)
+- Changed: the lecturer can turn on "Go on by itself": a few seconds (`QUIZ_GAME_REVEAL_SECONDS`, 8) after each reveal
+  or skip the server releases the next question, or ends the game after the last one (sweep). Manual "Next question"
+  still works. Both apps count down to it. After the end, the host page lists every question (right answer, how the
+  class answered, explanation) and the student sees the podium, the top-five list and a review with their own answers.
+- Interface: `POST /lecturer/quizzes/{id}/game/auto {on}`, `GET /lecturer/quizzes/{id}/game/review`,
+  `GET /student/me/quizzes/{id}/game/review`; game states gain `auto_advance`, `advance_at`, `advance_seconds`
+  (`docs/interfaces.md`). Schema: `m6_games.auto_advance`, `m6_games.advance_at` + check `ck_m6_games_advance`, migration
+  `e7f8a9b0c1d3` (applied to the dev DB; down: `alembic downgrade d6e7f8a9b0c2`).
+- Tests: new `test_quiz_game_auto.py` (8); game tests 126 pass; lecturer `game.test.js` +1.
+- TEST-CHANGE: test_quiz_games.py test_start_opens_the_lobby_and_notifies_the_students and
+  test_the_states_have_exactly_the_documented_fields - the three new state fields are added to the expected lists; they
+  say only whether and when the game goes on (no answer or identity, NFR-41).
+- Not run: Playwright quiz-game.spec.js and Maestro quiz-game.yaml (UI only added; their testIDs are unchanged).

@@ -155,6 +155,7 @@ class Settings(BaseSettings):
     # of the question's time that was left (rounded down) when the quiz has the speed bonus on
     QUIZ_GAME_BASE_POINTS: int = 100
     QUIZ_GAME_SPEED_POINTS: int = 100
+    QUIZ_GAME_REVEAL_SECONDS: int = 8          # auto-advance: how long a revealed question stays on screen
     QUIZ_GAME_IDLE_SECONDS: int = 7200         # a game left alone this long is ended; <= 0 = never
     # AI draft (S41, FR-601-FR-603)
     QUIZ_DRAFT_DEFAULT_QUESTIONS: int = 10     # multiple-choice questions when the prompt gives no number

@@ -345,6 +345,46 @@ class GameNumberIn(BaseModel):
     number: Annotated[int, Field(strict=True, ge=1, le=_MAX_ID)]
 
 
+class GameAutoIn(BaseModel):
+    """Turn going on by itself after each reveal on or off."""
+    model_config = ConfigDict(extra="forbid")
+    on: StrictBool
+
+
+class GameReviewQuestionOut(BaseModel):
+    """One question of a finished game, for the review (lecturer and players). The `my_*` fields are the
+    student's own answer (null for the lecturer, or for a question they didn't answer)."""
+    id: int
+    number: int                                     # 1-based, in the game's order
+    type: Literal["mcq", "short"]
+    text: str
+    options: Optional[list[AttemptOptionOut]]       # in the game's order
+    correct_option_index: Optional[int]
+    suggested_answer: Optional[str]
+    explanation: Optional[str]
+    played: bool                                    # false: the game ended before it was over
+    option_counts: Optional[list[int]]              # mcq: how many chose each option, by option index
+    answered_count: int
+    correct_count: int
+    incorrect_count: int
+    my_option_index: Optional[int]
+    my_answer_text: Optional[str]
+    my_correct: Optional[bool]
+    my_points: Optional[int]
+
+
+class GameReviewOut(BaseModel):
+    """Every question of a game, once it is over."""
+    game_id: int
+    quiz_id: int
+    title: str
+    course_code: str
+    ended_at: datetime
+    player_count: int
+    my_points: Optional[int]                        # the student's total (null for the lecturer)
+    questions: list[GameReviewQuestionOut]
+
+
 class GameQuestionOut(BaseModel):
     """A question while it is played, for both roles (the lecturer's screen is on the projector). Its
     answer, suggested answer, explanation, topic and source must never be added (NFR-41): they are in
@@ -385,6 +425,9 @@ class GameOut(BaseModel):
     server_time: datetime
     started_at: datetime
     ended_at: Optional[datetime]
+    auto_advance: bool                              # goes on by itself after each reveal
+    advance_at: Optional[datetime]                  # when it goes on (revealed or skipped, auto_advance on)
+    advance_seconds: Optional[float]                # how long until then
     question: Optional[GameQuestionOut]             # question, paused, revealed
     reveal: Optional[GameRevealOut]                 # revealed
 

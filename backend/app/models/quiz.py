@@ -237,6 +237,8 @@ class Game(Base):
         CheckConstraint("(phase = 'paused') = (paused_left_ms IS NOT NULL) "
                         "AND (paused_left_ms IS NULL OR paused_left_ms > 0)", name="ck_m6_games_paused"),
         CheckConstraint("(phase = 'ended') = (ended_at IS NOT NULL)", name="ck_m6_games_ended"),
+        CheckConstraint("advance_at IS NULL OR (auto_advance AND phase IN ('revealed','skipped'))",
+                        name="ck_m6_games_advance"),
         Index("ix_m6_games_running", "question_ends_at", postgresql_where=text("phase <> 'ended'")),
     )
 
@@ -253,6 +255,9 @@ class Game(Base):
     ended_at: Mapped[Optional[datetime]] = mapped_column()              # naive MYT
     # the phase it was in when it ended (S49): a question still running then was never over
     ended_in: Mapped[Optional[str]] = mapped_column(String(16))
+    # go on by itself: after a reveal or skip, the next question (or the end) comes at `advance_at`
+    auto_advance: Mapped[bool] = mapped_column(nullable=False, default=False, server_default="false")
+    advance_at: Mapped[Optional[datetime]] = mapped_column()            # naive MYT
 
 
 NICKNAME_MAX_CHARS = 24

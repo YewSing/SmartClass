@@ -3,20 +3,22 @@
 // (start the next question, pause/resume, show the answer now, skip, end), then the reveal (correct
 // option, the class split, the explanation) and the leaderboard. The server runs the game (S48) and
 // pushes the state over WS /quizzes/{id}/game/ws after each change; nothing of the answer exists on
-// this page before the reveal. The leaderboard (S49) is read whenever a question is over.
+// this page before the reveal. The leaderboard (S49) is read whenever a question is over. With "Go on by
+// itself" the server moves to the next question (or ends the game) a few seconds after each reveal; the
+// page counts down to it. Once the game is over, every question is listed for review.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import Topbar from '../components/Topbar'
 import Badge from '../components/Badge'
-import { Btn, Card, LoadError, Loading, Muted, SectionHead } from '../components/InteractionParts'
+import { Btn, Card, LoadError, Loading, Muted, SectionHead, Toggle } from '../components/InteractionParts'
 import { useLecturer } from '../context/LecturerContext'
 import { useWideLayout } from '../hooks/useWideLayout'
 import * as api from '../services/api'
 import { BASE, getToken } from '../services/client'
 import {
-  answeredLabel, boardKey, boardTitle, clockLabel, connectGameLive, deadlineFrom, entryName, hostControls,
-  isLastDone, newerState, optionRows, phaseBadge, playersLabel, progressLabel, revealSummary, secondsLeft,
+  advanceLabel, answeredLabel, boardKey, boardTitle, clockLabel, connectGameLive, deadlineFrom, entryName, hostControls,
+  isLastDone, newerState, optionRows, phaseBadge, playersLabel, progressLabel, revealSummary, reviewCounts, secondsLeft,
 } from '../services/game'
 import { C, TONES } from '../interactionTheme'
 
@@ -119,6 +121,43 @@ function QuestionPanel({ s, left }) {
   )
 }
 
+// Every question of the finished game: the right answer, how the class answered, the explanation
+function GameReview({ review, error }) {
+  return (
+    <Card testID="game-review" style={styles.panel}>
+      <SectionHead icon="list-outline" title="Review the questions" tone="purple" />
+      {error ? <Muted testID="game-review-error">{error}</Muted> : null}
+      {!review && !error ? <Muted>Loading the questions…</Muted> : null}
+      {review?.questions.map(q => (
+        <View key={q.id} style={styles.rq} testID="game-review-question">
+          <View style={styles.rqHead}>
+            <View style={styles.rqNum}><Text style={styles.rqNumText}>Q{q.number}</Text></View>
+            <Text style={styles.rqCounts} testID="game-review-counts">{reviewCounts(q)}</Text>
+          </View>
+          <Text style={styles.rqText}>{q.text}</Text>
+          {q.type === 'mcq' ? (q.options ?? []).map((o, i) => {
+            const right = o.index === q.correct_option_index
+            return (
+              <View key={o.index} style={[styles.rqOption, right && styles.rqRight]}>
+                <Text style={[styles.rqLetter, right && styles.rqRightText]}>{String.fromCharCode(65 + i)}</Text>
+                <Text style={[styles.rqOptionText, right && styles.rqRightText]}>{o.text}</Text>
+                <Text style={styles.rqChose}>{q.option_counts?.[o.index] ?? 0}</Text>
+                {right ? <Ionicons name="checkmark-circle" size={16} color={C.green} /> : null}
+              </View>
+            )
+          }) : (
+            <View style={styles.suggested}>
+              <Text style={styles.suggestedLabel}>Suggested answer</Text>
+              <Text style={styles.suggestedText}>{q.suggested_answer}</Text>
+            </View>
+          )}
+          {q.explanation ? <Text style={styles.explanation}>{q.explanation}</Text> : null}
+        </View>
+      ))}
+    </Card>
+  )
+}
+
 function Leaderboard({ board, error }) {
   return (
     <Card testID="game-board" style={styles.panel}>
@@ -152,6 +191,9 @@ export default function QuizHost({ navigation, route }) {
   const [board, setBoard] = useState(null)
   const [boardError, setBoardError] = useState(null)
   const [confirmEnd, setConfirmEnd] = useState(false)
+  const [advLeft, setAdvLeft] = useState(0)
+  const [review, setReview] = useState(null)
+  const [reviewError, setReviewError] = useState(null)
   const deadline = useRef(0)
   const zeroAt = useRef(0)
   const alive = useRef(true)
@@ -206,6 +248,24 @@ export default function QuizHost({ navigation, route }) {
     }, 250)
     return () => clearInterval(id)
   }, [game, load])
+
+  // Going on by itself: count down to the server's next step
+  useEffect(() => {
+    if (game?.advance_seconds == null) return undefined
+    const at = deadlineFrom(game.advance_seconds, Date.now())
+    setAdvLeft(secondsLeft(at, Date.now()))
+    const id = setInterval(() => setAdvLeft(secondsLeft(at, Date.now())), 250)
+    return () => clearInterval(id)
+  }, [game])
+
+  // The review, once the game is over
+  const over = game?.phase === 'ended'
+  useEffect(() => {
+    if (!over) return
+    api.getGameReview(quizId)
+      .then(r => { if (alive.current) { setReview(r); setReviewError(null) } })
+      .catch(e => { if (alive.current) setReviewError(e.message ?? 'Could not load the questions') })
+  }, [over, quizId])
 
   // "Tap again to end" is for the step on screen only: the game moved on, ask again
   const phaseNow = `${game?.phase}:${game?.current_number}`
@@ -307,8 +367,17 @@ export default function QuizHost({ navigation, route }) {
                 </View>
                 {confirmEnd && game.phase === 'question'
                   ? <Text style={styles.warn}>The question running now will count for nothing.</Text> : null}
+                {advanceLabel(game, advLeft) ? (
+                  <Text style={styles.advance} testID="game-advance">{advanceLabel(game, advLeft)}</Text>
+                ) : null}
+                <View style={styles.autoRow}>
+                  <Toggle label="Go on by itself: the next question (or the end) comes a few seconds after each answer is shown"
+                    value={game.auto_advance} disabled={!!busy} testID="game-auto"
+                    onChange={(v) => run('auto', () => api.setGameAuto(quizId, v))} />
+                </View>
               </Card>
             ) : null}
+            {ended ? <GameReview review={review} error={reviewError} /> : null}
           </View>
           <View style={[wide ? styles.side : null]}>
             <Leaderboard board={board} error={boardError} />
@@ -356,6 +425,23 @@ const styles = StyleSheet.create({
   explanation: { fontSize: 14, color: C.textSub, lineHeight: 20 },
   controls: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
   warn: { marginTop: 8, fontSize: 12, color: C.redDk },
+  advance: { marginTop: 10, fontSize: 15, fontWeight: '700', color: C.primary },
+  autoRow: { marginTop: 10, borderTopWidth: 1, borderTopColor: C.border, paddingTop: 8 },
+  rq: { borderTopWidth: 1, borderTopColor: C.border, paddingVertical: 12, gap: 6 },
+  rqHead: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+  rqNum: { backgroundColor: C.purpleLt, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2 },
+  rqNumText: { fontSize: 12, fontWeight: '800', color: C.purpleDk },
+  rqCounts: { fontSize: 12, color: C.textSub },
+  rqText: { fontSize: 15, fontWeight: '600', color: C.text, lineHeight: 21 },
+  rqOption: {
+    flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: C.border, borderRadius: 8,
+    paddingHorizontal: 10, paddingVertical: 7, backgroundColor: C.gray50,
+  },
+  rqRight: { borderColor: C.green, backgroundColor: C.greenLt },
+  rqLetter: { fontSize: 12, fontWeight: '800', color: C.textSub, width: 16 },
+  rqOptionText: { flex: 1, fontSize: 14, color: C.text },
+  rqRightText: { color: C.greenDk, fontWeight: '700' },
+  rqChose: { fontSize: 12, fontWeight: '700', color: C.textSub, fontVariant: ['tabular-nums'] },
   boardRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderTopWidth: 1, borderTopColor: C.border },
   rank: { width: 28, height: 28, borderRadius: 14, backgroundColor: C.gray100, alignItems: 'center', justifyContent: 'center' },
   rankFirst: { backgroundColor: C.orangeLt },

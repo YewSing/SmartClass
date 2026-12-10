@@ -126,8 +126,8 @@ async def test_start_opens_the_lobby_and_notifies_the_students(shino_class):
         "role": "lecturer", "game_id": created.id, "quiz_id": quiz["id"], "title": "Week 5", "course_code": "SH101",
         "phase": "lobby", "timer_seconds": 20, "speed_bonus": True, "question_count": 3, "current_number": None,
         "question_ends_at": None, "remaining_seconds": None, "server_time": NOW.isoformat(),
-        "started_at": NOW.isoformat(), "ended_at": None, "question": None, "reveal": None, "player_count": 0,
-        "answered_count": 0}
+        "started_at": NOW.isoformat(), "ended_at": None, "auto_advance": False, "advance_at": None,
+        "advance_seconds": None, "question": None, "reveal": None, "player_count": 0, "answered_count": 0}
     assert await seen_by_host(c, quiz) == out
     sent = await notes()
     assert [n.user_id for n in sent] == sorted(c.student_user_ids)
@@ -799,7 +799,7 @@ def test_the_states_have_exactly_the_documented_fields():
     assert set(GameQuestionOut.model_fields) == {"id", "number", "type", "text", "options"}
     shared = {"game_id", "quiz_id", "title", "course_code", "phase", "timer_seconds", "speed_bonus",
               "question_count", "current_number", "question_ends_at", "remaining_seconds", "server_time",
-              "started_at", "ended_at", "question", "reveal", "role"}
+              "started_at", "ended_at", "auto_advance", "advance_at", "advance_seconds", "question", "reveal", "role"}
     assert set(GameStudentOut.model_fields) == shared | {"joined", "points", "answer"}
     assert set(GameLecturerOut.model_fields) == shared | {"player_count", "answered_count"}
     assert set(GAME_PHASES) == {"lobby", "question", "paused", "revealed", "skipped", "ended"}

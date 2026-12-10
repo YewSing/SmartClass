@@ -15,14 +15,16 @@ from app.routers.interaction import ws_user
 from app.schemas.quiz import (
     AnswerIn,
     CourseLeaderboardOut,
+    GameAutoIn,
     GameLeaderboardOut,
     GameLecturerOut,
     GameNumberIn,
     GameProfileIn,
     GameProfileOut,
+    GameReviewOut,
     GameStudentOut,
 )
-from app.services.game import leaderboard, live, play
+from app.services.game import leaderboard, live, play, review
 
 router = APIRouter(tags=["quizzes"])
 
@@ -86,6 +88,19 @@ async def skip_question(quiz_id: int, body: GameNumberIn, db: AsyncSession = Dep
     return await play.skip(db, actor, quiz_id, body.number)
 
 
+@router.post(LECTURER + "/auto", response_model=GameLecturerOut)
+async def auto_advance(quiz_id: int, body: GameAutoIn, db: AsyncSession = Depends(get_db),
+                       actor: User = Depends(_lecturer)):
+    """Go on by itself a few seconds after each reveal (the next question, or the end after the last)."""
+    return await play.set_auto(db, actor, quiz_id, body.on)
+
+
+@router.get(LECTURER + "/review", response_model=GameReviewOut)
+async def lecturer_review(quiz_id: int, db: AsyncSession = Depends(get_db), actor: User = Depends(_lecturer)):
+    """Every question of the finished game with its answer and how the class answered (409 before the end)."""
+    return await review.lecturer_review(db, actor, quiz_id)
+
+
 @router.post(LECTURER + "/end", response_model=GameLecturerOut)
 async def end_game(quiz_id: int, db: AsyncSession = Depends(get_db), actor: User = Depends(_lecturer)):
     """End the game and close the quiz. A question still running counts for nothing."""
@@ -93,6 +108,12 @@ async def end_game(quiz_id: int, db: AsyncSession = Depends(get_db), actor: User
 
 
 # ── the student ──────────────────────────────────────────────────────────────
+
+@router.get(STUDENT + "/review", response_model=GameReviewOut)
+async def student_review(quiz_id: int, db: AsyncSession = Depends(get_db), actor: User = Depends(_student)):
+    """Every question of the finished game with the right answer and the student's own (409 before the end)."""
+    return await review.student_review(db, actor, quiz_id)
+
 
 @router.get(STUDENT, response_model=GameStudentOut)
 async def my_game(quiz_id: int, db: AsyncSession = Depends(get_db), actor: User = Depends(_student)):

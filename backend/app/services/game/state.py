@@ -72,7 +72,10 @@ class Snapshot:
             "question_count": len(game.layout),
             "current_number": game.position + 1 if game.position >= 0 else None,
             "question_ends_at": game.question_ends_at, "remaining_seconds": self._remaining(),
-            "server_time": self.now, "started_at": game.started_at, "ended_at": game.ended_at}
+            "server_time": self.now, "started_at": game.started_at, "ended_at": game.ended_at,
+            "auto_advance": game.auto_advance, "advance_at": game.advance_at,
+            "advance_seconds": (round(max(0.0, (game.advance_at - self.now).total_seconds()), 3)
+                                if game.advance_at is not None else None)}
 
     def lecturer(self) -> GameLecturerOut:
         return GameLecturerOut(**self._shared(), question=self._question(), reveal=self._reveal(),

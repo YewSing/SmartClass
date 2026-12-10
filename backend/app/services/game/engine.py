@@ -6,6 +6,10 @@
     revealed | skipped --release--> question    (the next one)
     any --end--> ended
 
+- With `auto_advance` on, a revealed or skipped question stays on screen until `advance_at`
+  (`QUIZ_GAME_REVEAL_SECONDS` later); then the sweep asks the next one, or ends the game after the last.
+  The lecturer can still go on by hand before that.
+
 - A question's time runs on the server; at `question_ends_at` it is up (the deadline is exclusive). A pause
   keeps the time left, and nothing is answered meanwhile.
 - `reveal` is where a question is graded and its points are awarded. Nothing about who was right exists
@@ -72,6 +76,7 @@ def _answers_to_current(game: Game) -> tuple:
 async def _to(db: AsyncSession, game: Game, phase: str, now: datetime, *, ends_at: datetime | None = None,
               left_ms: int | None = None) -> None:
     game.phase, game.question_ends_at, game.paused_left_ms, game.updated_at = phase, ends_at, left_ms, now
+    schedule_advance(game, now)
     await db.flush()
     live.changed(db, game.id)
 
@@ -148,6 +153,34 @@ async def find_running(db: AsyncSession, quiz: Quiz) -> Game | None:
     return game
 
 
+# ── going on by itself ───────────────────────────────────────────────────────
+
+def schedule_advance(game: Game, now: datetime) -> None:
+    """Set when a revealed or skipped question gives way by itself (nothing otherwise)."""
+    waiting = game.auto_advance and game.phase in ("revealed", "skipped")
+    game.advance_at = now + timedelta(seconds=settings.QUIZ_GAME_REVEAL_SECONDS) if waiting else None
+
+
+def is_advance_due(game: Game, now: datetime) -> bool:
+    return game.advance_at is not None and game.advance_at <= now
+
+
+async def advance(db: AsyncSession, quiz: Quiz, game: Game, now: datetime) -> None:
+    """The next question, or the end after the last one (the caller holds the quiz's and the game's locks)."""
+    if game.position + 1 < len(game.layout):
+        await release(db, quiz, game, now)
+    else:
+        await end(db, quiz, game, now)
+
+
+async def _advance_quiz(db: AsyncSession, quiz_id: int) -> None:
+    quiz = await db.get(Quiz, quiz_id, with_for_update=True, populate_existing=True)
+    game = await find(db, quiz_id, "update") if quiz is not None else None
+    now = quiz_store.clock()
+    if game is not None and is_advance_due(game, now):
+        await advance(db, quiz, game, now)
+
+
 # ── sweep ────────────────────────────────────────────────────────────────────
 
 async def settle_quiz(db: AsyncSession, quiz_id: int) -> Game | None:
@@ -170,8 +203,9 @@ async def _end_idle(db: AsyncSession, quiz_id: int) -> None:
 
 
 async def sweep() -> int:
-    """Reveal the questions whose time is up, and end the games nobody runs any more (their players'
-    attempts would never be submitted); how many. One that fails doesn't hold up the others."""
+    """Reveal the questions whose time is up, go on where auto-advance is due, and end the games nobody
+    runs any more (their players' attempts would never be submitted); how many. One that fails doesn't
+    hold up the others."""
     now = quiz_store.clock()
     async with AsyncSessionLocal() as db:
         due = list((await db.scalars(select(Game.quiz_id).where(
@@ -181,7 +215,9 @@ async def sweep() -> int:
             idle = list((await db.scalars(select(Game.quiz_id).where(
                 Game.phase != "ended",
                 Game.updated_at <= now - timedelta(seconds=settings.QUIZ_GAME_IDLE_SECONDS)))).all())
-    jobs = [(settle_quiz, quiz_id) for quiz_id in due] + [(_end_idle, quiz_id) for quiz_id in idle]
+        going_on = list((await db.scalars(select(Game.quiz_id).where(Game.advance_at <= now))).all())
+    jobs = ([(settle_quiz, quiz_id) for quiz_id in due] + [(_advance_quiz, quiz_id) for quiz_id in going_on]
+            + [(_end_idle, quiz_id) for quiz_id in idle])
     for job, quiz_id in jobs:
         try:
             async with AsyncSessionLocal() as db:

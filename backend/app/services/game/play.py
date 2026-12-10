@@ -185,6 +185,18 @@ async def end(db: AsyncSession, actor: User, quiz_id: int) -> GameLecturerOut:
     return await _lecturer_out(db, game)
 
 
+async def set_auto(db: AsyncSession, actor: User, quiz_id: int, on: bool) -> GameLecturerOut:
+    """Go on by itself a few seconds after each reveal, or not. Turned on while a question is revealed or
+    skipped, the next one comes after the same few seconds from now."""
+    _, game, now = await _control(db, actor, quiz_id)
+    if game.auto_advance != on:
+        game.auto_advance = on
+        engine.schedule_advance(game, now)
+        await db.flush()
+        live.changed(db, game.id)
+    return await _lecturer_out(db, game)
+
+
 # ── the student ──────────────────────────────────────────────────────────────
 
 async def _student_quiz(db: AsyncSession, actor: User, quiz_id: int, *, share_lock: bool = False) -> tuple[Quiz, int]:

@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   newerState, deadlineFrom, secondsLeft, clockLabel, phaseBadge, progressLabel, playersLabel, answeredLabel,
-  hostControls, isLastDone, optionRows, revealSummary, boardKey, entryName, boardTitle, connectGameLive, letter,
+  hostControls, isLastDone, optionRows, revealSummary, boardKey, entryName, boardTitle, connectGameLive, letter, advanceLabel, reviewCounts,
 } from './game.js'
 
 const state = (over = {}) => ({
@@ -170,4 +170,15 @@ test('a state after a refresh allows another refresh later; close stops everythi
   await f.made[1].onclose({ code: 1006 })
   assert.equal(f.timers.length, 2)
   assert.equal(f.made[1].closed, true)
+})
+
+test('auto-advance label and the review counts', () => {
+  const s = { phase: 'revealed', current_number: 1, question_count: 3, advance_seconds: 7.2 }
+  assert.equal(advanceLabel(s, 7.2), 'Next question in 8 s')
+  assert.equal(advanceLabel({ ...s, current_number: 3 }, 0.4), 'The game ends in 1 s')
+  assert.equal(advanceLabel({ ...s, advance_seconds: null }, 5), null)
+  assert.equal(reviewCounts({ played: true, answered_count: 12, correct_count: 9, incorrect_count: 3 }),
+    '12 answered · 9 right · 3 wrong')
+  assert.equal(reviewCounts({ played: true, answered_count: 0 }), 'Nobody answered')
+  assert.match(reviewCounts({ played: false }), /^Not played/)
 })
