@@ -8,12 +8,13 @@ import Topbar from '../components/Topbar'
 import Badge from '../components/Badge'
 import { Card, Heading, Muted, Btn, Toggle, Pills, IxSheet, ixStyles } from '../components/InteractionParts'
 import { LineChart, Donut, HBars, TONE_COLOR } from '../components/AnalyticsCharts'
+import AnalyticsExportSheet from '../components/AnalyticsExportSheet'
 import * as api from '../services/api'
 import {
   studentCells, sortStudents, ruleLabel, shortDate, pct, ratePct, num, FOLLOW_UPS, NOTE_MAX, followUpBadge,
   followUpBody, replaceAlert, THRESHOLDS, RULES, rulesForm, rulesBody, defaultText,
-  RANGE_KINDS, makeRange, stepRange, canStep, isLatest, customRange, rangeParams, rangeLabel, SECTIONS, csvSection,
-  csvFilename, toneFor, density, attendanceSeries, participationSeries, oneClassText, attendanceSplit,
+  RANGE_KINDS, makeRange, stepRange, canStep, isLatest, customRange, rangeParams, rangeLabel, SECTIONS, tabExport,
+  toneFor, density, attendanceSeries, participationSeries, oneClassText, attendanceSplit,
   overallAttendance, standingSplit, mostAbsent, quizBars, topicBars, kpis, QUIZ_PASS,
 } from '../services/analytics'
 import { C } from '../theme'
@@ -21,8 +22,8 @@ import { C } from '../theme'
 // Analytics tab (Module 7, plan-shino.md S66, reworked 2026-12-11): one class's course at a time, over a time range
 // (whole semester, a week or month stepped with ‹ ›, or a custom range). Tabs: Overview (KPI cards and one small
 // chart per category), Attendance, Participation, Quizzes (FR-703), Students with a drill-down (FR-704), At risk with
-// follow-up (FR-712) and Thresholds (FR-709). Each tab downloads its own CSV (FR-707). The top bar's Export is
-// M3's attendance report (FR-310), kept as it was.
+// follow-up (FR-712) and Thresholds (FR-709). The top bar's one Export opens a sheet with M3's attendance report
+// (FR-310, unchanged) and the CSV of the tab being viewed (FR-707).
 
 function Dropdown({ value, items, onChange, testID }) {
   const [open, setOpen] = useState(false)
@@ -587,7 +588,7 @@ function Thresholds({ occId, settings, loadError, onRetry, onSaved, showToast })
 // ─── Screen ──────────────────────────────────────────────────────────────────
 
 export default function AnalyticsHome({ navigation, route }) {
-  const { state, openModal, loadAllClasses, showToast } = useLecturer()
+  const { state, loadAllClasses, showToast } = useLecturer()
   const { allClasses } = state
   const [occId, setOccId] = useState(null)
   const [range, setRange] = useState(() => makeRange('semester'))
@@ -601,7 +602,7 @@ export default function AnalyticsHome({ navigation, route }) {
   const [rules, setRules] = useState(null)
   const [rulesError, setRulesError] = useState(null)
   const [following, setFollowing] = useState(null)   // { student, alert }
-  const [exporting, setExporting] = useState(false)
+  const [exportOpen, setExportOpen] = useState(false)   // the Export sheet
   const pending = useRef(null)                        // a notification's course, until the classes are loaded
 
   useEffect(() => { if (!allClasses.length) loadAllClasses() }, [])
@@ -694,29 +695,24 @@ export default function AnalyticsHome({ navigation, route }) {
   const onRulesSaved = (r) => { setRules(r); loadDash(); loadOpen() }
 
   const cls = allClasses.find(c => c.id === occId)
-  const sectionInfo = SECTIONS.find(x => x.key === section)
-  const onExport = () => {
-    if (!occId || !report) return
-    openModal('export', {
-      scope: 'occurrence',
-      id: occId,
-      filename: `attendance_report_${cls?.code ?? 'report'}_${new Date().getFullYear()}.csv`,
-      dateParams: params,
-      subtitle: `${cls?.code ?? ''} · ${rangeLabel(range)}`,
-      sessionCount: report.sessions,
-      studentCount: report.students,
-    })
-  }
-  const onSectionCsv = async () => {
-    const csv = csvSection(section)
-    if (!occId || !csv || exporting) return
-    setExporting(true)
+  // One Export: a sheet with M3's attendance report and the CSV of the tab being viewed
+  const attendanceExport = occId && report ? {
+    scope: 'occurrence',
+    id: occId,
+    filename: `attendance_report_${cls?.code ?? 'report'}_${new Date().getFullYear()}.csv`,
+    dateParams: params,
+    subtitle: `${cls?.code ?? ''} · ${rangeLabel(range)}`,
+    sessionCount: report.sessions,
+    studentCount: report.students,
+  } : null
+  // The sheet opens once a class is chosen; only its attendance "Export CSV" waits for M3's report
+  const onExport = () => { if (occId) setExportOpen(true) }
+  const downloadTab = async (tab) => {
     try {
-      showToast?.(await api.exportAnalyticsCsv(occId, csvFilename(cls?.code, csv, params), params, csv), 'success')
+      const message = await api.exportAnalyticsCsv(occId, tab.filename, params, tab.section)
+      if (message) showToast?.(message, 'success')
     } catch (e) {
-      showToast?.(e.message, 'error')
-    } finally {
-      setExporting(false)
+      showToast?.(e.message ?? 'Export failed', 'error')
     }
   }
   const openStudent = (st) => navigation.navigate('AnalyticsStudent', {
@@ -762,8 +758,9 @@ export default function AnalyticsHome({ navigation, route }) {
       <Topbar
         title="Analytics"
         right={
-          <TouchableOpacity style={[s.exportBtn, !report && s.disabled]} onPress={onExport} testID="analytics-attendance-export"
-            accessibilityRole="button" accessibilityLabel="Export the attendance report">
+          <TouchableOpacity style={[s.exportBtn, !occId && s.disabled]} onPress={onExport}
+            testID="analytics-attendance-export" accessibilityRole="button"
+            accessibilityLabel="Export the attendance report or this tab as CSV">
             <Ionicons name="download-outline" size={14} color="#fff" />
             <Text style={s.exportBtnText}>Export</Text>
           </TouchableOpacity>
@@ -782,15 +779,13 @@ export default function AnalyticsHome({ navigation, route }) {
           <View style={s.flex1}>
             {dash ? <Muted testID="analytics-course">{`${dash.course_code} · whole course, all its classes · ${rangeLabel(range)}`}</Muted> : null}
           </View>
-          {sectionInfo?.csv ? (
-            <Btn label={`${sectionInfo.label} CSV`} icon="download-outline" kind="soft" onPress={onSectionCsv}
-              busy={exporting} testID="analytics-export" />
-          ) : null}
         </View>
         <Pills items={pills} value={section} onChange={setSection} testIDPrefix="analytics-tab" />
         {body()}
       </ScrollView>
       <FollowUpSheet target={following} onClose={() => setFollowing(null)} onSave={saveFollowUp} />
+      <AnalyticsExportSheet visible={exportOpen} onClose={() => setExportOpen(false)} attendance={attendanceExport}
+        tab={tabExport(section, cls?.code, params)} rangeText={rangeLabel(range)} onTab={downloadTab} />
     </View>
   )
 }

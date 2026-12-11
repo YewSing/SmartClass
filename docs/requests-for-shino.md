@@ -120,6 +120,14 @@ On Shino's instruction (plan-shino.md S38a), M3 now treats one timetable slot as
 
 ---
 
+## Note for Yew Sing — the Analytics Export sheet also offers the tab CSV — 2026-12-11
+
+FYI, no request. On Shino's instruction (plan-shino.md S66), the Analytics top bar's Export now opens one sheet (`components/AnalyticsExportSheet.jsx`) with two choices: your attendance report first, with the same "Export Attendance" title, summary, Android save-folder row and "Export CSV" button, calling the context's `exportCsv` exactly as `ExportModal` does; and "This tab", the M7 CSV of the analytics tab being viewed. The per-tab "<Tab> CSV" buttons are gone. Your export code (`exportCsv`, `exportOccurrenceCsv`, `saveCsv`, `ExportModal`) is unchanged, and `e2e-web/export.spec.js` / `e2e/export.yaml` are unchanged.
+
+**Status / reply:** open (for information)
+
+---
+
 ## Open issue already raised
 
 - `GET /lecturer/analytics` (M7) lets any lecturer read any class's analytics (NFR-04). Details

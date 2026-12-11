@@ -303,6 +303,20 @@ export function csvFilename(code, section, params = {}) {
   return `analytics_${safe}${part}${span}.csv`
 }
 
+// The Export sheet's "This tab" choice: the CSV of the tab being viewed, or null for a tab with none (Thresholds)
+export function tabExport(key, code, params = {}) {
+  const info = SECTIONS.find(s => s.key === key)
+  if (!info?.csv) return null
+  return {
+    section: info.csv,
+    label: info.key === 'overview' ? 'Overview (everything)' : info.label,
+    button: `Download ${info.label} CSV`,
+    filename: csvFilename(code, info.csv, params),
+    // the at-risk list is the current one, whatever the range
+    current: info.csv === 'at_risk',
+  }
+}
+
 // ─── colours by threshold ────────────────────────────────────────────────────
 // good (green) at or above the threshold plus the near band, near (orange) just above it, bad (red) below it
 

@@ -4,7 +4,7 @@
 // a row; Chong stopped taking part; Devi fine), one graded quiz taken today (average 75%, topic "Sorting" 75%) and
 // the S64 evaluation, so 3 students / 4 alerts are open and devlecturer has the at-risk notifications.
 // The lecturer opens a notification → the course's at-risk list, reads the KPI cards and every tab, steps the time
-// range by week, picks a custom range, downloads section CSVs, drills into a student (range kept), follows up /
+// range by week, picks a custom range, downloads each tab's CSV from the one Export sheet, drills into a student (range kept), follows up /
 // dismisses alerts and changes a threshold. Then the same at phone width, with the sparse-data states.
 const fs = require('fs')
 const path = require('path')
@@ -68,9 +68,21 @@ async function chooseRange(page, label) {
   await visible(page.getByTestId('analytics-range-option').filter({ hasText: label })).click()
 }
 
-async function csv(page, expectedName) {
+// The top bar's one Export opens a sheet: M3's attendance report, and "This tab"
+async function openExport(page) {
+  await byId(page, 'analytics-attendance-export').click()
+  await expect(byId(page, 'analytics-export-sheet')).toBeVisible()
+  await expect(visible(page.getByText('Export Attendance', { exact: true }))).toBeVisible()
+}
+
+// Downloads the tab's CSV from the Export sheet; `tabText` checks what the sheet says it will export
+async function csv(page, expectedName, tabText) {
+  await openExport(page)
+  if (tabText) await expect(byId(page, 'analytics-export-tab')).toContainText(tabText)
   const [download] = await Promise.all([page.waitForEvent('download'), byId(page, 'analytics-export').click()])
   expect(download.suggestedFilename()).toBe(expectedName)
+  await expect(visible(page.getByText(`Downloaded ${expectedName}`, { exact: true }))).toBeVisible()
+  await expect(all(page, 'analytics-export-sheet')).toHaveCount(0)       // the sheet closed
   return fs.readFileSync(await download.path(), 'utf8').trim().split(/\r?\n/)
 }
 
@@ -106,8 +118,8 @@ test.describe('at 1280 px', () => {
     await expect(bala).toContainText('Low attendance')
     await expect(bala).toContainText('Consecutive absences')
     await expect(bala.getByTestId('analytics-alert-status').first()).toHaveText('New')
-    await expect(byId(page, 'analytics-export')).toHaveText(/At risk CSV/)
-    const risk = await csv(page, 'analytics_E2E701_at_risk.csv')
+    await expect(all(page, 'analytics-export')).toHaveCount(0)              // no per-tab CSV button any more
+    const risk = await csv(page, 'analytics_E2E701_at_risk.csv', 'At risk · the current list')
     expect(risk[0]).toMatch(/^Matric no,Name,Rule,Evidence/)
     expect(risk).toHaveLength(5)                                         // header + 4 open alerts
 
@@ -126,7 +138,7 @@ test.describe('at 1280 px', () => {
     await expect(byId(page, 'analytics-standing-at_risk')).toContainText('3')
     await expect(byId(page, 'analytics-standing')).toHaveAttribute('aria-label', /On track \d+, Needs attention \d+, At risk 3/)
     await noSidewaysScroll(page, 1280)
-    const everything = await csv(page, 'analytics_E2E701.csv')
+    const everything = await csv(page, 'analytics_E2E701.csv', 'Overview (everything) · Whole semester')
     expect(everything[0]).toMatch(/^Matric no,Name,Attendance rate %/)
     expect(everything).toHaveLength(5)
     expect(everything.find(l => l.startsWith('E2EA0002'))).toContain('25.0')
@@ -178,7 +190,8 @@ test.describe('at 1280 px', () => {
     await expect(byId(page, 'analytics-range-label')).toHaveText(weekLabel(daysAgo(7)))
     await expect(byId(page, 'analytics-att-one')).toContainText('1 class so far: 50% attended')
     await expect(all(page, 'analytics-att-chart')).toHaveCount(0)
-    const attWeek = await csv(page, `analytics_E2E701_attendance_${weekSpan(daysAgo(7))}.csv`)
+    const attWeek = await csv(page, `analytics_E2E701_attendance_${weekSpan(daysAgo(7))}.csv`,
+      `Attendance · ${weekLabel(daysAgo(7))}`)
     expect(attWeek).toHaveLength(2)
     expect(attWeek[1]).toContain(ymd(daysAgo(7)))
     await byId(page, 'analytics-range-prev').click()
@@ -263,7 +276,11 @@ test.describe('at 1280 px', () => {
 
     // Thresholds: limits checked; a lower minimum attendance takes Aina's (66.7%) rule off the Students tab
     await byId(page, 'analytics-tab-settings').click()
-    await expect(all(page, 'analytics-export')).toHaveCount(0)              // nothing to export here
+    await openExport(page)                                                  // the attendance report, no tab CSV
+    await expect(all(page, 'analytics-export')).toHaveCount(0)
+    await expect(byId(page, 'analytics-export-none')).toHaveText('This tab has nothing to export.')
+    await byId(page, 'analytics-export-sheet-close').click()
+    await expect(all(page, 'analytics-export-sheet')).toHaveCount(0)
     const minAtt = byId(page, 'analytics-threshold-min_attendance')
     await expect(minAtt).toHaveValue('80')
     await minAtt.fill('101')
@@ -310,6 +327,13 @@ test.describe('at phone width', () => {
     await expect(byId(page, 'analytics-att-chart')).toBeVisible()
     const chart = await byId(page, 'analytics-att-chart').boundingBox()
     expect(chart.x + chart.width).toBeLessThanOrEqual(390)
+    // The Export sheet fits the phone and downloads this tab
+    await openExport(page)
+    const sheet = await byId(page, 'analytics-export-sheet').boundingBox()
+    expect(sheet.x + sheet.width).toBeLessThanOrEqual(390)
+    await byId(page, 'analytics-export-sheet-close').click()
+    const attCsv = await csv(page, 'analytics_E2E701_attendance.csv', 'Attendance · Whole semester')
+    expect(attCsv[0]).toBe('Date,Class type,Class,Present,Late,Excused,Absent,Attendance rate %')
 
     // Sparse data: a week with one class shows a figure; a range with nothing offers the whole semester
     await chooseRange(page, 'Week')

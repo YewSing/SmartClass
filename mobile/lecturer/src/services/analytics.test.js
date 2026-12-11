@@ -6,7 +6,7 @@ import {
   defaultText, THRESHOLDS, NOTE_MAX, hitText,
   parseYmd, makeRange, stepRange, canStep, isLatest, customRange, rangeParams, rangeLabel, csvSection, csvFilename,
   toneFor, density, attendanceSeries, participationSeries, oneClassText, attendanceSplit, overallAttendance,
-  standingSplit, mostAbsent, quizBars, topicBars, kpis,
+  standingSplit, mostAbsent, quizBars, topicBars, kpis, tabExport,
 } from './analytics.js'
 
 const SETTINGS = {
@@ -181,6 +181,23 @@ test('section CSV names follow the server', () => {
     'analytics_E2E701_attendance_20261207_20261213.csv')
   assert.equal(csvFilename('WIA 2005/x', 'at_risk'), 'analytics_WIA2005x_at_risk.csv')
   assert.equal(csvFilename('E2E701', 'at_risk', { from: '2026-12-07', to: '2026-12-13' }), 'analytics_E2E701_at_risk.csv')
+})
+
+test('the Export sheet offers the CSV of the tab being viewed', () => {
+  const week = { from: '2026-12-07', to: '2026-12-13' }
+  assert.deepEqual(tabExport('attendance', 'E2E701', week), {
+    section: 'attendance', label: 'Attendance', button: 'Download Attendance CSV',
+    filename: 'analytics_E2E701_attendance_20261207_20261213.csv', current: false,
+  })
+  const overview = tabExport('overview', 'E2E701')
+  assert.equal(overview.section, 'everything')
+  assert.equal(overview.label, 'Overview (everything)')
+  assert.equal(overview.filename, 'analytics_E2E701.csv')
+  const risk = tabExport('risk', 'E2E701', week)
+  assert.equal(risk.current, true)
+  assert.equal(risk.filename, 'analytics_E2E701_at_risk.csv')
+  assert.equal(tabExport('settings', 'E2E701'), null)       // Thresholds has no CSV
+  assert.equal(tabExport('nope', 'E2E701'), null)
 })
 
 // ─── S66 rework: chart data ──────────────────────────────────────────────────
