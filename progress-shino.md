@@ -112,6 +112,7 @@ Yew Sing's log is [PROGRESS.md](PROGRESS.md); never edit it. Test removals need 
 - TEST-CHANGE: mobile/lecturer/e2e-web/desktop.spec.js (every screen opens) - the Analytics landing no longer has an "Attendance report" card; it now waits for "Whole semester" (the range picker) and checks M3's Export button is still in the top bar.
 - S66 question for Shino: the top bar keeps M3's "Export" (attendance report) because Yew Sing's `export.spec.js`/`export.yaml` click it; the section CSV is a separate "<Tab> CSV" button. Merge them into one Export only after agreeing the move with Yew Sing. `dateParams` in `services/analytics.js` is now used only by its old unit test; remove both in S90.
 
+- REVIEW: S66 (checkpoint 9e60493..957dc91) - no problems found. check.sh 1988 passed; `pytest -m db` 1552 passed, 9 failed, all in `tests/live/test_live_qa.py` (M8 real-LLM grounding, Yew Sing's, not touched by S66; most likely Gemini free-tier limits). Low: quiz and topic colours use a fixed 50% pass mark (`QUIZ_PASS`) because S63 has no quiz threshold; fine unless Shino wants it configurable.
 - REVIEW: S64 - trigger keys read `attendance_sessions` and `quiz_answers` directly (observing state, allowed by S64's Done when); the indicators themselves still use only the read interfaces. Note only.
 
 ## Log
