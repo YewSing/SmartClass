@@ -6,6 +6,7 @@ Yew Sing's log is [PROGRESS.md](PROGRESS.md); never edit it. Test removals need 
 
 ## Blocked
 <!-- Format: - Sxx: <problem>, what was tried, what is needed. Remove the line when it's resolved. -->
+- ENV (2026-12-11, found in S66): `check.sh` fails on this machine with 1513 pytest errors "permission denied to create database": a native Windows PostgreSQL 18 service listens on 5433 (127.0.0.1 and ::1), the port docker's `backend-db-1` is published on, so `localhost:5433` reaches the wrong server (role `smartclass` there is not superuser, no `smartclass_test`). Tried: IPv4/IPv6 addresses (both hit the native server). Needed: Shino stops that Windows service (or moves it / docker to another port), then re-runs `bash scripts/check.sh` and the S66 E2E specs (see Next). Not an S66 code problem (475 non-DB tests, 170+168 app unit tests pass); the loop should not start another task until this is fixed.
 
 ## Next
 <!-- Follow-up ideas found during tasks that are out of the current task's scope. -->
