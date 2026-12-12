@@ -13,7 +13,7 @@ import * as api from '../services/api'
 import {
   studentCells, sortStudents, ruleLabel, shortDate, pct, ratePct, num, FOLLOW_UPS, NOTE_MAX, followUpBadge,
   followUpBody, replaceAlert, THRESHOLDS, RULES, rulesForm, rulesBody, defaultText,
-  RANGE_KINDS, makeRange, stepRange, canStep, isLatest, customRange, rangeParams, rangeLabel, SECTIONS, tabExport,
+  RANGE_KINDS, makeRange, stepRange, canStep, isLatest, customRange, rangeParams, rangeLabel, SECTIONS,
   toneFor, density, attendanceSeries, participationSeries, oneClassText, attendanceSplit,
   overallAttendance, standingSplit, mostAbsent, quizBars, topicBars, kpis, QUIZ_PASS,
 } from '../services/analytics'
@@ -695,7 +695,7 @@ export default function AnalyticsHome({ navigation, route }) {
   const onRulesSaved = (r) => { setRules(r); loadDash(); loadOpen() }
 
   const cls = allClasses.find(c => c.id === occId)
-  // One Export: a sheet with M3's attendance report and the CSV of the tab being viewed
+  // One Export: a sheet with M3's attendance report and the analytics categories (one CSV, several as Excel)
   const attendanceExport = occId && report ? {
     scope: 'occurrence',
     id: occId,
@@ -707,9 +707,12 @@ export default function AnalyticsHome({ navigation, route }) {
   } : null
   // The sheet opens once a class is chosen; only its attendance "Export CSV" waits for M3's report
   const onExport = () => { if (occId) setExportOpen(true) }
-  const downloadTab = async (tab) => {
+  // plan: exportPlan() of the ticked categories, one CSV or one Excel file
+  const downloadAnalytics = async (plan) => {
     try {
-      const message = await api.exportAnalyticsCsv(occId, tab.filename, params, tab.section)
+      const message = plan.kind === 'xlsx'
+        ? await api.exportAnalyticsXlsx(occId, plan.filename, params, plan.sections)
+        : await api.exportAnalyticsCsv(occId, plan.filename, params, plan.section)
       if (message) showToast?.(message, 'success')
     } catch (e) {
       showToast?.(e.message ?? 'Export failed', 'error')
@@ -760,7 +763,7 @@ export default function AnalyticsHome({ navigation, route }) {
         right={
           <TouchableOpacity style={[s.exportBtn, !occId && s.disabled]} onPress={onExport}
             testID="analytics-attendance-export" accessibilityRole="button"
-            accessibilityLabel="Export the attendance report or this tab as CSV">
+            accessibilityLabel="Export the attendance report or analytics categories">
             <Ionicons name="download-outline" size={14} color="#fff" />
             <Text style={s.exportBtnText}>Export</Text>
           </TouchableOpacity>
@@ -785,7 +788,7 @@ export default function AnalyticsHome({ navigation, route }) {
       </ScrollView>
       <FollowUpSheet target={following} onClose={() => setFollowing(null)} onSave={saveFollowUp} />
       <AnalyticsExportSheet visible={exportOpen} onClose={() => setExportOpen(false)} attendance={attendanceExport}
-        tab={tabExport(section, cls?.code, params)} rangeText={rangeLabel(range)} onTab={downloadTab} />
+        tabKey={section} code={cls?.code} params={params} rangeText={rangeLabel(range)} onDownload={downloadAnalytics} />
     </View>
   )
 }

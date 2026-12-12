@@ -4,7 +4,8 @@
 // a row; Chong stopped taking part; Devi fine), one graded quiz taken today (average 75%, topic "Sorting" 75%) and
 // the S64 evaluation, so 3 students / 4 alerts are open and devlecturer has the at-risk notifications.
 // The lecturer opens a notification → the course's at-risk list, reads the KPI cards and every tab, steps the time
-// range by week, picks a custom range, downloads each tab's CSV from the one Export sheet, drills into a student (range kept), follows up /
+// range by week, picks a custom range, exports from the one Export sheet (one category as CSV, two and All as one
+// Excel file), drills into a student (range kept), follows up /
 // dismisses alerts and changes a threshold. Then the same at phone width, with the sparse-data states.
 const fs = require('fs')
 const path = require('path')
@@ -68,22 +69,50 @@ async function chooseRange(page, label) {
   await visible(page.getByTestId('analytics-range-option').filter({ hasText: label })).click()
 }
 
-// The top bar's one Export opens a sheet: M3's attendance report, and "This tab"
+// The top bar's one Export opens a sheet: M3's attendance report, and the analytics categories
 async function openExport(page) {
   await byId(page, 'analytics-attendance-export').click()
   await expect(byId(page, 'analytics-export-sheet')).toBeVisible()
   await expect(visible(page.getByText('Export Attendance', { exact: true }))).toBeVisible()
 }
 
-// Downloads the tab's CSV from the Export sheet; `tabText` checks what the sheet says it will export
-async function csv(page, expectedName, tabText) {
-  await openExport(page)
-  if (tabText) await expect(byId(page, 'analytics-export-tab')).toContainText(tabText)
+const CATEGORIES = ['students', 'attendance', 'participation', 'quizzes', 'at_risk']
+const category = (page, key) => byId(page, `analytics-export-cat-${key}`)
+
+// Exactly these categories are ticked (react-native-web leaves aria-checked out when unticked)
+async function expectTicked(page, keys) {
+  for (const key of CATEGORIES) {
+    if (keys.includes(key)) await expect(category(page, key)).toHaveAttribute('aria-checked', 'true')
+    else await expect(category(page, key)).not.toHaveAttribute('aria-checked', 'true')
+  }
+}
+
+// Downloads from the Export sheet's analytics part (already open, or opened here when `ticked` is given, checking
+// the categories ticked on opening); `range` checks the range the sheet names.
+async function downloadExport(page, expectedName, { ticked, range, open = true } = {}) {
+  if (open) await openExport(page)
+  if (ticked) await expectTicked(page, ticked)
+  if (range) await expect(byId(page, 'analytics-export-range')).toContainText(range)
   const [download] = await Promise.all([page.waitForEvent('download'), byId(page, 'analytics-export').click()])
   expect(download.suggestedFilename()).toBe(expectedName)
   await expect(visible(page.getByText(`Downloaded ${expectedName}`, { exact: true }))).toBeVisible()
   await expect(all(page, 'analytics-export-sheet')).toHaveCount(0)       // the sheet closed
-  return fs.readFileSync(await download.path(), 'utf8').trim().split(/\r?\n/)
+  return download.path()
+}
+
+// One ticked category: its CSV's lines
+async function csv(page, expectedName, opts = {}) {
+  const file = await downloadExport(page, expectedName, opts)
+  return fs.readFileSync(file, 'utf8').trim().split(/\r?\n/)
+}
+
+// Several: the Excel file's sheets as { name: rows }, read with the backend's openpyxl
+async function xlsx(page, expectedName, opts = {}) {
+  const file = await downloadExport(page, expectedName, opts)
+  // the download has no extension, which openpyxl refuses as a path, so it gets the bytes
+  const read = 'import io,json,sys,openpyxl\nwb=openpyxl.load_workbook(io.BytesIO(open(sys.argv[1],"rb").read()))\n' +
+    'print(json.dumps({ws.title:[[None if v is None else str(v) for v in r] for r in ws.iter_rows(values_only=True)] for ws in wb.worksheets}))'
+  return JSON.parse(execFileSync('python', ['-c', read, file], { stdio: 'pipe' }).toString())
 }
 
 async function noSidewaysScroll(page, width) {
@@ -119,7 +148,7 @@ test.describe('at 1280 px', () => {
     await expect(bala).toContainText('Consecutive absences')
     await expect(bala.getByTestId('analytics-alert-status').first()).toHaveText('New')
     await expect(all(page, 'analytics-export')).toHaveCount(0)              // no per-tab CSV button any more
-    const risk = await csv(page, 'analytics_E2E701_at_risk.csv', 'At risk · the current list')
+    const risk = await csv(page, 'analytics_E2E701_at_risk.csv', { ticked: ['at_risk'] })
     expect(risk[0]).toMatch(/^Matric no,Name,Rule,Evidence/)
     expect(risk).toHaveLength(5)                                         // header + 4 open alerts
 
@@ -138,10 +167,29 @@ test.describe('at 1280 px', () => {
     await expect(byId(page, 'analytics-standing-at_risk')).toContainText('3')
     await expect(byId(page, 'analytics-standing')).toHaveAttribute('aria-label', /On track \d+, Needs attention \d+, At risk 3/)
     await noSidewaysScroll(page, 1280)
-    const everything = await csv(page, 'analytics_E2E701.csv', 'Overview (everything) · Whole semester')
-    expect(everything[0]).toMatch(/^Matric no,Name,Attendance rate %/)
-    expect(everything).toHaveLength(5)
-    expect(everything.find(l => l.startsWith('E2EA0002'))).toContain('25.0')
+    // Export from Overview ticks All: one Excel file, an About sheet and one sheet per category
+    await openExport(page)
+    await expectTicked(page, CATEGORIES)
+    await expect(byId(page, 'analytics-export-all')).toHaveAttribute('aria-checked', 'true')
+    await expect(byId(page, 'analytics-export')).toHaveText(/Download all \(Excel\)/)
+    const book = await xlsx(page, 'analytics_E2E701.xlsx', { open: false, range: 'Whole semester' })
+    expect(Object.keys(book)).toEqual(['About', 'Students summary', 'Attendance', 'Participation', 'Quizzes', 'At risk'])
+    expect(book.About.find(r => r[0] === 'Course')[1]).toContain('E2E701')
+    expect(book.About.find(r => r[0] === 'Range')[1]).toBe('Whole semester')
+    const summary = book['Students summary']
+    expect(summary[0].slice(0, 3)).toEqual(['Matric no', 'Name', 'Attendance rate %'])
+    expect(summary).toHaveLength(5)
+    expect(Number(summary.find(r => r[0] === 'E2EA0002')[2])).toBe(25)   // a number in Excel (25.0 in the CSV)
+    expect(book['At risk']).toHaveLength(5)                              // header + 4 open alerts
+    // "All" clears every category, and then there is nothing to download
+    await openExport(page)
+    await byId(page, 'analytics-export-all').click()
+    await expectTicked(page, [])
+    await expect(byId(page, 'analytics-export-none')).toHaveText('Tick at least one category.')
+    await expect(byId(page, 'analytics-export')).toHaveAttribute('aria-disabled', 'true')
+    await byId(page, 'analytics-export-all').click()
+    await expectTicked(page, CATEGORIES)
+    await byId(page, 'analytics-export-sheet-close').click()
 
     // Attendance (from its overview card): line with the threshold, status donut, most absences
     await byId(page, 'analytics-card-attendance').click()
@@ -155,7 +203,7 @@ test.describe('at 1280 px', () => {
     await expect(byId(page, 'analytics-att-split-absent')).toContainText('4')
     await expect(all(page, 'analytics-absent-student').first()).toContainText('E2E Analytics Bala')
     await expect(all(page, 'analytics-absent-student').first()).toContainText('3 absent')
-    const att = await csv(page, 'analytics_E2E701_attendance.csv')
+    const att = await csv(page, 'analytics_E2E701_attendance.csv', { ticked: ['attendance'] })
     expect(att[0]).toBe('Date,Class type,Class,Present,Late,Excused,Absent,Attendance rate %')
     expect(att).toHaveLength(5)
 
@@ -177,8 +225,18 @@ test.describe('at 1280 px', () => {
     await expect(quiz).toContainText('lowest 33.3%, highest 100%')
     await expect(byId(page, 'analytics-quiz-chart')).toHaveAttribute('aria-label', /lowest 33\.3%, highest 100%/)
     await expect(visible(all(page, 'analytics-topic').filter({ hasText: 'Sorting' }))).toContainText('75%')
-    const quizzes = await csv(page, 'analytics_E2E701_quizzes.csv')
+    const quizzes = await csv(page, 'analytics_E2E701_quizzes.csv', { ticked: ['quizzes'] })
     expect(quizzes.some(l => l.startsWith('Graded quiz,E2E Analytics quiz'))).toBe(true)
+    // Several categories: Quizzes plus Attendance → one Excel file with those two sheets
+    await openExport(page)
+    await category(page, 'attendance').click()
+    await expectTicked(page, ['attendance', 'quizzes'])
+    await expect(byId(page, 'analytics-export')).toHaveText(/Download 2 categories \(Excel\)/)
+    const two = await xlsx(page, 'analytics_E2E701_attendance-quizzes.xlsx', { open: false })
+    expect(Object.keys(two)).toEqual(['About', 'Attendance', 'Quizzes'])
+    expect(two.Attendance).toHaveLength(5)                               // header + 4 classes
+    expect(two.Quizzes.some(r => r[0] === 'Graded quiz' && r[1] === 'E2E Analytics quiz')).toBe(true)
+    expect(two.About.find(r => r[0] === 'Sheets')[1]).toBe('Attendance, Quizzes')
 
     // Week range: this week has no class (an empty state), the week before has one (a figure, not a chart)
     await byId(page, 'analytics-tab-attendance').click()
@@ -191,7 +249,7 @@ test.describe('at 1280 px', () => {
     await expect(byId(page, 'analytics-att-one')).toContainText('1 class so far: 50% attended')
     await expect(all(page, 'analytics-att-chart')).toHaveCount(0)
     const attWeek = await csv(page, `analytics_E2E701_attendance_${weekSpan(daysAgo(7))}.csv`,
-      `Attendance · ${weekLabel(daysAgo(7))}`)
+      { ticked: ['attendance'], range: weekLabel(daysAgo(7)) })
     expect(attWeek).toHaveLength(2)
     expect(attWeek[1]).toContain(ymd(daysAgo(7)))
     await byId(page, 'analytics-range-prev').click()
@@ -276,9 +334,10 @@ test.describe('at 1280 px', () => {
 
     // Thresholds: limits checked; a lower minimum attendance takes Aina's (66.7%) rule off the Students tab
     await byId(page, 'analytics-tab-settings').click()
-    await openExport(page)                                                  // the attendance report, no tab CSV
-    await expect(all(page, 'analytics-export')).toHaveCount(0)
-    await expect(byId(page, 'analytics-export-none')).toHaveText('This tab has nothing to export.')
+    await openExport(page)                                                  // nothing ticked on Thresholds
+    await expectTicked(page, [])
+    await expect(byId(page, 'analytics-export')).toHaveAttribute('aria-disabled', 'true')
+    await expect(byId(page, 'analytics-export-none')).toHaveText('Tick at least one category.')
     await byId(page, 'analytics-export-sheet-close').click()
     await expect(all(page, 'analytics-export-sheet')).toHaveCount(0)
     const minAtt = byId(page, 'analytics-threshold-min_attendance')
@@ -332,7 +391,7 @@ test.describe('at phone width', () => {
     const sheet = await byId(page, 'analytics-export-sheet').boundingBox()
     expect(sheet.x + sheet.width).toBeLessThanOrEqual(390)
     await byId(page, 'analytics-export-sheet-close').click()
-    const attCsv = await csv(page, 'analytics_E2E701_attendance.csv', 'Attendance · Whole semester')
+    const attCsv = await csv(page, 'analytics_E2E701_attendance.csv', { ticked: ['attendance'], range: 'Whole semester' })
     expect(attCsv[0]).toBe('Date,Class type,Class,Present,Late,Excused,Absent,Attendance rate %')
 
     // Sparse data: a week with one class shows a figure; a range with nothing offers the whole semester

@@ -6,7 +6,6 @@ Yew Sing's log is [PROGRESS.md](PROGRESS.md); never edit it. Test removals need 
 
 ## Blocked
 <!-- Format: - Sxx: <problem>, what was tried, what is needed. Remove the line when it's resolved. -->
-- ENV (2026-12-11, found in S66): `check.sh` fails on this machine with 1513 pytest errors "permission denied to create database": a native Windows PostgreSQL 18 service listens on 5433 (127.0.0.1 and ::1), the port docker's `backend-db-1` is published on, so `localhost:5433` reaches the wrong server (role `smartclass` there is not superuser, no `smartclass_test`). Tried: IPv4/IPv6 addresses (both hit the native server). Needed: Shino stops that Windows service (or moves it / docker to another port), then re-runs `bash scripts/check.sh` and the S66 E2E specs (see Next). Not an S66 code problem (475 non-DB tests, 170+168 app unit tests pass); the loop should not start another task until this is fixed.
 
 ## Next
 <!-- Follow-up ideas found during tasks that are out of the current task's scope. -->
@@ -546,3 +545,10 @@ Tests: lecturer unit 95/95; Playwright dashboard, live-session, desktop pass. NO
 - Changed: top-bar Export opens new `components/AnalyticsExportSheet.jsx`: "Export Attendance" (M3's summary, Android folder row, "Export CSV" calling the context's `exportCsv`) + "This tab" (`Download <Tab> CSV`, range shown; none on Thresholds); per-tab CSV button removed; `tabExport()` in `services/analytics.js`; FYI note for Yew Sing in `docs/requests-for-shino.md`. Quiz pass mark stays fixed 50% (`QUIZ_PASS`).
 - Decisions: the sheet opens once a class is chosen; only "Export CSV" waits for M3's report (reviewer); M3's `ExportModal`/`exportCsv`/`saveCsv` untouched, so the sheet copies its folder row rather than changing it.
 - Interface/schema: none. Tests: `analytics.test.js` +1 (`tabExport`), lecturer 170 / student 168 pass, web bundle builds; `analytics.spec.js` now downloads every tab CSV through the sheet (+ phone width) — NOT RUN, nor `export.spec.js`/`pytest -m db`: see Next. Reviewer: 1 fix (above), then pass.
+
+### S66 — Lecturer analytics (Export picks categories) — 2026-12-13
+- Changed: Export sheet's "This tab" replaced by "Analytics" checkboxes (All, Students summary, Attendance, Participation, Quizzes, At risk; viewed tab ticked on opening, Overview = All, Thresholds = none); one ticked → its CSV, several → one `.xlsx` (About + one sheet each); new `services/saveXlsx(.web).js` + `base64.js` (M3's `saveCsv.js` untouched, its folder key read only); "Export Attendance" gets a one-line description; FYI note updated. Stale ENV line removed from Blocked (fixed 2026-12-12).
+- Decisions: CSV and xlsx share one table per section in `views.py`; the Quizzes export now lists topics weakest first (export only, dashboard API unchanged); xlsx strips control characters Excel can't store (reviewer); access is checked before the 422.
+- Interface: new `GET .../analytics/export.xlsx?sections=&from=&to=` documented in `docs/interfaces.md`; `openpyxl==3.1.5` added to `backend/requirements.txt` (run `pip install -r requirements.txt`). No schema change.
+- Tests: `test_analytics_xlsx.py` (15: sheets/rows equal the CSVs, range, file names, formula/control chars, 422s, access); `analytics.test.js` categories/plan/base64 (lecturer 172); Playwright `analytics`/`export`/`desktop` 7/7 (custom-range step flaked once, passed on re-run); check.sh 2003 passed. Reviewer: pass (1 low fixed).
+- TEST-CHANGE: analytics.test.js 'the Export sheet offers the CSV of the tab being viewed' - `tabExport` is gone (Shino replaced "This tab" with category checkboxes, 2026-12-13); covered by the new category and export-plan tests.

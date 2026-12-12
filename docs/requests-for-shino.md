@@ -120,9 +120,9 @@ On Shino's instruction (plan-shino.md S38a), M3 now treats one timetable slot as
 
 ---
 
-## Note for Yew Sing — the Analytics Export sheet also offers the tab CSV — 2026-12-11
+## Note for Yew Sing — the Analytics Export sheet also offers analytics categories — 2026-12-11, updated 2026-12-13
 
-FYI, no request. On Shino's instruction (plan-shino.md S66), the Analytics top bar's Export now opens one sheet (`components/AnalyticsExportSheet.jsx`) with two choices: your attendance report first, with the same "Export Attendance" title, summary, Android save-folder row and "Export CSV" button, calling the context's `exportCsv` exactly as `ExportModal` does; and "This tab", the M7 CSV of the analytics tab being viewed. The per-tab "<Tab> CSV" buttons are gone. Your export code (`exportCsv`, `exportOccurrenceCsv`, `saveCsv`, `ExportModal`) is unchanged, and `e2e-web/export.spec.js` / `e2e/export.yaml` are unchanged.
+FYI, no request. On Shino's instruction (plan-shino.md S66), the Analytics top bar's Export now opens one sheet (`components/AnalyticsExportSheet.jsx`) with two parts: your attendance report first, with the same "Export Attendance" title, summary, Android save-folder row and "Export CSV" button, calling the context's `exportCsv` exactly as `ExportModal` does (now with one line under the title: "The per-student, per-class attendance report"); and "Analytics", M7 categories with checkboxes (All, Students summary, Attendance, Participation, Quizzes, At risk). One ticked category downloads its CSV; two or more download one Excel file (`.xlsx`, new endpoint `analytics/export.xlsx`, `openpyxl` added to `backend/requirements.txt`). The per-tab "<Tab> CSV" buttons are gone. Your export code (`exportCsv`, `exportOccurrenceCsv`, `saveCsv`, `ExportModal`) is unchanged; the Excel file is saved by a new `services/saveXlsx.js`, which reuses the save folder your `saveCsv.js` remembers (its `csv_save_folder` key, read only). `e2e-web/export.spec.js` / `e2e/export.yaml` are unchanged.
 
 **Status / reply:** open (for information)
 

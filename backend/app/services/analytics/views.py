@@ -17,11 +17,16 @@ import csv
 import io
 from collections import defaultdict
 from dataclasses import asdict, dataclass
-from datetime import date
+from datetime import date, datetime
 
+from openpyxl import Workbook
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
+from openpyxl.styles import Font
+from openpyxl.utils import get_column_letter
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.core.timezone import now_myt
 from app.services import attendance_read, quiz_read
 from app.services.analytics import indicators, rules
 from app.services.analytics import rule_settings as rule_config
@@ -32,6 +37,8 @@ __all__ = [
     "SessionAttendance", "SessionEngagement", "GradedQuizPerformance", "GamePerformance", "TopicPerformance",
     "StudentRow", "ClassDashboard", "AttendanceMark", "StudentView",
     "class_dashboard", "student_view", "dashboard_csv", "csv_filename", "CSV_SECTIONS", "section_csv",
+    "section_table", "XLSX_SECTIONS", "XLSX_SHEET_NAMES", "XLSX_MEDIA_TYPE", "parse_sections", "xlsx_filename",
+    "sections_xlsx",
 ]
 
 
@@ -328,29 +335,53 @@ CSV_COLUMNS = [
 ]
 
 
-def dashboard_csv(d: ClassDashboard) -> str:
-    """One row per student (FR-707). No anonymous figure is per student (FR-713). Text cells that start like a
-    formula get a leading '."""
-    out = io.StringIO()
-    w = csv.writer(out)
-    w.writerow(CSV_COLUMNS)
+Table = tuple[list[str], list[tuple]]
+# Each export is a table (header, rows); the CSVs and the Excel workbook (S66) are written from the same tables.
+# Text cells that start like a formula get a leading ' (`safe_cell`), in both.
+
+
+def students_table(d: ClassDashboard) -> Table:
+    """One row per student (FR-707). No anonymous figure is per student (FR-713)."""
+    rows = []
     for s in d.students:
         missing = [name for name, ok in (("attendance", s.attendance_enough_data),
                                          ("participation", s.participation_enough_data),
                                          ("graded quizzes", s.graded_enough_data)) if not ok]
-        w.writerow([safe_cell(v) for v in (
-            s.matric_no, s.name, s.attendance_rate, s.absences, s.consecutive_absences, s.participation,
-            s.participation_per_session, s.questions, s.graded_average, s.graded_trend,
-            s.games_played, s.games_held, "; ".join(s.at_risk), "; ".join(missing))])
+        rows.append((s.matric_no, s.name, s.attendance_rate, s.absences, s.consecutive_absences, s.participation,
+                     s.participation_per_session, s.questions, s.graded_average, s.graded_trend,
+                     s.games_played, s.games_held, "; ".join(s.at_risk), "; ".join(missing)))
+    return CSV_COLUMNS, rows
+
+
+def _write(table: Table) -> str:
+    header, rows = table
+    out = io.StringIO()
+    w = csv.writer(out)
+    w.writerow(header)
+    for row in rows:
+        w.writerow([safe_cell(v) for v in row])
     return out.getvalue()
 
 
+def dashboard_csv(d: ClassDashboard) -> str:
+    """The per-student file (FR-707)."""
+    return _write(students_table(d))
+
+
+def _code(d: ClassDashboard) -> str:
+    return "".join(ch for ch in d.course_code if ch.isalnum() or ch in "-_") or "course"
+
+
+def _span(d: ClassDashboard) -> str:
+    span = "_".join(x.strftime("%Y%m%d") for x in (d.from_date, d.to_date) if x)
+    return "_" + span if span else ""
+
+
 def csv_filename(d: ClassDashboard, section: str = "everything") -> str:
-    code = "".join(ch for ch in d.course_code if ch.isalnum() or ch in "-_") or "course"
     part = "" if section == "everything" else f"_{section}"
     # the at-risk list is the current one whatever the range, so its name carries no dates
-    span = "" if section == "at_risk" else "_".join(x.strftime("%Y%m%d") for x in (d.from_date, d.to_date) if x)
-    return f"analytics_{code}{part}{'_' + span if span else ''}.csv"
+    span = "" if section == "at_risk" else _span(d)
+    return f"analytics_{_code(d)}{part}{span}.csv"
 
 
 # ── CSV per section (S66) ──────────────────────────────────────────────────────
@@ -361,68 +392,155 @@ def csv_filename(d: ClassDashboard, section: str = "everything") -> str:
 CSV_SECTIONS = ("everything", "attendance", "participation", "quizzes", "students", "at_risk")
 
 
-def _write(header: list[str], rows) -> str:
-    out = io.StringIO()
-    w = csv.writer(out)
-    w.writerow(header)
-    for row in rows:
-        w.writerow([safe_cell(v) for v in row])
-    return out.getvalue()
-
-
-def attendance_csv(d: ClassDashboard) -> str:
+def attendance_table(d: ClassDashboard) -> Table:
     """One row per finished class: the status split and the attendance rate (FR-703)."""
-    return _write(["Date", "Class type", "Class", "Present", "Late", "Excused", "Absent", "Attendance rate %"],
-                  ((s.date, s.class_type, s.class_label, s.present, s.late, s.excused, s.absent, s.rate)
-                   for s in d.attendance_trend))
+    return (["Date", "Class type", "Class", "Present", "Late", "Excused", "Absent", "Attendance rate %"],
+            [(s.date, s.class_type, s.class_label, s.present, s.late, s.excused, s.absent, s.rate)
+             for s in d.attendance_trend])
 
 
-def participation_csv(d: ClassDashboard) -> str:
+def participation_table(d: ClassDashboard) -> Table:
     """One row per finished class, class level only (FR-703, FR-716)."""
-    return _write(["Date", "Expected students", "Took part", "Poll answers", "Questions", "Anonymous questions",
-                   "Reactions", "Quick answers", "Upvotes", "I don't understand", "Participation",
-                   "Participation per student"],
-                  ((e.date, e.expected, e.participants, e.poll_answers, e.questions, e.anonymous_questions,
-                    e.reactions, e.quick_answers, e.upvotes, e.confusion, e.participation, e.per_student)
-                   for e in d.participation_trend))
+    return (["Date", "Expected students", "Took part", "Poll answers", "Questions", "Anonymous questions",
+             "Reactions", "Quick answers", "Upvotes", "I don't understand", "Participation",
+             "Participation per student"],
+            [(e.date, e.expected, e.participants, e.poll_answers, e.questions, e.anonymous_questions,
+              e.reactions, e.quick_answers, e.upvotes, e.confusion, e.participation, e.per_student)
+             for e in d.participation_trend])
 
 
 def _rate_pct(r: float | None) -> float | None:
     return None if r is None else round(100 * r, 1)
 
 
-def quizzes_csv(d: ClassDashboard) -> str:
+def quizzes_table(d: ClassDashboard) -> Table:
     """Graded quizzes, live games and topics, each row marked with its kind; graded and game never mixed."""
     rows: list[tuple] = []
     rows += [("Graded quiz", q.title, q.date, q.takers, q.complete, q.average, q.lowest, q.highest, None, "")
              for q in d.graded_quizzes]
     rows += [("Live game", g.title, g.date, g.players, None, None, None, None, _rate_pct(g.correct_rate), "")
              for g in d.games]
+    # topics: graded then game, each weakest first (as the Quizzes tab ranks them); without enough data last
+    weakest = sorted(d.topics, key=lambda t: (t.quiz_type != "graded", not t.enough_data,
+                                              t.correct_rate if t.correct_rate is not None else 2.0,
+                                              (t.topic or "").lower()))
     rows += [("Graded topic" if t.quiz_type == "graded" else "Game topic", t.topic or "No topic", None, t.students,
               None, None, None, None, _rate_pct(t.correct_rate), "yes" if t.enough_data else "no")
-             for t in d.topics]
-    return _write(["Kind", "Name", "Date", "Students", "Complete scores", "Average %", "Lowest %", "Highest %",
-                   "Correct rate %", "Enough data"], rows)
+             for t in weakest]
+    return (["Kind", "Name", "Date", "Students", "Complete scores", "Average %", "Lowest %", "Highest %",
+             "Correct rate %", "Enough data"], rows)
 
 
-def at_risk_csv(alert_list) -> str:
+def at_risk_table(alert_list) -> Table:
     """The working at-risk list (active alerts not dismissed, as the At-risk tab shows it), one row per alert."""
-    return _write(["Matric no", "Name", "Rule", "Evidence", "Since", "Follow-up", "Note", "Followed up by",
-                   "Followed up on"],
-                  ((s.matric_no, s.name, a.rule_label, a.detail, a.raised_at.date(),
-                    (a.follow_up or "").replace("_", " "), a.follow_up_note, a.follow_up_by_name,
-                    a.follow_up_at.date() if a.follow_up_at else None)
-                   for s in alert_list.students for a in s.alerts))
+    return (["Matric no", "Name", "Rule", "Evidence", "Since", "Follow-up", "Note", "Followed up by",
+             "Followed up on"],
+            [(s.matric_no, s.name, a.rule_label, a.detail, a.raised_at.date(),
+              (a.follow_up or "").replace("_", " "), a.follow_up_note, a.follow_up_by_name,
+              a.follow_up_at.date() if a.follow_up_at else None)
+             for s in alert_list.students for a in s.alerts])
+
+
+def section_table(d: ClassDashboard, section: str, alert_list=None) -> Table:
+    """The table of one section; `alert_list` (S65 `AlertList`) is needed for `at_risk`."""
+    if section == "attendance":
+        return attendance_table(d)
+    if section == "participation":
+        return participation_table(d)
+    if section == "quizzes":
+        return quizzes_table(d)
+    if section == "at_risk":
+        return at_risk_table(alert_list)
+    return students_table(d)          # everything, students
 
 
 def section_csv(d: ClassDashboard, section: str, alert_list=None) -> str:
     """The CSV of one section; `alert_list` (S65 `AlertList`) is needed for `at_risk`."""
-    if section == "attendance":
-        return attendance_csv(d)
-    if section == "participation":
-        return participation_csv(d)
-    if section == "quizzes":
-        return quizzes_csv(d)
-    if section == "at_risk":
-        return at_risk_csv(alert_list)
-    return dashboard_csv(d)          # everything, students
+    return _write(section_table(d, section, alert_list))
+
+
+# ── Excel workbook of several categories (S66, Shino 2026-12-13) ──────────────
+# The Export sheet's ticked categories, one worksheet each (the same rows as each section's CSV) after an "About"
+# sheet with the course, the range and when it was exported.
+
+XLSX_SECTIONS = ("students", "attendance", "participation", "quizzes", "at_risk")
+XLSX_SHEET_NAMES = {"students": "Students summary", "attendance": "Attendance", "participation": "Participation",
+                    "quizzes": "Quizzes", "at_risk": "At risk"}
+XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+def parse_sections(raw: str) -> list[str]:
+    """`attendance,quizzes` → the known categories in the app's order, without repeats. ValueError for an empty
+    list or an unknown name."""
+    asked = [x.strip() for x in raw.split(",") if x.strip()]
+    if not asked:
+        raise ValueError("Choose at least one category")
+    unknown = sorted({x for x in asked if x not in XLSX_SECTIONS})
+    if unknown:
+        raise ValueError(f"Unknown categories: {', '.join(unknown)}")
+    return [x for x in XLSX_SECTIONS if x in asked]
+
+
+def range_text(d: ClassDashboard) -> str:
+    if not d.from_date and not d.to_date:
+        return "Whole semester"
+    if d.from_date and d.to_date:
+        return f"{d.from_date.isoformat()} to {d.to_date.isoformat()}"
+    return f"from {d.from_date.isoformat()}" if d.from_date else f"until {d.to_date.isoformat()}"
+
+
+def xlsx_filename(d: ClassDashboard, sections: list[str]) -> str:
+    """analytics_<course>[_<categories>][_<from>_<to>].xlsx; all five categories carry no category part."""
+    part = "" if list(sections) == list(XLSX_SECTIONS) else "_" + "-".join(sections)
+    # an at-risk-only workbook is the current list whatever the range
+    span = "" if list(sections) == ["at_risk"] else _span(d)
+    return f"analytics_{_code(d)}{part}{span}.xlsx"
+
+
+def _xlsx_cell(value):
+    """`safe_cell`, and without the control characters Excel can't store (a note with one would otherwise fail)."""
+    value = safe_cell(value)
+    return ILLEGAL_CHARACTERS_RE.sub("", value) if isinstance(value, str) else value
+
+
+def _width(rows: list[tuple], i: int, title: str) -> int:
+    longest = max([len(str(title))] + [len(str(r[i])) for r in rows if r[i] is not None])
+    return min(max(10, longest + 2), 50)
+
+
+def sections_xlsx(d: ClassDashboard, sections: list[str], alert_list=None, exported_at: datetime | None = None
+                  ) -> bytes:
+    """The workbook: "About", then one sheet per category in `sections` (already checked by `parse_sections`)."""
+    bold = Font(bold=True)
+    wb = Workbook()
+    about = wb.active
+    about.title = "About"
+    lines = [["SmartClass learning analytics"], [],
+             ["Course", f"{d.course_code} — {d.course_name}"], ["Range", range_text(d)],
+             ["Exported", (exported_at or now_myt()).strftime("%Y-%m-%d %H:%M")],
+             ["Sheets", ", ".join(XLSX_SHEET_NAMES[s] for s in sections)]]
+    if "at_risk" in sections:
+        lines.append(["Note", "At risk is the current list of open alerts, whatever the range."])
+    for line in lines:
+        about.append([_xlsx_cell(v) for v in line])
+    about["A1"].font = Font(bold=True, size=14)
+    for r in range(3, about.max_row + 1):
+        about.cell(row=r, column=1).font = bold
+    about.column_dimensions["A"].width = 12
+    about.column_dimensions["B"].width = 60
+
+    for section in sections:
+        header, rows = section_table(d, section, alert_list)
+        ws = wb.create_sheet(XLSX_SHEET_NAMES[section])
+        ws.append(header)
+        for cell in ws[1]:
+            cell.font = bold
+        for row in rows:
+            ws.append([_xlsx_cell(v) for v in row])
+        ws.freeze_panes = "A2"
+        for i, title in enumerate(header):
+            ws.column_dimensions[get_column_letter(i + 1)].width = _width(rows, i, title)
+
+    out = io.BytesIO()
+    wb.save(out)
+    return out.getvalue()

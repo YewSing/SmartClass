@@ -294,26 +294,68 @@ export const SECTIONS = [
 export const csvSection = (key) => SECTIONS.find(s => s.key === key)?.csv ?? null
 
 // The server's file name: analytics_<course>[_<section>][_<from>_<to>].csv
+const safeCode = (code) => String(code ?? '').split('').filter(ch => /[A-Za-z0-9_-]/.test(ch)).join('') || 'course'
+const spanPart = (params) =>
+  params.from && params.to ? `_${params.from.replaceAll('-', '')}_${params.to.replaceAll('-', '')}` : ''
+
 export function csvFilename(code, section, params = {}) {
-  const safe = String(code ?? '').split('').filter(ch => /[A-Za-z0-9_-]/.test(ch)).join('') || 'course'
   const part = section && section !== 'everything' ? `_${section}` : ''
   // the at-risk list is the current one whatever the range, so its name carries no dates
-  const span = section !== 'at_risk' && params.from && params.to
-    ? `_${params.from.replaceAll('-', '')}_${params.to.replaceAll('-', '')}` : ''
-  return `analytics_${safe}${part}${span}.csv`
+  const span = section !== 'at_risk' ? spanPart(params) : ''
+  return `analytics_${safeCode(code)}${part}${span}.csv`
 }
 
-// The Export sheet's "This tab" choice: the CSV of the tab being viewed, or null for a tab with none (Thresholds)
-export function tabExport(key, code, params = {}) {
-  const info = SECTIONS.find(s => s.key === key)
-  if (!info?.csv) return null
+// ─── Export sheet: categories (Shino 2026-12-13) ─────────────────────────────
+// The lecturer ticks categories: one downloads its CSV, two or more one Excel file with a sheet per category.
+// Keys are the server's section names; the order is the workbook's sheet order.
+
+export const EXPORT_CATEGORIES = [
+  { key: 'students', label: 'Students summary', sub: 'One row per student, all indicators' },
+  { key: 'attendance', label: 'Attendance', sub: 'Each class: present, late, excused, absent' },
+  { key: 'participation', label: 'Participation', sub: 'Each class: questions, polls, reactions' },
+  { key: 'quizzes', label: 'Quizzes', sub: 'Graded quizzes, live games, weakest topics first' },
+  { key: 'at_risk', label: 'At risk', sub: 'The current list of open alerts' },
+]
+const CATEGORY_KEYS = EXPORT_CATEGORIES.map(c => c.key)
+
+// Ticked when the sheet opens: the tab being viewed (Overview = All, Thresholds = none)
+export function defaultCategories(tabKey) {
+  if (tabKey === 'overview') return [...CATEGORY_KEYS]
+  const csv = csvSection(tabKey)
+  return csv && CATEGORY_KEYS.includes(csv) ? [csv] : []
+}
+
+const ordered = (keys) => CATEGORY_KEYS.filter(k => keys.includes(k))
+
+export function toggleCategory(picked = [], key) {
+  return ordered(picked.includes(key) ? picked.filter(k => k !== key) : [...picked, key])
+}
+
+export const allPicked = (picked = []) => CATEGORY_KEYS.every(k => picked.includes(k))
+
+// "All" ticks every category, or clears them all when every one is already ticked
+export const toggleAll = (picked = []) => (allPicked(picked) ? [] : [...CATEGORY_KEYS])
+
+// The server's workbook name: analytics_<course>[_<categories>][_<from>_<to>].xlsx (no category part for all)
+export function xlsxFilename(code, sections, params = {}) {
+  const keys = ordered(sections)
+  const part = keys.length === CATEGORY_KEYS.length ? '' : `_${keys.join('-')}`
+  // an at-risk-only workbook is the current list whatever the range
+  const span = keys.length === 1 && keys[0] === 'at_risk' ? '' : spanPart(params)
+  return `analytics_${safeCode(code)}${part}${span}.xlsx`
+}
+
+// What the Download button does: null with nothing ticked, the CSV of one category, or the workbook of several
+export function exportPlan(picked = [], code, params = {}) {
+  const keys = ordered(picked)
+  if (!keys.length) return null
+  if (keys.length === 1) {
+    const label = EXPORT_CATEGORIES.find(c => c.key === keys[0]).label
+    return { kind: 'csv', section: keys[0], filename: csvFilename(code, keys[0], params), button: `Download ${label} CSV` }
+  }
   return {
-    section: info.csv,
-    label: info.key === 'overview' ? 'Overview (everything)' : info.label,
-    button: `Download ${info.label} CSV`,
-    filename: csvFilename(code, info.csv, params),
-    // the at-risk list is the current one, whatever the range
-    current: info.csv === 'at_risk',
+    kind: 'xlsx', sections: keys, filename: xlsxFilename(code, keys, params),
+    button: keys.length === CATEGORY_KEYS.length ? 'Download all (Excel)' : `Download ${keys.length} categories (Excel)`,
   }
 }
 

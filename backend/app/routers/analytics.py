@@ -74,6 +74,26 @@ async def class_analytics_csv(occurrence_id: int, from_: date | None = Query(Non
                              f'attachment; filename="{views.csv_filename(d, section)}"'})
 
 
+@router.get("/lecturer/classes/{occurrence_id}/analytics/export.xlsx")
+async def class_analytics_xlsx(occurrence_id: int, sections: str = Query(...),
+                               from_: date | None = Query(None, alias="from"), to: date | None = Query(None),
+                               db: AsyncSession = Depends(get_db), actor: User = Depends(_staff)):
+    """Several analytics categories as one Excel workbook (FR-707, S66): an "About" sheet, then one sheet per
+    category in `sections` (comma list of students, attendance, participation, quizzes, at_risk), each with the same
+    rows as that section's CSV. 422 for an empty list or an unknown category."""
+    await _class(db, actor, occurrence_id)          # access first: 403/404 before any 422
+    try:
+        picked = views.parse_sections(sections)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(e)) from e
+    d = await _dashboard(db, actor, occurrence_id, from_, to)
+    alert_list = (await alert_followup.list_for_course(db, d.course_id, "active", False)
+                  if "at_risk" in picked else None)
+    return Response(content=views.sections_xlsx(d, picked, alert_list), media_type=views.XLSX_MEDIA_TYPE,
+                    headers={"Content-Disposition":
+                             f'attachment; filename="{views.xlsx_filename(d, picked)}"'})
+
+
 @router.get("/lecturer/classes/{occurrence_id}/analytics/students/{student_id}",
             response_model=views.StudentView)
 async def student_analytics(occurrence_id: int, student_id: int, from_: date | None = Query(None, alias="from"),

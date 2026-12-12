@@ -4,6 +4,7 @@ import {
 import { registerPush, unregisterPush } from './pushRegistration'
 import { pushEnv } from './pushDevice'
 import { saveCsv } from './saveCsv'
+import { saveXlsx } from './saveXlsx'
 import { dayMonth, hhmm, minutesBetween, rosterStatus, cleanReason } from './attendance'
 import { rangeQuery } from './analytics'
 
@@ -267,6 +268,12 @@ export const exportAnalyticsCsv = async (occId, filename, range = {}, section = 
   const q = rangeQuery(range)
   const res = await apiCallRaw('GET', `${an(occId)}/export.csv${q}${q ? '&' : '?'}section=${encodeURIComponent(section)}`)
   return saveCsv(await res.text(), filename)
+}
+// Several categories as one Excel file (S66): sections = ['attendance', 'quizzes', …]
+export const exportAnalyticsXlsx = async (occId, filename, range = {}, sections = []) => {
+  const q = rangeQuery(range)
+  const res = await apiCallRaw('GET', `${an(occId)}/export.xlsx${q}${q ? '&' : '?'}sections=${encodeURIComponent(sections.join(','))}`)
+  return saveXlsx(await res.arrayBuffer(), filename)
 }
 export const getRiskRules = (occId) => apiCall('GET', `${an(occId)}/rules`)
 export const saveRiskRules = (occId, body) => apiCall('PUT', `${an(occId)}/rules`, body)

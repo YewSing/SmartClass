@@ -1105,7 +1105,20 @@ quiz results included). Optional `?from=&to=` (inclusive dates; 422 if from > to
   Correct rate %, Enough data`; `at_risk` = the working list (active alerts not dismissed, as the S65 default list)
   `Matric no, Name, Rule, Evidence, Since, Follow-up, Note, Followed up by, Followed up on`. File name
   `analytics_<course>[_<section>][_<from>_<to>].csv` (no section part for `everything`; `at_risk` ignores the range,
-  so its name has no dates). Same access checks.
+  so its name has no dates). Same access checks. The `quizzes` topics come graded then game, each weakest first
+  (topics without enough data last), as the Quizzes tab ranks them.
+- `GET /lecturer/classes/{occurrence_id}/analytics/export.xlsx?sections=attendance,quizzes&from=&to=` (S66, Shino
+  2026-12-13) → Excel attachment (`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`) for the Export
+  sheet's two or more ticked categories. `sections` = comma list of `students, attendance, participation, quizzes,
+  at_risk` (required; repeats ignored; 422 for an empty list or an unknown name, `everything` included). Sheets:
+  `About` (Course `<code> — <name>`, Range `Whole semester` | `<from> to <to>`, Exported `YYYY-MM-DD HH:MM` Malaysia
+  time, Sheets, and a Note when At risk is included), then one per category in that order, named `Students summary`,
+  `Attendance`, `Participation`, `Quizzes`, `At risk`, each with the same header and rows as that section's CSV
+  (numbers and dates as Excel values; formula-like text gets a leading `'`). File name
+  `analytics_<course>[_<categories joined by ->][_<from>_<to>].xlsx` (no category part when all five; an
+  at-risk-only workbook has no dates). Same access checks as the CSV (teaching lecturer or admin; 403/404 come before
+  any 422). App: `api.exportAnalyticsXlsx`, saved by `services/saveXlsx(.web).js` (browser download, or the Android
+  folder already chosen for CSVs / iPhone share sheet).
 - **At-risk rules (FR-708)**, `rules.evaluate(indicators, rule_settings=None)` (pure): `attendance_rate` (rate <
   `ANALYTICS_RISK_MIN_ATTENDANCE` 80), `consecutive_absences` (≥ `ANALYTICS_RISK_CONSECUTIVE_ABSENCES` 3),
   `declining_scores` (`declining_run` ≥ `ANALYTICS_RISK_DECLINING_QUIZZES` 3), `participation_drop` (average of the

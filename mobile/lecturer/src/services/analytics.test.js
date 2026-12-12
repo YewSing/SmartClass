@@ -6,8 +6,10 @@ import {
   defaultText, THRESHOLDS, NOTE_MAX, hitText,
   parseYmd, makeRange, stepRange, canStep, isLatest, customRange, rangeParams, rangeLabel, csvSection, csvFilename,
   toneFor, density, attendanceSeries, participationSeries, oneClassText, attendanceSplit, overallAttendance,
-  standingSplit, mostAbsent, quizBars, topicBars, kpis, tabExport,
+  standingSplit, mostAbsent, quizBars, topicBars, kpis,
+  EXPORT_CATEGORIES, defaultCategories, toggleCategory, toggleAll, allPicked, exportPlan, xlsxFilename,
 } from './analytics.js'
+import { bytesToBase64 } from './base64.js'
 
 const SETTINGS = {
   course_id: 7, min_attendance: 80, consecutive_absences: 3, declining_quizzes: 3, participation_drop: 0.5,
@@ -183,21 +185,51 @@ test('section CSV names follow the server', () => {
   assert.equal(csvFilename('E2E701', 'at_risk', { from: '2026-12-07', to: '2026-12-13' }), 'analytics_E2E701_at_risk.csv')
 })
 
-test('the Export sheet offers the CSV of the tab being viewed', () => {
+test('the Export sheet ticks the tab being viewed, Overview ticks All', () => {
+  const all = ['students', 'attendance', 'participation', 'quizzes', 'at_risk']
+  assert.deepEqual(EXPORT_CATEGORIES.map(c => c.key), all)
+  assert.deepEqual(defaultCategories('overview'), all)
+  assert.deepEqual(defaultCategories('attendance'), ['attendance'])
+  assert.deepEqual(defaultCategories('students'), ['students'])
+  assert.deepEqual(defaultCategories('risk'), ['at_risk'])
+  assert.deepEqual(defaultCategories('settings'), [])         // Thresholds has nothing to export
+  assert.deepEqual(defaultCategories('nope'), [])
+  // ticking keeps the sheet order; "All" ticks every one, or clears them when all are ticked
+  assert.deepEqual(toggleCategory(['quizzes'], 'attendance'), ['attendance', 'quizzes'])
+  assert.deepEqual(toggleCategory(['attendance', 'quizzes'], 'quizzes'), ['attendance'])
+  assert.deepEqual(toggleAll(['quizzes']), all)
+  assert.deepEqual(toggleAll(all), [])
+  assert.equal(allPicked(all), true)
+  assert.equal(allPicked(['quizzes']), false)
+})
+
+test('one category downloads its CSV, several one Excel file', () => {
   const week = { from: '2026-12-07', to: '2026-12-13' }
-  assert.deepEqual(tabExport('attendance', 'E2E701', week), {
-    section: 'attendance', label: 'Attendance', button: 'Download Attendance CSV',
-    filename: 'analytics_E2E701_attendance_20261207_20261213.csv', current: false,
+  assert.equal(exportPlan([], 'E2E701', week), null)
+  assert.deepEqual(exportPlan(['attendance'], 'E2E701', week), {
+    kind: 'csv', section: 'attendance', filename: 'analytics_E2E701_attendance_20261207_20261213.csv',
+    button: 'Download Attendance CSV',
   })
-  const overview = tabExport('overview', 'E2E701')
-  assert.equal(overview.section, 'everything')
-  assert.equal(overview.label, 'Overview (everything)')
-  assert.equal(overview.filename, 'analytics_E2E701.csv')
-  const risk = tabExport('risk', 'E2E701', week)
-  assert.equal(risk.current, true)
-  assert.equal(risk.filename, 'analytics_E2E701_at_risk.csv')
-  assert.equal(tabExport('settings', 'E2E701'), null)       // Thresholds has no CSV
-  assert.equal(tabExport('nope', 'E2E701'), null)
+  assert.equal(exportPlan(['at_risk'], 'E2E701', week).filename, 'analytics_E2E701_at_risk.csv')
+  assert.equal(exportPlan(['students'], 'E2E701').button, 'Download Students summary CSV')
+  assert.deepEqual(exportPlan(['quizzes', 'attendance'], 'E2E701', week), {
+    kind: 'xlsx', sections: ['attendance', 'quizzes'], filename: 'analytics_E2E701_attendance-quizzes_20261207_20261213.xlsx',
+    button: 'Download 2 categories (Excel)',
+  })
+  const all = exportPlan(defaultCategories('overview'), 'WIA 2005/x')
+  assert.equal(all.filename, 'analytics_WIA2005x.xlsx')
+  assert.equal(all.button, 'Download all (Excel)')
+  assert.equal(xlsxFilename('E2E701', EXPORT_CATEGORIES.map(c => c.key), week), 'analytics_E2E701_20261207_20261213.xlsx')
+})
+
+test('bytes to base64 for saving the Excel file', () => {
+  for (const text of ['', 'f', 'fo', 'foo', 'foob', 'fooba', 'foobar', 'PK\u0003\u0004 workbook']) {
+    const bytes = new TextEncoder().encode(text)
+    assert.equal(bytesToBase64(bytes), Buffer.from(bytes).toString('base64'))
+    assert.equal(bytesToBase64(bytes.buffer), Buffer.from(bytes).toString('base64'))   // an ArrayBuffer too
+  }
+  const binary = Uint8Array.from({ length: 256 }, (_, i) => i)
+  assert.equal(bytesToBase64(binary), Buffer.from(binary).toString('base64'))
 })
 
 // ─── S66 rework: chart data ──────────────────────────────────────────────────
