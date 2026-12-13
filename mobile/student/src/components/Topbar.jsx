@@ -15,18 +15,12 @@ export default function Topbar({ title, sub, onBack, right }) {
 
             <Ionicons name="arrow-back" size={22} color={C.text} />
           </TouchableOpacity>
-        ) : (
-          <View style={styles.backPlaceholder} />
-        )}
+        ) : null}
         <View style={styles.titleWrap}>
           <Text style={styles.title} numberOfLines={1}>{title}</Text>
           {sub ? <Text style={styles.sub} numberOfLines={1}>{sub}</Text> : null}
         </View>
-        {right ? (
-          <View style={styles.right}>{right}</View>
-        ) : (
-          <View style={styles.backPlaceholder} />
-        )}
+        {right ? <View style={styles.right}>{right}</View> : null}
       </View>
     </View>
   )
@@ -49,21 +43,18 @@ const styles = StyleSheet.create({
     width: 32,
     alignItems: 'flex-start',
   },
-  backPlaceholder: {
-    width: 32,
-  },
   titleWrap: {
     flex: 1,
   },
   title: {
-    fontSize: 16,
+    fontSize: 17,
     fontWeight: '700',
     color: C.text,
   },
   sub: {
     fontSize: 12,
     color: C.textSub,
-    marginTop: 1,
+    marginTop: 2,
   },
   right: {
     alignItems: 'flex-end',

@@ -159,3 +159,38 @@ async def test_only_the_teaching_lecturer(shino_class, clock):
     await call(c, c.student_user_ids[0], "student", "get", URL, expect=403)
     async with c.client() as anon:
         assert (await anon.get(URL)).status_code in (401, 403)
+
+
+async def set_day(session_id: int, day) -> None:
+    async with AsyncSessionLocal() as db:
+        await db.execute(update(AttendanceSession).where(AttendanceSession.id == session_id)
+                         .values(class_date=day, opened_at=datetime.combine(day, datetime.min.time()).replace(hour=8)))
+        await db.commit()
+
+
+async def test_filter_by_course_and_class_date(shino_class, clock):
+    from datetime import date
+
+    c = shino_class
+    s1 = c.session_id
+    await call(c, c.student_user_ids[0], "student", "post", iurl(c, "questions"),
+               json={"text": "week one", "anonymous": False}, expect=201)
+    await end_class(s1)
+    s2 = await second_session(c)
+    await call(c, c.student_user_ids[1], "student", "post", iurl(c, "confusion", sid=s2), json={}, expect=201)
+    await set_day(s1, date(2026, 11, 16))
+    await set_day(s2, date(2026, 11, 23))
+
+    ids = lambda body: [s["attendance_session_id"] for s in body["sessions"]]  # noqa: E731
+    assert ids(await listing(c, **{"from": "2026-11-20", "to": "2026-11-26"})) == [s2]
+    assert ids(await listing(c, **{"from": "2026-11-16", "to": "2026-11-16"})) == [s1]
+    week = await listing(c, **{"from": "2026-11-01", "to": "2026-11-30"})
+    assert ids(week) == [s2, s1] and week["total"] == 2
+    assert (await listing(c, **{"from": "2026-12-01", "to": "2026-12-31"}))["total"] == 0
+
+    async with AsyncSessionLocal() as db:
+        course_id = (await db.get(ClassOccurrence, c.occurrence_id)).course_id
+        other_course = (await db.get(ClassOccurrence, c.other_occurrence_id)).course_id
+    assert ids(await listing(c, course_id=course_id)) == [s2, s1]
+    assert (await listing(c, course_id=other_course))["total"] == 0
+    await listing(c, expect=422, **{"from": "2026-11-30", "to": "2026-11-01"})

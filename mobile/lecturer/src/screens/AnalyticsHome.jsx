@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import {
-  View, Text, TouchableOpacity, StyleSheet, Modal, FlatList, ScrollView, TextInput, ActivityIndicator,
+  View, Text, TouchableOpacity, StyleSheet, ScrollView, TextInput, ActivityIndicator,
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useLecturer } from '../context/LecturerContext'
@@ -9,13 +9,14 @@ import Badge from '../components/Badge'
 import { Card, Heading, Muted, Btn, Toggle, Pills, IxSheet, ixStyles } from '../components/InteractionParts'
 import { LineChart, Donut, HBars, TONE_COLOR } from '../components/AnalyticsCharts'
 import AnalyticsExportSheet from '../components/AnalyticsExportSheet'
+import { Dropdown, RangeBar } from '../components/PickerParts'
 import * as api from '../services/api'
 import {
   studentCells, sortStudents, ruleLabel, shortDate, pct, ratePct, num, FOLLOW_UPS, NOTE_MAX, followUpBadge,
   followUpBody, replaceAlert, THRESHOLDS, RULES, rulesForm, rulesBody, defaultText,
-  RANGE_KINDS, makeRange, stepRange, canStep, isLatest, customRange, rangeParams, rangeLabel, SECTIONS,
+  makeRange, rangeParams, rangeLabel, SECTIONS,
   toneFor, density, attendanceSeries, participationSeries, oneClassText, attendanceSplit,
-  overallAttendance, standingSplit, mostAbsent, quizBars, topicBars, kpis, QUIZ_PASS,
+  overallAttendance, standingSplit, mostAbsent, quizBars, topicList, kpis, QUIZ_PASS,
 } from '../services/analytics'
 import { C } from '../theme'
 
@@ -24,39 +25,6 @@ import { C } from '../theme'
 // chart per category), Attendance, Participation, Quizzes (FR-703), Students with a drill-down (FR-704), At risk with
 // follow-up (FR-712) and Thresholds (FR-709). The top bar's one Export opens a sheet with M3's attendance report
 // (FR-310, unchanged) and the CSV of the tab being viewed (FR-707).
-
-function Dropdown({ value, items, onChange, testID }) {
-  const [open, setOpen] = useState(false)
-  const selected = items.find(i => i.value === value)
-  return (
-    <>
-      <TouchableOpacity style={dd.box} onPress={() => setOpen(true)} activeOpacity={0.7} testID={testID}
-        accessibilityRole="button">
-        <Text style={dd.label} numberOfLines={1}>{selected?.label ?? '—'}</Text>
-        <Ionicons name="chevron-down" size={14} color={C.text} />
-      </TouchableOpacity>
-      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <TouchableOpacity style={dd.overlay} onPress={() => setOpen(false)} activeOpacity={1}>
-          <View style={dd.sheet}>
-            <FlatList
-              data={items}
-              keyExtractor={i => String(i.value)}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={[dd.option, item.value === value && dd.optionActive]}
-                  onPress={() => { onChange(item.value); setOpen(false) }}
-                  testID={testID ? `${testID}-option` : undefined}
-                >
-                  <Text style={[dd.optionText, item.value === value && dd.optionTextActive]}>{item.label}</Text>
-                </TouchableOpacity>
-              )}
-            />
-          </View>
-        </TouchableOpacity>
-      </Modal>
-    </>
-  )
-}
 
 function Row({ title, sub, right, testID, onPress }) {
   const Wrap = onPress ? TouchableOpacity : View
@@ -82,73 +50,6 @@ function LoadFailed({ message, onRetry, testID }) {
 }
 
 const toneText = (tone) => ({ color: tone === 'bad' ? C.redDk : tone === 'near' ? C.orangeDk : tone === 'good' ? C.greenDk : C.text })
-
-// ─── time range ──────────────────────────────────────────────────────────────
-
-function RangeBar({ range, onChange }) {
-  const [picking, setPicking] = useState(false)
-  const [from, setFrom] = useState('')
-  const [to, setTo] = useState('')
-  const [error, setError] = useState(null)
-
-  const openCustom = () => {
-    const start = range.from ? range : makeRange('custom')
-    setFrom(start.from)
-    setTo(start.to)
-    setError(null)
-    setPicking(true)
-  }
-  const pickKind = (kind) => {
-    if (kind === 'custom') openCustom()
-    else if (kind !== range.kind) onChange(makeRange(kind))
-  }
-  const apply = () => {
-    const r = customRange(from, to)
-    if (r.error) { setError(r.error); return }
-    setPicking(false)
-    onChange(r.range)
-  }
-
-  return (
-    <View style={s.rangeRow}>
-      <View style={s.rangeKind}>
-        <Dropdown value={range.kind} items={RANGE_KINDS} onChange={pickKind} testID="analytics-range" />
-      </View>
-      {canStep(range) ? (
-        <View style={s.stepper}>
-          <TouchableOpacity style={s.stepBtn} onPress={() => onChange(stepRange(range, -1))} testID="analytics-range-prev"
-            accessibilityRole="button" accessibilityLabel={`Earlier ${range.kind}`}>
-            <Ionicons name="chevron-back" size={16} color={C.text} />
-          </TouchableOpacity>
-          <Text style={s.rangeLabel} testID="analytics-range-label">{rangeLabel(range)}</Text>
-          <TouchableOpacity style={[s.stepBtn, isLatest(range) && s.disabled]} disabled={isLatest(range)}
-            onPress={() => onChange(stepRange(range, 1))} testID="analytics-range-next" accessibilityRole="button"
-            accessibilityLabel={`Later ${range.kind}`} accessibilityState={{ disabled: isLatest(range) }}>
-            <Ionicons name="chevron-forward" size={16} color={C.text} />
-          </TouchableOpacity>
-        </View>
-      ) : range.kind === 'custom' ? (
-        <TouchableOpacity style={s.stepper} onPress={openCustom} testID="analytics-range-custom" accessibilityRole="button">
-          <Ionicons name="calendar-outline" size={15} color={C.primary} />
-          <Text style={s.rangeLabel} testID="analytics-range-label">{rangeLabel(range)}</Text>
-        </TouchableOpacity>
-      ) : null}
-      <IxSheet visible={picking} title="Custom range" onClose={() => setPicking(false)} testID="analytics-range-sheet">
-        <View style={s.sheetBody}>
-          <Text style={ixStyles.label}>From</Text>
-          <TextInput value={from} onChangeText={v => { setFrom(v); setError(null) }} placeholder="YYYY-MM-DD"
-            style={ixStyles.input} testID="analytics-range-from" accessibilityLabel="From date" maxLength={10} />
-          <Text style={ixStyles.label}>To</Text>
-          <TextInput value={to} onChangeText={v => { setTo(v); setError(null) }} placeholder="YYYY-MM-DD"
-            style={ixStyles.input} testID="analytics-range-to" accessibilityLabel="To date" maxLength={10} />
-          <Muted>Both days are included.</Muted>
-          {error ? <Text style={ixStyles.formError} testID="analytics-range-error">{error}</Text> : null}
-          <Btn label="Show this range" kind="primary" wide onPress={apply} testID="analytics-range-apply" />
-        </View>
-      </IxSheet>
-    </View>
-  )
-}
 
 // A chart with too little data: one class is a figure with a sentence, none is a short empty state
 function Sparse({ points, kind, range, onWhole, testID, children }) {
@@ -334,8 +235,8 @@ function Quizzes({ d, range, onWhole }) {
   const games = d.games.map(g => ({ key: String(g.quiz_id), label: g.title, value: g.correct_rate == null ? null : g.correct_rate * 100,
     text: ratePct(g.correct_rate), tone: toneFor(g.correct_rate == null ? null : g.correct_rate * 100, QUIZ_PASS),
     sub: `${shortDate(g.date)} · ${g.players} played · ${g.questions_asked} questions` }))
-  const gradedTopics = topicBars(d.topics, 'graded')
-  const gameTopics = topicBars(d.topics, 'game')
+  const gradedTopics = topicList(d.topics, 'graded')
+  const gameTopics = topicList(d.topics, 'game')
   if (!graded.length && !games.length) {
     return <Card><Empty range={range} onWhole={onWhole} testID="analytics-quiz-none" what="No quizzes or games" /></Card>
   }
@@ -356,17 +257,37 @@ function Quizzes({ d, range, onWhole }) {
       <Card>
         <Heading>Weakest topics</Heading>
         <Text style={s.subhead}>Graded quizzes</Text>
-        {gradedTopics.length ? <HBars bars={gradedTopics} name="Graded topic mastery, weakest first" itemTestID="analytics-topic" />
-          : <Muted>No graded questions with topics.</Muted>}
-        {gameTopics.length ? (
+        <TopicBars list={gradedTopics} name="Graded topic mastery, weakest first" itemTestID="analytics-topic"
+          empty="No graded topics with enough answers yet." testID="analytics-topics" />
+        {gameTopics.all.length || gameTopics.waiting ? (
           <>
             <Text style={s.subhead}>Live games</Text>
-            <HBars bars={gameTopics} name="Game topic mastery, weakest first" itemTestID="analytics-game-topic" />
+            <TopicBars list={gameTopics} name="Game topic mastery, weakest first" itemTestID="analytics-game-topic"
+              empty="No game topics with enough answers yet." testID="analytics-game-topics" />
           </>
         ) : null}
-        <Muted>Grey bars: too few answers on the topic to judge yet.</Muted>
       </Card>
     </>
+  )
+}
+
+// The weakest topics with enough answers; "Show all" opens the rest
+function TopicBars({ list, name, itemTestID, empty, testID }) {
+  const [all, setAll] = useState(false)
+  return (
+    <View testID={testID}>
+      {list.shown.length ? <HBars bars={all ? list.all : list.shown} name={name} itemTestID={itemTestID} />
+        : <Muted>{empty}</Muted>}
+      {list.more ? (
+        <Btn kind="link" label={all ? 'Show the weakest 5' : `Show all ${list.all.length} topics`}
+          onPress={() => setAll(v => !v)} testID={`${testID}-all`} />
+      ) : null}
+      {list.waiting ? (
+        <Muted testID={`${testID}-waiting`}>
+          {`${list.waiting} more topic${list.waiting === 1 ? ' needs' : 's need'} more answers before ${list.waiting === 1 ? 'it is' : 'they are'} shown.`}
+        </Muted>
+      ) : null}
+    </View>
   )
 }
 
@@ -760,6 +681,7 @@ export default function AnalyticsHome({ navigation, route }) {
     <View style={s.screen}>
       <Topbar
         title="Analytics"
+        sub="Attendance, participation, quizzes and students at risk"
         right={
           <TouchableOpacity style={[s.exportBtn, !occId && s.disabled]} onPress={onExport}
             testID="analytics-attendance-export" accessibilityRole="button"
@@ -805,14 +727,6 @@ const s = StyleSheet.create({
   exportBtnText: { fontSize: 13, fontWeight: '600', color: '#fff' },
   pickerRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 6 },
   classPick: { flexGrow: 1, flexBasis: 260, flexDirection: 'row' },
-  rangeRow: { flexGrow: 1, flexBasis: 300, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  rangeKind: { width: 150, flexDirection: 'row' },
-  stepper: {
-    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-    borderWidth: 1, borderColor: C.border, borderRadius: 8, backgroundColor: C.card, paddingHorizontal: 4, minHeight: 36,
-  },
-  stepBtn: { padding: 6 },
-  rangeLabel: { flex: 1, textAlign: 'center', fontSize: 13, fontWeight: '500', color: C.text },
   captionRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 6 },
   kpis: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
   kpi: {
@@ -881,19 +795,3 @@ const s = StyleSheet.create({
   defaultText: { fontSize: 11, color: C.textHint },
 })
 
-const dd = StyleSheet.create({
-  box: {
-    flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6,
-    borderWidth: 1, borderColor: C.border, borderRadius: 8, backgroundColor: C.card,
-    paddingHorizontal: 10, paddingVertical: 8, minHeight: 36,
-  },
-  label: { flex: 1, fontSize: 13, fontWeight: '500', color: C.text },
-  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'flex-end' },
-  sheet: {
-    backgroundColor: C.card, borderTopLeftRadius: 16, borderTopRightRadius: 16, maxHeight: 320, paddingVertical: 8,
-  },
-  option: { paddingHorizontal: 20, paddingVertical: 14 },
-  optionActive: { backgroundColor: C.blueLt },
-  optionText: { fontSize: 14, color: C.text },
-  optionTextActive: { color: C.primary, fontWeight: '600' },
-})

@@ -1,5 +1,5 @@
 // The student's own learning insights, one course at a time (plan-shino.md S67; FR-705, FR-706).
-// Course chips at the top; then attendance, engagement in class, graded quizzes, class games and topic
+// Course chips and a time range (whole semester, week, month or custom) at the top; then attendance, engagement in class, graded quizzes, class games and topic
 // mastery (graded and game kept apart). Everything comes from GET /student/me/insights (S62), which only
 // ever returns the signed-in student's own data. A figure below its minimum reads "Not enough data yet".
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -9,9 +9,11 @@ import { Ionicons } from '@expo/vector-icons'
 import Topbar from '../components/Topbar'
 import Badge from '../components/Badge'
 import { LoadError } from '../components/InteractionParts'
+import { RangeBar } from '../components/PickerParts'
 import { dashStyles } from '../components/DashboardParts'
 import { getInsightCourses, getMyInsights } from '../services/api'
 import { insightsView, pickCourse } from '../services/insights'
+import { makeRange, rangeLabel, rangeParams } from '../services/range'
 import { C } from '../theme'
 
 const TONE = {
@@ -55,10 +57,9 @@ function Counts({ items }) {
   )
 }
 
-function Mastery({ rows, empty, testID }) {
-  if (!rows.length) return <Text style={s.none} testID={`${testID}-empty`}>{empty}</Text>
+function TopicRows({ rows }) {
   return (
-    <View testID={testID}>
+    <>
       {rows.map(r => (
         <View key={r.key} style={s.topic}>
           <View style={s.topicTop}>
@@ -71,6 +72,30 @@ function Mastery({ rows, empty, testID }) {
           <Text style={s.topicNote}>{r.note}</Text>
         </View>
       ))}
+    </>
+  )
+}
+
+// One list for up to three topics; otherwise the weakest and the strongest three
+function Mastery({ groups, empty, testID }) {
+  const { all, weak, strong, waiting } = groups
+  const waitingNote = waiting
+    ? <Text style={s.topicNote} testID={`${testID}-waiting`}>{`${waiting} more topic${waiting === 1 ? ' needs' : 's need'} more answers before ${waiting === 1 ? 'it is' : 'they are'} shown.`}</Text>
+    : null
+  if (!all.length && !weak.length) {
+    return <View><Text style={s.none} testID={`${testID}-empty`}>{empty}</Text>{waitingNote}</View>
+  }
+  return (
+    <View testID={testID}>
+      {all.length ? <TopicRows rows={all} /> : (
+        <>
+          <Text style={s.groupLabel}>Needs practice</Text>
+          <TopicRows rows={weak} />
+          <Text style={[s.groupLabel, s.subGap]}>Strong</Text>
+          <TopicRows rows={strong} />
+        </>
+      )}
+      {waitingNote}
     </View>
   )
 }
@@ -78,6 +103,8 @@ function Mastery({ rows, empty, testID }) {
 export default function Insights({ route }) {
   const [courses, setCourses] = useState(null)
   const [courseId, setCourseId] = useState(route?.params?.courseId ?? null)
+  const [range, setRange] = useState(() => makeRange('semester'))
+  const rangeKey = `${range.from ?? ''}:${range.to ?? ''}`
   const [data, setData] = useState(null)
   const [error, setError] = useState(null)
   const [refreshing, setRefreshing] = useState(false)
@@ -95,13 +122,13 @@ export default function Insights({ route }) {
     }
   }, [])
 
-  const loadInsights = useCallback(async (id) => {
+  const loadInsights = useCallback(async (id, r) => {
     if (id == null) return
     const ticket = ++latest.current
     try {
-      const ins = await getMyInsights(id)
-      if (ticket !== latest.current) return          // a newer course was picked meanwhile
-      setData(ins)
+      const ins = await getMyInsights(id, rangeParams(r))
+      if (ticket !== latest.current) return          // a newer course or range was picked meanwhile
+      setData({ ...ins, rangeKey: `${r?.from ?? ''}:${r?.to ?? ''}` })
       setError(null)
     } catch (e) {
       if (ticket !== latest.current) return
@@ -114,28 +141,29 @@ export default function Insights({ route }) {
   useEffect(() => { loadCourses() }, [loadCourses])
   useEffect(() => {
     if (course?.id == null) return
-    setData(prev => (prev?.course_id === course.id ? prev : null))
+    setData(prev => (prev?.course_id === course.id && prev?.rangeKey === rangeKey ? prev : null))
     setError(null)
-    loadInsights(course.id)
-  }, [course?.id, loadInsights])
+    loadInsights(course.id, range)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- rangeKey stands for range
+  }, [course?.id, rangeKey, loadInsights])
 
   // Back on the tab: read the figures again (a class or quiz result may have come in)
   const first = useRef(true)
   useFocusEffect(useCallback(() => {
     if (first.current) { first.current = false; return }
-    if (course?.id != null) loadInsights(course.id)
-  }, [course?.id, loadInsights]))
+    if (course?.id != null) loadInsights(course.id, range)
+  }, [course?.id, range, loadInsights]))
 
   const onRefresh = async () => {
     setRefreshing(true)
     const list = await loadCourses()
     const c = pickCourse(list, courseId)
-    if (c) await loadInsights(c.id)
+    if (c) await loadInsights(c.id, range)
     setRefreshing(false)
   }
-  const retry = () => (courses == null ? loadCourses() : loadInsights(course?.id))
+  const retry = () => (courses == null ? loadCourses() : loadInsights(course?.id, range))
 
-  const v = data && course && data.course_id === course.id ? insightsView(data) : null
+  const v = data && course && data.course_id === course.id && data.rangeKey === rangeKey ? insightsView(data) : null
 
   return (
     <View style={s.flex}>
@@ -158,6 +186,13 @@ export default function Insights({ route }) {
               )
             })}
           </ScrollView>
+        ) : null}
+
+        {courses?.length ? (
+          <View style={s.range}>
+            <RangeBar range={range} onChange={setRange} testID="insights-range" />
+            {range.kind !== 'semester' ? <Text style={s.rangeNote}>Showing {rangeLabel(range)}</Text> : null}
+          </View>
         ) : null}
 
         {error ? <LoadError title="Couldn't load your insights" message={error} onRetry={retry} testID="insights-error" /> : null}
@@ -229,9 +264,9 @@ export default function Insights({ route }) {
 
             <Section icon="school-outline" title="Topic mastery" testID="insights-mastery">
               <Text style={s.sub}>Graded quizzes</Text>
-              <Mastery rows={v.mastery.graded} empty="No graded quiz topics yet." testID="insights-mastery-graded" />
+              <Mastery groups={v.mastery.graded} empty="No graded quiz topics yet." testID="insights-mastery-graded" />
               <Text style={[s.sub, s.subGap]}>Class games</Text>
-              <Mastery rows={v.mastery.game} empty="No game topics yet." testID="insights-mastery-game" />
+              <Mastery groups={v.mastery.game} empty="No game topics yet." testID="insights-mastery-game" />
             </Section>
           </View>
         ) : null}
@@ -241,6 +276,9 @@ export default function Insights({ route }) {
 }
 
 const s = StyleSheet.create({
+  range: { marginBottom: 10, gap: 4 },
+  groupLabel: { fontSize: 12, fontWeight: '600', color: C.textSub, marginBottom: 4 },
+  rangeNote: { fontSize: 12, color: C.textSub },
   flex: { flex: 1, backgroundColor: C.bg },
   body: { padding: 16, paddingBottom: 32, flexGrow: 1 },
   spinner: { marginTop: 48 },

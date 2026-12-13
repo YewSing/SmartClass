@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {
   initialDashboard, dashboardReducer, attendanceBadge, sessionBadge, classTypeLabel, classMeta,
   rateLabel, rateVariant, overviewCounts, dueLabel, refreshedLabel, moodleLink,
-  attentionPreview, courseCards, slotLabel,
+  attentionPreview, courseCards, slotLabel, liveActivityBySession,
 } from './dashboard.js'
 
 const data = (extra = {}) => ({
@@ -161,4 +161,10 @@ test('classes of one course become one card, lecture first', () => {
   ])
   assert.equal(cards[0].slots[0].when, 'Tue')
   assert.deepEqual(courseCards(null), [])
+})
+
+test('live activity is looked up by class session', () => {
+  const act = { session_id: 7, poll: { id: 1, voted: false }, quick_question: null }
+  assert.deepEqual(liveActivityBySession([act]), { 7: act })
+  assert.deepEqual(liveActivityBySession(null), {})
 })

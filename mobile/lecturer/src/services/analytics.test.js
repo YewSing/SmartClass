@@ -6,7 +6,7 @@ import {
   defaultText, THRESHOLDS, NOTE_MAX, hitText,
   parseYmd, makeRange, stepRange, canStep, isLatest, customRange, rangeParams, rangeLabel, csvSection, csvFilename,
   toneFor, density, attendanceSeries, participationSeries, oneClassText, attendanceSplit, overallAttendance,
-  standingSplit, mostAbsent, quizBars, topicBars, kpis,
+  standingSplit, mostAbsent, quizBars, topicBars, topicList, kpis,
   EXPORT_CATEGORIES, defaultCategories, toggleCategory, toggleAll, allPicked, exportPlan, xlsxFilename,
 } from './analytics.js'
 import { bytesToBase64 } from './base64.js'
@@ -326,4 +326,20 @@ test('KPI cards: the At-risk card is the open-alert count and turns red above 0'
   assert.equal(Object.fromEntries(kpis(d, 0, 80).map(k => [k.key, k]))['at-risk'].tone, 'good')
   assert.equal(Object.fromEntries(kpis(d, null, 80).map(k => [k.key, k]))['at-risk'].value, '…')
   assert.deepEqual(kpis(null, 0), [])
+})
+
+test('topic list: weakest five with enough answers, the rest behind Show all, waiting ones counted', () => {
+  const topics = [
+    ...[0.9, 0.2, 0.6, 0.4, 0.8, 0.1, 0.7].map((r, i) => ({ quiz_type: 'graded', topic: `T${i}`, correct_rate: r,
+      enough_data: true, answered_count: 10, students: 4 })),
+    { quiz_type: 'graded', topic: 'New', correct_rate: 0, enough_data: false, answered_count: 1, students: 1 },
+    { quiz_type: 'game', topic: 'G', correct_rate: 0.5, enough_data: true, answered_count: 8, students: 3 },
+  ]
+  const l = topicList(topics, 'graded')
+  assert.deepEqual(l.shown.map(b => b.label), ['T5', 'T1', 'T3', 'T2', 'T6'])
+  assert.equal(l.all.length, 7)
+  assert.equal(l.more, 2)
+  assert.equal(l.waiting, 1)
+  assert.deepEqual(topicList(topics, 'game'), { shown: topicList(topics, 'game').all, all: topicList(topics, 'game').all, more: 0, waiting: 0 })
+  assert.deepEqual(topicList([], 'graded'), { shown: [], all: [], more: 0, waiting: 0 })
 })

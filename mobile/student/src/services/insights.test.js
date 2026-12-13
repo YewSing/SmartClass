@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   NOT_ENOUGH, coursesFromClasses, pickCourse, percentText, rateText, toneFor, dayLabel,
-  attendanceView, engagementView, gradedView, gameView, masteryView, insightsView,
+  attendanceView, engagementView, gradedView, gameView, masteryView, masteryGroups, insightsView,
 } from './insights.js'
 
 const ATT = {
@@ -158,7 +158,20 @@ test('insightsView keeps graded and game mastery apart', () => {
     },
   })
   assert.equal(v.course.code, 'WIA3')
-  assert.equal(v.mastery.graded.length, 1)
-  assert.equal(v.mastery.game.length, 0)
+  assert.equal(v.mastery.graded.all.length, 1)
+  assert.equal(v.mastery.game.all.length, 0)
   assert.equal(insightsView(null), null)
+})
+
+test('mastery groups: one list up to three topics, else the weakest and strongest three; waiting ones counted', () => {
+  const row = (topic, percent, enough = true) => ({ key: topic, topic, percent, enough })
+  const few = masteryGroups([row('A', 20), row('B', 70), row('C', null, false)])
+  assert.deepEqual(few.all.map(r => r.topic), ['A', 'B'])
+  assert.equal(few.waiting, 1)
+  const many = masteryGroups(['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((t, i) => row(t, i * 10)))
+  assert.deepEqual(many.weak.map(r => r.topic), ['A', 'B', 'C'])
+  assert.deepEqual(many.strong.map(r => r.topic), ['G', 'F', 'E'])
+  const four = masteryGroups(['A', 'B', 'C', 'D'].map((t, i) => row(t, i * 10)))
+  assert.deepEqual([four.weak.length, four.strong.map(r => r.topic)], [3, ['D']])
+  assert.deepEqual(masteryGroups(null), { all: [], weak: [], strong: [], waiting: 0 })
 })

@@ -4,7 +4,7 @@ import {
   TOPICS, topicsFor, interactionState, questionBadges, askerLabel, pollBars, validatePoll, validateQuick,
   reactionRows, topReaction, timelineBars, confusionRecentLabel, summaryCsvName, connectInteractionLive, classRunning,
   openQuestions, newestUnanswered, latestPoll, latestQuick, newestAnswer, spikeLabel,
-  historyRow, mergeHistory, summaryPills, SUMMARY_PILLS, homeCounts,
+  historyRow, mergeHistory, summaryPills, SUMMARY_PILLS, homeCounts, courseFilterItems,
   reactionTimelineRows, confusionNowLabel,
 } from './interaction.js'
 
@@ -50,8 +50,8 @@ test('a history row shows the date, time range and only the non-zero counts', ()
   assert.equal(r.sub, 'Lecture · 08:00–10:00')
   assert.deepEqual([r.day, r.month, r.live], [16, 'Nov', false])
   assert.deepEqual(r.chips, [
-    { key: 'questions', label: '3 questions' }, { key: 'polls', label: '1 poll' },
-    { key: 'reactions', label: '12 reacted' }, { key: 'confusion', label: '1 confused' },
+    { key: 'questions', label: '3 questions', tone: 'teal' }, { key: 'polls', label: '1 poll', tone: 'blue' },
+    { key: 'reactions', label: '12 reacted', tone: 'orange' }, { key: 'confusion', label: '1 confused', tone: 'red' },
   ])
 })
 
@@ -401,4 +401,15 @@ test('the most-sent reaction, none before the first one', () => {
   assert.equal(topReaction({ thumbs_up: 0 }), null)
   assert.equal(topReaction({ thumbs_up: 1, too_fast: 3 }).kind, 'too_fast')
   assert.equal(topReaction({ clear: 2, too_slow: 2 }).kind, 'clear', 'a tie: the first listed')
+})
+
+test('the course filter lists each taught course once, after All courses', () => {
+  const classes = [
+    { id: 1, course_id: 9, code: 'WIF3005', name: 'SE' }, { id: 2, course_id: 9, code: 'WIF3005', name: 'SE' },
+    { id: 3, course_id: 4, code: 'WIA2001', name: 'DB' }, { id: 4, course_id: null, code: 'X', name: 'Y' },
+  ]
+  assert.deepEqual(courseFilterItems(classes), [
+    { value: 'all', label: 'All courses' }, { value: 4, label: 'WIA2001 — DB' }, { value: 9, label: 'WIF3005 — SE' },
+  ])
+  assert.deepEqual(courseFilterItems(null), [{ value: 'all', label: 'All courses' }])
 })

@@ -43,7 +43,9 @@ _QUESTION_RULES = """- "mcq": 4 options (at most <<max_options>>), all different
 correct option counting from 0, and "answer_text" is that option copied exactly. Vary the position. Never use \
 "all of the above" or "none of the above", and never put letters or numbers in front of the options.
 - "short": answerable in one to three sentences. "suggested_answer" is a complete model answer.
-- "topic": the concept the question tests, 1 to 5 words. Use the same words for the same concept.
+- "topic": the broad part of the course the question belongs to, named as a lecture or chapter heading would \
+name it (for example "Requirements elicitation", not "Open interview questions"), 1 to 4 words. Questions on the \
+same part of the course share one topic, written the same way; a quiz usually has 1 to 3 topics.
 - "source": the number of the passage the question draws on.
 <<origin_rule>>
 - "explanation": one or two sentences on why the answer is correct. Never write passage numbers and never mention \

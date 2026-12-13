@@ -16,7 +16,7 @@ const TINTS = [
   [C.blueLt, C.primary], [C.greenLt, C.greenDk], [C.purpleLt, C.purple], [C.orangeLt, C.orangeDk], [C.yellowLt, C.yellowDk],
 ]
 
-export default function Quizzes({ navigation }) {
+export default function Quizzes({ navigation, route }) {
   const { cards, error, load } = useQuizCards()
   const [refreshing, setRefreshing] = useState(false)
   const onRefresh = async () => { setRefreshing(true); await load(); setRefreshing(false) }
@@ -25,7 +25,11 @@ export default function Quizzes({ navigation }) {
 
   return (
     <View style={styles.flex}>
-      <Topbar title="Quizzes" onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined} />
+      <Topbar
+        title="Quizzes"
+        sub="Graded quizzes and live games of your courses"
+        onBack={route.name === 'Quizzes' ? () => navigation.goBack() : undefined}
+      />
       <ScrollView
         contentContainerStyle={styles.body}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.primary} colors={[C.primary]} />}

@@ -170,8 +170,9 @@ export const getMyGameReview = (quizId) => apiCall('GET', `/student/me/quizzes/$
 
 // The student's own courses (one per course, from their classes) and their own insights in one (FR-705)
 export const getInsightCourses = async () => coursesFromClasses(await apiCall('GET', '/classes'))
-export const getMyInsights = (courseId) =>
-  apiCall('GET', `/student/me/insights?course_id=${encodeURIComponent(courseId)}`)
+export const getMyInsights = (courseId, { from, to } = {}) =>
+  apiCall('GET', `/student/me/insights?course_id=${encodeURIComponent(courseId)}${
+    from && to ? `&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}` : ''}`)
 
 // ─── Classes ──────────────────────────────────────────────────────────────────
 

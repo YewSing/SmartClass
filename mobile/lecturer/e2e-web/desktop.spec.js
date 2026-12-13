@@ -68,19 +68,21 @@ test('desktop: login reaches the dashboard with side navigation and no sideways 
   await expect(visible(page.getByTestId('home-start-now').or(page.getByTestId('home-session-end')))).toBeVisible()
   expect(await horizontalOverflow(page)).toEqual([])
 
-  // Side navigation instead of bottom tabs; content in a centred column.
+  // Side navigation instead of bottom tabs; content fills the rest of the window.
   for (const tab of ['Home', 'Attendance', 'Quiz', 'Analytics']) {
     await expect(page.getByTestId(`sidenav-${tab}`)).toBeVisible()
   }
   const nav = await page.getByTestId('sidenav-Home').boundingBox()
   expect(nav.x).toBeLessThan(40)
-  // 960 px column centred in the 1048 px right of the 232 px nav → ~44 px margin each side.
+  // The header's right end reaches the window's right edge (no empty margin beside the content).
   const header = await visible(page.getByLabel('Profile')).boundingBox()
-  expect(header.x + header.width).toBeLessThanOrEqual(1280 - 40)
-  // Dashboard's own header brand (the other "SmartClass" is in the side nav).
+  expect(header.x + header.width).toBeGreaterThan(1280 - 40)
+  expect(header.x + header.width).toBeLessThanOrEqual(1280)
+  // Dashboard's own header brand (the other "SmartClass" is in the side nav) starts right after the nav.
   const brands = page.getByText('SmartClass', { exact: true }).filter({ visible: true })
   const xs = await Promise.all((await brands.all()).map(async (b) => (await b.boundingBox()).x))
-  expect(Math.max(...xs)).toBeGreaterThanOrEqual(232 + 40)
+  expect(Math.max(...xs)).toBeGreaterThanOrEqual(232)
+  expect(Math.max(...xs)).toBeLessThan(232 + 80)
 
   expect(errors).toEqual([])
 })

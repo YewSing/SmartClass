@@ -1,5 +1,6 @@
 // The lecturer's Interaction tab (Module 5, plan-shino.md S38d): their past and current class
-// sessions that have interaction data, newest first, like the Attendance tab. A live
+// sessions that have interaction data, newest first, like the Attendance tab, filtered by course and
+// time range. Each card's counts use the live screens' section colours. A live
 // session opens its live screen (LiveInteraction), an ended one its summary (InteractionSummary). Data: GET /lecturer/interaction/sessions.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { View, Text, FlatList, TouchableOpacity, StyleSheet, RefreshControl, ActivityIndicator } from 'react-native'
@@ -8,13 +9,22 @@ import { Ionicons } from '@expo/vector-icons'
 import Topbar from '../components/Topbar'
 import Badge from '../components/Badge'
 import { LoadError, Loading } from '../components/InteractionParts'
+import { Dropdown, RangeBar } from '../components/PickerParts'
+import { useLecturer } from '../context/LecturerContext'
 import * as api from '../services/api'
-import { historyRow, mergeHistory } from '../services/interaction'
+import { historyRow, mergeHistory, courseFilterItems } from '../services/interaction'
+import { makeRange, rangeParams } from '../services/range'
+import { TONES } from '../interactionTheme'
 import { C } from '../theme'
 
 const PAGE = 20
 
 export default function InteractionSessions({ navigation }) {
+  const { state, loadAllClasses } = useLecturer()
+  const [course, setCourse] = useState('all')
+  const [range, setRange] = useState(() => makeRange('semester'))
+  const filter = { courseId: course === 'all' ? null : course, ...rangeParams(range) }
+  const filterKey = `${filter.courseId ?? ''}:${filter.from ?? ''}:${filter.to ?? ''}`
   const [items, setItems] = useState(null)        // null until the first page arrives
   const [total, setTotal] = useState(0)
   const [nextOffset, setNextOffset] = useState(null)
@@ -26,7 +36,7 @@ export default function InteractionSessions({ navigation }) {
   const loadFirst = useCallback(async () => {
     const mine = ++seq.current
     try {
-      const page = await api.getInteractionSessions(0, PAGE)
+      const page = await api.getInteractionSessions(0, PAGE, filter)
       if (mine !== seq.current) return
       setItems(page.sessions)
       setTotal(page.total)
@@ -35,7 +45,11 @@ export default function InteractionSessions({ navigation }) {
     } catch (e) {
       if (mine === seq.current) setError(e.message ?? 'Could not load the sessions')
     }
-  }, [])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- filterKey stands for filter
+  }, [filterKey])
+
+  useEffect(() => { if (!state.allClasses.length) loadAllClasses() }, [state.allClasses.length, loadAllClasses])
+  useEffect(() => { setItems(null) }, [filterKey])
 
   // Re-read whenever the tab comes back into view (a class may have run in between)
   useFocusEffect(useCallback(() => { loadFirst() }, [loadFirst]))
@@ -46,7 +60,7 @@ export default function InteractionSessions({ navigation }) {
     const mine = seq.current
     setLoadingMore(true)
     try {
-      const page = await api.getInteractionSessions(nextOffset, PAGE)
+      const page = await api.getInteractionSessions(nextOffset, PAGE, filter)
       if (mine !== seq.current) return
       setItems(cur => mergeHistory(cur, page.sessions))
       setTotal(page.total)
@@ -79,8 +93,9 @@ export default function InteractionSessions({ navigation }) {
           </View>
           <View style={styles.chips}>
             {r.chips.map(c => (
-              <View key={c.key} style={styles.chip} testID={`ix-history-chip-${c.key}`}>
-                <Text style={styles.chipText}>{c.label}</Text>
+              <View key={c.key} style={[styles.chip, { backgroundColor: TONES[c.tone].lt, borderColor: TONES[c.tone].bd }]}
+                testID={`ix-history-chip-${c.key}`}>
+                <Text style={[styles.chipText, { color: TONES[c.tone].dk }]}>{c.label}</Text>
               </View>
             ))}
           </View>
@@ -89,6 +104,15 @@ export default function InteractionSessions({ navigation }) {
       </TouchableOpacity>
     )
   }
+
+  const filters = (
+    <View style={styles.filters} testID="ix-history-filters">
+      <View style={styles.coursePick}>
+        <Dropdown value={course} items={courseFilterItems(state.allClasses)} onChange={setCourse} testID="ix-history-course" />
+      </View>
+      <RangeBar range={range} onChange={setRange} testID="ix-history-range" />
+    </View>
+  )
 
   let body
   if (items == null) {
@@ -117,7 +141,9 @@ export default function InteractionSessions({ navigation }) {
         ListEmptyComponent={
           <View style={styles.empty} testID="ix-history-empty">
             <Text style={styles.emptyText}>
-              No class interaction yet. Questions, polls, quick questions and reactions from your classes appear here.
+              {course === 'all' && range.kind === 'semester'
+                ? 'No class interaction yet. Questions, polls, quick questions and reactions from your classes appear here.'
+                : 'No class interaction for this course and time range.'}
             </Text>
           </View>
         }
@@ -136,6 +162,7 @@ export default function InteractionSessions({ navigation }) {
   return (
     <View style={styles.flex}>
       <Topbar title="Interaction" sub="Questions, polls and reactions by class" />
+      {filters}
       {body}
     </View>
   )
@@ -161,8 +188,13 @@ const styles = StyleSheet.create({
   rowGap: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   badge: { paddingVertical: 2, paddingHorizontal: 6 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2 },
-  chip: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, backgroundColor: C.blueLt },
-  chipText: { fontSize: 11, fontWeight: '500', color: C.blueDk },
+  chip: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, borderWidth: 1 },
+  chipText: { fontSize: 11, fontWeight: '500' },
+  filters: {
+    flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, paddingVertical: 10,
+    backgroundColor: C.card, borderBottomWidth: 1, borderBottomColor: C.border,
+  },
+  coursePick: { flexGrow: 1, flexBasis: 220, flexDirection: 'row' },
   more: {
     marginHorizontal: 16, marginTop: 4, marginBottom: 20, paddingVertical: 10, borderRadius: 10,
     borderWidth: 1, borderColor: C.border, backgroundColor: C.card, alignItems: 'center',

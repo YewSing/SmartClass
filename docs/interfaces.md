@@ -390,9 +390,13 @@ course whose shortname is the course code, not stored). 404 when the course has 
     not_recorded, rate}`. Open: counts from M3's `session_service.get_session_counts` (`absent` = marked
     absent, `not_recorded` = not seen yet, `rate` null). Closed: counts from `attendance_read.course_records`
     for that session (`not_recorded` 0, rate as FR-308).
-- Both: `priority_notifications` = unread urgent then important (S11 `GET /notifications/priority`),
-  `unread_count` = all unread. `live_activity`, `participation`, `quizzes`, `at_risk_alerts` are always
-  present and `null` until S80 fills them from M5/M6/M7.
+- Both: `priority_notifications` = unread urgent and important notifications of the last
+  `DASHBOARD_ATTENTION_DAYS` (7), newest first (urgent first at the same time); older unread ones stay
+  in the feed only. `unread_count` = all unread, general included.
+- Student `live_activity`: for today's classes whose interaction is open, the newest open poll and
+  open quick question: `[{session_id, course_code, poll: {id, question, voted} | null, quick_question:
+  {id, prompt, answered} | null}]` (`voted`/`answered` for the caller), or `null` when there is none.
+  `participation`, `quizzes`, `at_risk_alerts` are always present and `null` until S80 fills them.
 
 ### Live channels (until M2)
 
@@ -627,7 +631,7 @@ teaching lecturer (403 otherwise, unknown id 403) and work while the class runs 
 
 Read only (`app/services/interaction/history.py`); no schema change.
 
-- `GET /lecturer/interaction/sessions?limit=20&offset=0` (lecturers; students 403) → `{sessions:
+- `GET /lecturer/interaction/sessions?limit=20&offset=0[&course_id=][&from=&to=]` (lecturers; students 403) → `{sessions:
   [{attendance_session_id, occurrence_id, course_code, course_name, class_type, class_label,
   class_date, starts_at, ends_at, class_status, status, counts: {questions, polls, quick_questions,
   reactions, confusion}}], total, next_offset}` (`reactions`/`confusion` = different students, S38g). Only class sessions the caller teaches (the class's
@@ -636,7 +640,8 @@ Read only (`app/services/interaction/history.py`); no schema change.
   first by `opened_at` (else `starts_at`), then id. `starts_at` = opened, else scheduled start;
   `ends_at` = closed, else the scheduled/extended end. `status` is the effective interaction state.
   `limit` 1–100; pass `next_offset` as `offset` for the next page (null at the end). Counts only, no
-  student identity.
+  student identity. `course_id` keeps one course's classes; `from`/`to` (YYYY-MM-DD, both included) filter
+  by class date (`class_date`, else the day it opened); `from` after `to` → 422.
 
 ### Lecturer app screens for interaction (S37)
 

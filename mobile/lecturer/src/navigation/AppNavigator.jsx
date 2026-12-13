@@ -9,7 +9,7 @@ import { navigationRef } from './navigationRef'
 import ToastContainer from '../components/Toast'
 import ModalRouter from '../components/Modals'
 import SideNav from '../components/SideNav'
-import { useWideLayout, SIDE_NAV_WIDTH, CONTENT_MAX_WIDTH } from '../hooks/useWideLayout'
+import { useWideLayout, SIDE_NAV_WIDTH } from '../hooks/useWideLayout'
 import { C } from '../theme'
 
 // App background behind screens (visible either side of the content column on wide screens).
@@ -50,13 +50,9 @@ const Tab   = createBottomTabNavigator()
 
 // ─── Stacks ───────────────────────────────────────────────────────────────────
 
-// On wide screens each tab's content sits in a centred column instead of
-// stretching across the whole window.
+// Each tab's content fills the space beside the side navigation (wide) or the screen (narrow).
 function useStackOptions() {
-  const wide = useWideLayout()
-  return wide
-    ? { headerShown: false, contentStyle: { width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' } }
-    : { headerShown: false }
+  return { headerShown: false }
 }
 
 function HomeStack() {
@@ -165,6 +161,7 @@ function MainTabs() {
       sceneContainerStyle={wide ? { marginLeft: SIDE_NAV_WIDTH, backgroundColor: C.bg } : undefined}
       screenOptions={({ route }) => ({
         headerShown: false,
+        tabBarLabelPosition: 'below-icon',
         tabBarActiveTintColor: C.primary,
         tabBarInactiveTintColor: C.gray400,
         tabBarStyle: {
@@ -236,6 +233,7 @@ function AdminTabs() {
       sceneContainerStyle={wide ? { marginLeft: SIDE_NAV_WIDTH, backgroundColor: C.bg } : undefined}
       screenOptions={({ route }) => ({
         headerShown: false,
+        tabBarLabelPosition: 'below-icon',
         tabBarActiveTintColor: C.primary,
         tabBarInactiveTintColor: C.gray400,
         tabBarStyle: {

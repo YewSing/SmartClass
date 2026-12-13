@@ -13,7 +13,7 @@ import {
 } from '../components/DashboardParts'
 import * as api from '../services/api'
 import {
-  attendanceBadge, classTypeLabel, classMeta, rateLabel, rateVariant, dueLabel, refreshedLabel, moodleLink, courseCards,
+  attendanceBadge, classTypeLabel, classMeta, dueLabel, refreshedLabel, moodleLink, courseCards, liveActivityBySession,
 } from '../services/dashboard'
 import { timeLabel } from '../services/notifications'
 import { liveClasses } from '../services/interaction'
@@ -49,25 +49,38 @@ function MoodleRow({ item, sub, first, testID }) {
 
 const isLiveClass = (c) => liveClasses([c]).length === 1
 
-function Dashboard({ data, navigation }) {
-  const { today_classes: today, attendance_rates: rates, moodle } = data
+// An open poll or quick question the student hasn't answered yet: one tap opens the live class
+function LiveTask({ icon, label, text, onPress, testID }) {
+  return (
+    <TouchableOpacity style={styles.task} onPress={onPress} testID={testID} accessibilityRole="button"
+      accessibilityLabel={`${label}: ${text}`}>
+      <Ionicons name={icon} size={16} color={C.primary} />
+      <View style={dashStyles.rowMain}>
+        <Text style={styles.taskLabel}>{label}</Text>
+        <Text style={styles.taskText} numberOfLines={1}>{text}</Text>
+      </View>
+      <Ionicons name="chevron-forward" size={16} color={C.primary} />
+    </TouchableOpacity>
+  )
+}
+
+function Dashboard({ data, navigation, openSession }) {
+  const { today_classes: today, moodle } = data
+  const activity = liveActivityBySession(data.live_activity)
   return (
     <>
-      <SectionTitle right={(
-        <TouchableOpacity onPress={() => navigation.navigate('MyQuestions')} testID="dash-my-questions"
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button">
-          <Text style={styles.link}>My questions</Text>
-        </TouchableOpacity>
-      )}>Today</SectionTitle>
+      <SectionTitle>Today</SectionTitle>
       <View style={dashStyles.card}>
         {today.length === 0 ? <EmptyRow text="No classes today." testID="dash-today-empty" /> : today.map((c, i) => {
           const b = attendanceBadge(c)
           const live = isLiveClass(c)
+          const act = activity[c.session_id]
+          const join = () => navigation.navigate('LiveClass', { sessionId: c.session_id })
           return (
             <View key={`${c.occurrence_id}`} style={i > 0 && dashStyles.rowBorder}>
               <TouchableOpacity
                 style={dashStyles.row}
-                onPress={() => navigation.navigate('Attendance')}
+                onPress={() => (c.session_id ? openSession(c.session_id) : navigation.navigate('Attendance'))}
                 testID="dash-today-class"
               >
                 <View style={dashStyles.rowMain}>
@@ -81,7 +94,7 @@ function Dashboard({ data, navigation }) {
                 // FR-501: the class interaction is open while the class session runs
                 <TouchableOpacity
                   style={styles.join}
-                  onPress={() => navigation.navigate('LiveClass', { sessionId: c.session_id })}
+                  onPress={join}
                   testID="dash-live-join"
                   accessibilityRole="button"
                   accessibilityLabel={`Join the live class, ${c.course_code}`}
@@ -91,32 +104,20 @@ function Dashboard({ data, navigation }) {
                   <Ionicons name="chevron-forward" size={16} color={C.primary} />
                 </TouchableOpacity>
               ) : null}
+              {live && act?.poll && !act.poll.voted ? (
+                <LiveTask icon="bar-chart-outline" label="Vote in the poll" text={act.poll.question}
+                  onPress={join} testID="dash-live-poll" />
+              ) : null}
+              {live && act?.quick_question && !act.quick_question.answered ? (
+                <LiveTask icon="create-outline" label="Answer the quick question" text={act.quick_question.prompt}
+                  onPress={join} testID="dash-live-quick" />
+              ) : null}
             </View>
           )
         })}
       </View>
 
       <QuizHomeSection navigation={navigation} />
-
-      <SectionTitle>Attendance rate</SectionTitle>
-      <View style={dashStyles.card}>
-        {rates.length === 0 ? <EmptyRow text="No attendance recorded yet." testID="dash-rates-empty" /> : rates.map((r, i) => (
-          <TouchableOpacity
-            key={r.course_id}
-            style={[dashStyles.row, i > 0 && dashStyles.rowBorder]}
-            onPress={() => navigation.navigate('Attendance')}
-            testID="dash-rate"
-          >
-            <View style={dashStyles.rowMain}>
-              <Text style={dashStyles.code}>{r.course_code}</Text>
-              <Text style={dashStyles.rowSub}>
-                {r.closed_sessions} class{r.closed_sessions === 1 ? '' : 'es'} · {r.present} present · {r.late} late · {r.absent} absent
-              </Text>
-            </View>
-            <Badge variant={rateVariant(r.rate)}>{rateLabel(r.rate)}</Badge>
-          </TouchableOpacity>
-        ))}
-      </View>
 
       <SectionTitle>From SPeCTRUM</SectionTitle>
       <View style={dashStyles.card} testID="dash-moodle">
@@ -203,7 +204,8 @@ export default function Home({ navigation }) {
                 onOpen={openPriority}
                 onSeeAll={() => navigation.navigate('Notifications')}
               />
-              <Dashboard data={dash.data} navigation={navigation} />
+              <Dashboard data={dash.data} navigation={navigation}
+                openSession={(id) => openNotificationLink(`/attendance/sessions/${id}`)} />
             </>
           ) : null}
         </View>
@@ -294,10 +296,25 @@ const styles = StyleSheet.create({
   subHeadGap: {
     marginTop: 12,
   },
-  link: {
-    fontSize: 13,
-    fontWeight: '500',
+  task: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderWidth: 1,
+    borderColor: C.blueLt,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginBottom: 8,
+  },
+  taskLabel: {
+    fontSize: 12,
+    fontWeight: '600',
     color: C.primary,
+  },
+  taskText: {
+    fontSize: 13,
+    color: C.text,
   },
   join: {
     flexDirection: 'row',

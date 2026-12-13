@@ -104,6 +104,7 @@ class Settings(BaseSettings):
     MOODLE_SNAPSHOT_DEADLINE_DAYS: int = 30            # deadlines from now to this many days ahead
     MOODLE_SNAPSHOT_MAX_ITEMS: int = 30                # per list (announcements, deadlines)
     MOODLE_PUBLIC_URL: str = ""                        # base for links shown to users; empty = MOODLE_URL
+    DASHBOARD_ATTENTION_DAYS: int = 7                  # unread urgent/important older than this stay in the feed only
     # Scheduled refresh of every student's snapshot with the service token; <= 0 or no MOODLE_TOKEN disables it
     MOODLE_SNAPSHOT_REFRESH_INTERVAL_SECONDS: int = 300
     MOODLE_SNAPSHOT_REFRESH_TIMEOUT_SECONDS: float = 240.0   # whole run, under the interval

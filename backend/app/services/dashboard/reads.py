@@ -17,15 +17,18 @@ from __future__ import annotations
 
 from datetime import date, datetime, time, timedelta
 
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.timezone import now_myt
+from app.core.config import settings
 from app.models.class_ import ClassOccurrence, Enrollment
+from app.models.interaction import InteractionSession, Poll, PollVote, QuickAnswer, QuickQuestion
 from app.models.session import AttendanceSession
 from app.models.user import Lecturer, Student, User
 from app.services import attendance_read, session_service
+from app.services.interaction import sessions as interaction_sessions
 from app.services.attendance_stats import StatusCounts, session_date, student_course_history
 from app.services.dashboard.moodle_snapshot import get_snapshot
 from app.services.notifications import feed
@@ -105,10 +108,51 @@ def latest_per_course(announcements: list[dict]) -> list[dict]:
 
 
 async def _notifications(db: AsyncSession, user_id: int) -> dict:
+    """Unread urgent/important notifications of the last `DASHBOARD_ATTENTION_DAYS`, newest first
+    (urgent first at the same time); older ones stay in the feed. `unread_count` counts every
+    unread notification, general included."""
+    cutoff = clock() - timedelta(days=settings.DASHBOARD_ATTENTION_DAYS)
+    recent = [n for n in await feed.pinned(db, user_id) if n.created_at >= cutoff]
+    recent.sort(key=lambda n: (n.created_at, n.priority == "urgent", n.id), reverse=True)
     return {
-        "priority_notifications": [feed.out(n) for n in await feed.pinned(db, user_id)],
+        "priority_notifications": [feed.out(n) for n in recent],
         "unread_count": await feed.unread_count(db, user_id),
     }
+
+
+async def _live_activity(db: AsyncSession, student_id: int, classes: list[dict]) -> list[dict] | None:
+    """For today's classes whose interaction is open: the open poll and the open quick question,
+    and whether this student has already voted / answered. None when there is nothing."""
+    session_ids = [c["session_id"] for c in classes if c["session_status"] == "open" and c["session_id"]]
+    if not session_ids:
+        return None
+    out = []
+    for c in classes:
+        sid = c["session_id"]
+        if sid not in session_ids:
+            continue
+        sess = await db.get(AttendanceSession, sid)
+        row = await db.scalar(select(InteractionSession).where(InteractionSession.attendance_session_id == sid))
+        if sess is None or interaction_sessions.effective(sess, row)[0] != "open":
+            continue
+        poll = await db.scalar(select(Poll).where(Poll.attendance_session_id == sid, Poll.status == "open")
+                               .order_by(Poll.started_at.desc().nulls_last(), Poll.id.desc()).limit(1))
+        quick = await db.scalar(select(QuickQuestion).where(QuickQuestion.attendance_session_id == sid,
+                                                            QuickQuestion.status == "open")
+                                .order_by(QuickQuestion.created_at.desc(), QuickQuestion.id.desc()).limit(1))
+        if poll is None and quick is None:
+            continue
+        voted = poll is not None and await db.scalar(select(exists().where(
+            PollVote.poll_id == poll.id, PollVote.student_id == student_id)))
+        answered = quick is not None and await db.scalar(select(exists().where(
+            QuickAnswer.quick_question_id == quick.id, QuickAnswer.student_id == student_id)))
+        out.append({
+            "session_id": sid, "course_code": c["course_code"],
+            "poll": None if poll is None else {"id": poll.id, "question": poll.question, "voted": bool(voted)},
+            "quick_question": None if quick is None else {
+                "id": quick.id, "prompt": quick.prompt, "answered": bool(answered)},
+        })
+    return out or None
 
 
 # ── student (FR-201) ───────────────────────────────────────────────────────────
@@ -118,6 +162,7 @@ async def student_dashboard(db: AsyncSession, user: User) -> dict:
     student = await db.scalar(select(Student).where(Student.user_id == user.id))
     classes: list[dict] = []
     rates: list[dict] = []
+    live = None
     if student is not None:
         occurrences = list((await db.scalars(
             select(ClassOccurrence).options(selectinload(ClassOccurrence.course))
@@ -134,6 +179,7 @@ async def student_dashboard(db: AsyncSession, user: User) -> dict:
         for c in classes:
             # needs_confirmation sessions aren't in the history: no status until the lecturer confirms
             c["attendance_status"] = status_of.get(c["session_id"]) if c["session_id"] else None
+        live = await _live_activity(db, student.id, classes)
         rates = [{
             "course_id": r.course_id, "course_code": r.course_code, "course_name": r.course_name,
             "present": r.present, "late": r.late, "excused": r.excused, "absent": r.absent,
@@ -145,7 +191,7 @@ async def student_dashboard(db: AsyncSession, user: User) -> dict:
     moodle["announcements"] = latest_per_course(moodle["announcements"])
     return {
         "date": today, "today_classes": classes, "attendance_rates": rates, "moodle": moodle,
-        **await _notifications(db, user.id), "live_activity": None,
+        **await _notifications(db, user.id), "live_activity": live,
     }
 
 

@@ -131,6 +131,7 @@ function MainTabs() {
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
+        tabBarLabelPosition: 'below-icon',
         tabBarActiveTintColor: C.primary,
         tabBarInactiveTintColor: C.textHint,
         tabBarStyle: {

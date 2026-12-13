@@ -128,6 +128,15 @@ FYI, no request. On Shino's instruction (plan-shino.md S66), the Analytics top b
 
 ---
 
+## Note for Yew Sing — shared layout changes in both apps — 2026-12-14
+
+FYI, no request. On Shino's instruction (plan-shino.md S20), some shared pieces changed, which also shows on your screens:
+- `components/Topbar.jsx` (both apps): no empty space where the back button would be when a page has none, and no empty space on the right without a right-hand item; title 17 px like the Profile/Attendance headers. Props are unchanged.
+- Lecturer browser layout: pages now fill the width beside the side navigation (`useStackOptions` no longer sets a 960 px centred column; `CONTENT_MAX_WIDTH` is gone from `hooks/useWideLayout.js`).
+- Bottom tab bars (both apps) always show the label under the icon (`tabBarLabelPosition: 'below-icon'`).
+- `LecturerAssistant.jsx`: the top bar has a subtitle ("Ask your course materials and prepare for class"); nothing else changed there.
+- `scripts/e2e-mobile.sh` and the Playwright backend set `MOODLE_SNAPSHOT_REFRESH_INTERVAL_SECONDS=0` (M2's scheduled SPeCTRUM refresh stays off in E2E runs).
+
 ## Open issue already raised
 
 - `GET /lecturer/analytics` (M7) lets any lecturer read any class's analytics (NFR-04). Details

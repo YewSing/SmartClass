@@ -188,6 +188,19 @@ export function summaryCsvName(summary) {
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
 
+// One colour per kind on the Interaction tab's session cards (the live screens' section colours)
+export const CHIP_TONES = { questions: 'teal', polls: 'blue', quick: 'purple', reactions: 'orange', confusion: 'red' }
+
+// The courses a lecturer can filter the Interaction tab by, from their classes: [{ value, label }], "All courses" first
+export function courseFilterItems(classes) {
+  const seen = new Map()
+  for (const c of classes ?? []) {
+    if (c.course_id != null && !seen.has(c.course_id)) seen.set(c.course_id, `${c.code} — ${c.name}`)
+  }
+  const items = [...seen].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label))
+  return [{ value: 'all', label: 'All courses' }, ...items]
+}
+
 // One row of the Interaction tab from GET /lecturer/interaction/sessions: date block, time, live flag
 // and the non-zero counts as chips (questions first)
 export function historyRow(item) {
@@ -200,7 +213,7 @@ export function historyRow(item) {
     ['quick', c.quick_questions, 'quick question', 'quick questions'],
     ['reactions', c.reactions, 'reacted', 'reacted'],
     ['confusion', c.confusion, 'confused', 'confused'],
-  ].filter(([, n]) => n > 0).map(([key, n, one, many]) => ({ key, label: plural(n, one, many) }))
+  ].filter(([, n]) => n > 0).map(([key, n, one, many]) => ({ key, label: plural(n, one, many), tone: CHIP_TONES[key] }))
   const type = item?.class_label || (item?.class_type ? item.class_type[0] + item.class_type.slice(1).toLowerCase() : '')
   const start = hhmm(item?.starts_at)
   const time = live ? (start ? `from ${start}` : '') : (timeRange(item?.starts_at, item?.ends_at) || start)

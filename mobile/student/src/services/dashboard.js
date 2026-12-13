@@ -182,3 +182,12 @@ export function courseCards(classes) {
   }
   return cards.sort((a, b) => String(a.code).localeCompare(String(b.code)))
 }
+
+// ─── Live class tasks (student Home) ─────────────────────────────────────────
+// The dashboard's `live_activity` list keyed by class session id
+
+export function liveActivityBySession(list) {
+  const out = {}
+  for (const a of list ?? []) out[a.session_id] = a
+  return out
+}

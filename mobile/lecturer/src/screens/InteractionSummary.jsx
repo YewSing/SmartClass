@@ -196,7 +196,7 @@ export default function InteractionSummary({ route, navigation }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.bg },
   flex1: { flex: 1 },
-  content: { padding: 16, paddingBottom: 32, width: '100%', maxWidth: 880, alignSelf: 'center' },
+  content: { padding: 16, paddingBottom: 32, width: '100%' },
   toolbar: { marginBottom: 12 },
   gapBelow: { marginBottom: 8 },
   meta: { fontSize: 12, color: C.textSub, marginTop: 4 },

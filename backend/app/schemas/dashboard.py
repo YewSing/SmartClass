@@ -55,7 +55,9 @@ class StudentDashboardOut(BaseModel):
     moodle: MoodleItemsOut
     priority_notifications: list[NotificationOut]
     unread_count: int
-    live_activity: Optional[Any] = None  # M5/M6, filled in S80
+    # Open poll / quick question of today's live classes: [{session_id, course_code,
+    # poll: {id, question, voted} | null, quick_question: {id, prompt, answered} | null}] or null
+    live_activity: Optional[Any] = None
 
 
 class AttendanceOverviewOut(BaseModel):

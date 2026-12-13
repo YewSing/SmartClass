@@ -168,6 +168,17 @@ export function masteryView(topics) {
   })
 }
 
+// Topic mastery as the screen shows it: with up to 3 judged topics one list (weakest first); with more, the
+// 3 weakest ("Needs practice") and the 3 strongest ("Strong"); topics without enough answers are only counted
+export const MASTERY_SIDE = 3
+export function masteryGroups(rows, side = MASTERY_SIDE) {
+  const judged = (rows ?? []).filter(r => r.enough)
+  const waiting = (rows ?? []).length - judged.length
+  if (judged.length <= side) return { all: judged, weak: [], strong: [], waiting }
+  const strong = [...judged].reverse().slice(0, Math.min(side, judged.length - side))
+  return { all: [], weak: judged.slice(0, side), strong, waiting }
+}
+
 // Everything the screen needs for one course's reply
 export function insightsView(ins) {
   if (!ins) return null
@@ -178,8 +189,8 @@ export function insightsView(ins) {
     graded: gradedView(ins.graded),
     games: gameView(ins.games),
     mastery: {
-      graded: masteryView(ins.topic_mastery?.graded),
-      game: masteryView(ins.topic_mastery?.game),
+      graded: masteryGroups(masteryView(ins.topic_mastery?.graded)),
+      game: masteryGroups(masteryView(ins.topic_mastery?.game)),
     },
   }
 }

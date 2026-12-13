@@ -50,11 +50,11 @@ test.describe('at 1280 px', () => {
     page.on('pageerror', (e) => errors.push(e.message))
     await login(page)
 
-    // Urgent then important; general ones are only in the feed
+    // Newest first (the face enrolment was seeded after the urgent notice); general ones are only in the feed
     await expect(priority(page)).toHaveCount(2)
-    await expect(priority(page).nth(0)).toContainText('E2E urgent notice')
-    await expect(priority(page).nth(0)).toContainText('Urgent')
-    await expect(priority(page).nth(1)).toContainText('E2E face enrolment to review')
+    await expect(priority(page).nth(0)).toContainText('E2E face enrolment to review')
+    await expect(priority(page).nth(1)).toContainText('E2E urgent notice')
+    await expect(priority(page).nth(1)).toContainText('Urgent')
     await expect(priority(page).filter({ hasText: 'E2E general update' })).toHaveCount(0)
 
     // They sit above everything else on the page
@@ -87,7 +87,7 @@ test.describe('at 1280 px', () => {
   test('many priority notifications stay in one card with See all', async ({ page }) => {
     const items = [1, 2, 3, 4, 5].map(id => ({
       id, event: 'announcement.posted', priority: id === 1 ? 'urgent' : 'important', title: `E2E attention ${id}`,
-      message: `Message ${id}`, link: null, read: false, read_at: null, created_at: '2026-11-22T09:00:00',
+      message: `Message ${id}`, link: null, read: false, read_at: null, created_at: new Date(Date.now() - 3600000).toISOString(),
     }))
     await page.route(apiPath('/lecturer/dashboard'), (route) => route.fulfill({
       status: 200, contentType: 'application/json',
@@ -97,7 +97,7 @@ test.describe('at 1280 px', () => {
     await expect(priority(page)).toHaveCount(3)
     await expect(priority(page).nth(0)).toContainText('E2E attention 1')
     await expect(priority(page).filter({ hasText: 'E2E attention 4' })).toHaveCount(0)
-    await expect(visible(page.getByTestId('dash-priority-count'))).toHaveText('5 unread')
+    await expect(visible(page.getByTestId('dash-priority-count'))).toHaveText('5 important')
     const all = visible(page.getByTestId('dash-priority-all'))
     await expect(all).toHaveText(/See all \(2 more\)/)
     await all.click()
@@ -236,7 +236,7 @@ test.describe('at phone width', () => {
       expect(box.x).toBeGreaterThanOrEqual(0)
       expect(box.x + box.width).toBeLessThanOrEqual(390)
     }
-    await priority(page).first().click()
+    await priority(page).filter({ hasText: 'E2E urgent notice' }).click()
     await expect(priority(page)).toHaveCount(1)
   })
 })

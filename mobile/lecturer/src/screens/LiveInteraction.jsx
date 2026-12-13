@@ -626,7 +626,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.bg },
   flex1: { flex: 1 },
   content: { padding: 16, paddingBottom: 32 },
-  page: { width: '100%', maxWidth: 880, alignSelf: 'center' },
+  page: { width: '100%' },
   banner: { backgroundColor: C.blueLt, borderColor: C.blueBd },
   section: { padding: 16 },
   stateBar: { gap: 10, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },

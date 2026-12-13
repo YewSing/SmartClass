@@ -4,6 +4,7 @@
 otherwise). The lecturer can close the interaction early and reopen it while the class runs; it
 closes by itself when the class session ends. Questions, polls etc. (S31–S33) hang off this.
 """
+from datetime import date
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, WebSocket, WebSocketDisconnect, status
@@ -454,12 +455,19 @@ async def clear_confusion(
 async def interaction_sessions(
     limit: int = Query(history.DEFAULT_LIMIT, ge=1, le=history.MAX_LIMIT),
     offset: int = Query(0, ge=0),
+    course_id: int | None = Query(None),
+    from_: date | None = Query(None, alias="from"),
+    to: date | None = Query(None),
     db: AsyncSession = Depends(get_db),
     actor: User = Depends(require_role("lecturer")),
 ):
     """The lecturer's past and current class sessions that have interaction data, newest first,
-    with counts per category. Only classes the caller teaches. Page with `offset=<next_offset>`."""
-    return await history.list_sessions(db, actor.id, limit=limit, offset=offset)
+    with counts per category. Only classes the caller teaches; optionally one course and a class-date
+    range (both days included). Page with `offset=<next_offset>`."""
+    if from_ and to and from_ > to:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "from must not be after to")
+    return await history.list_sessions(db, actor.id, limit=limit, offset=offset, course_id=course_id,
+                                       date_from=from_, date_to=to)
 
 
 # ── after class (S36, FR-518–FR-520) ─────────────────────────────────────────────

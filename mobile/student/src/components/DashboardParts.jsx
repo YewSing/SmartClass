@@ -85,7 +85,7 @@ export function EmptyRow({ text, testID }) {
   return <Text style={styles.empty} testID={testID}>{text}</Text>
 }
 
-// Unread urgent and important notifications, urgent first (FR-208), as one card: the newest few,
+// Recent unread urgent and important notifications, newest first (FR-208), as one card: the newest few,
 // then "See all" for the rest in the notification centre. Opening one marks it read and follows its
 // link; it leaves this card once the server has it as read.
 export function PriorityNotifications({ items, onOpen, onSeeAll }) {
@@ -93,7 +93,7 @@ export function PriorityNotifications({ items, onOpen, onSeeAll }) {
   if (!total) return null
   return (
     <View testID="dash-priority-list">
-      <SectionTitle right={<Text style={styles.count} testID="dash-priority-count">{total} unread</Text>}>
+      <SectionTitle right={<Text style={styles.count} testID="dash-priority-count">{total} important</Text>}>
         Needs your attention
       </SectionTitle>
       <View style={[styles.card, styles.attention]}>

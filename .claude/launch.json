@@ -19,7 +19,7 @@
       "runtimeExecutable": "C:\\Program Files\\Git\\bin\\bash.exe",
       "runtimeArgs": [
         "-c",
-        "cd mobile/lecturer && CI=1 BROWSER=none EXPO_PUBLIC_API_URL=http://localhost:8000 npx expo start --web --port 8093"
+        "cd mobile/lecturer && BROWSER=none EXPO_PUBLIC_API_URL=http://localhost:8000 npx expo start --web --port 8093"
       ],
       "port": 8093
     },

@@ -10,9 +10,9 @@ Counts only: no student identity, nothing graded (FR-513). Read only.
 """
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 
-from sqlalchemy import and_, desc, func, or_, select
+from sqlalchemy import Date, and_, cast, desc, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.class_ import ClassOccurrence, Course
@@ -41,7 +41,9 @@ def _people(model):
 
 
 async def list_sessions(db: AsyncSession, lecturer_user_id: int, *, limit: int = DEFAULT_LIMIT,
-                        offset: int = 0) -> InteractionHistoryOut:
+                        offset: int = 0, course_id: int | None = None, date_from: date | None = None,
+                        date_to: date | None = None) -> InteractionHistoryOut:
+    """`course_id` keeps one course's classes; `date_from`/`date_to` (both included) filter by class date."""
     limit = max(1, min(limit, MAX_LIMIT))
     offset = max(0, offset)
     lecturer_id = await db.scalar(select(Lecturer.id).where(Lecturer.user_id == lecturer_user_id))
@@ -57,10 +59,18 @@ async def list_sessions(db: AsyncSession, lecturer_user_id: int, *, limit: int =
     teaches = or_(ClassOccurrence.lecturer_id == lecturer_id,
                   and_(AttendanceSession.occurrence_id.is_(None), AttendanceSession.lecturer_id == lecturer_id))
     started = func.coalesce(AttendanceSession.opened_at, AttendanceSession.starts_at)
+    day = func.coalesce(AttendanceSession.class_date, cast(started, Date))
+    filters = [teaches, has_data]
+    if course_id is not None:
+        filters.append(ClassOccurrence.course_id == course_id)
+    if date_from is not None:
+        filters.append(day >= date_from)
+    if date_to is not None:
+        filters.append(day <= date_to)
 
     base = (select(AttendanceSession.id)
             .outerjoin(ClassOccurrence, ClassOccurrence.id == AttendanceSession.occurrence_id)
-            .where(teaches, has_data))
+            .where(*filters))
     total = await db.scalar(select(func.count()).select_from(base.subquery()))
 
     stmt = (select(AttendanceSession, ClassOccurrence.type, ClassOccurrence.label, Course.code, Course.name,
@@ -69,7 +79,7 @@ async def list_sessions(db: AsyncSession, lecturer_user_id: int, *, limit: int =
             .outerjoin(ClassOccurrence, ClassOccurrence.id == AttendanceSession.occurrence_id)
             .outerjoin(Course, Course.id == ClassOccurrence.course_id)
             .outerjoin(InteractionSession, InteractionSession.attendance_session_id == AttendanceSession.id)
-            .where(teaches, has_data)
+            .where(*filters)
             .order_by(desc(started).nulls_last(), AttendanceSession.id.desc())
             .limit(limit).offset(offset))
     rows = (await db.execute(stmt)).all()

@@ -2,7 +2,7 @@
 from datetime import datetime, timedelta
 
 import pytest
-from sqlalchemy import update
+from sqlalchemy import select, update
 
 from app.core.database import AsyncSessionLocal
 from app.models.attendance import AttendanceRecord
@@ -48,12 +48,13 @@ async def past_closed_session(c: ShinoClass, days_ago: int, statuses: list[str])
         return sess.id
 
 
-async def notify(user_id: int, priority: str, title: str, read: bool = False) -> int:
+async def notify(user_id: int, priority: str, title: str, read: bool = False,
+                 hours_ago: float = 1) -> int:
+    created = reads.clock() - timedelta(hours=hours_ago)
     async with AsyncSessionLocal() as db:
         n = Notification(user_id=user_id, event="announcement.posted", priority=priority, title=title,
                          message=f"msg {title}", link="/notifications", subject_key=f"t:{title}:{user_id}",
-                         created_at=datetime(2026, 11, 22, 9, 0),
-                         read_at=datetime(2026, 11, 22, 10, 0) if read else None)
+                         created_at=created, read_at=created + timedelta(minutes=5) if read else None)
         db.add(n)
         await db.commit()
         return n.id
@@ -163,7 +164,73 @@ async def test_student_priority_notifications_unread_urgent_first_only_mine(shin
     body = (await get(c, me, "student", "/student/me/dashboard")).json()
     assert [n["title"] for n in body["priority_notifications"]] == ["urg", "imp"]
     assert body["unread_count"] == 3          # every unread, general included
-    assert body["live_activity"] is None      # M5/M6 field present until S80
+    assert body["live_activity"] is None      # no open poll or quick question
+
+
+async def test_attention_is_newest_first_and_leaves_out_old_ones(shino_class):
+    c = shino_class
+    me = c.student_user_ids[0]
+    await notify(me, "urgent", "old-urgent", hours_ago=24 * 8)
+    await notify(me, "urgent", "urgent-yesterday", hours_ago=24)
+    await notify(me, "important", "important-now", hours_ago=0.5)
+    body = (await get(c, me, "student", "/student/me/dashboard")).json()
+    assert [n["title"] for n in body["priority_notifications"]] == ["important-now", "urgent-yesterday"]
+    assert body["unread_count"] == 3          # the old one is still unread in the feed
+    lec = (await get(c, c.lecturer_user_id, "lecturer", "/lecturer/dashboard")).json()
+    assert lec["priority_notifications"] == []
+
+
+async def _open_poll_and_quick(session_id: int, lecturer_user_id: int):
+    from app.models.interaction import Poll, PollOption, QuickQuestion
+
+    now = reads.clock()
+    async with AsyncSessionLocal() as db:
+        poll = Poll(attendance_session_id=session_id, question="Which is faster?", multiple=False,
+                    status="open", show_results=False, created_by_user_id=lecturer_user_id,
+                    created_at=now, started_at=now)
+        db.add(poll)
+        await db.flush()
+        db.add_all([PollOption(poll_id=poll.id, position=i, text=t) for i, t in enumerate(["A", "B"])])
+        quick = QuickQuestion(attendance_session_id=session_id, prompt="One word for today?", max_chars=40,
+                              status="open", created_by_user_id=lecturer_user_id, created_at=now)
+        db.add(quick)
+        await db.commit()
+        return poll.id, quick.id
+
+
+async def test_live_activity_shows_the_open_poll_and_quick_question(shino_class):
+    from app.models.interaction import PollOption, PollVote, QuickAnswer
+
+    c = shino_class
+    poll_id, quick_id = await _open_poll_and_quick(c.session_id, c.lecturer_user_id)
+    body = (await get(c, c.student_user_ids[0], "student", "/student/me/dashboard")).json()
+    assert body["live_activity"] == [{
+        "session_id": c.session_id, "course_code": "SH101",
+        "poll": {"id": poll_id, "question": "Which is faster?", "voted": False},
+        "quick_question": {"id": quick_id, "prompt": "One word for today?", "answered": False},
+    }]
+
+    async with AsyncSessionLocal() as db:
+        option = await db.scalar(select(PollOption.id).where(PollOption.poll_id == poll_id).limit(1))
+        db.add(PollVote(poll_id=poll_id, option_id=option, student_id=c.student_ids[0],
+                        created_at=reads.clock()))
+        db.add(QuickAnswer(quick_question_id=quick_id, student_id=c.student_ids[0], text="fun",
+                           created_at=reads.clock()))
+        await db.commit()
+    [act] = (await get(c, c.student_user_ids[0], "student", "/student/me/dashboard")).json()["live_activity"]
+    assert act["poll"]["voted"] is True and act["quick_question"]["answered"] is True
+    [other] = (await get(c, c.student_user_ids[1], "student", "/student/me/dashboard")).json()["live_activity"]
+    assert other["poll"]["voted"] is False
+    # not enrolled: nothing
+    assert (await get(c, c.outsider_user_id, "student", "/student/me/dashboard")).json()["live_activity"] is None
+
+
+async def test_live_activity_is_empty_once_the_class_ends(shino_class):
+    c = shino_class
+    await _open_poll_and_quick(c.session_id, c.lecturer_user_id)
+    await close(c.session_id)
+    body = (await get(c, c.student_user_ids[0], "student", "/student/me/dashboard")).json()
+    assert body["live_activity"] is None
 
 
 async def test_student_weekly_slot_today_without_session(monkeypatch):
