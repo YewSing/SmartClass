@@ -1,4 +1,4 @@
-"""Moodle announcements and deadlines on login (FR-203) — S16.
+"""Moodle announcements and deadlines (FR-203) — S16.
 
 On a successful Moodle login the route calls `refresh_on_login(user_id, profile)` once, after its
 own commit. With the user's own transient token (never stored or logged, NFR-05) it reads:
@@ -10,7 +10,16 @@ own commit. With the user's own transient token (never stored or logged, NFR-05)
 
 The result replaces the user's row in `m2_moodle_snapshot` all at once. Any Moodle failure,
 warning, timeout or DB error keeps the previous snapshot and never fails the login. Manual and
-scheduled course syncs never call this (FR-203). Read side: `get_snapshot` (S18 dashboard).
+scheduled course syncs never call this. Read side: `get_snapshot` (S18 dashboard).
+
+Between logins, `snapshot_refresh_loop` refreshes every active student's snapshot every
+`MOODLE_SNAPSHOT_REFRESH_INTERVAL_SECONDS` with the service token: one read for all their
+SmartClass courses, then each student keeps only their own courses. Because the service account
+sees more than a student, posts not yet (or no longer) on display and user events are left out,
+and a group-only post or event is kept only if the student's own (login) snapshot already had it.
+Items of a course whose Moodle id can't be found this run are kept from the previous snapshot. A
+failed read keeps every snapshot as it was. Calendar events of activities hidden by access
+restrictions are not filtered (the calendar web service doesn't say).
 
 For a student, announcements and deadlines that were not in the previous snapshot become general
 notifications (`moodle.announcement`, `moodle.deadline_added`). The first snapshot only sets the
@@ -22,6 +31,7 @@ import asyncio
 import html
 import logging
 import re
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import or_, select
@@ -31,14 +41,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.database import AsyncSessionLocal
 from app.core.timezone import MYT
-from app.models.class_ import Course
+from app.models.class_ import ClassOccurrence, Course, Enrollment
 from app.models.moodle_snapshot import MoodleSnapshot
+from app.models.user import Student, User
 from app.services import notify
 from app.services.kb.moodle_client import MoodleClient
 
 log = logging.getLogger(__name__)
 
 _PER_FORUM = 10          # newest discussions read per news forum
+_PER_FORUM_SERVICE = 30  # service-token reads also see group-only and hidden posts, so read more
 _TITLE_MAX = 255
 _TAG = re.compile(r"<[^>]*>")
 
@@ -80,9 +92,22 @@ def _check(body, key: str) -> list:
     return body[key]
 
 
-async def fetch(client: MoodleClient, courses: list) -> dict:
+def _on_display(discussion: dict, now_ts: int) -> bool:
+    start, end = int(discussion.get("timestart") or 0), int(discussion.get("timeend") or 0)
+    return start <= now_ts and (end == 0 or end > now_ts)
+
+
+def cap(data: dict) -> dict:
+    limit = max(0, settings.MOODLE_SNAPSHOT_MAX_ITEMS)
+    return {"announcements": data["announcements"][:limit], "deadlines": data["deadlines"][:limit]}
+
+
+async def fetch(client: MoodleClient, courses: list, *, service_view: bool = False,
+                limit: bool = True) -> dict:
     """Announcements (newest first) and upcoming deadlines (soonest first) for `courses`
-    (moodle_sync.MoodleCourse items: id, shortname, fullname). Raises on any incomplete answer."""
+    (moodle_sync.MoodleCourse items: id, shortname, fullname). Raises on any incomplete answer.
+    `service_view` (service token reads) drops posts not on display and user events, and marks
+    group-only posts and events with `group_only`; `limit=False` returns the lists uncapped."""
     by_id = {int(c.id): c for c in courses}
     if not by_id:
         return {"announcements": [], "deadlines": []}
@@ -103,8 +128,10 @@ async def fetch(client: MoodleClient, courses: list) -> dict:
         if forum.get("type") != "news" or course_id not in by_id:
             continue
         body = await client.call("mod_forum_get_forum_discussions", forumid=int(forum["id"]),
-                                 page=0, perpage=_PER_FORUM)
+                                 page=0, perpage=_PER_FORUM_SERVICE if service_view else _PER_FORUM)
         for item in _check(body, "discussions"):
+            if service_view and not _on_display(item, int(clock().timestamp())):
+                continue
             discussion = int(item["discussion"])
             announcements.append({
                 **course_fields(course_id),
@@ -112,6 +139,7 @@ async def fetch(client: MoodleClient, courses: list) -> dict:
                 "title": _text(item.get("name") or item.get("subject"), "Announcement"),
                 "date": _iso(item.get("created") or item.get("timemodified")),
                 "link": f"{base}/mod/forum/discuss.php?d={discussion}",
+                **({"group_only": item.get("groupid") not in (None, -1, 0)} if service_view else {}),
             })
 
     now = clock()
@@ -128,6 +156,8 @@ async def fetch(client: MoodleClient, courses: list) -> dict:
         timestart = int(item.get("timestart") or 0)
         if course_id not in by_id or not item.get("visible", 1) or not start <= timestart <= end:
             continue
+        if service_view and item.get("eventtype") == "user":
+            continue
         deadlines.append({
             **course_fields(course_id),
             "id": int(item["id"]),
@@ -135,38 +165,43 @@ async def fetch(client: MoodleClient, courses: list) -> dict:
             "type": item.get("modulename") or item.get("eventtype") or None,
             "date": _iso(timestart),
             "link": f"{base}/calendar/view.php?view=day&course={course_id}&time={timestart}",
+            **({"group_only": item.get("eventtype") == "group" or bool(item.get("groupid"))}
+               if service_view else {}),
         })
 
-    limit = max(0, settings.MOODLE_SNAPSHOT_MAX_ITEMS)
     announcements.sort(key=lambda a: (a["date"] or "", a["id"]), reverse=True)
     deadlines.sort(key=lambda d: (d["date"] or "", d["id"]))
-    return {"announcements": announcements[:limit], "deadlines": deadlines[:limit]}
+    data = {"announcements": announcements, "deadlines": deadlines}
+    return cap(data) if limit else data
 
 
-async def _save(user_id: int, data: dict) -> dict | None:
-    """Replace the user's snapshot; returns the previous lists, or None if there was none."""
+async def _save(user_id: int, data) -> tuple[dict | None, dict]:
+    """Replace the user's snapshot with `data`, or with `data(previous)` when it is a function.
+    Returns (previous lists or None, saved lists)."""
     refreshed_at = clock().astimezone(MYT).replace(tzinfo=None)
-    stmt = insert(MoodleSnapshot).values(user_id=user_id, announcements=data["announcements"],
-                                         deadlines=data["deadlines"], refreshed_at=refreshed_at)
-    stmt = stmt.on_conflict_do_update(
-        index_elements=[MoodleSnapshot.user_id],
-        set_={"announcements": stmt.excluded.announcements, "deadlines": stmt.excluded.deadlines,
-              "refreshed_at": stmt.excluded.refreshed_at},
-    )
     async with AsyncSessionLocal() as db:
         prev = (await db.execute(select(MoodleSnapshot).where(MoodleSnapshot.user_id == user_id)
                                  .with_for_update())).scalar_one_or_none()
         previous = None if prev is None else {
             "announcements": list(prev.announcements or []), "deadlines": list(prev.deadlines or [])}
+        new = data(previous) if callable(data) else data
+        stmt = insert(MoodleSnapshot).values(user_id=user_id, announcements=new["announcements"],
+                                             deadlines=new["deadlines"], refreshed_at=refreshed_at)
+        stmt = stmt.on_conflict_do_update(
+            index_elements=[MoodleSnapshot.user_id],
+            set_={"announcements": stmt.excluded.announcements, "deadlines": stmt.excluded.deadlines,
+                  "refreshed_at": stmt.excluded.refreshed_at},
+        )
         await db.execute(stmt)
         await db.commit()
-    return previous
+    return previous, new
 
 
 async def _refresh(user_id: int, token: str, courses: list) -> tuple[dict | None, dict]:
     async with MoodleClient(token=token, timeout=settings.MOODLE_SNAPSHOT_TIMEOUT_SECONDS) as client:
         data = await fetch(client, courses)
-    return await _save(user_id, data), data
+    previous, _ = await _save(user_id, data)
+    return previous, data
 
 
 def _due_text(iso: str | None) -> str:
@@ -244,6 +279,100 @@ async def refresh_on_login(user_id: int, profile) -> bool:
             log.warning("Moodle snapshot notifications failed for user %s (%s)",
                         user_id, exc.__class__.__name__)
     return True
+
+
+# ── scheduled refresh (service token) ─────────────────────────────────────────
+
+_REQUEST_TIMEOUT = 30.0   # one Moodle call; the whole run is bounded by MOODLE_SNAPSHOT_REFRESH_TIMEOUT_SECONDS
+
+
+@dataclass(frozen=True)
+class _MoodleCourse:
+    id: int
+    shortname: str
+    fullname: str
+
+
+async def _students_courses() -> dict[int, list[tuple[int, str, str, int | None]]]:
+    """Active students (users.id) -> their SmartClass courses (id, code, name, moodle id)."""
+    async with AsyncSessionLocal() as db:
+        rows = (await db.execute(
+            select(User.id, Course.id, Course.code, Course.name, Course.moodle_course_id).distinct()
+            .join(Student, Student.user_id == User.id)
+            .join(Enrollment, Enrollment.student_id == Student.id)
+            .join(ClassOccurrence, ClassOccurrence.id == Enrollment.occurrence_id)
+            .join(Course, Course.id == ClassOccurrence.course_id)
+            .where(User.status == "active", User.role == "student")
+        )).all()
+    out: dict[int, list] = {}
+    for user_id, *course in rows:
+        out.setdefault(user_id, []).append(tuple(course))
+    return out
+
+
+def _for_student(data: dict, moodle_ids: set[int], unresolved_codes: set[str], previous: dict | None) -> dict:
+    """The student's lists: their courses' items (group-only ones only if they already had them),
+    plus their previous items of courses not found in Moodle this run."""
+    out = {}
+    for key in ("announcements", "deadlines"):
+        prev = (previous or {}).get(key, [])
+        had = {i.get("id") for i in prev}
+        items = [{k: v for k, v in i.items() if k != "group_only"} for i in data[key]
+                 if i["course_id"] in moodle_ids and (not i.get("group_only") or i["id"] in had)]
+        items += [i for i in prev if i.get("course_code") in unresolved_codes]
+        out[key] = items
+    out["announcements"].sort(key=lambda a: (a.get("date") or "", a.get("id") or 0), reverse=True)
+    out["deadlines"].sort(key=lambda d: (d.get("date") or "", d.get("id") or 0))
+    return cap(out)
+
+
+async def refresh_all() -> int:
+    """Refresh every active student's snapshot with the service token and notify new items.
+    Returns how many snapshots were saved. Raises when Moodle can't be read (nothing saved)."""
+    students = await _students_courses()
+    if not students:
+        return 0
+    courses = {c[0]: c for cs in students.values() for c in cs}
+    async with MoodleClient(timeout=_REQUEST_TIMEOUT) as client:
+        moodle_of: dict[int, int] = {}
+        for course_id, code, _name, moodle_id in courses.values():
+            moodle_id = moodle_id or await client.get_course_id(code)
+            if moodle_id:
+                moodle_of[course_id] = int(moodle_id)
+        targets = [_MoodleCourse(moodle_of[cid], courses[cid][1], courses[cid][2]) for cid in moodle_of]
+        data = await fetch(client, targets, service_view=True, limit=False)
+    saved = 0
+    for user_id, cs in students.items():
+        mine = {moodle_of[c[0]] for c in cs if c[0] in moodle_of}
+        if not mine:
+            continue
+        unresolved = {c[1] for c in cs if c[0] not in moodle_of}
+        try:
+            previous, own = await _save(
+                user_id, lambda prev, mine=mine, unresolved=unresolved: _for_student(data, mine, unresolved, prev))
+            saved += 1
+            await notify_new_items(user_id, previous, own)
+        except Exception as exc:  # noqa: BLE001 - one student's failure never stops the others
+            log.warning("scheduled Moodle snapshot failed for user %s (%s)", user_id, exc.__class__.__name__)
+    return saved
+
+
+async def snapshot_refresh_loop() -> None:
+    """Background task started in main.py: refresh every interval; the first run waits one interval."""
+    if settings.MOODLE_SNAPSHOT_REFRESH_INTERVAL_SECONDS <= 0 or not settings.MOODLE_TOKEN:
+        return
+    while True:
+        await _sleep(settings.MOODLE_SNAPSHOT_REFRESH_INTERVAL_SECONDS)
+        try:
+            saved = await asyncio.wait_for(refresh_all(), timeout=settings.MOODLE_SNAPSHOT_REFRESH_TIMEOUT_SECONDS)
+            log.info("scheduled Moodle snapshot: %d students refreshed", saved)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - the job must keep running
+            log.warning("scheduled Moodle snapshot failed (%s); snapshots kept", exc.__class__.__name__)
+
+
+_sleep = asyncio.sleep   # the wait between runs, replaceable on its own
 
 
 async def get_snapshot(db: AsyncSession, user_id: int) -> dict | None:
