@@ -66,6 +66,10 @@ export const logout = async () => {
 // ─── Dashboard (Module 2: FR-201, FR-203) ─────────────────────────────────────
 
 export const getDashboard = () => apiCall('GET', '/student/me/dashboard')
+// A course's SPeCTRUM main page: visible sections and modules
+export const getMoodleCourse = (courseId) => apiCall('GET', `/student/me/courses/${encodeURIComponent(courseId)}/moodle`)
+export const moodleFilePath = (courseId, moduleId) =>
+  `/student/me/courses/${encodeURIComponent(courseId)}/moodle/files/${encodeURIComponent(moduleId)}`
 
 // ─── Notifications (Module 2: FR-208–FR-214) ──────────────────────────────────
 
@@ -176,6 +180,7 @@ export const getEnrolledClasses = async () => {
   const ACCENT_COLORS = ['#0E6FBF', '#7C3AED', '#E03A3A', '#12A564']
   return list.map((c, i) => ({
     id: c.id,
+    courseId: c.course_id,
     code: c.course_code,
     name: c.course_name,
     type: c.type,

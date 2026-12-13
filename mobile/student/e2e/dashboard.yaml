@@ -1,6 +1,7 @@
 # Student Home dashboard (plan-shino.md S20; FR-201, FR-203, FR-208): unread urgent and important
-# notifications sit at the top until opened, then today's classes, attendance rates and the
-# SPeCTRUM deadlines/announcements (from the sign-in snapshot) with when they were updated.
+# notifications sit at the top in one card until opened, then today's classes, attendance rates, the
+# SPeCTRUM deadlines and newest announcement per course (from the sign-in snapshot) with when they
+# were updated, and one card per course that opens the course's SPeCTRUM page.
 # Run: bash scripts/e2e-mobile.sh student dashboard
 # Needs the local Moodle up (student4 signs in) and student4 already in SmartClass.
 # dashboard.setup.sh seeds the notifications.
@@ -35,6 +36,8 @@ appId: host.exp.exponent
 - assertVisible: "E2E urgent notice"
 - assertVisible: "E2E room change"
 - assertNotVisible: "E2E general update"
+- assertVisible:
+    id: "dash-priority-all"
 - takeScreenshot: dash-top
 
 # Opening the urgent one marks it read and it leaves the top
@@ -51,7 +54,7 @@ appId: host.exp.exponent
     direction: DOWN
     timeout: 20000
 - assertVisible: "Upcoming deadlines"
-- assertVisible: "Announcements"
+- assertVisible: "Latest announcements"
 - assertVisible:
     id: "dash-moodle-refreshed"
 - assertVisible:
@@ -72,3 +75,21 @@ appId: host.exp.exponent
     notVisible:
       id: "dash-priority-list"
     timeout: 20000
+
+# One card per course; it opens the course's SPeCTRUM page
+- scrollUntilVisible:
+    element:
+      id: "home-course-card"
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: "home-course-slot"
+- tapOn:
+    id: "home-course-card"
+- extendedWaitUntil:
+    visible:
+      id: "course-page"
+    timeout: 30000
+- assertVisible:
+    id: "course-section"
+- takeScreenshot: course-page

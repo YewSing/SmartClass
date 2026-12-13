@@ -354,6 +354,110 @@ def test_course_sync_does_not_refresh_the_snapshot():
     assert "moodle_snapshot" not in source and "refresh_on_login" not in source
 
 
+# ── notifications for new SPeCTRUM items ──────────────────────────────────────
+
+async def _notifications(db_session, user_id):
+    from app.models.notification import Notification
+    db_session.expire_all()
+    return (await db_session.execute(select(Notification).where(Notification.user_id == user_id)
+                                     .order_by(Notification.id))).scalars().all()
+
+
+@pytest.mark.db
+@respx.mock
+async def test_first_snapshot_sets_the_baseline_without_notifications(client, db_session):
+    mock_moodle()
+    user_id = (await _login(client)).json()["user"]["id"]
+    assert await _notifications(db_session, user_id) == []
+
+
+@pytest.mark.db
+@respx.mock
+async def test_new_announcements_and_deadlines_notify_the_student_once(client, db_session, monkeypatch):
+    from app.models.class_ import Course
+
+    mock_moodle()
+    user_id = (await _login(client)).json()["user"]["id"]
+    respx.reset()
+    monkeypatch.setattr(moodle_snapshot, "clock", lambda: datetime(2026, 11, 23, 2, 0, tzinfo=timezone.utc))
+    discussions = {**DEFAULT_DISCUSSIONS, 11: [_discussion(502, "Quiz 2 on Friday", NOW_TS),
+                                               *DEFAULT_DISCUSSIONS[11]]}
+    events = [*DEFAULT_EVENTS, {"id": 906, "name": "Lab report", "courseid": 8,
+                                "timestart": NOW_TS + 5 * DAY, "modulename": "assign", "visible": 1}]
+    mock_moodle(discussions=discussions, events=events)
+    assert (await _login(client)).status_code == 200
+
+    course_id = {c.code: c.id for c in (await db_session.execute(select(Course))).scalars()}
+    got = await _notifications(db_session, user_id)
+    assert [(n.event, n.priority, n.title, n.link) for n in got] == [
+        ("moodle.announcement", "general", "New announcement: WIF3001", f"/courses/{course_id['WIF3001']}"),
+        ("moodle.deadline_added", "general", "New deadline: Lab report", f"/courses/{course_id['WIA2002']}"),
+    ]
+    assert got[0].message == "Quiz 2 on Friday"
+    assert got[1].message == "Lab report (WIA2002) is due on 27 Nov, 10:00."
+
+    # the same items on the next sign-in are not new any more
+    respx.reset()
+    mock_moodle(discussions=discussions, events=events)
+    assert (await _login(client)).status_code == 200
+    assert len(await _notifications(db_session, user_id)) == 2
+
+
+@pytest.mark.db
+async def test_repeated_notify_is_deduplicated_and_unknown_courses_get_no_link(db_session):
+    user = User(email="n@siswa.um.edu.my", password_hash=None, role="student", name="N", status="active")
+    db_session.add(user)
+    await db_session.commit()
+    data = {"announcements": [{"id": 77, "course_id": 999, "course_code": "ZZZ9999", "title": "Hi"}],
+            "deadlines": []}
+    empty = {"announcements": [], "deadlines": []}
+    assert await moodle_snapshot.notify_new_items(user.id, empty, data) == 1
+    await moodle_snapshot.notify_new_items(user.id, empty, data)   # a second device, same moment
+    [n] = await _notifications(db_session, user.id)
+    assert n.link is None and n.message == "Hi"
+
+
+async def test_lecturers_get_no_snapshot_notifications(monkeypatch):
+    profile = moodle_sync_profile()
+    profile.moodle_token = TOKEN
+    profile.teaches = True
+    data = {"announcements": [{"id": 1, "course_id": 7, "course_code": "WIF3001", "title": "x"}],
+            "deadlines": []}
+
+    async def refreshed(*args):
+        return {"announcements": [], "deadlines": []}, data
+
+    sent = []
+
+    async def notify_new(*args):
+        sent.append(args)
+        return 1
+
+    monkeypatch.setattr(moodle_snapshot, "_refresh", refreshed)
+    monkeypatch.setattr(moodle_snapshot, "notify_new_items", notify_new)
+    assert await moodle_snapshot.refresh_on_login(1, profile) is True
+    assert sent == []
+    profile.teaches = False
+    profile.moodle_token = TOKEN
+    assert await moodle_snapshot.refresh_on_login(1, profile) is True
+    assert len(sent) == 1
+
+
+async def test_a_notification_failure_never_fails_the_login(monkeypatch):
+    profile = moodle_sync_profile()
+    profile.moodle_token = TOKEN
+
+    async def refreshed(*args):
+        return {"announcements": [], "deadlines": []}, {"announcements": [], "deadlines": []}
+
+    async def boom(*args):
+        raise RuntimeError("db down")
+
+    monkeypatch.setattr(moodle_snapshot, "_refresh", refreshed)
+    monkeypatch.setattr(moodle_snapshot, "notify_new_items", boom)
+    assert await moodle_snapshot.refresh_on_login(1, profile) is True
+
+
 # ── against the local Moodle (SPeCTRUM simulation) ───────────────────────────
 
 @pytest.mark.db

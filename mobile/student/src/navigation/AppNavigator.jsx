@@ -14,6 +14,7 @@ import { C } from '../theme'
 import Login from '../screens/Login'
 import Home from '../screens/Home'
 import Notifications from '../screens/Notifications'
+import CoursePage from '../screens/CoursePage'
 import NotificationPrefs from '../screens/NotificationPrefs'
 import LiveClass from '../screens/LiveClass'
 import MyQuestions from '../screens/MyQuestions'
@@ -45,6 +46,7 @@ function HomeStack() {
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="HomeScreen" component={Home} />
       <Stack.Screen name="Notifications" component={Notifications} />
+      <Stack.Screen name="CoursePage" component={CoursePage} />
       <Stack.Screen name="NotificationPrefs" component={NotificationPrefs} />
       <Stack.Screen name="LiveClass" component={LiveClass} />
       <Stack.Screen name="MyQuestions" component={MyQuestions} />

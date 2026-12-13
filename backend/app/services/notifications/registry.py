@@ -107,6 +107,15 @@ EVENTS: dict[str, EventSpec] = {
         "{title} ({course_code}) is due in {remaining}.",
         "Deadline soon", "A Moodle deadline is coming up.",
         "/home", "moodle:{moodle_event_id}:{reminder}", timedelta(days=3)),
+    # New SPeCTRUM items found by the login snapshot (FR-203); the link opens the course page
+    "moodle.announcement": _spec(
+        "general", "New announcement: {course_code}", "{item_title}",
+        "New announcement", "A new announcement was posted in SPeCTRUM.",
+        "/courses/{course_id}", "moodle_announcement:{announcement_id}", timedelta(days=30)),
+    "moodle.deadline_added": _spec(
+        "general", "New deadline: {item_title}", "{item_title} ({course_code}) is due {due}.",
+        "New deadline", "A new deadline was added in SPeCTRUM.",
+        "/courses/{course_id}", "moodle_deadline:{moodle_event_id}", timedelta(days=30)),
     "announcement.posted": _spec(
         "important", "{title}", "{message}",
         "Announcement", "Your lecturer posted an announcement.",

@@ -136,3 +136,49 @@ export function moodleLink(item) {
   const link = item?.link
   return typeof link === 'string' && /^https?:\/\/[^\s]+$/i.test(link) ? link : null
 }
+
+// ─── Needs your attention (FR-208) ───────────────────────────────────────────
+// One card: the newest few unread urgent/important notifications (urgent first, as the server
+// sends them) and how many more wait in the notification centre.
+
+export const ATTENTION_PREVIEW = 3
+
+export function attentionPreview(items, max = ATTENTION_PREVIEW) {
+  const list = items ?? []
+  return { shown: list.slice(0, max), more: Math.max(0, list.length - max), total: list.length }
+}
+
+// ─── Course cards (student Home) ─────────────────────────────────────────────
+// One card per course, with every class of it (lecture, tutorials) as a line: type, time, room.
+
+const DAY_ORDER = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 }
+
+export function slotLabel(cls) {
+  const time = cls?.start_time && cls?.end_time ? `${cls.start_time}–${cls.end_time}` : null
+  return [cls?.day_of_week || null, time].filter(Boolean).join(' ')
+}
+
+export function courseCards(classes) {
+  const byCourse = new Map()
+  for (const cls of classes ?? []) {
+    const key = cls.courseId ?? cls.code
+    if (!byCourse.has(key)) {
+      byCourse.set(key, { courseId: cls.courseId ?? null, code: cls.code, name: cls.name, accentColor: cls.accentColor, slots: [] })
+    }
+    byCourse.get(key).slots.push({
+      id: cls.id,
+      type: cls.type,
+      typeLabel: cls.type === 'LECTURE' ? 'Lecture' : (cls.label || 'Tutorial'),
+      when: slotLabel(cls),
+      venue: cls.venue || '',
+    })
+  }
+  const cards = [...byCourse.values()]
+  for (const card of cards) {
+    card.slots.sort((a, b) =>
+      (a.type === 'LECTURE' ? 0 : 1) - (b.type === 'LECTURE' ? 0 : 1)
+      || a.typeLabel.localeCompare(b.typeLabel)
+      || (DAY_ORDER[a.when.slice(0, 3)] ?? 9) - (DAY_ORDER[b.when.slice(0, 3)] ?? 9))
+  }
+  return cards.sort((a, b) => String(a.code).localeCompare(String(b.code)))
+}

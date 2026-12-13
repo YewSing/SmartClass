@@ -1,5 +1,6 @@
 // Lecturer dashboard in the browser (plan-shino.md S20; FR-202, FR-208). Real data: unread urgent and
-// important notifications sit at the top until opened (a new one arrives live). Today's classes are
+// important notifications sit at the top until opened (a new one arrives live), in one card that shows
+// the newest three and "See all" for the rest. Today's classes are
 // not listed again under the session card (Shino, 2026-11-22). Stubbed API answers: the loading,
 // error/retry and empty states, the latest-session overview, and the session card's End class /
 // +15 min controls. At 1280 px and at phone width.
@@ -81,6 +82,27 @@ test.describe('at 1280 px', () => {
     await expect(priority(page)).toHaveCount(1)
     await expect(priority(page).first()).toContainText('Test notification')
     expect(errors).toEqual([])
+  })
+
+  test('many priority notifications stay in one card with See all', async ({ page }) => {
+    const items = [1, 2, 3, 4, 5].map(id => ({
+      id, event: 'announcement.posted', priority: id === 1 ? 'urgent' : 'important', title: `E2E attention ${id}`,
+      message: `Message ${id}`, link: null, read: false, read_at: null, created_at: '2026-11-22T09:00:00',
+    }))
+    await page.route(apiPath('/lecturer/dashboard'), (route) => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify(dashboardBody({ priority_notifications: items, unread_count: 5 })),
+    }))
+    await login(page)
+    await expect(priority(page)).toHaveCount(3)
+    await expect(priority(page).nth(0)).toContainText('E2E attention 1')
+    await expect(priority(page).filter({ hasText: 'E2E attention 4' })).toHaveCount(0)
+    await expect(visible(page.getByTestId('dash-priority-count'))).toHaveText('5 unread')
+    const all = visible(page.getByTestId('dash-priority-all'))
+    await expect(all).toHaveText(/See all \(2 more\)/)
+    await all.click()
+    await expect(visible(page.getByTestId('notif-prefs'))).toBeVisible()
+    await expect(page.getByTestId('dash-priority-all').filter({ visible: true })).toHaveCount(0)
   })
 
   test('loading, then an error with retry', async ({ page }) => {

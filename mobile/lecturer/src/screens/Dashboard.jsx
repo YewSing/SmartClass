@@ -260,7 +260,7 @@ export default function Dashboard({ navigation }) {
       {dash.status === 'error' && <ErrorCard message={dash.error} onRetry={refreshDash} />}
       {dash.status === 'ready' && dash.error ? <ErrorCard inline message={dash.error} onRetry={refreshDash} /> : null}
       {/* Unread urgent/important stay on top until read (FR-208) */}
-      {dash.data ? <PriorityNotifications items={dash.data.priority_notifications} onOpen={openPriority} /> : null}
+      {dash.data ? <PriorityNotifications items={dash.data.priority_notifications} onOpen={openPriority} onSeeAll={() => navigation.navigate('Notifications')} /> : null}
 
       {/* Dash header card */}
       <View style={styles.dashHeader}>

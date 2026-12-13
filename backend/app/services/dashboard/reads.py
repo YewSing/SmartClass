@@ -10,7 +10,7 @@ Where the data comes from:
   (what `/student/me/attendance/courses` shows; `attendance_read` leaves open sessions out);
 - the current open session's counts: M3's `session_service.get_session_counts` (the counts the
   lecturer's live roster shows);
-- Moodle announcements/deadlines: the S16 snapshot; notifications: the S11 feed.
+- Moodle announcements/deadlines: the S16 snapshot (newest announcement per course); notifications: the S11 feed.
 "today" is the MYT date of `clock()`.
 """
 from __future__ import annotations
@@ -91,6 +91,19 @@ def _today_classes(occurrences: list[ClassOccurrence], sessions: dict[int, Atten
     return out
 
 
+def latest_per_course(announcements: list[dict]) -> list[dict]:
+    """The newest announcement of each course (the snapshot list is newest first)."""
+    seen: set = set()
+    out = []
+    for a in announcements:
+        key = a.get("course_id")
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(a)
+    return out
+
+
 async def _notifications(db: AsyncSession, user_id: int) -> dict:
     return {
         "priority_notifications": [feed.out(n) for n in await feed.pinned(db, user_id)],
@@ -129,6 +142,7 @@ async def student_dashboard(db: AsyncSession, user: User) -> dict:
 
     snap = await get_snapshot(db, user.id)
     moodle = snap or {"announcements": [], "deadlines": [], "refreshed_at": None}
+    moodle["announcements"] = latest_per_course(moodle["announcements"])
     return {
         "date": today, "today_classes": classes, "attendance_rates": rates, "moodle": moodle,
         **await _notifications(db, user.id), "live_activity": None,

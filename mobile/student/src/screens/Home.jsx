@@ -13,7 +13,7 @@ import {
 } from '../components/DashboardParts'
 import * as api from '../services/api'
 import {
-  attendanceBadge, classTypeLabel, classMeta, rateLabel, rateVariant, dueLabel, refreshedLabel, moodleLink,
+  attendanceBadge, classTypeLabel, classMeta, rateLabel, rateVariant, dueLabel, refreshedLabel, moodleLink, courseCards,
 } from '../services/dashboard'
 import { timeLabel } from '../services/notifications'
 import { liveClasses } from '../services/interaction'
@@ -126,12 +126,15 @@ function Dashboard({ data, navigation }) {
           : moodle.deadlines.map((d, i) => (
             <MoodleRow key={`d${d.id}`} item={d} sub={dueLabel(d.date)} first={i === 0} testID="dash-deadline" />
           ))}
-        <Text style={[styles.subHead, styles.subHeadGap]}>Announcements</Text>
+        <Text style={[styles.subHead, styles.subHeadGap]}>Latest announcements</Text>
         {moodle.announcements.length === 0
           ? <EmptyRow text="No announcements." testID="dash-announcements-empty" />
           : moodle.announcements.map((a, i) => (
             <MoodleRow key={`a${a.id}`} item={a} sub={timeLabel(a.date)} first={i === 0} testID="dash-announcement" />
           ))}
+        {moodle.announcements.length > 0
+          ? <Text style={dashStyles.note}>The newest one of each course. Open a course below for the rest.</Text>
+          : null}
         <Text style={dashStyles.note} testID="dash-moodle-refreshed">{refreshedLabel(moodle.refreshed_at)}</Text>
       </View>
     </>
@@ -195,38 +198,43 @@ export default function Home({ navigation }) {
           {dash.status === 'ready' && dash.error ? <ErrorCard inline message={dash.error} onRetry={refresh} /> : null}
           {dash.data ? (
             <>
-              <PriorityNotifications items={dash.data.priority_notifications} onOpen={openPriority} />
+              <PriorityNotifications
+                items={dash.data.priority_notifications}
+                onOpen={openPriority}
+                onSeeAll={() => navigation.navigate('Notifications')}
+              />
               <Dashboard data={dash.data} navigation={navigation} />
             </>
           ) : null}
         </View>
 
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>My Classes</Text>
+          <Text style={styles.sectionTitle}>My Courses</Text>
         </View>
 
-        {classes.map(cls => (
+        {courseCards(classes).map(course => (
           <TouchableOpacity
-            key={cls.id}
+            key={course.courseId ?? course.code}
             style={styles.classCard}
             activeOpacity={0.7}
-            onPress={() => navigation.navigate('Attendance')}
+            onPress={() => navigation.navigate('CoursePage', { courseId: course.courseId, code: course.code, name: course.name })}
+            disabled={course.courseId == null}
+            testID="home-course-card"
+            accessibilityRole="button"
+            accessibilityLabel={`${course.code} ${course.name}, open the SPeCTRUM page`}
           >
-            <View style={[styles.accent, { backgroundColor: cls.accentColor }]} />
+            <View style={[styles.accent, { backgroundColor: course.accentColor }]} />
             <View style={styles.classBody}>
-              <View style={styles.codeRow}>
-                <Text style={styles.classCode}>{cls.code}</Text>
-                <Badge variant={cls.type === 'LECTURE' ? 'blue' : 'green'}>
-                  {cls.type === 'LECTURE' ? 'Lecture' : (cls.label ?? 'Tutorial')}
-                </Badge>
-              </View>
-              <Text style={styles.classTitle}>{cls.name}</Text>
-              {cls.venue ? (
-                <View style={styles.metaRow}>
-                  <Ionicons name="location-outline" size={12} color={C.textSub} />
-                  <Text style={styles.metaText}>{cls.venue}</Text>
+              <Text style={styles.classCode}>{course.code}</Text>
+              <Text style={styles.classTitle}>{course.name}</Text>
+              {course.slots.map(slot => (
+                <View key={slot.id} style={styles.slotRow} testID="home-course-slot">
+                  <Badge variant={slot.type === 'LECTURE' ? 'blue' : 'green'}>{slot.typeLabel}</Badge>
+                  <Text style={styles.metaText} numberOfLines={1}>
+                    {[slot.when, slot.venue].filter(Boolean).join(' · ') || 'No time set'}
+                  </Text>
                 </View>
-              ) : null}
+              ))}
             </View>
             <View style={styles.cardArrow}>
               <Ionicons name="chevron-forward" size={20} color={C.gray400} />
@@ -236,7 +244,7 @@ export default function Home({ navigation }) {
 
         {classes.length === 0 && (
           <View style={styles.empty}>
-            <Text style={styles.emptyText}>No enrolled classes found.</Text>
+            <Text style={styles.emptyText}>No enrolled courses found.</Text>
           </View>
         )}
 
@@ -346,29 +354,25 @@ const styles = StyleSheet.create({
     paddingLeft: 14,
     paddingRight: 6,
   },
-  codeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 4,
-  },
   classCode: {
     fontSize: 12,
     fontWeight: '700',
     color: C.primary,
+    marginBottom: 4,
   },
   classTitle: {
     fontSize: 15,
     fontWeight: '700',
     color: C.text,
   },
-  metaRow: {
+  slotRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    marginTop: 6,
+    gap: 8,
+    marginTop: 8,
   },
   metaText: {
+    flex: 1,
     fontSize: 12,
     color: C.textSub,
   },

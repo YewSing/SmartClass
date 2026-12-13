@@ -6,7 +6,7 @@ from sqlalchemy import update
 
 from app.core.database import AsyncSessionLocal
 from app.models.attendance import AttendanceRecord
-from app.models.class_ import ClassOccurrence
+from app.models.class_ import ClassOccurrence, Course
 from app.models.moodle_snapshot import MoodleSnapshot
 from app.models.notification import Notification
 from app.models.session import AttendanceSession
@@ -284,3 +284,146 @@ async def test_roles_and_auth(shino_class):
         # no token: HTTPBearer refuses before the role check (401 or 403, as in S11's feed tests)
         assert (await anon.get("/student/me/dashboard")).status_code in (401, 403)
         assert (await anon.get("/lecturer/dashboard")).status_code in (401, 403)
+
+
+async def test_student_sees_the_newest_announcement_of_each_course(shino_class):
+    c = shino_class
+
+    def ann(i, course_id, code, date):
+        return {"course_id": course_id, "course_code": code, "course_name": code, "id": i,
+                "title": f"Post {i}", "date": date, "link": f"http://moodle/mod/forum/discuss.php?d={i}"}
+
+    snapshot = [ann(3, 5, "SH101", "2026-11-21T09:00:00+08:00"), ann(2, 6, "SH202", "2026-11-20T09:00:00+08:00"),
+                ann(1, 5, "SH101", "2026-11-19T09:00:00+08:00")]
+    async with AsyncSessionLocal() as db:
+        db.add(MoodleSnapshot(user_id=c.student_user_ids[0], announcements=snapshot, deadlines=[],
+                              refreshed_at=datetime(2026, 11, 22, 8, 30)))
+        await db.commit()
+    body = (await get(c, c.student_user_ids[0], "student", "/student/me/dashboard")).json()
+    assert [a["id"] for a in body["moodle"]["announcements"]] == [3, 2]
+
+
+# ── a course's SPeCTRUM page ──────────────────────────────────────────────────
+
+MOODLE_CONTENTS = [
+    {"id": 1, "section": 0, "name": "", "visible": 1, "summary": "",
+     "modules": [{"id": 10, "name": "Announcements", "modname": "forum", "visible": 1,
+                  "url": "http://moodle.test/mod/forum/view.php?id=10"}]},
+    {"id": 2, "section": 1, "name": "Week 1", "visible": 1,
+     "summary": "<p>Read <b>chapter 1</b>&nbsp;first.</p><ul><li>Slides</li><li>Lab</li></ul>",
+     "modules": [
+         {"id": 20, "name": "Week 1 slides", "modname": "resource", "visible": 1,
+          "url": "http://moodle.test/mod/resource/view.php?id=20",
+          "contents": [{"type": "file", "filename": "w1.pdf", "mimetype": "application/pdf", "filesize": 4,
+                        "fileurl": "http://moodle.test/webservice/pluginfile.php/1/w1.pdf"}]},
+         {"id": 21, "name": "Hidden draft", "modname": "resource", "visible": 0,
+          "contents": [{"type": "file", "filename": "d.pdf",
+                        "fileurl": "http://moodle.test/webservice/pluginfile.php/1/d.pdf"}]},
+         {"id": 22, "name": "Stealth", "modname": "page", "visible": 1, "visibleoncoursepage": 0},
+         {"id": 24, "name": "Restricted quiz", "modname": "resource", "visible": 1, "uservisible": True,
+          "availability": '{"op":"&","c":[{"type":"date","d":">=","t":1999999999}]}',
+          "contents": [{"type": "file", "filename": "r.pdf",
+                        "fileurl": "http://moodle.test/webservice/pluginfile.php/1/r.pdf"}]},
+         {"id": 25, "name": "Elsewhere", "modname": "resource", "visible": 1,
+          "contents": [{"type": "file", "filename": "e.html", "mimetype": "text/html",
+                        "fileurl": "http://evil.test/pluginfile.php/1/e.html"}]},
+         {"id": 26, "name": "Web page", "modname": "resource", "visible": 1,
+          "contents": [{"type": "file", "filename": "p.html", "mimetype": "text/html",
+                        "fileurl": "http://moodle.test/webservice/pluginfile.php/1/p.html"}]},
+         {"id": 23, "name": "Assignment 1", "modname": "assign", "visible": 1,
+          "description": "<p>Due Friday</p>", "url": "http://moodle.test/mod/assign/view.php?id=23"},
+     ]},
+    {"id": 3, "section": 2, "name": "Week 2", "visible": 0, "summary": "hidden",
+     "modules": [{"id": 30, "name": "Secret", "modname": "page", "visible": 1}]},
+    {"id": 4, "section": 3, "name": "Empty", "visible": 1, "summary": "", "modules": []},
+]
+
+
+@pytest.fixture
+def moodle_service(monkeypatch):
+    import respx
+    from httpx import Response
+    from urllib.parse import parse_qs
+
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "MOODLE_URL", "http://moodle.test")
+    monkeypatch.setattr(settings, "MOODLE_PUBLIC_URL", "https://spectrum.example")
+    monkeypatch.setattr(settings, "MOODLE_TOKEN", "service-token")
+    calls = []
+
+    def ws(request):
+        form = {k: v[0] for k, v in parse_qs(request.content.decode()).items()}
+        calls.append(form)
+        if form["wsfunction"] == "core_course_get_courses_by_field":
+            return Response(200, json={"courses": [{"id": 55}]} if form["value"] == "SH101" else {"courses": []})
+        if form["wsfunction"] == "core_course_get_contents":
+            assert form["courseid"] == "55"
+            return Response(200, json=MOODLE_CONTENTS)
+        raise AssertionError(form["wsfunction"])
+
+    with respx.mock(assert_all_called=False) as mock:
+        mock.post("http://moodle.test/webservice/rest/server.php").mock(side_effect=ws)
+        mock.get("http://moodle.test/webservice/pluginfile.php/1/p.html").mock(
+            return_value=Response(200, content=b"<script>", headers={"content-type": "text/html"}))
+        mock.get("http://moodle.test/webservice/pluginfile.php/1/w1.pdf").mock(
+            return_value=Response(200, content=b"%PDF", headers={"content-type": "application/pdf"}))
+        yield mock, calls
+
+
+async def test_course_page_shows_only_what_students_see(shino_class, moodle_service):
+    c = shino_class
+    resp = await get(c, c.student_user_ids[0], "student", f"/student/me/courses/{c.course_id}/moodle")
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["course_code"] == "SH101"
+    assert body["moodle_url"] == "https://spectrum.example/course/view.php?id=55"
+    assert [(s["name"], [m["id"] for m in s["modules"]]) for s in body["sections"]] == [
+        ("General", [10]), ("Week 1", [20, 25, 26, 23])]
+    week = body["sections"][1]
+    assert week["summary"] == "Read chapter 1 first.\n• Slides\n• Lab"
+    slides, _, _, assign = week["modules"]
+    assert slides["file"] == {"name": "w1.pdf", "mimetype": "application/pdf", "size": 4}
+    assert slides["url"] == "https://spectrum.example/mod/resource/view.php?id=20"
+    assert assign["file"] is None and assign["description"] == "Due Friday"
+    assert "service-token" not in resp.text
+
+
+async def test_course_page_file_streams_through_the_backend(shino_class, moodle_service):
+    c = shino_class
+    path = f"/student/me/courses/{c.course_id}/moodle/files"
+    resp = await get(c, c.student_user_ids[0], "student", f"{path}/20")
+    assert resp.status_code == 200 and resp.content == b"%PDF"
+    assert resp.headers["content-type"] == "application/pdf"
+    assert resp.headers["x-content-type-options"] == "nosniff"
+    page = await get(c, c.student_user_ids[0], "student", f"{path}/26")
+    assert page.status_code == 200 and page.headers["content-type"] == "application/octet-stream"
+    assert page.headers["content-disposition"].startswith("attachment")
+    # restricted, another host, hidden, not a file, other section, unknown
+    for hidden in (24, 25, 21, 22, 23, 30, 999):
+        assert (await get(c, c.student_user_ids[0], "student", f"{path}/{hidden}")).status_code == 404
+
+
+async def test_course_page_only_for_enrolled_students(shino_class, moodle_service):
+    c = shino_class
+    mock, calls = moodle_service
+    page = f"/student/me/courses/{c.course_id}/moodle"
+    assert (await get(c, c.outsider_user_id, "student", page)).status_code == 403
+    assert (await get(c, c.outsider_user_id, "student", f"{page}/files/20")).status_code == 403
+    assert (await get(c, c.lecturer_user_id, "lecturer", page)).status_code == 403
+    assert calls == []
+
+
+async def test_course_page_errors(shino_class, moodle_service):
+    from httpx import Response
+
+    c = shino_class
+    mock, _ = moodle_service
+    async with AsyncSessionLocal() as db:
+        await db.execute(update(Course).where(Course.id == c.course_id).values(code="SH101X"))
+        await db.commit()
+    page = f"/student/me/courses/{c.course_id}/moodle"
+    assert (await get(c, c.student_user_ids[0], "student", page)).status_code == 404
+    mock.post("http://moodle.test/webservice/rest/server.php").mock(return_value=Response(500))
+    resp = await get(c, c.student_user_ids[0], "student", page)
+    assert resp.status_code == 502 and "service-token" not in resp.text

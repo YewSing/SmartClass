@@ -5,7 +5,7 @@ import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'rea
 import { Ionicons } from '@expo/vector-icons'
 import { useFocusEffect } from '@react-navigation/native'
 import Badge from './Badge'
-import { dashboardReducer, initialDashboard } from '../services/dashboard'
+import { attentionPreview, dashboardReducer, initialDashboard } from '../services/dashboard'
 import { priorityBadge, timeLabel } from '../services/notifications'
 import { C } from '../theme'
 
@@ -85,32 +85,45 @@ export function EmptyRow({ text, testID }) {
   return <Text style={styles.empty} testID={testID}>{text}</Text>
 }
 
-// Unread urgent and important notifications, urgent first (FR-208). Opening one marks it read and
-// follows its link; it leaves this list once the server has it as read.
-export function PriorityNotifications({ items, onOpen }) {
-  if (!items?.length) return null
+// Unread urgent and important notifications, urgent first (FR-208), as one card: the newest few,
+// then "See all" for the rest in the notification centre. Opening one marks it read and follows its
+// link; it leaves this card once the server has it as read.
+export function PriorityNotifications({ items, onOpen, onSeeAll }) {
+  const { shown, more, total } = attentionPreview(items)
+  if (!total) return null
   return (
     <View testID="dash-priority-list">
-      <SectionTitle>Needs your attention</SectionTitle>
-      {items.map(n => {
-        const b = priorityBadge(n.priority)
-        return (
-          <TouchableOpacity
-            key={n.id}
-            style={[styles.card, styles.priority, n.priority === 'urgent' ? styles.urgent : styles.important]}
-            onPress={() => onOpen(n)}
-            testID="dash-priority"
-            accessibilityRole="button"
-          >
-            <View style={styles.priorityTop}>
-              <Badge variant={b.variant}>{b.label}</Badge>
-              <Text style={styles.time}>{timeLabel(n.created_at)}</Text>
-            </View>
-            <Text style={styles.priorityTitle}>{n.title}</Text>
-            {n.message ? <Text style={styles.priorityMsg} numberOfLines={2}>{n.message}</Text> : null}
-          </TouchableOpacity>
-        )
-      })}
+      <SectionTitle right={<Text style={styles.count} testID="dash-priority-count">{total} unread</Text>}>
+        Needs your attention
+      </SectionTitle>
+      <View style={[styles.card, styles.attention]}>
+        {shown.map((n, i) => {
+          const b = priorityBadge(n.priority)
+          return (
+            <TouchableOpacity
+              key={n.id}
+              style={[styles.priority, i > 0 && styles.rowBorder]}
+              onPress={() => onOpen(n)}
+              testID="dash-priority"
+              accessibilityRole="button"
+            >
+              <View style={[styles.bar, n.priority === 'urgent' ? styles.urgent : styles.important]} />
+              <View style={styles.flex1}>
+                <View style={styles.priorityTop}>
+                  <Badge variant={b.variant}>{b.label}</Badge>
+                  <Text style={styles.time}>{timeLabel(n.created_at)}</Text>
+                </View>
+                <Text style={styles.priorityTitle} numberOfLines={1}>{n.title}</Text>
+                {n.message ? <Text style={styles.priorityMsg} numberOfLines={1}>{n.message}</Text> : null}
+              </View>
+            </TouchableOpacity>
+          )
+        })}
+        <TouchableOpacity style={styles.seeAll} onPress={onSeeAll} testID="dash-priority-all" accessibilityRole="button">
+          <Text style={styles.seeAllText}>{more ? `See all (${more} more)` : 'Open notifications'}</Text>
+          <Ionicons name="chevron-forward" size={16} color={C.primary} />
+        </TouchableOpacity>
+      </View>
     </View>
   )
 }
@@ -164,11 +177,19 @@ const styles = StyleSheet.create({
   retry: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8, backgroundColor: C.card, borderWidth: 1, borderColor: '#FECACA' },
   retryText: { fontSize: 13, fontWeight: '600', color: C.redDk },
   empty: { fontSize: 13, color: C.textSub, paddingVertical: 6 },
-  priority: { borderLeftWidth: 4, gap: 4 },
-  urgent: { borderLeftColor: C.red },
-  important: { borderLeftColor: C.orange },
+  attention: { paddingVertical: 4 },
+  count: { fontSize: 12, fontWeight: '500', color: C.textSub },
+  priority: { flexDirection: 'row', gap: 10, paddingVertical: 10 },
+  bar: { width: 3, borderRadius: 2 },
+  urgent: { backgroundColor: C.red },
+  important: { backgroundColor: C.orange },
   priorityTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  priorityTitle: { fontSize: 14, fontWeight: '600', color: C.text, marginTop: 2 },
+  priorityTitle: { fontSize: 14, fontWeight: '600', color: C.text, marginTop: 4 },
   priorityMsg: { fontSize: 13, color: C.textSub, lineHeight: 18 },
+  seeAll: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4,
+    borderTopWidth: 1, borderTopColor: C.border, paddingTop: 10, paddingBottom: 6,
+  },
+  seeAllText: { fontSize: 13, fontWeight: '600', color: C.primary },
   time: { fontSize: 11, color: C.textHint },
 })

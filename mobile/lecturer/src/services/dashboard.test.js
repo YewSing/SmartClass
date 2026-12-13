@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   initialDashboard, dashboardReducer, attendanceBadge, sessionBadge, classTypeLabel, classMeta,
   rateLabel, rateVariant, overviewCounts, dueLabel, refreshedLabel, moodleLink,
+  attentionPreview, courseCards, slotLabel,
 } from './dashboard.js'
 
 const data = (extra = {}) => ({
@@ -126,4 +127,38 @@ test('only http(s) Moodle links open', () => {
   assert.equal(moodleLink({ link: '/relative' }), null)
   assert.equal(moodleLink({ link: null }), null)
   assert.equal(moodleLink(null), null)
+})
+
+// ─── Needs your attention ────────────────────────────────────────────────────
+
+test('attention card shows the first few and counts the rest', () => {
+  const items = [1, 2, 3, 4, 5].map(id => ({ id }))
+  assert.deepEqual(attentionPreview(items), { shown: items.slice(0, 3), more: 2, total: 5 })
+  assert.deepEqual(attentionPreview(items.slice(0, 2)), { shown: items.slice(0, 2), more: 0, total: 2 })
+  assert.deepEqual(attentionPreview(null), { shown: [], more: 0, total: 0 })
+  assert.equal(attentionPreview(items, 1).more, 4)
+})
+
+// ─── Course cards ────────────────────────────────────────────────────────────
+
+test('slot label joins day and time', () => {
+  assert.equal(slotLabel({ day_of_week: 'Mon', start_time: '09:00', end_time: '11:00' }), 'Mon 09:00–11:00')
+  assert.equal(slotLabel({ day_of_week: 'Mon' }), 'Mon')
+  assert.equal(slotLabel({}), '')
+})
+
+test('classes of one course become one card, lecture first', () => {
+  const classes = [
+    { id: 3, courseId: 9, code: 'WIF3005', name: 'SE', type: 'TUTORIAL', label: 'T2', day_of_week: 'Thu', start_time: '10:00', end_time: '11:00', venue: 'BK2', accentColor: '#1' },
+    { id: 1, courseId: 9, code: 'WIF3005', name: 'SE', type: 'LECTURE', label: null, day_of_week: 'Mon', start_time: '09:00', end_time: '11:00', venue: 'DK1', accentColor: '#2' },
+    { id: 2, courseId: 4, code: 'WIA2001', name: 'DB', type: 'LECTURE', day_of_week: 'Tue', start_time: '', end_time: '', venue: '', accentColor: '#3' },
+  ]
+  const cards = courseCards(classes)
+  assert.deepEqual(cards.map(c => [c.code, c.courseId]), [['WIA2001', 4], ['WIF3005', 9]])
+  assert.deepEqual(cards[1].slots, [
+    { id: 1, type: 'LECTURE', typeLabel: 'Lecture', when: 'Mon 09:00–11:00', venue: 'DK1' },
+    { id: 3, type: 'TUTORIAL', typeLabel: 'T2', when: 'Thu 10:00–11:00', venue: 'BK2' },
+  ])
+  assert.equal(cards[0].slots[0].when, 'Tue')
+  assert.deepEqual(courseCards(null), [])
 })

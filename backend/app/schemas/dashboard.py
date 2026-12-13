@@ -87,3 +87,34 @@ class LecturerDashboardOut(BaseModel):
     participation: Optional[Any] = None   # M5, filled in S80
     quizzes: Optional[Any] = None         # M6, filled in S80
     at_risk_alerts: Optional[Any] = None  # M7, filled in S80
+
+
+class MoodleFileOut(BaseModel):
+    name: str
+    mimetype: Optional[str]
+    size: int
+
+
+class MoodleModuleOut(BaseModel):
+    id: int                              # Moodle course module id
+    name: str
+    type: str                            # Moodle modname: resource, forum, assign, url, label, ...
+    description: str                     # plain text, may be empty
+    url: Optional[str]                   # the module in SPeCTRUM
+    file: Optional[MoodleFileOut]        # File resources: open via .../moodle/files/{id}
+
+
+class MoodleSectionOut(BaseModel):
+    id: int
+    number: int
+    name: str
+    summary: str                         # plain text, may be empty
+    modules: list[MoodleModuleOut]
+
+
+class MoodleCourseOut(BaseModel):
+    course_id: int                       # SmartClass course id
+    course_code: str
+    course_name: str
+    moodle_url: str
+    sections: list[MoodleSectionOut]

@@ -11,6 +11,10 @@ own commit. With the user's own transient token (never stored or logged, NFR-05)
 The result replaces the user's row in `m2_moodle_snapshot` all at once. Any Moodle failure,
 warning, timeout or DB error keeps the previous snapshot and never fails the login. Manual and
 scheduled course syncs never call this (FR-203). Read side: `get_snapshot` (S18 dashboard).
+
+For a student, announcements and deadlines that were not in the previous snapshot become general
+notifications (`moodle.announcement`, `moodle.deadline_added`). The first snapshot only sets the
+baseline, so a first sign-in doesn't flood the feed.
 """
 from __future__ import annotations
 
@@ -20,14 +24,16 @@ import logging
 import re
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.database import AsyncSessionLocal
 from app.core.timezone import MYT
+from app.models.class_ import Course
 from app.models.moodle_snapshot import MoodleSnapshot
+from app.services import notify
 from app.services.kb.moodle_client import MoodleClient
 
 log = logging.getLogger(__name__)
@@ -137,7 +143,8 @@ async def fetch(client: MoodleClient, courses: list) -> dict:
     return {"announcements": announcements[:limit], "deadlines": deadlines[:limit]}
 
 
-async def _save(user_id: int, data: dict) -> None:
+async def _save(user_id: int, data: dict) -> dict | None:
+    """Replace the user's snapshot; returns the previous lists, or None if there was none."""
     refreshed_at = clock().astimezone(MYT).replace(tzinfo=None)
     stmt = insert(MoodleSnapshot).values(user_id=user_id, announcements=data["announcements"],
                                          deadlines=data["deadlines"], refreshed_at=refreshed_at)
@@ -147,14 +154,65 @@ async def _save(user_id: int, data: dict) -> None:
               "refreshed_at": stmt.excluded.refreshed_at},
     )
     async with AsyncSessionLocal() as db:
+        prev = (await db.execute(select(MoodleSnapshot).where(MoodleSnapshot.user_id == user_id)
+                                 .with_for_update())).scalar_one_or_none()
+        previous = None if prev is None else {
+            "announcements": list(prev.announcements or []), "deadlines": list(prev.deadlines or [])}
         await db.execute(stmt)
         await db.commit()
+    return previous
 
 
-async def _refresh(user_id: int, token: str, courses: list) -> None:
+async def _refresh(user_id: int, token: str, courses: list) -> tuple[dict | None, dict]:
     async with MoodleClient(token=token, timeout=settings.MOODLE_SNAPSHOT_TIMEOUT_SECONDS) as client:
         data = await fetch(client, courses)
-    await _save(user_id, data)
+    return await _save(user_id, data), data
+
+
+def _due_text(iso: str | None) -> str:
+    try:
+        when = datetime.fromisoformat(iso).astimezone(MYT)
+    except (TypeError, ValueError):
+        return "soon"
+    return f"on {when.day} {when.strftime('%b')}, {when.strftime('%H:%M')}"
+
+
+async def _smartclass_courses(items: list[dict]) -> dict[int, int]:
+    """Moodle course id -> SmartClass course id, by stored Moodle id or by code == shortname."""
+    moodle_ids = {i["course_id"] for i in items}
+    codes = {i["course_code"]: i["course_id"] for i in items if i.get("course_code")}
+    async with AsyncSessionLocal() as db:
+        rows = (await db.execute(select(Course.id, Course.code, Course.moodle_course_id).where(
+            or_(Course.moodle_course_id.in_(moodle_ids), Course.code.in_(codes))))).all()
+    out: dict[int, int] = {}
+    for course_id, code, moodle_id in rows:
+        if moodle_id in moodle_ids:
+            out[moodle_id] = course_id
+        elif code in codes:
+            out.setdefault(codes[code], course_id)
+    return out
+
+
+async def notify_new_items(user_id: int, previous: dict | None, data: dict) -> int:
+    """Emit one notification per announcement/deadline not in `previous`; returns how many."""
+    if previous is None:
+        return 0
+    seen_a = {a.get("id") for a in previous["announcements"]}
+    seen_d = {d.get("id") for d in previous["deadlines"]}
+    new_a = [a for a in data["announcements"] if a["id"] not in seen_a]
+    new_d = [d for d in data["deadlines"] if d["id"] not in seen_d]
+    if not new_a and not new_d:
+        return 0
+    course_of = await _smartclass_courses(new_a + new_d)
+    for a in new_a:
+        await notify.emit("moodle.announcement", [user_id], {
+            "announcement_id": a["id"], "item_title": a["title"], "course_code": a["course_code"],
+            "course_id": course_of.get(a["course_id"])})
+    for d in new_d:
+        await notify.emit("moodle.deadline_added", [user_id], {
+            "moodle_event_id": d["id"], "item_title": d["title"], "course_code": d["course_code"],
+            "due": _due_text(d.get("date")), "course_id": course_of.get(d["course_id"])})
+    return len(new_a) + len(new_d)
 
 
 async def refresh_on_login(user_id: int, profile) -> bool:
@@ -170,9 +228,8 @@ async def refresh_on_login(user_id: int, profile) -> bool:
         return False
     courses = list(getattr(profile, "courses", None) or [])
     try:
-        await asyncio.wait_for(_refresh(user_id, token, courses),
-                               timeout=settings.MOODLE_SNAPSHOT_TIMEOUT_SECONDS)
-        return True
+        previous, data = await asyncio.wait_for(_refresh(user_id, token, courses),
+                                                timeout=settings.MOODLE_SNAPSHOT_TIMEOUT_SECONDS)
     except asyncio.CancelledError:
         raise
     except Exception as exc:  # noqa: BLE001 - login must never fail because of the snapshot
@@ -180,6 +237,13 @@ async def refresh_on_login(user_id: int, profile) -> bool:
         log.warning("Moodle snapshot not refreshed for user %s (%s); previous snapshot kept",
                     user_id, exc.__class__.__name__)
         return False
+    if not getattr(profile, "teaches", False):
+        try:
+            await notify_new_items(user_id, previous, data)
+        except Exception as exc:  # noqa: BLE001 - notifications never fail the login
+            log.warning("Moodle snapshot notifications failed for user %s (%s)",
+                        user_id, exc.__class__.__name__)
+    return True
 
 
 async def get_snapshot(db: AsyncSession, user_id: int) -> dict | None:

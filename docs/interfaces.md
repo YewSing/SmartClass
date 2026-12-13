@@ -211,6 +211,8 @@ call `emit` after your commit (an `after_commit` callback). The event registry i
 | `confusion.spike` | urgent | `attendance_session_id`, `spike_id`, `course_code` | session + `spike_id` | 6 h |
 | `at_risk.alert` | important | `alert_id`, `course_id`, `course_code` | `alert_id` | 30 d |
 | `moodle.deadline_reminder` | important | `moodle_event_id`, `title`, `course_code`, `remaining`, `reminder` | event + `reminder` | 3 d |
+| `moodle.announcement` | general | `announcement_id`, `item_title`, `course_code`, `course_id` (link `/courses/{course_id}`) | `announcement_id` | 30 d |
+| `moodle.deadline_added` | general | `moodle_event_id`, `item_title`, `course_code`, `due`, `course_id` (link `/courses/{course_id}`) | `moodle_event_id` | 30 d |
 | `announcement.posted` | important | `announcement_id`, `title`, `message` | `announcement_id` | 24 h |
 | `notification.test` | important | — (S19 test button) | fixed `test` | 1 min |
 
@@ -313,7 +315,24 @@ Nothing is queued or replayed for closed connections: on (re)connect the client 
   deadlines soonest first, each capped at `MOODLE_SNAPSHOT_MAX_ITEMS` (30). Links use
   `MOODLE_PUBLIC_URL` (empty = `MOODLE_URL`).
 - Read: `await moodle_snapshot.get_snapshot(db, user_id)` → `{announcements, deadlines, refreshed_at}`
-  or `None` (no successful refresh yet). No endpoint yet (S18 dashboard).
+  or `None` (no successful refresh yet). The student dashboard (S18) shows the deadlines and the
+  newest announcement of each course.
+- Notifications: for a student (not `profile.teaches`), each announcement or deadline that was not in
+  the previous snapshot raises `moodle.announcement` / `moodle.deadline_added` (general), linked to
+  the SmartClass course (Moodle id or code == shortname; no link if unmatched). The first snapshot
+  only sets the baseline. A failure there is logged and never fails the login.
+
+### A course's SPeCTRUM page (S20, Shino)
+
+Student only, for a course they are enrolled in (any of its classes; 403 otherwise). Read with the
+**service token** (`core_course_get_contents`; the Moodle id is `courses.moodle_course_id`, else the
+course whose shortname is the course code, not stored). 404 when the course has no Moodle course,
+502 when Moodle fails.
+
+| Endpoint | Returns |
+|---|---|
+| `GET /student/me/courses/{course_id}/moodle` | `{course_id, course_code, course_name, moodle_url, sections: [{id, number, name, summary, modules: [{id, name, type, description, url, file: {name, mimetype, size} \| null}]}]}`: only visible sections and modules shown on the course page; summaries and descriptions as plain text; empty sections left out; URLs use `MOODLE_PUBLIC_URL` |
+| `GET /student/me/courses/{course_id}/moodle/files/{module_id}` | the first file of a visible File resource, streamed (`inline`); 404 for anything else |
 
 ### Lecturer announcements (S17, Shino)
 

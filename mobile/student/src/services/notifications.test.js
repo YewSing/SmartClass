@@ -116,7 +116,9 @@ test('student links open their screens; links without a screen yet open nothing'
   assert.deepEqual(linkTarget('/home'), { kind: 'screen', tab: 'Home', screen: 'HomeScreen' })
   // game.started (S52): the live game
   assert.deepEqual(linkTarget('/quizzes/7/game'), { kind: 'screen', tab: 'Home', screen: 'QuizGame', params: { quizId: 7 } })
-  for (const l of ['/announcements/3', '/quizzes/7', '/quizzes/x/game', '/interaction/5', '/attendance/sessions/x',
+  // new SPeCTRUM announcement or deadline: the course's SPeCTRUM page
+  assert.deepEqual(linkTarget('/courses/12'), { kind: 'screen', tab: 'Home', screen: 'CoursePage', params: { courseId: 12 } })
+  for (const l of ['/courses/x', '/announcements/3', '/quizzes/7', '/quizzes/x/game', '/interaction/5', '/attendance/sessions/x',
                    'https://evil.example/home', '//home', null, undefined, 42]) {
     assert.equal(linkTarget(l), null, String(l))
   }
