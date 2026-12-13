@@ -62,9 +62,10 @@ def _settings(monkeypatch):
     monkeypatch.setattr(settings, "MOODLE_TOKEN", "service-token")
 
 
-def mock_moodle(posts=None, events=None, fail=False):
+def mock_moodle(posts=None, events=None, fail=False, contents=None):
     posts = POSTS if posts is None else posts
     events = EVENTS if events is None else events
+    contents = contents or {}
 
     def ws(request):
         form = {k: v[0] for k, v in parse_qs(request.content.decode()).items()}
@@ -82,6 +83,8 @@ def mock_moodle(posts=None, events=None, fail=False):
             return httpx.Response(200, json={"discussions": posts.get(int(form["forumid"]), []), "warnings": []})
         if fn == "core_calendar_get_calendar_events":
             return httpx.Response(200, json={"events": events, "warnings": []})
+        if fn == "core_course_get_contents":
+            return httpx.Response(200, json=contents.get(int(form["courseid"]), []))
         raise AssertionError(fn)
 
     respx.post(f"{MOODLE}/webservice/rest/server.php").mock(side_effect=ws)
@@ -331,3 +334,54 @@ async def test_a_run_past_the_timeout_is_cut_off_and_the_loop_goes_on(monkeypatc
     with pytest.raises(asyncio.CancelledError):
         await moodle_snapshot.snapshot_refresh_loop()
     assert len(slept) == 3
+
+
+def _due(eid, name, instance, modulename="assign"):
+    return {"id": eid, "name": name, "courseid": 55, "timestart": NOW_TS + DAY, "eventtype": "due",
+            "modulename": modulename, "instance": instance, "visible": 1}
+
+
+ACTIVITY_EVENTS = [_due(91, "Open assignment", 1), _due(92, "Hidden assignment", 2),
+                   _due(93, "In a hidden week", 3), _due(94, "Restricted assignment", 4),
+                   _due(95, "In a restricted week", 5), _due(96, "Deleted assignment", 6),
+                   {"id": 97, "name": "Course talk", "courseid": 55, "timestart": NOW_TS + DAY,
+                    "eventtype": "course", "visible": 1}]
+ACTIVITY_CONTENTS = {55: [
+    {"id": 1, "section": 1, "visible": 1, "modules": [
+        {"id": 11, "modname": "assign", "instance": 1, "visible": 1},
+        {"id": 12, "modname": "assign", "instance": 2, "visible": 0},
+        {"id": 14, "modname": "assign", "instance": 4, "visible": 1,
+         "availability": '{"op":"&","c":[{"type":"group","id":3}]}'},
+    ]},
+    {"id": 2, "section": 2, "visible": 0, "modules": [
+        {"id": 13, "modname": "assign", "instance": 3, "visible": 1}]},
+    {"id": 3, "section": 3, "visible": 1, "availability": '{"op":"&","c":[]}', "modules": [
+        {"id": 15, "modname": "assign", "instance": 5, "visible": 1}]},
+]}
+
+
+@respx.mock
+async def test_deadlines_of_activities_students_cannot_see_are_hidden(classes):
+    c = classes
+    me, other = c.student_user_ids[0], c.student_user_ids[1]
+    restricted = {"course_id": 55, "course_code": "SH101", "course_name": "Shino Test Course", "id": 94,
+                  "title": "Restricted assignment", "type": "assign", "date": "2026-11-23T10:00:00+08:00",
+                  "link": "x"}
+    await _seed_snapshot(me, [], [restricted])
+    await _seed_snapshot(other, [])
+    mock_moodle(events=ACTIVITY_EVENTS, contents=ACTIVITY_CONTENTS)
+    await moodle_snapshot.refresh_all()
+
+    # hidden, in a hidden section or gone: nobody sees it; restricted: only who saw it at login
+    assert [d["id"] for d in (await snapshot(other)).deadlines] == [91, 97]
+    mine = await snapshot(me)
+    assert [d["id"] for d in mine.deadlines] == [91, 94, 97]
+    assert all("module" not in d and "group_only" not in d for d in mine.deadlines)
+    titles = {n.message.split(" (")[0] for n in await notifications(other) if n.event == "moodle.deadline_added"}
+    assert titles == {"Open assignment", "Course talk"}
+
+
+def test_the_check_runs_every_five_minutes_by_default():
+    from app.core.config import Settings
+
+    assert Settings.model_fields["MOODLE_SNAPSHOT_REFRESH_INTERVAL_SECONDS"].default == 300

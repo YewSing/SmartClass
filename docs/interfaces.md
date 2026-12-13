@@ -322,16 +322,17 @@ Nothing is queued or replayed for closed connections: on (re)connect the client 
   the SmartClass course (Moodle id or code == shortname; no link if unmatched). The first snapshot
   only sets the baseline. A failure there is logged and never fails the login.
 - Scheduled refresh: `snapshot_refresh_loop` (started in `main.py`) runs `refresh_all()` every
-  `MOODLE_SNAPSHOT_REFRESH_INTERVAL_SECONDS` (1800; ≤ 0 or no `MOODLE_TOKEN` = off; the E2E backends
+  `MOODLE_SNAPSHOT_REFRESH_INTERVAL_SECONDS` (300; ≤ 0 or no `MOODLE_TOKEN` = off; the E2E backends
   set 0), the first run one interval after start. One read with the **service token** for every
   active student's SmartClass courses (Moodle id or code == shortname); each student keeps only
   their courses, capped as above (30 discussions read per news forum). Discussions outside their
   display period and user events are left out; a group-only discussion or event is kept only if
   the student's previous (login) snapshot had it. Items of a course whose Moodle id isn't found
   this run are kept from the previous snapshot; students with no course in Moodle are skipped.
-  Calendar events of activities hidden by access restrictions are not filtered. Same
-  notifications as at login. A Moodle failure saves nothing (30 s per call, whole run
-  `MOODLE_SNAPSHOT_REFRESH_TIMEOUT_SECONDS`, 300).
+  An activity's deadline follows the activity on the course page (`core_course_get_contents`):
+  hidden, in a hidden section or gone → dropped; under an access restriction (activity or
+  section) → kept only if the student's login snapshot had it. Same notifications as at login.
+  A Moodle failure saves nothing (30 s per call, whole run `MOODLE_SNAPSHOT_REFRESH_TIMEOUT_SECONDS`, 240).
 
 ### A course's SPeCTRUM page (S20, Shino)
 

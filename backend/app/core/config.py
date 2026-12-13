@@ -105,8 +105,8 @@ class Settings(BaseSettings):
     MOODLE_SNAPSHOT_MAX_ITEMS: int = 30                # per list (announcements, deadlines)
     MOODLE_PUBLIC_URL: str = ""                        # base for links shown to users; empty = MOODLE_URL
     # Scheduled refresh of every student's snapshot with the service token; <= 0 or no MOODLE_TOKEN disables it
-    MOODLE_SNAPSHOT_REFRESH_INTERVAL_SECONDS: int = 1800
-    MOODLE_SNAPSHOT_REFRESH_TIMEOUT_SECONDS: float = 300.0   # whole run
+    MOODLE_SNAPSHOT_REFRESH_INTERVAL_SECONDS: int = 300
+    MOODLE_SNAPSHOT_REFRESH_TIMEOUT_SECONDS: float = 240.0   # whole run, under the interval
 
     # ── Module 2: push notifications (FR-210) ───────────────────────────────
     EXPO_PUSH_URL: str = "https://exp.host/--/api/v2/push/send"

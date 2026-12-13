@@ -17,9 +17,10 @@ Between logins, `snapshot_refresh_loop` refreshes every active student's snapsho
 SmartClass courses, then each student keeps only their own courses. Because the service account
 sees more than a student, posts not yet (or no longer) on display and user events are left out,
 and a group-only post or event is kept only if the student's own (login) snapshot already had it.
-Items of a course whose Moodle id can't be found this run are kept from the previous snapshot. A
-failed read keeps every snapshot as it was. Calendar events of activities hidden by access
-restrictions are not filtered (the calendar web service doesn't say).
+An activity's deadline follows the activity on the course page (`core_course_get_contents`):
+hidden (or in a hidden section, or gone) drops it; an access restriction keeps it only if the
+student's login snapshot had it. Items of a course whose Moodle id can't be found this run are
+kept from the previous snapshot. A failed read keeps every snapshot as it was.
 
 For a student, announcements and deadlines that were not in the previous snapshot become general
 notifications (`moodle.announcement`, `moodle.deadline_added`). The first snapshot only sets the
@@ -106,8 +107,9 @@ async def fetch(client: MoodleClient, courses: list, *, service_view: bool = Fal
                 limit: bool = True) -> dict:
     """Announcements (newest first) and upcoming deadlines (soonest first) for `courses`
     (moodle_sync.MoodleCourse items: id, shortname, fullname). Raises on any incomplete answer.
-    `service_view` (service token reads) drops posts not on display and user events, and marks
-    group-only posts and events with `group_only`; `limit=False` returns the lists uncapped."""
+    `service_view` (service token reads) drops posts not on display and user events, marks
+    group-only posts and events with `group_only` and gives activity events their `module`
+    ([modname, instance]); `limit=False` returns the lists uncapped."""
     by_id = {int(c.id): c for c in courses}
     if not by_id:
         return {"announcements": [], "deadlines": []}
@@ -165,7 +167,9 @@ async def fetch(client: MoodleClient, courses: list, *, service_view: bool = Fal
             "type": item.get("modulename") or item.get("eventtype") or None,
             "date": _iso(timestart),
             "link": f"{base}/calendar/view.php?view=day&course={course_id}&time={timestart}",
-            **({"group_only": item.get("eventtype") == "group" or bool(item.get("groupid"))}
+            **({"group_only": item.get("eventtype") == "group" or bool(item.get("groupid")),
+                "module": [item["modulename"], int(item["instance"])]
+                if item.get("modulename") and item.get("instance") else None}
                if service_view else {}),
         })
 
@@ -310,6 +314,47 @@ async def _students_courses() -> dict[int, list[tuple[int, str, str, int | None]
     return out
 
 
+_SERVICE_KEYS = ("group_only", "module")
+
+
+async def _activity_access(client: MoodleClient, moodle_ids: list[int]) -> dict[int, dict[tuple, str]]:
+    """Per Moodle course: (modname, instance) -> "open" or "restricted", for activities students
+    can reach (visible, in a visible section). Activities missing here are hidden from students."""
+    out: dict[int, dict[tuple, str]] = {}
+    for moodle_id in moodle_ids:
+        sections = await client.call("core_course_get_contents", courseid=moodle_id)
+        if not isinstance(sections, list):
+            raise SnapshotIncomplete("no course contents")
+        access: dict[tuple, str] = {}
+        for section in sections:
+            if not isinstance(section, dict) or not section.get("visible", 1):
+                continue
+            restricted_section = bool(section.get("availability"))
+            for m in section.get("modules") or []:
+                if not isinstance(m, dict) or not m.get("visible", 1) or not m.get("instance"):
+                    continue
+                restricted = restricted_section or bool(m.get("availability"))
+                access[(m.get("modname"), int(m["instance"]))] = "restricted" if restricted else "open"
+        out[moodle_id] = access
+    return out
+
+
+def _apply_access(deadlines: list[dict], access: dict[int, dict[tuple, str]]) -> list[dict]:
+    """Drop deadlines of hidden activities; mark restricted ones like group-only items."""
+    out = []
+    for d in deadlines:
+        module = d.get("module")
+        if module is None:
+            out.append(d)
+            continue
+        state = access.get(d["course_id"], {}).get((module[0], module[1]))
+        if state == "open":
+            out.append(d)
+        elif state == "restricted":
+            out.append({**d, "group_only": True})
+    return out
+
+
 def _for_student(data: dict, moodle_ids: set[int], unresolved_codes: set[str], previous: dict | None) -> dict:
     """The student's lists: their courses' items (group-only ones only if they already had them),
     plus their previous items of courses not found in Moodle this run."""
@@ -317,7 +362,7 @@ def _for_student(data: dict, moodle_ids: set[int], unresolved_codes: set[str], p
     for key in ("announcements", "deadlines"):
         prev = (previous or {}).get(key, [])
         had = {i.get("id") for i in prev}
-        items = [{k: v for k, v in i.items() if k != "group_only"} for i in data[key]
+        items = [{k: v for k, v in i.items() if k not in _SERVICE_KEYS} for i in data[key]
                  if i["course_id"] in moodle_ids and (not i.get("group_only") or i["id"] in had)]
         items += [i for i in prev if i.get("course_code") in unresolved_codes]
         out[key] = items
@@ -341,6 +386,9 @@ async def refresh_all() -> int:
                 moodle_of[course_id] = int(moodle_id)
         targets = [_MoodleCourse(moodle_of[cid], courses[cid][1], courses[cid][2]) for cid in moodle_of]
         data = await fetch(client, targets, service_view=True, limit=False)
+        access = await _activity_access(client, sorted({d["course_id"] for d in data["deadlines"]
+                                                       if d.get("module")}))
+    data["deadlines"] = _apply_access(data["deadlines"], access)
     saved = 0
     for user_id, cs in students.items():
         mine = {moodle_of[c[0]] for c in cs if c[0] in moodle_of}
