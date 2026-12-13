@@ -417,6 +417,30 @@ async def test_repeated_notify_is_deduplicated_and_unknown_courses_get_no_link(d
     assert n.link is None and n.message == "Hi"
 
 
+@pytest.mark.db
+async def test_posts_made_from_smartclass_are_not_notified_again(db_session):
+    from app.models.announcement import Announcement
+    from app.models.class_ import ClassOccurrence, Course
+
+    user = User(email="p@siswa.um.edu.my", password_hash=None, role="student", name="P", status="active")
+    course = Course(code="ZZ101", name="Z")
+    db_session.add_all([user, course])
+    await db_session.flush()
+    occ = ClassOccurrence(course_id=course.id, type="LECTURE")
+    db_session.add(occ)
+    await db_session.flush()
+    db_session.add(Announcement(occurrence_id=occ.id, course_id=course.id, title="From SmartClass",
+                                message="m", recipient_count=1, moodle_status="posted", moodle_discussion_id=501))
+    await db_session.commit()
+    empty = {"announcements": [], "deadlines": []}
+    data = {"announcements": [{"id": 501, "course_id": 7, "course_code": "ZZ101", "title": "From SmartClass"},
+                              {"id": 502, "course_id": 7, "course_code": "ZZ101", "title": "From Moodle"}],
+            "deadlines": []}
+    assert await moodle_snapshot.notify_new_items(user.id, empty, data) == 1
+    [n] = await _notifications(db_session, user.id)
+    assert n.message == "From Moodle"
+
+
 async def test_lecturers_get_no_snapshot_notifications(monkeypatch):
     profile = moodle_sync_profile()
     profile.moodle_token = TOKEN

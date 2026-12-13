@@ -13,7 +13,8 @@ import {
 } from '../components/DashboardParts'
 import * as api from '../services/api'
 import {
-  attendanceBadge, classTypeLabel, classMeta, dueLabel, refreshedLabel, moodleLink, courseCards, liveActivityBySession,
+  attendanceBadge, classTypeLabel, classMeta, dueLabel, deadlineBadge, refreshedLabel, moodleLink, courseCards,
+  liveActivityBySession,
 } from '../services/dashboard'
 import { timeLabel } from '../services/notifications'
 import { liveClasses } from '../services/interaction'
@@ -27,21 +28,31 @@ function greeting() {
   return 'Good evening,'
 }
 
-// A Moodle item (FR-203): tapping opens it in SPeCTRUM
-function MoodleRow({ item, sub, first, testID }) {
+// A Moodle item (FR-203): "New" while its SPeCTRUM notification is unread; tapping marks that read and
+// opens the item in SPeCTRUM
+function MoodleRow({ item, sub, badge, first, testID, onSeen }) {
   const link = moodleLink(item)
+  const open = () => {
+    if (item.new && item.notification_id) onSeen(item.notification_id)
+    if (link) Linking.openURL(link).catch(() => {})
+  }
   return (
     <TouchableOpacity
       style={[dashStyles.row, !first && dashStyles.rowBorder]}
-      disabled={!link}
-      onPress={() => Linking.openURL(link).catch(() => {})}
+      disabled={!link && !item.new}
+      onPress={open}
       testID={testID}
-      accessibilityRole="link"
+      accessibilityRole={link ? 'link' : 'button'}
+      accessibilityLabel={`${item.new ? 'New: ' : ''}${item.title}`}
     >
       <View style={dashStyles.rowMain}>
-        <Text style={dashStyles.rowTitle} numberOfLines={2}>{item.title}</Text>
+        <View style={styles.titleRow}>
+          {item.new ? <Badge variant="blue">New</Badge> : null}
+          <Text style={[dashStyles.rowTitle, styles.flex1]} numberOfLines={2}>{item.title}</Text>
+        </View>
         <Text style={dashStyles.rowSub}>{[item.course_code, sub].filter(Boolean).join(' · ')}</Text>
       </View>
+      {badge ? <Badge variant={badge.variant}>{badge.label}</Badge> : null}
       {link ? <Ionicons name="open-outline" size={16} color={C.gray400} /> : null}
     </TouchableOpacity>
   )
@@ -64,7 +75,7 @@ function LiveTask({ icon, label, text, onPress, testID }) {
   )
 }
 
-function Dashboard({ data, navigation, openSession }) {
+function Dashboard({ data, navigation, openSession, onSeen }) {
   const { today_classes: today, moodle } = data
   const activity = liveActivityBySession(data.live_activity)
   return (
@@ -125,16 +136,18 @@ function Dashboard({ data, navigation, openSession }) {
         {moodle.deadlines.length === 0
           ? <EmptyRow text="No upcoming deadlines." testID="dash-deadlines-empty" />
           : moodle.deadlines.map((d, i) => (
-            <MoodleRow key={`d${d.id}`} item={d} sub={dueLabel(d.date)} first={i === 0} testID="dash-deadline" />
+            <MoodleRow key={`d${d.id}`} item={d} sub={dueLabel(d.date)} badge={deadlineBadge(d.date)} first={i === 0}
+              testID="dash-deadline" onSeen={onSeen} />
           ))}
         <Text style={[styles.subHead, styles.subHeadGap]}>Latest announcements</Text>
         {moodle.announcements.length === 0
           ? <EmptyRow text="No announcements." testID="dash-announcements-empty" />
           : moodle.announcements.map((a, i) => (
-            <MoodleRow key={`a${a.id}`} item={a} sub={timeLabel(a.date)} first={i === 0} testID="dash-announcement" />
+            <MoodleRow key={`a${a.id}`} item={a} sub={timeLabel(a.date)} first={i === 0} testID="dash-announcement"
+              onSeen={onSeen} />
           ))}
         {moodle.announcements.length > 0
-          ? <Text style={dashStyles.note}>The newest one of each course. Open a course below for the rest.</Text>
+          ? <Text style={dashStyles.note}>The newest from all your courses. Open a course below for all of its announcements.</Text>
           : null}
         <Text style={dashStyles.note} testID="dash-moodle-refreshed">{refreshedLabel(moodle.refreshed_at)}</Text>
       </View>
@@ -205,7 +218,8 @@ export default function Home({ navigation }) {
                 onSeeAll={() => navigation.navigate('Notifications')}
               />
               <Dashboard data={dash.data} navigation={navigation}
-                openSession={(id) => openNotificationLink(`/attendance/sessions/${id}`)} />
+                openSession={(id) => openNotificationLink(`/attendance/sessions/${id}`)}
+                onSeen={async (id) => { if (await markNotificationRead({ id })) dashDispatch({ type: 'moodle_seen', id }) }} />
             </>
           ) : null}
         </View>
@@ -296,6 +310,8 @@ const styles = StyleSheet.create({
   subHeadGap: {
     marginTop: 12,
   },
+  flex1: { flex: 1 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   task: {
     flexDirection: 'row',
     alignItems: 'center',

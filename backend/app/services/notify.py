@@ -12,9 +12,11 @@ Events raised today:
 - `attendance.recorded` -> the student. Payload: `session_id`, `course_code`, `course_name`,
   `status` (`present` | `late`), `detected_at`, `source` (`recognition` | `student_flag`), `message`.
 
-The other Module 2 events from the FR doc (`attendance.flagged`, `face_enrolment.*`, see
-`docs/requests-for-shino.md` R1) are not raised yet. The registry of every event, its priority
-and payload fields is `app/services/notifications/registry.py` (see `docs/interfaces.md`).
+- `attendance.flagged`, `face_enrolment.pending_review`, `face_enrolment.result`: through
+  `app/services/notifications/hooks.py` (called from the flag and face enrolment routes).
+
+The registry of every event, its priority and payload fields is
+`app/services/notifications/registry.py` (see `docs/interfaces.md`).
 
 This module imports nothing from `app` at import time: Module 2 is imported lazily inside
 `emit`, so it stays cycle-free.

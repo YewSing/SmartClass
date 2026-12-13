@@ -66,3 +66,6 @@ docs/private/
 
 # Firebase service-account private keys (FCM push); upload with `eas credentials`, never commit
 *firebase-adminsdk*.json
+
+# Demo data manifest (backend/scripts/demo_data.py)
+backend/scripts/.demo_data.json

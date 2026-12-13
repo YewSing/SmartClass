@@ -84,7 +84,7 @@ Role-based dashboards plus push, email and in-app notifications with three prior
 | FR-214 | The system shall let a user choose to turn off push and email for general notifications. Urgent and important notifications cannot be turned off. | Could Have | All |
 | FR-215 | The system shall send a reminder before a Moodle deadline or an open quiz closes, a configurable time before it (default 24 hours and 1 hour). | Should Have | Student |
 | FR-216 | The system shall not send the same event to the same user twice (de-duplication by event type, subject and time window). | Should Have | System |
-| FR-217 | The system shall let a lecturer send a short announcement to the students of a class they teach. It is delivered as an *important* notification, and the lecturer can choose to also post it to the course's announcement forum in Moodle so it appears there too. Failed posts are retried and the lecturer sees the post status. | Should Have | Lecturer |
+| FR-217 | The system shall let a lecturer send a short announcement to the students of a class they teach. It is delivered as an *important* notification and posted to the course's announcement forum in Moodle, so the lecturer does not need to open SPeCTRUM; students are not notified a second time when the post appears in SPeCTRUM. Failed posts are retried. (Always posted to Moodle: Shino, 2026-12-14.) | Should Have | Lecturer |
 | FR-218 | The system shall keep notifications for a configurable retention period (default 90 days), then delete them. | Could Have | System |
 
 ---

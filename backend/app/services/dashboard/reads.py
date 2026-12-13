@@ -10,7 +10,7 @@ Where the data comes from:
   (what `/student/me/attendance/courses` shows; `attendance_read` leaves open sessions out);
 - the current open session's counts: M3's `session_service.get_session_counts` (the counts the
   lecturer's live roster shows);
-- Moodle announcements/deadlines: the S16 snapshot (newest announcement per course); notifications: the S11 feed.
+- Moodle announcements/deadlines: the S16 snapshot (`moodle_view`); notifications: the S11 feed.
 "today" is the MYT date of `clock()`.
 """
 from __future__ import annotations
@@ -21,10 +21,11 @@ from sqlalchemy import and_, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.timezone import now_myt
+from app.core.timezone import MYT, now_myt
 from app.core.config import settings
 from app.models.class_ import ClassOccurrence, Enrollment
 from app.models.interaction import InteractionSession, Poll, PollVote, QuickAnswer, QuickQuestion
+from app.models.notification import Notification
 from app.models.session import AttendanceSession
 from app.models.user import Lecturer, Student, User
 from app.services import attendance_read, session_service
@@ -94,17 +95,39 @@ def _today_classes(occurrences: list[ClassOccurrence], sessions: dict[int, Atten
     return out
 
 
-def latest_per_course(announcements: list[dict]) -> list[dict]:
-    """The newest announcement of each course (the snapshot list is newest first)."""
-    seen: set = set()
-    out = []
-    for a in announcements:
-        key = a.get("course_id")
-        if key in seen:
-            continue
-        seen.add(key)
-        out.append(a)
-    return out
+def _parse(value) -> datetime | None:
+    try:
+        return datetime.fromisoformat(value).astimezone(MYT).replace(tzinfo=None)
+    except (TypeError, ValueError):
+        return None
+
+
+async def _unread_moodle_notes(db: AsyncSession, user_id: int) -> dict[str, int]:
+    """subject_key -> notification id of the user's unread SPeCTRUM notifications (new announcements/deadlines)."""
+    rows = (await db.execute(select(Notification.subject_key, Notification.id).where(
+        Notification.user_id == user_id, Notification.read_at.is_(None),
+        Notification.event.in_(("moodle.announcement", "moodle.deadline_added"))))).all()
+    return {key: nid for key, nid in rows}
+
+
+async def moodle_view(db: AsyncSession, user_id: int, snap: dict | None) -> dict:
+    """The snapshot as the dashboard shows it: the newest `DASHBOARD_ANNOUNCEMENTS` announcements of any course
+    and the soonest `DASHBOARD_DEADLINES` deadlines still ahead. An item is `new` (with the `notification_id`
+    to mark read) while its SPeCTRUM notification is unread."""
+    if snap is None:
+        return {"announcements": [], "deadlines": [], "refreshed_at": None}
+    now = clock()
+    unread = await _unread_moodle_notes(db, user_id)
+
+    def mark(item: dict, subject: str) -> dict:
+        nid = unread.get(f"{subject}:{item.get('id')}")
+        return {**item, "new": nid is not None, "notification_id": nid}
+
+    announcements = [mark(a, "moodle_announcement")
+                     for a in snap["announcements"][:max(0, settings.DASHBOARD_ANNOUNCEMENTS)]]
+    upcoming = [d for d in snap["deadlines"] if (_parse(d.get("date")) or now) >= now]
+    deadlines = [mark(d, "moodle_deadline") for d in upcoming[:max(0, settings.DASHBOARD_DEADLINES)]]
+    return {"announcements": announcements, "deadlines": deadlines, "refreshed_at": snap["refreshed_at"]}
 
 
 async def _notifications(db: AsyncSession, user_id: int) -> dict:
@@ -186,9 +209,7 @@ async def student_dashboard(db: AsyncSession, user: User) -> dict:
             "closed_sessions": r.closed_sessions, "rate": r.rate,
         } for r in await attendance_read.student_rates(db, student.id)]
 
-    snap = await get_snapshot(db, user.id)
-    moodle = snap or {"announcements": [], "deadlines": [], "refreshed_at": None}
-    moodle["announcements"] = latest_per_course(moodle["announcements"])
+    moodle = await moodle_view(db, user.id, await get_snapshot(db, user.id))
     return {
         "date": today, "today_classes": classes, "attendance_rates": rates, "moodle": moodle,
         **await _notifications(db, user.id), "live_activity": live,

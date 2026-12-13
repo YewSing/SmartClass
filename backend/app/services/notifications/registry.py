@@ -98,9 +98,9 @@ EVENTS: dict[str, EventSpec] = {
         "/interaction/{attendance_session_id}", "spike:{attendance_session_id}:{spike_id}",
         timedelta(hours=6)),
     "at_risk.alert": _spec(
-        "important", "Student at risk in {course_code}",
-        "A student in {course_code} matches an at-risk rule.",
-        "Student at risk", "A student matches an at-risk rule.",
+        "important", "Students at risk in {course_code}",
+        "Students in {course_code} newly match an at-risk rule.",
+        "Students at risk", "Students newly match an at-risk rule.",
         "/analytics/courses/{course_id}", "alert:{alert_id}", timedelta(days=30)),
     "moodle.deadline_reminder": _spec(
         "important", "Deadline soon: {title}",

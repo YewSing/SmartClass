@@ -43,7 +43,8 @@ class CourseRateOut(BaseModel):
 
 
 class MoodleItemsOut(BaseModel):
-    announcements: list[dict[str, Any]]  # S16 snapshot items: course, title, date, link
+    # S16 snapshot items (course, title, date, link) plus `new` and `notification_id` (unread SPeCTRUM notification)
+    announcements: list[dict[str, Any]]
     deadlines: list[dict[str, Any]]
     refreshed_at: Optional[datetime]     # null = never refreshed (no Moodle login yet)
 

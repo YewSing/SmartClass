@@ -19,6 +19,7 @@ import {
   classTypeLabel, rateLabel, rateVariant, overviewCounts,
 } from '../services/dashboard'
 import { pendingLabel } from '../services/faceReview'
+import AnnouncementSheet from '../components/AnnouncementSheet'
 import { C } from '../theme'
 
 const DAY_ORDER = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -149,8 +150,9 @@ function SessionControls({ session }) {
 export default function Dashboard({ navigation }) {
   const {
     state, loadClasses, loadAllClasses, loadSessions, doOpenSession, selectSession, feed,
-    markNotificationRead, openNotificationLink,
+    markNotificationRead, openNotificationLink, showToast,
   } = useLecturer()
+  const [announcing, setAnnouncing] = useState(false)
   const { sessions, classes, allClasses, lecturer } = state
   const insets = useSafeAreaInsets()
   const [starting, setStarting] = useState(false)
@@ -406,9 +408,18 @@ export default function Dashboard({ navigation }) {
       {/* Every class taught, to set its schedule or start it (FR-301, FR-316) */}
       {allClasses.length > 0 && (
         <>
-          <View style={[styles.sectionHeader, { paddingTop: 4 }]}>
+          <View style={[styles.sectionHeader, styles.sectionHeaderRow, { paddingTop: 4 }]}>
             <Text style={styles.sectionTitle}>My classes</Text>
+            <TouchableOpacity onPress={() => setAnnouncing(true)} testID="home-announce"
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button">
+              <Text style={styles.headerLink}>Post announcement</Text>
+            </TouchableOpacity>
           </View>
+          <AnnouncementSheet visible={announcing} classes={allClasses} onClose={() => setAnnouncing(false)}
+            onPosted={(a) => {
+              setAnnouncing(false)
+              showToast(`Announcement sent to ${a.recipient_count} student${a.recipient_count === 1 ? '' : 's'} and being posted to SPeCTRUM`, 'success')
+            }} />
           <View style={styles.card}>
             {allClasses.map((c, i) => (
               <TouchableOpacity
@@ -442,6 +453,8 @@ export default function Dashboard({ navigation }) {
 }
 
 const styles = StyleSheet.create({
+  sectionHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  headerLink: { fontSize: 13, fontWeight: '600', color: C.primary },
   flex: { flex: 1, backgroundColor: C.bg },
   content: {
     backgroundColor: C.bg,

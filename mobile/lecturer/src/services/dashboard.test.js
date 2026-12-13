@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {
   initialDashboard, dashboardReducer, attendanceBadge, sessionBadge, classTypeLabel, classMeta,
   rateLabel, rateVariant, overviewCounts, dueLabel, refreshedLabel, moodleLink,
-  attentionPreview, courseCards, slotLabel, liveActivityBySession,
+  attentionPreview, courseCards, slotLabel, liveActivityBySession, deadlineBadge,
 } from './dashboard.js'
 
 const data = (extra = {}) => ({
@@ -167,4 +167,25 @@ test('live activity is looked up by class session', () => {
   const act = { session_id: 7, poll: { id: 1, voted: false }, quick_question: null }
   assert.deepEqual(liveActivityBySession([act]), { 7: act })
   assert.deepEqual(liveActivityBySession(null), {})
+})
+
+test('deadline badge: due today, due soon, or none', () => {
+  const now = new Date('2026-11-22T02:00:00Z')               // 10:00 MYT, 22 Nov
+  assert.deepEqual(deadlineBadge('2026-11-22T23:59:00+08:00', now), { variant: 'red', label: 'Due today' })
+  assert.deepEqual(deadlineBadge('2026-11-24T09:00:00+08:00', now), { variant: 'orange', label: 'Due soon' })
+  assert.equal(deadlineBadge('2026-11-25T09:00:00+08:00', now), null)
+  assert.equal(deadlineBadge('2026-11-22T09:00:00+08:00', now), null)   // already past
+  assert.equal(deadlineBadge(null, now), null)
+})
+
+test('an opened New SPeCTRUM item stops being new', () => {
+  const moodle = {
+    announcements: [{ id: 1, new: true, notification_id: 50 }, { id: 2, new: true, notification_id: 51 }],
+    deadlines: [{ id: 3, new: true, notification_id: 52 }],
+    refreshed_at: null,
+  }
+  const s = dashboardReducer({ status: 'ready', data: data({ moodle }), error: null }, { type: 'moodle_seen', id: 51 })
+  assert.deepEqual(s.data.moodle.announcements.map(a => a.new), [true, false])
+  assert.equal(s.data.moodle.deadlines[0].new, true)
+  assert.equal(dashboardReducer(initialDashboard, { type: 'moodle_seen', id: 1 }), initialDashboard)
 })

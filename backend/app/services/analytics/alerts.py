@@ -11,8 +11,9 @@ the course's rule settings' `updated_at` (S63), so a threshold change or a rule 
 What: `evaluate_course` runs the course's rules (`rules.evaluate` with `rule_settings.for_course`) on every enrolled
 student's indicators (`indicators.course_indicators`, the three read interfaces only, FR-701) and keeps `m7_alerts`:
 
-- a rule that holds and has no active alert → a new active alert, and `at_risk.alert` (Module 2) to the course's
-  lecturers once the transaction commits, naming the rule and the numbers behind it;
+- a rule that holds and has no active alert → a new active alert. Once the transaction commits, the course's
+  lecturers get one `at_risk.alert` (Module 2) for the whole evaluation: how many students are newly at risk,
+  naming the first few, linked to the course's at-risk list (so a large class doesn't flood them);
 - a rule that still holds → its evidence is refreshed, no new notification;
 - a rule that no longer holds (or is "not enough data", or turned off, or the student left the course) → cleared.
   If it holds again later that is a new alert and a new notification (FR-711).
@@ -112,8 +113,21 @@ async def _lecturer_user_ids(db: AsyncSession, course_id: int) -> list[int]:
         .where(ClassOccurrence.course_id == course_id, User.status == "active"))).scalars()))
 
 
-def _message(ind: indicators.StudentIndicators, hit: rules.RuleHit) -> str:
-    return f"{ind.name} ({ind.matric_no}) — {RULE_LABELS[hit.rule]}: {hit.detail}."
+SUMMARY_NAMES = 3          # students named in the summary; the rest are counted
+
+
+def _summary(code: str | None, new: list[tuple[Alert, indicators.StudentIndicators, rules.RuleHit]]) -> str:
+    """"3 students newly at risk in WIF3001: Aina (Low attendance), Bala (Low attendance, Consecutive absences)
+    and 1 more." One entry per student, their new rules in rule order."""
+    by_student: dict[int, tuple[indicators.StudentIndicators, list[str]]] = {}
+    for _alert, ind, hit in new:
+        by_student.setdefault(ind.student_id, (ind, []))[1].append(hit.rule)
+    entries = [f"{ind.name} ({', '.join(RULE_LABELS[r] for r in sorted(rs, key=list(RULE_LABELS).index))})"
+               for ind, rs in sorted(by_student.values(), key=lambda v: (v[0].name, v[0].student_id))]
+    n = len(entries)
+    shown = ", ".join(entries[:SUMMARY_NAMES])
+    more = f" and {n - SUMMARY_NAMES} more" if n > SUMMARY_NAMES else ""
+    return f"{n} student{'' if n == 1 else 's'} newly at risk in {code}: {shown}{more}. Open the At risk list to follow up."
 
 
 async def evaluate_course(db: AsyncSession, course_id: int, now: datetime | None = None) -> Evaluation:
@@ -148,12 +162,11 @@ async def evaluate_course(db: AsyncSession, course_id: int, now: datetime | None
     if new:
         lecturers = await _lecturer_user_ids(db, course_id)
         code = await db.scalar(select(Course.code).where(Course.id == course_id))
-        payloads = [{"course_id": course_id, "course_code": code, "alert_id": a.id, "student_id": ind.student_id,
-                     "rule": h.rule, "message": _message(ind, h)} for a, ind, h in new]
+        payload = {"course_id": course_id, "course_code": code, "alert_id": min(a.id for a, _, _ in new),
+                   "message": _summary(code, new)}
 
         async def _after() -> None:
-            for payload in payloads:
-                await notify.emit(EVENT, lecturers, payload)
+            await notify.emit(EVENT, lecturers, payload)
 
         if lecturers:
             after_commit(db, _after)

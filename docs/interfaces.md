@@ -209,12 +209,19 @@ call `emit` after your commit (an `after_commit` callback). The event registry i
 | `game.started` | urgent | `game_id`, `quiz_title`, `course_code` | `game_id` | 6 h |
 | `poll.started` | general | `poll_id`, `attendance_session_id`, `course_code` | `poll_id` | 6 h |
 | `confusion.spike` | urgent | `attendance_session_id`, `spike_id`, `course_code` | session + `spike_id` | 6 h |
-| `at_risk.alert` | important | `alert_id`, `course_id`, `course_code` | `alert_id` | 30 d |
+| `at_risk.alert` | important | `alert_id` (the evaluation's first new alert), `course_id`, `course_code`, `message` (summary: how many students are newly at risk, up to three named with their rules); one per course per evaluation | `alert_id` | 30 d |
 | `moodle.deadline_reminder` | important | `moodle_event_id`, `title`, `course_code`, `remaining`, `reminder` | event + `reminder` | 3 d |
 | `moodle.announcement` | general | `announcement_id`, `item_title`, `course_code`, `course_id` (link `/courses/{course_id}`) | `announcement_id` | 30 d |
 | `moodle.deadline_added` | general | `moodle_event_id`, `item_title`, `course_code`, `due`, `course_id` (link `/courses/{course_id}`) | `moodle_event_id` | 30 d |
 | `announcement.posted` | important | `announcement_id`, `title`, `message` | `announcement_id` | 24 h |
 | `notification.test` | important | — (S19 test button) | fixed `test` | 1 min |
+
+Raised from Module 3/4 code through `app/services/notifications/hooks.py` (one call each, sent after the
+request commits): `attendance.flagged` when a student flags "I'm here but wasn't recognised" (to the class's
+lecturer), `face_enrolment.pending_review` when a face enrolment needs review (to the lecturers who teach the
+student), `face_enrolment.result` when a reviewer approves or rejects it (to the student; `status` `approved` |
+`rejected`). An automatically approved enrolment sends nothing. A lecturer announcement posted to Moodle
+(FR-217) is not notified again as `moodle.announcement` when the snapshot finds it.
 
 ### Notification feed API (S11, Shino)
 
@@ -315,8 +322,8 @@ Nothing is queued or replayed for closed connections: on (re)connect the client 
   deadlines soonest first, each capped at `MOODLE_SNAPSHOT_MAX_ITEMS` (30). Links use
   `MOODLE_PUBLIC_URL` (empty = `MOODLE_URL`).
 - Read: `await moodle_snapshot.get_snapshot(db, user_id)` → `{announcements, deadlines, refreshed_at}`
-  or `None` (no successful refresh yet). The student dashboard (S18) shows the deadlines and the
-  newest announcement of each course.
+  or `None` (no successful refresh yet). The student dashboard (S18) shows the upcoming deadlines and
+  the newest announcements (see "Dashboard reads").
 - Notifications: for a student (not `profile.teaches`), each announcement or deadline that was not in
   the previous snapshot raises `moodle.announcement` / `moodle.deadline_added` (general), linked to
   the SmartClass course (Moodle id or code == shortname; no link if unmatched). The first snapshot
@@ -379,8 +386,11 @@ course whose shortname is the course code, not stored). 404 when the course has 
     the open one, else the latest.
   - `attendance_rates`: `attendance_read.student_rates` per course `{course_id, course_code,
     course_name, present, late, excused, absent, closed_sessions, rate}` (rate `null` when nothing counts).
-  - `moodle`: the S16 snapshot `{announcements, deadlines, refreshed_at}`; empty lists and
-    `refreshed_at: null` before the first successful refresh.
+  - `moodle`: from the S16 snapshot `{announcements, deadlines, refreshed_at}`: the newest
+    `DASHBOARD_ANNOUNCEMENTS` (3) announcements of any course and the soonest `DASHBOARD_DEADLINES` (5)
+    deadlines not yet past. Each item also has `new` (its `moodle.announcement` / `moodle.deadline_added`
+    notification is still unread) and `notification_id` (that notification, to mark read; null when not
+    new). Empty lists and `refreshed_at: null` before the first successful refresh.
 - `GET /lecturer/dashboard` (lecturer only) → `{date, today_classes[], attendance_overview,
   priority_notifications[], unread_count, participation, quizzes, at_risk_alerts}`.
   - `today_classes`: as above for the classes the lecturer is assigned to, without `attendance_status`.

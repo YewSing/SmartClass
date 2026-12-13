@@ -79,13 +79,15 @@ async def test_a_rule_alerts_the_lecturer_once_with_its_numbers(shino_class, eva
     assert "66.7%" in a1.detail and "80%" in a1.detail
     assert {(a.student_id, a.rule) for a in rows} == {(s1, "attendance_rate"), (s2, "attendance_rate")}
 
-    # one important notification per alert, to the teaching lecturer only, naming the rule and the numbers
+    # one important summary for the evaluation, to the teaching lecturer only, naming the students and rules
     sent = await notes()
-    assert {n.user_id for n in sent} == {c.lecturer_user_id} and len(sent) == 2
-    n1 = next(n for n in sent if "SH000001" in n.message)
-    assert n1.priority == "important" and n1.title == "Student at risk in SH101"
-    assert "Low attendance" in n1.message and "66.7%" in n1.message and "80%" in n1.message
-    assert n1.link == f"/analytics/courses/{c.course_id}" and n1.subject_key == f"alert:{a1.id}"
+    assert {n.user_id for n in sent} == {c.lecturer_user_id} and len(sent) == 1
+    [n1] = sent
+    assert n1.priority == "important" and n1.title == "Students at risk in SH101"
+    assert n1.message.startswith("2 students newly at risk in SH101: Shino Student 1 (Low attendance), "
+                                 "Shino Student 2 (Low attendance).")
+    first = min(a.id for a in rows)
+    assert n1.link == f"/analytics/courses/{c.course_id}" and n1.subject_key == f"alert:{first}"
     assert await notes(c.other_lecturer_user_id) == []
     for uid in c.student_user_ids:
         assert await notes(uid) == []
@@ -99,7 +101,7 @@ async def test_a_rule_alerts_the_lecturer_once_with_its_numbers(shino_class, eva
     assert again.raised == () and a1.id in again.kept
     [a1] = active(await course_alerts(c.course_id), s1, "attendance_rate")
     assert (a1.value, a1.raised_at, a1.last_seen_at) == (75.0, T0, T0 + timedelta(hours=1))
-    assert len(await notes()) == 2
+    assert len(await notes()) == 1                             # still only the first summary
 
 
 async def test_an_alert_clears_and_alerts_again_when_the_rule_recurs(shino_class, eval_clock):
@@ -165,7 +167,7 @@ async def test_a_graded_quiz_makes_the_course_due_and_declining_scores_alert(shi
     [alert] = active(await course_alerts(c.course_id), s1, "declining_scores")
     assert (alert.value, alert.threshold) == (3, 3) and "100% → 66.7% → 33.3%" in alert.detail
     [n] = await notes(c.lecturer_user_id)
-    assert "Declining quiz scores" in n.message and "SH000001" in n.message
+    assert n.message.startswith("1 student newly at risk in SH101: Shino Student 1 (Declining quiz scores).")
 
 
 async def test_every_course_is_evaluated_at_least_daily(shino_class, eval_clock):
@@ -190,7 +192,7 @@ async def test_turning_a_rule_off_clears_its_alert_next_round(shino_class, eval_
     [r] = await run(c)
     assert len(r.cleared) == 2 and r.raised == ()
     assert all(a.state == "cleared" for a in await course_alerts(c.course_id))
-    assert len(await notes()) == 2                             # clearing sends nothing
+    assert len(await notes()) == 1                             # clearing sends nothing
 
 
 async def test_a_course_without_lecturer_still_keeps_alerts_without_sending(shino_class, eval_clock):
@@ -226,3 +228,16 @@ async def test_one_course_failing_does_not_stop_the_others(shino_class, eval_clo
 async def _course_ids() -> list[int]:
     async with AsyncSessionLocal() as db:
         return sorted((await alerts.trigger_keys(db)).keys())
+
+
+def test_the_summary_names_three_students_and_counts_the_rest():
+    from types import SimpleNamespace
+
+    def hit(sid, rule):
+        return (None, SimpleNamespace(student_id=sid, name=f"S{sid}"), SimpleNamespace(rule=rule))
+
+    new = [hit(1, "consecutive_absences"), hit(1, "attendance_rate"), hit(2, "participation_drop"),
+           hit(3, "attendance_rate"), hit(4, "declining_scores"), hit(5, "attendance_rate")]
+    assert alerts._summary("WIF3001", new) == (
+        "5 students newly at risk in WIF3001: S1 (Low attendance, Consecutive absences), S2 (Participation drop), "
+        "S3 (Low attendance) and 2 more. Open the At risk list to follow up.")

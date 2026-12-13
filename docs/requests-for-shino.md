@@ -137,6 +137,14 @@ FYI, no request. On Shino's instruction (plan-shino.md S20), some shared pieces 
 - `LecturerAssistant.jsx`: the top bar has a subtitle ("Ask your course materials and prepare for class"); nothing else changed there.
 - `scripts/e2e-mobile.sh` and the Playwright backend set `MOODLE_SNAPSHOT_REFRESH_INTERVAL_SECONDS=0` (M2's scheduled SPeCTRUM refresh stays off in E2E runs).
 
+## Note for Yew Sing — notification calls added to three of your routes — 2026-12-14
+
+FYI, no request. On Shino's instruction (plan-shino.md S10), the R1 events are now raised: one line each, right after your existing `write_log`/`announce` call, calls `app/services/notifications/hooks.py`, which sends the notification only after the request commits (nothing changes on a rollback, and a notification failure never fails the request):
+- `routers/attendance_flags.py` `flag_not_recognised` → `attendance.flagged` to the class's lecturer;
+- `routers/student_face.py` (the submission that goes to `pending_review`) → `face_enrolment.pending_review` to the lecturers who teach the student;
+- `routers/face_verification.py` `approve` / `reject` → `face_enrolment.result` to the student.
+Your logic, responses and tests are unchanged.
+
 ## Open issue already raised
 
 - `GET /lecturer/analytics` (M7) lets any lecturer read any class's analytics (NFR-04). Details

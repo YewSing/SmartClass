@@ -31,6 +31,13 @@ export function dashboardReducer(state, action) {
         },
       }
     }
+    case 'moodle_seen': {
+      // A New SPeCTRUM item was opened (its notification marked read): it stops being new
+      const m = state.data?.moodle
+      if (!m) return state
+      const seen = items => (items ?? []).map(i => (i.notification_id === action.id ? { ...i, new: false } : i))
+      return { ...state, data: { ...state.data, moodle: { ...m, announcements: seen(m.announcements), deadlines: seen(m.deadlines) } } }
+    }
     case 'reset':
       return initialDashboard
     default:
@@ -122,6 +129,15 @@ export function dueLabel(iso, now = new Date()) {
   if (days === 0) return `Due today, ${p.hhmm}`
   if (days === 1) return `Due tomorrow, ${p.hhmm}`
   return `Due ${p.day} ${p.month}, ${p.hhmm}`
+}
+
+// A badge for a deadline that is close: due today (red) or within the next 48 hours (orange); null otherwise
+export function deadlineBadge(iso, now = new Date()) {
+  const t = parseTime(iso)
+  if (!t || t < now) return null
+  if (mytDay(t) === mytDay(now)) return { variant: 'red', label: 'Due today' }
+  if (t - now <= 48 * 3600000) return { variant: 'orange', label: 'Due soon' }
+  return null
 }
 
 // When the snapshot was taken; null = never (the student hasn't signed in with SPeCTRUM yet)

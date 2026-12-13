@@ -137,7 +137,8 @@ async def test_student_moodle_snapshot_with_refreshed_at_and_isolation(shino_cla
            "title": "Welcome", "date": "2026-11-20T09:00:00+08:00",
            "link": "http://moodle/mod/forum/discuss.php?d=11"}
     dl = {"course_id": 5, "course_code": "SH101", "course_name": "Shino Test Course", "id": 21,
-          "title": "Assignment 1", "type": "assign", "date": "2026-11-30T23:59:00+08:00",
+          "title": "Assignment 1", "type": "assign",
+          "date": (reads.clock() + timedelta(days=3)).strftime("%Y-%m-%dT23:59:00+08:00"),
           "link": "http://moodle/calendar/view.php?view=day&course=5&time=1"}
     async with AsyncSessionLocal() as db:
         db.add(MoodleSnapshot(user_id=c.student_user_ids[0], announcements=[ann], deadlines=[dl],
@@ -145,8 +146,8 @@ async def test_student_moodle_snapshot_with_refreshed_at_and_isolation(shino_cla
         await db.commit()
 
     body = (await get(c, c.student_user_ids[0], "student", "/student/me/dashboard")).json()
-    assert body["moodle"]["announcements"] == [ann]
-    assert body["moodle"]["deadlines"] == [dl]
+    assert body["moodle"]["announcements"] == [{**ann, "new": False, "notification_id": None}]
+    assert body["moodle"]["deadlines"] == [{**dl, "new": False, "notification_id": None}]
     assert body["moodle"]["refreshed_at"].startswith("2026-11-22T08:30")
     other = (await get(c, c.student_user_ids[1], "student", "/student/me/dashboard")).json()
     assert other["moodle"]["announcements"] == [] and other["moodle"]["refreshed_at"] is None
@@ -353,21 +354,58 @@ async def test_roles_and_auth(shino_class):
         assert (await anon.get("/lecturer/dashboard")).status_code in (401, 403)
 
 
-async def test_student_sees_the_newest_announcement_of_each_course(shino_class):
-    c = shino_class
-
-    def ann(i, course_id, code, date):
-        return {"course_id": course_id, "course_code": code, "course_name": code, "id": i,
-                "title": f"Post {i}", "date": date, "link": f"http://moodle/mod/forum/discuss.php?d={i}"}
-
-    snapshot = [ann(3, 5, "SH101", "2026-11-21T09:00:00+08:00"), ann(2, 6, "SH202", "2026-11-20T09:00:00+08:00"),
-                ann(1, 5, "SH101", "2026-11-19T09:00:00+08:00")]
+async def _snapshot(user_id: int, announcements: list, deadlines: list) -> None:
     async with AsyncSessionLocal() as db:
-        db.add(MoodleSnapshot(user_id=c.student_user_ids[0], announcements=snapshot, deadlines=[],
+        db.add(MoodleSnapshot(user_id=user_id, announcements=announcements, deadlines=deadlines,
                               refreshed_at=datetime(2026, 11, 22, 8, 30)))
         await db.commit()
-    body = (await get(c, c.student_user_ids[0], "student", "/student/me/dashboard")).json()
-    assert [a["id"] for a in body["moodle"]["announcements"]] == [3, 2]
+
+
+def _item(i, course_id, code, date, title=None):
+    return {"course_id": course_id, "course_code": code, "course_name": code, "id": i,
+            "title": title or f"Item {i}", "date": date, "link": f"http://moodle/x?id={i}"}
+
+
+async def test_student_sees_the_newest_three_announcements_and_upcoming_deadlines(shino_class):
+    c = shino_class
+    me = c.student_user_ids[0]
+    day = lambda n: (reads.clock() + timedelta(days=n)).strftime("%Y-%m-%dT%H:%M:00+08:00")  # noqa: E731
+    # the snapshot keeps them newest first / soonest first
+    anns = [_item(i, 5 if i % 2 else 6, "SH101" if i % 2 else "SH202", day(-i)) for i in range(1, 6)]
+    hour_ago = (reads.clock() - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:00+08:00")
+    dls = [_item(9, 5, "SH101", day(-1)), _item(10, 5, "SH101", hour_ago)] + [
+        _item(10 + i, 5, "SH101", day(i)) for i in range(1, 7)]
+    await _snapshot(me, anns, dls)
+    body = (await get(c, me, "student", "/student/me/dashboard")).json()["moodle"]
+    assert [a["id"] for a in body["announcements"]] == [1, 2, 3]
+    # deadlines already past are gone; at most five, soonest first
+    assert [d["id"] for d in body["deadlines"]] == [11, 12, 13, 14, 15]
+
+
+async def test_new_spectrum_items_are_marked_until_their_notification_is_read(shino_class):
+    c = shino_class
+    me = c.student_user_ids[0]
+    when = (reads.clock() + timedelta(days=2)).strftime("%Y-%m-%dT10:00:00+08:00")
+    await _snapshot(me, [_item(7, 5, "SH101", "2026-12-01T09:00:00+08:00")], [_item(8, 5, "SH101", when)])
+    async with AsyncSessionLocal() as db:
+        notes = [Notification(user_id=me, event=event, priority="general", title="t", message="m", link=None,
+                              subject_key=key, created_at=reads.clock())
+                 for event, key in (("moodle.announcement", "moodle_announcement:7"),
+                                    ("moodle.deadline_added", "moodle_deadline:8"))]
+        other = Notification(user_id=c.student_user_ids[1], event="moodle.announcement", priority="general",
+                             title="t", message="m", link=None, subject_key="moodle_announcement:7",
+                             created_at=reads.clock())
+        db.add_all([*notes, other])
+        await db.commit()
+        ids = [n.id for n in notes]
+    body = (await get(c, me, "student", "/student/me/dashboard")).json()["moodle"]
+    assert (body["announcements"][0]["new"], body["announcements"][0]["notification_id"]) == (True, ids[0])
+    assert (body["deadlines"][0]["new"], body["deadlines"][0]["notification_id"]) == (True, ids[1])
+
+    async with c.client(me, "student") as client:
+        assert (await client.post(f"/notifications/{ids[0]}/read")).status_code == 200
+    body = (await get(c, me, "student", "/student/me/dashboard")).json()["moodle"]
+    assert body["announcements"][0]["new"] is False and body["deadlines"][0]["new"] is True
 
 
 # ── a course's SPeCTRUM page ──────────────────────────────────────────────────

@@ -260,6 +260,10 @@ export const getGameLeaderboard = (id) => apiCall('GET', `${qz(id)}/game/leaderb
 // ─── Learning analytics (Module 7: FR-703–FR-716, S66) ───────────────────────
 // Per class, but the figures are the class's whole course. range: { from?, to? } (YYYY-MM-DD)
 
+// A class's announcement (FR-217): sent to its students and posted to the course's SPeCTRUM forum
+export const postAnnouncement = (occurrenceId, body) =>
+  apiCall('POST', `/lecturer/classes/${encodeURIComponent(occurrenceId)}/announcements`, body)
+
 const an = (occId) => `/lecturer/classes/${occId}/analytics`
 
 export const getClassAnalytics = (occId, range = {}) => apiCall('GET', `${an(occId)}${rangeQuery(range)}`)

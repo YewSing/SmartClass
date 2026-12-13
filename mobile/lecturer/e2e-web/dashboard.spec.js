@@ -105,6 +105,30 @@ test.describe('at 1280 px', () => {
     await expect(page.getByTestId('dash-priority-all').filter({ visible: true })).toHaveCount(0)
   })
 
+  test('Post announcement from My classes: checks the form, then posts to SPeCTRUM', async ({ page }) => {
+    const sent = []
+    await page.route((url) => url.port === String(API_PORT) && /\/lecturer\/classes\/\d+\/announcements$/.test(url.pathname),
+      async (route) => {
+        if (route.request().method() !== 'POST') return route.continue()
+        sent.push(route.request().postDataJSON())
+        await route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({
+          id: 1, occurrence_id: 1, title: 'Room change', message: 'DK2 today', recipient_count: 8,
+          moodle_status: 'pending', created_at: new Date().toISOString(),
+        }) })
+      })
+    await login(page)
+    await visible(page.getByTestId('home-announce')).click()
+    await expect(visible(page.getByTestId('announce-sheet'))).toBeVisible()
+    await visible(page.getByTestId('announce-post')).click()
+    await expect(visible(page.getByTestId('announce-error'))).toHaveText('Write a title.')
+    await visible(page.getByTestId('announce-title')).fill('Room change')
+    await visible(page.getByTestId('announce-message')).fill('DK2 today')
+    await visible(page.getByTestId('announce-post')).click()
+    await expect(page.getByText('Announcement sent to 8 students and being posted to SPeCTRUM')).toBeVisible()
+    expect(sent).toEqual([{ title: 'Room change', message: 'DK2 today', post_to_moodle: true }])
+    await expect(page.getByTestId('announce-sheet').filter({ visible: true })).toHaveCount(0)
+  })
+
   test('loading, then an error with retry', async ({ page }) => {
     let fail = true
     // No live class, so the latest-class overview is what the dashboard data fills in

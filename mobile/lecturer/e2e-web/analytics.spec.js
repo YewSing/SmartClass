@@ -134,7 +134,7 @@ test.describe('at 1280 px', () => {
     // The at-risk notification opens this course's at-risk list; its count says what it means
     await byId(page, 'notif-bell').click()
     const note = visible(all(page, 'notif-item').filter({ hasText: 'E2E Analytics Bala' }))
-    await expect(note).toContainText('Student at risk in E2E701')
+    await expect(note).toContainText('Students at risk in E2E701')
     await note.click()
     await expect(byId(page, 'analytics-class')).toContainText(CLASS)
     await expect(all(page, 'analytics-risk-student')).toHaveCount(3)

@@ -23,7 +23,8 @@ student's login snapshot had it. Items of a course whose Moodle id can't be foun
 kept from the previous snapshot. A failed read keeps every snapshot as it was.
 
 For a student, announcements and deadlines that were not in the previous snapshot become general
-notifications (`moodle.announcement`, `moodle.deadline_added`). The first snapshot only sets the
+notifications (`moodle.announcement`, `moodle.deadline_added`), except forum posts made from SmartClass
+(FR-217), whose class was already notified. The first snapshot only sets the
 baseline, so a first sign-in doesn't flood the feed.
 """
 from __future__ import annotations
@@ -42,6 +43,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.database import AsyncSessionLocal
 from app.core.timezone import MYT
+from app.models.announcement import Announcement
 from app.models.class_ import ClassOccurrence, Course, Enrollment
 from app.models.moodle_snapshot import MoodleSnapshot
 from app.models.user import Student, User
@@ -240,6 +242,12 @@ async def notify_new_items(user_id: int, previous: dict | None, data: dict) -> i
     seen_d = {d.get("id") for d in previous["deadlines"]}
     new_a = [a for a in data["announcements"] if a["id"] not in seen_a]
     new_d = [d for d in data["deadlines"] if d["id"] not in seen_d]
+    if new_a:
+        # a lecturer's SmartClass announcement already notified its class (announcement.posted)
+        async with AsyncSessionLocal() as db:
+            posted = set((await db.execute(select(Announcement.moodle_discussion_id).where(
+                Announcement.moodle_discussion_id.in_([a["id"] for a in new_a])))).scalars())
+        new_a = [a for a in new_a if a["id"] not in posted]
     if not new_a and not new_d:
         return 0
     course_of = await _smartclass_courses(new_a + new_d)

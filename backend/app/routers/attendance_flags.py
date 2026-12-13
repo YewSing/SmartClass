@@ -19,6 +19,7 @@ from app.models.session import AttendanceSession
 from app.models.user import Lecturer, Student, User
 from app.schemas.attendance_flag import ClosestCropOut, FlagOut, RejectFlagRequest, StudentFlagOut
 from app.services import attendance_flags, attendance_service
+from app.services.notifications import hooks as notification_hooks
 
 router = APIRouter(tags=["attendance-flags"])
 
@@ -91,6 +92,7 @@ async def flag_not_recognised(
     row = (await db.execute(_flag_rows().where(AttendanceFlag.id == flag.id))).one()
     lecturer_view = await _flag_out(db, row)
     attendance_flags.announce(db, session_id, "attendance_flagged", lecturer_view.model_dump(mode="json"))
+    await notification_hooks.attendance_flagged(db, session_id, flag.id)   # M2 (FR-206)
     return _student_out(row)
 
 
