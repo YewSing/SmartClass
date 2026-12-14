@@ -12,6 +12,7 @@ from app.services.analytics.alerts import alert_loop as analytics_alert_loop
 from app.services.attendance_flags import unmatched_face_cleanup_loop
 from app.services.notifications.announcements import announcement_moodle_loop
 from app.services.dashboard.moodle_snapshot import snapshot_refresh_loop
+from app.services.notifications.reminders import reminders_loop
 from app.services.interaction.sessions import interaction_sweep_loop
 from app.services.notifications.retention import retention_loop as notification_retention_loop
 from app.services.game.engine import game_sweep_loop
@@ -52,6 +53,7 @@ async def lifespan(app: FastAPI):
              asyncio.create_task(notification_retention_loop()),
              asyncio.create_task(announcement_moodle_loop()),
              asyncio.create_task(snapshot_refresh_loop()),
+             asyncio.create_task(reminders_loop()),
              asyncio.create_task(interaction_sweep_loop()),
              asyncio.create_task(quiz_sweep_loop()),
              asyncio.create_task(game_sweep_loop()),

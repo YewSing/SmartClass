@@ -104,6 +104,8 @@ class Settings(BaseSettings):
     MOODLE_SNAPSHOT_DEADLINE_DAYS: int = 30            # deadlines from now to this many days ahead
     MOODLE_SNAPSHOT_MAX_ITEMS: int = 30                # per list (announcements, deadlines)
     MOODLE_PUBLIC_URL: str = ""                        # base for links shown to users; empty = MOODLE_URL
+    REMINDER_HOURS: str = "24,1"                     # FR-215: reminders this many hours before a quiz closes / a deadline
+    REMINDER_INTERVAL_SECONDS: int = 300               # reminder job; <= 0 turns it off (the E2E backends do)
     DASHBOARD_ATTENTION_DAYS: int = 7                  # unread urgent/important older than this stay in the feed only
     DASHBOARD_ANNOUNCEMENTS: int = 3                   # newest SPeCTRUM announcements on the student dashboard
     DASHBOARD_DEADLINES: int = 5                       # soonest upcoming SPeCTRUM deadlines on it

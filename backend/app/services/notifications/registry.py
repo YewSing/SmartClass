@@ -103,8 +103,8 @@ EVENTS: dict[str, EventSpec] = {
         "Students at risk", "Students newly match an at-risk rule.",
         "/analytics/courses/{course_id}", "alert:{alert_id}", timedelta(days=30)),
     "moodle.deadline_reminder": _spec(
-        "important", "Deadline soon: {title}",
-        "{title} ({course_code}) is due in {remaining}.",
+        "important", "Deadline soon: {deadline_title}",
+        "{deadline_title} ({course_code}) is due in {remaining}.",
         "Deadline soon", "A Moodle deadline is coming up.",
         "/home", "moodle:{moodle_event_id}:{reminder}", timedelta(days=3)),
     # New SPeCTRUM items found by the login snapshot (FR-203); the link opens the course page

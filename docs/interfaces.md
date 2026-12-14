@@ -204,13 +204,13 @@ call `emit` after your commit (an `after_commit` callback). The event registry i
 | `face_enrolment.pending_review` | important | `enrolment_id` | `enrolment_id` | 24 h |
 | `face_enrolment.result` | important | `enrolment_id`, `status` | `enrolment_id` + `status` | 24 h |
 | `quiz.published` | important | `quiz_id`, `quiz_title`, `course_code` | `quiz_id` | 24 h |
-| `quiz.deadline_reminder` | urgent | `quiz_id`, `quiz_title`, `remaining`, `reminder` | `quiz_id` + `reminder` | 3 d |
+| `quiz.deadline_reminder` | urgent | `quiz_id`, `quiz_title`, `course_code`, `remaining`, `reminder` (S81) | `quiz_id` + `reminder` | 3 d |
 | `quiz.graded` | important | `quiz_id`, `quiz_title` | `quiz_id` | 24 h |
 | `game.started` | urgent | `game_id`, `quiz_title`, `course_code` | `game_id` | 6 h |
 | `poll.started` | general | `poll_id`, `attendance_session_id`, `course_code` | `poll_id` | 6 h |
 | `confusion.spike` | urgent | `attendance_session_id`, `spike_id`, `course_code` | session + `spike_id` | 6 h |
 | `at_risk.alert` | important | `alert_id` (the evaluation's first new alert), `course_id`, `course_code`, `message` (summary: how many students are newly at risk, up to three named with their rules); one per course per evaluation | `alert_id` | 30 d |
-| `moodle.deadline_reminder` | important | `moodle_event_id`, `title`, `course_code`, `remaining`, `reminder` | event + `reminder` | 3 d |
+| `moodle.deadline_reminder` | important | `moodle_event_id`, `deadline_title`, `course_code`, `remaining`, `reminder` (S81) | event + `reminder` | 3 d |
 | `moodle.announcement` | general | `announcement_id`, `item_title`, `course_code`, `course_id` (link `/courses/{course_id}`) | `announcement_id` | 30 d |
 | `moodle.deadline_added` | general | `moodle_event_id`, `item_title`, `course_code`, `due`, `course_id` (link `/courses/{course_id}`) | `moodle_event_id` | 30 d |
 | `announcement.posted` | important | `announcement_id`, `title`, `message` | `announcement_id` | 24 h |
@@ -222,6 +222,12 @@ lecturer), `face_enrolment.pending_review` when a face enrolment needs review (t
 student), `face_enrolment.result` when a reviewer approves or rejects it (to the student; `status` `approved` |
 `rejected`). An automatically approved enrolment sends nothing. A lecturer announcement posted to Moodle
 (FR-217) is not notified again as `moodle.announcement` when the snapshot finds it.
+
+Deadline reminders (S81, FR-215): `services/notifications/reminders.py`, a job every `REMINDER_INTERVAL_SECONDS`
+(300; <= 0 off, the E2E backends set 0) with times `REMINDER_HOURS` ("24,1"). A published graded quiz closing
+within a time reminds each active enrolled student without a submitted attempt (`quiz.deadline_reminder`); a
+deadline in a student's SPeCTRUM snapshot within a time reminds that student (`moodle.deadline_reminder`). Each
+item gets the reminder of the smallest time it is inside (`reminder` "1h", "24h"), once per user (subject).
 
 ### Notification feed API (S11, Shino)
 
