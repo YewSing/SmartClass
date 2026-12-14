@@ -16,10 +16,11 @@ import {
 import * as api from '../services/api'
 import { sessionCounts } from '../services/attendance'
 import {
-  classTypeLabel, rateLabel, rateVariant, overviewCounts,
+  classTypeLabel, rateLabel, rateVariant, overviewCounts, participationLine,
 } from '../services/dashboard'
 import { pendingLabel } from '../services/faceReview'
 import AnnouncementSheet from '../components/AnnouncementSheet'
+import { QuizzesCard, AtRiskCard } from '../components/DashboardExtras'
 import { C } from '../theme'
 
 const DAY_ORDER = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -90,6 +91,7 @@ function LatestOverview({ data, openClass, openInteraction, refreshKey }) {
               <InteractionHomeCard
                 sessionId={o.session_id} live={o.session_status === 'open'} label={o.course_code}
                 testID="dash-overview-summary" refreshKey={refreshKey} onPress={() => openInteraction(o)}
+                participation={participationLine(data.participation, o.session_id)}
               />
             </>
           ) : null}
@@ -390,6 +392,7 @@ export default function Dashboard({ navigation }) {
           <InteractionHomeCard
             sessionId={activeSession.id} live label={activeSession.class_code}
             testID="home-interaction" refreshKey={refreshKey}
+            participation={participationLine(dash.data?.participation, activeSession.id)}
             onPress={() => navigation.navigate('LiveInteraction', { sessionId: activeSession.id })}
           />
         </>
@@ -403,6 +406,17 @@ export default function Dashboard({ navigation }) {
             openInteraction={(o) => navigation.navigate(
               o.session_status === 'open' ? 'LiveInteraction' : 'InteractionSummary', { sessionId: o.session_id })} />
         )
+      ) : null}
+
+      {/* Running and recent quizzes (Module 6) and students at risk (Module 7) */}
+      {dash.data ? (
+        <>
+          <QuizzesCard quizzes={dash.data.quizzes}
+            onAll={() => navigation.navigate('Quiz', { screen: 'QuizHome' })}
+            onHost={(q) => navigation.navigate('Quiz', { screen: 'QuizHost', params: { quizId: q.id, title: q.title }, initial: false })}
+            onResults={(q) => navigation.navigate('Quiz', { screen: 'QuizResults', params: { quizId: q.id, title: q.title }, initial: false })} />
+          <AtRiskCard risk={dash.data.at_risk_alerts} onOpen={(id) => openNotificationLink(`/analytics/courses/${id}`)} />
+        </>
       ) : null}
 
       {/* Every class taught, to set its schedule or start it (FR-301, FR-316) */}

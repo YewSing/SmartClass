@@ -414,7 +414,14 @@ course whose shortname is the course code, not stored). 404 when the course has 
 - Student `live_activity`: for today's classes whose interaction is open, the newest open poll and
   open quick question: `[{session_id, course_code, poll: {id, question, voted} | null, quick_question:
   {id, prompt, answered} | null}]` (`voted`/`answered` for the caller), or `null` when there is none.
-  `participation`, `quizzes`, `at_risk_alerts` are always present and `null` until S80 fills them.
+- Lecturer (S80), from `services/dashboard/lecturer_extras.py`, the lecturer's own courses only:
+  `participation` = the overview session's totals `{session_id, course_code, expected, participants, questions,
+  poll_answers, quick_answers, reactions, confusion}` (null without an overview session); `quizzes` =
+  `{running: [{quiz_id, title, course_code, type, state (open | live), closes_at, submitted, expected}],
+  recent: [{quiz_id, title, course_code, closed_at, takers, average}]}` (graded quizzes open now and games being
+  played; graded quizzes closed in the last 14 days, newest 3, average of fully marked attempts or null);
+  `at_risk_alerts` = `{students, courses: [{course_id, course_code, students}], newest: [{alert_id, course_id,
+  course_code, student_name, rule, rule_label, raised_at}]}` (open alerts; newest 3).
 
 ### Live channels (until M2)
 

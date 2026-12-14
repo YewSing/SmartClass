@@ -207,3 +207,42 @@ export function liveActivityBySession(list) {
   for (const a of list ?? []) out[a.session_id] = a
   return out
 }
+
+// ─── Lecturer Home: quizzes, at risk, participation (S80) ────────────────────
+
+const pctText = (v) => (v == null ? '—' : `${Number(v).toFixed(v % 1 === 0 ? 0 : 1)}%`)
+
+// A running quiz: a live game being played, or a graded quiz open now with how many have submitted
+export function runningQuizRow(q, now = new Date()) {
+  const live = q.state === 'live'
+  const closes = q.closes_at ? dueLabel(q.closes_at, now).replace(/^Due/, 'closes') : ''
+  const sub = live ? `${q.course_code} · live game` : [q.course_code, `${q.submitted} of ${q.expected} submitted`, closes].filter(Boolean).join(' · ')
+  return { id: q.quiz_id, title: q.title, live, badge: live ? 'Live' : 'Open', sub }
+}
+
+// A graded quiz closed in the last two weeks, with its class average (green from 50%)
+export function recentQuizRow(q) {
+  const color = q.average == null ? '#6B7280' : q.average >= 50 ? '#15803D' : '#B91C1C'
+  return { id: q.quiz_id, title: q.title, sub: `${q.course_code} · closed · ${q.takers} took it`,
+    figure: q.average == null ? 'Marking' : pctText(q.average), color }
+}
+
+// "3 students" and one row per course: "WIF3001 · 2 students", newest alert named
+export function riskSummary(risk) {
+  const plural = (n) => `${n} student${n === 1 ? '' : 's'}`
+  const newest = {}
+  for (const a of risk?.newest ?? []) newest[a.course_id] ??= a
+  return {
+    headline: plural(risk?.students ?? 0),
+    courses: (risk?.courses ?? []).map(c => ({
+      id: c.course_id, title: c.course_code, badge: plural(c.students),
+      sub: newest[c.course_id] ? `Newest: ${newest[c.course_id].student_name} · ${newest[c.course_id].rule_label}` : 'Open the at-risk list',
+    })),
+  }
+}
+
+// "3 of 4 students took part" for the class whose interaction card this is, or null
+export function participationLine(p, sessionId) {
+  if (!p || p.session_id !== sessionId) return null
+  return `${p.participants} of ${p.expected} student${p.expected === 1 ? '' : 's'} took part`
+}

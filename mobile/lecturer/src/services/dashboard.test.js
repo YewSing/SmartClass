@@ -4,6 +4,7 @@ import {
   initialDashboard, dashboardReducer, attendanceBadge, sessionBadge, classTypeLabel, classMeta,
   rateLabel, rateVariant, overviewCounts, dueLabel, refreshedLabel, moodleLink,
   attentionPreview, courseCards, slotLabel, liveActivityBySession, deadlineBadge,
+  runningQuizRow, recentQuizRow, riskSummary, participationLine,
 } from './dashboard.js'
 
 const data = (extra = {}) => ({
@@ -188,4 +189,27 @@ test('an opened New SPeCTRUM item stops being new', () => {
   assert.deepEqual(s.data.moodle.announcements.map(a => a.new), [true, false])
   assert.equal(s.data.moodle.deadlines[0].new, true)
   assert.equal(dashboardReducer(initialDashboard, { type: 'moodle_seen', id: 1 }), initialDashboard)
+})
+
+test('lecturer Home quiz rows', () => {
+  const now = new Date('2026-11-22T02:00:00Z')
+  assert.deepEqual(runningQuizRow({ quiz_id: 1, title: 'G', course_code: 'SH101', state: 'live' }, now),
+    { id: 1, title: 'G', live: true, badge: 'Live', sub: 'SH101 · live game' })
+  const open = runningQuizRow({ quiz_id: 2, title: 'Q', course_code: 'SH101', state: 'open', submitted: 2, expected: 4,
+    closes_at: '2026-11-23T09:00:00' }, now)
+  assert.equal(open.sub, 'SH101 · 2 of 4 submitted · closes tomorrow, 09:00')
+  assert.deepEqual(recentQuizRow({ quiz_id: 3, title: 'D', course_code: 'SH101', takers: 2, average: 75 }),
+    { id: 3, title: 'D', sub: 'SH101 · closed · 2 took it', figure: '75%', color: '#15803D' })
+  assert.equal(recentQuizRow({ quiz_id: 3, title: 'D', course_code: 'X', takers: 0, average: null }).figure, 'Marking')
+})
+
+test('lecturer Home at-risk summary and participation line', () => {
+  const v = riskSummary({ students: 3, courses: [{ course_id: 1, course_code: 'A', students: 2 }, { course_id: 2, course_code: 'B', students: 1 }],
+    newest: [{ course_id: 1, student_name: 'Aina', rule_label: 'Low attendance' }, { course_id: 1, student_name: 'Bala', rule_label: 'x' }] })
+  assert.equal(v.headline, '3 students')
+  assert.deepEqual(v.courses.map(c => [c.title, c.badge, c.sub]),
+    [['A', '2 students', 'Newest: Aina · Low attendance'], ['B', '1 student', 'Open the at-risk list']])
+  assert.equal(participationLine({ session_id: 5, participants: 3, expected: 4 }, 5), '3 of 4 students took part')
+  assert.equal(participationLine({ session_id: 5, participants: 3, expected: 4 }, 6), null)
+  assert.equal(participationLine(null, 5), null)
 })

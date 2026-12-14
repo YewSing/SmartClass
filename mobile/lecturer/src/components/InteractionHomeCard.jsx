@@ -22,7 +22,7 @@ async function refreshViaApi() {
   try { await api.getLecturer(); return true } catch { return false }
 }
 
-export default function InteractionHomeCard({ sessionId, live, label, onPress, testID, refreshKey }) {
+export default function InteractionHomeCard({ sessionId, live, label, onPress, testID, refreshKey, participation }) {
   const [loaded, setLoaded] = useState(null)   // { id, counts } of the session last read
   const [failed, setFailed] = useState(false)
   const timer = useRef(null)
@@ -69,6 +69,7 @@ export default function InteractionHomeCard({ sessionId, live, label, onPress, t
           )
         })}
       </View>
+      {participation ? <Text style={s.part} testID={`${testID}-participation`}>{participation}</Text> : null}
       {failed && !counts ? <Text style={s.failed}>Couldn't load the numbers. Pull down to try again.</Text> : null}
       <View style={s.footer}>
         <Ionicons name="chevron-forward" size={12} color={C.textHint} />
@@ -88,6 +89,7 @@ const s = StyleSheet.create({
   num: { fontSize: 22, fontWeight: '800' },
   name: { fontSize: 11, fontWeight: '600', marginTop: 1 },
   failed: { fontSize: 12, color: C.redDk, marginBottom: 10 },
+  part: { fontSize: 12, fontWeight: '500', color: C.text, marginTop: -4, marginBottom: 10 },
   footer: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingTop: 10, borderTopWidth: 1,
     borderTopColor: C.border,

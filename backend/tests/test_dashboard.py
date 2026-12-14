@@ -289,7 +289,12 @@ async def test_lecturer_dashboard_current_open_session_counts(shino_class):
     assert (ov["enrolled"], ov["present"], ov["late"], ov["excused"], ov["absent"], ov["not_recorded"]) \
         == (4, 1, 1, 0, 1, 1)
     assert ov["rate"] is None
-    assert body["participation"] is None and body["quizzes"] is None and body["at_risk_alerts"] is None
+    # S80: no interaction, quizzes or alerts yet
+    assert body["participation"] == ({
+        "session_id": c.session_id, "course_code": "SH101", "expected": 4, "participants": 0, "questions": 0,
+        "poll_answers": 0, "quick_answers": 0, "reactions": 0, "confusion": 0})
+    assert body["quizzes"] == {"running": [], "recent": []}
+    assert body["at_risk_alerts"] == {"students": 0, "courses": [], "newest": []}
 
 
 async def test_lecturer_latest_closed_session_counts(shino_class):
@@ -446,6 +451,64 @@ async def test_lecturer_announcements_show_before_the_snapshot_has_them(shino_cl
     assert body["announcements"][1]["new"] is True and body["announcements"][1]["notification_id"] is not None
     # a student of another course sees none of them
     assert (await get(c, c.outsider_user_id, "student", "/student/me/dashboard")).json()["moodle"]["announcements"] == []
+
+
+async def test_lecturer_dashboard_participation_quizzes_and_at_risk(shino_class):
+    from app.models.analytics import Alert
+    from app.models.interaction import InteractionEvent
+    from app.models.quiz import Game, Quiz, QuizAnswer, QuizAttempt, QuizQuestion
+
+    c = shino_class
+    now = reads.clock()
+    async with AsyncSessionLocal() as db:
+        db.add_all([InteractionEvent(attendance_session_id=c.session_id, student_id=sid, type="poll_voted", ref_id=1,
+                                     created_at=now) for sid in c.student_ids[:3]])
+
+        def quiz(title, kind="graded", status="published", opens=None, closes=60 * 24):
+            opens = min(-60, closes - 60) if opens is None else opens
+            return Quiz(course_id=c.course_id, title=title, type=kind, status=status,
+                        timer_mode="question" if kind == "game" else "quiz", timer_seconds=30 if kind == "game" else 600,
+                        opens_at=now + timedelta(minutes=opens) if kind == "graded" else None,
+                        closes_at=now + timedelta(minutes=closes) if kind == "graded" else None,
+                        published_at=now - timedelta(days=1), created_at=now - timedelta(days=2), updated_at=now)
+        open_q, upcoming, done, old, game = (quiz("Open one"), quiz("Later", opens=60), quiz("Done", closes=-60),
+                                             quiz("Long ago", closes=-60 * 24 * 30), quiz("Game", kind="game"))
+        db.add_all([open_q, upcoming, done, old, game])
+        await db.flush()
+        q1 = QuizQuestion(quiz_id=done.id, position=0, type="mcq", text="q", options=["a", "b"], answer=0,
+                          origin="extended", approved=True, created_at=now, updated_at=now)
+        q2 = QuizQuestion(quiz_id=done.id, position=1, type="mcq", text="q2", options=["a", "b"], answer=0,
+                          origin="extended", approved=True, created_at=now, updated_at=now)
+        db.add_all([q1, q2, Game(quiz_id=game.id, phase="question", position=0, layout=[{"question_id": 1}],
+                                 question_ends_at=now + timedelta(seconds=20), started_at=now, updated_at=now)])
+        await db.flush()
+        for sid, right in ((c.student_ids[0], 2), (c.student_ids[1], 1)):
+            for qid_quiz in (open_q.id, done.id):
+                att = QuizAttempt(quiz_id=qid_quiz, student_id=sid, status="submitted", started_at=now, submitted_at=now)
+                db.add(att)
+                await db.flush()
+                if qid_quiz == done.id:
+                    db.add_all([QuizAnswer(attempt_id=att.id, question_id=q.id, option_index=0, correct=i < right,
+                                           score=1 if i < right else 0, answered_at=now)
+                                for i, q in enumerate((q1, q2))])
+        db.add_all([Alert(course_id=c.course_id, student_id=c.student_ids[2], rule=r, state="active", value=1,
+                          threshold=1, detail="d", raised_at=now - timedelta(hours=h), last_seen_at=now)
+                    for r, h in (("attendance_rate", 2), ("consecutive_absences", 1))])
+        await db.commit()
+
+    body = (await get(c, c.lecturer_user_id, "lecturer", "/lecturer/dashboard")).json()
+    p = body["participation"]
+    assert (p["session_id"], p["participants"], p["poll_answers"], p["expected"]) == (c.session_id, 3, 3, 4)
+    q = body["quizzes"]
+    assert [(r["title"], r["state"]) for r in q["running"]] == [("Game", "live"), ("Open one", "open")]
+    assert q["running"][1]["submitted"] == 2 and q["running"][1]["expected"] == 4
+    assert [(r["title"], r["takers"], r["average"]) for r in q["recent"]] == [("Done", 2, 75.0)]
+    risk = body["at_risk_alerts"]
+    assert risk["students"] == 1 and risk["courses"] == [{"course_id": c.course_id, "course_code": "SH101", "students": 1}]
+    assert [n["rule_label"] for n in risk["newest"]] == ["Consecutive absences", "Low attendance"]
+    # another lecturer sees none of it
+    other = (await get(c, c.other_lecturer_user_id, "lecturer", "/lecturer/dashboard")).json()
+    assert other["quizzes"] == {"running": [], "recent": []} and other["at_risk_alerts"]["students"] == 0
 
 
 # ── a course's SPeCTRUM page ──────────────────────────────────────────────────

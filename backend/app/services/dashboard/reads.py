@@ -32,6 +32,7 @@ from app.services import attendance_read, session_service
 from app.services.interaction import sessions as interaction_sessions
 from app.services.notifications import announcements as announcement_store
 from app.services.attendance_stats import StatusCounts, session_date, student_course_history
+from app.services.dashboard import lecturer_extras
 from app.services.dashboard.moodle_snapshot import get_snapshot
 from app.services.notifications import feed
 from app.services.session_schedule import scheduled_times
@@ -309,5 +310,7 @@ async def lecturer_dashboard(db: AsyncSession, user: User) -> dict:
     return {
         "date": today, "today_classes": classes, "attendance_overview": overview,
         **await _notifications(db, user.id),
-        "participation": None, "quizzes": None, "at_risk_alerts": None,
+        "participation": await lecturer_extras.participation(db, overview),
+        "quizzes": await lecturer_extras.quizzes(db, lecturer.id, clock()) if lecturer else None,
+        "at_risk_alerts": await lecturer_extras.at_risk(db, lecturer.id) if lecturer else None,
     }

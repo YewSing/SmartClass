@@ -162,7 +162,7 @@ Run the loop with `/shino-run-plan [rounds]` (or `bash scripts/shino/run-tasks.s
 
 ## 5. Integration and wrap-up
 
-- [ ] **S80 [API] [UI] Dashboards complete (FR-201, FR-202).** Depends on: S36, S49, S65.
+- [~] **S80 [API] [UI] Dashboards complete (FR-201, FR-202).** Depends on: S36, S49, S65.
   Done when: the S18 `null` fields are filled: student sees open quizzes (the live poll and quick question are already in S20); lecturer sees the participation summary, running and recent quizzes and at-risk alerts; both dashboards show them. Backend tests plus the S20 E2E flows extended.
 - [ ] **S81 [OPUS] [API] Deadline and quiz reminders (FR-215).** Depends on: S16, S43.
   Done when: reminders before a Moodle deadline and before an open quiz closes (configurable, default 24 h and 1 h) via `quiz.deadline_reminder` / Moodle deadline events, each sent once per user per window (FR-216). Tests with the clock monkeypatched.

@@ -1,7 +1,7 @@
 """Student and lecturer dashboard shapes (FR-201, FR-202) — S18.
 
-Fields owned by M5/M6/M7 (`live_activity`, `participation`, `quizzes`, `at_risk_alerts`) are
-always present and `null` until S80 fills them.
+Fields from M5/M6/M7 (`live_activity`, `participation`, `quizzes`, `at_risk_alerts`) are filled by S80;
+`live_activity` and `participation` are null when there is nothing to show.
 """
 from datetime import date, datetime
 from typing import Any, Optional
@@ -87,9 +87,15 @@ class LecturerDashboardOut(BaseModel):
     attendance_overview: Optional[AttendanceOverviewOut]   # null = no open or closed session yet
     priority_notifications: list[NotificationOut]
     unread_count: int
-    participation: Optional[Any] = None   # M5, filled in S80
-    quizzes: Optional[Any] = None         # M6, filled in S80
-    at_risk_alerts: Optional[Any] = None  # M7, filled in S80
+    # The overview session's interaction totals: {session_id, course_code, expected, participants, questions,
+    # poll_answers, quick_answers, reactions, confusion}; null without an overview session
+    participation: Optional[Any] = None
+    # {running: [{quiz_id, title, course_code, type, state (open | live), closes_at, submitted, expected}],
+    #  recent: [{quiz_id, title, course_code, closed_at, takers, average}]} (graded quizzes closed in 14 days)
+    quizzes: Optional[Any] = None
+    # {students, courses: [{course_id, course_code, students}], newest: [{alert_id, course_id, course_code,
+    #  student_name, rule, rule_label, raised_at}]}: open at-risk alerts of the lecturer's courses
+    at_risk_alerts: Optional[Any] = None
 
 
 class MoodleFileOut(BaseModel):

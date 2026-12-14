@@ -36,8 +36,8 @@ const dashboardBody = (extra = {}) => ({
   priority_notifications: [],
   unread_count: 0,
   participation: null,
-  quizzes: null,
-  at_risk_alerts: null,
+  quizzes: { running: [], recent: [] },
+  at_risk_alerts: { students: 0, courses: [], newest: [] },
   ...extra,
 })
 
@@ -127,6 +127,35 @@ test.describe('at 1280 px', () => {
     await expect(page.getByText('Announcement sent to 8 students and being posted to SPeCTRUM')).toBeVisible()
     expect(sent).toEqual([{ title: 'Room change', message: 'DK2 today', post_to_moodle: true }])
     await expect(page.getByTestId('announce-sheet').filter({ visible: true })).toHaveCount(0)
+  })
+
+  test('running and recent quizzes and students at risk (S80)', async ({ page }) => {
+    await page.route(apiPath('/lecturer/dashboard'), (route) => route.fulfill({
+      status: 200, contentType: 'application/json', body: JSON.stringify(dashboardBody({
+        quizzes: {
+          running: [{ quiz_id: 901, title: 'E2E live game', course_code: 'WIA0000', type: 'game', state: 'live',
+            closes_at: null, submitted: 0, expected: 8 },
+          { quiz_id: 902, title: 'E2E open quiz', course_code: 'WIA0000', type: 'graded', state: 'open',
+            closes_at: null, submitted: 3, expected: 8 }],
+          recent: [{ quiz_id: 903, title: 'E2E closed quiz', course_code: 'WIA0000', closed_at: '2026-12-10T10:00:00',
+            takers: 7, average: 62.5 }],
+        },
+        at_risk_alerts: { students: 2, courses: [{ course_id: 4, course_code: 'WIA0000', students: 2 }],
+          newest: [{ alert_id: 1, course_id: 4, course_code: 'WIA0000', student_name: 'E2E Aina', rule: 'attendance_rate',
+            rule_label: 'Low attendance', raised_at: '2026-12-10T10:00:00' }] },
+      })),
+    }))
+    await login(page)
+    const running = page.getByTestId('dash-quiz-running').filter({ visible: true })
+    await expect(running).toHaveCount(2)
+    await expect(running.nth(0)).toContainText('E2E live game')
+    await expect(running.nth(0)).toContainText('Live')
+    await expect(running.nth(1)).toContainText('3 of 8 submitted')
+    await expect(visible(page.getByTestId('dash-quiz-recent'))).toContainText('62.5%')
+    await expect(visible(page.getByTestId('dash-risk'))).toContainText('2 students')
+    await expect(visible(page.getByTestId('dash-risk-course'))).toContainText('Newest: E2E Aina · Low attendance')
+    await visible(page.getByTestId('dash-risk-course')).click()
+    await expect(visible(page.getByTestId('analytics-class'))).toBeVisible()
   })
 
   test('loading, then an error with retry', async ({ page }) => {
