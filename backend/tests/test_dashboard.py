@@ -408,6 +408,46 @@ async def test_new_spectrum_items_are_marked_until_their_notification_is_read(sh
     assert body["announcements"][0]["new"] is False and body["deadlines"][0]["new"] is True
 
 
+async def test_lecturer_announcements_show_before_the_snapshot_has_them(shino_class):
+    from app.models.announcement import Announcement
+
+    c = shino_class
+    me = c.student_user_ids[0]
+    now = reads.clock()
+    async with AsyncSessionLocal() as db:
+        posted = Announcement(occurrence_id=c.occurrence_id, course_id=c.course_id, title="Posted one", message="m",
+                              recipient_count=4, moodle_status="posted", moodle_discussion_id=901,
+                              created_at=now - timedelta(minutes=30))
+        pending = Announcement(occurrence_id=c.occurrence_id, course_id=c.course_id, title="Just sent", message="m",
+                               recipient_count=4, moodle_status="pending", created_at=now - timedelta(minutes=1))
+        private = Announcement(occurrence_id=c.occurrence_id, course_id=c.course_id, title="Not to Moodle",
+                               message="m", recipient_count=4, moodle_status="not_requested", created_at=now)
+        other = Announcement(occurrence_id=c.other_occurrence_id, course_id=c.course_id + 1, title="Other course",
+                             message="m", recipient_count=0, moodle_status="posted", created_at=now)
+        failed = Announcement(occurrence_id=c.occurrence_id, course_id=c.course_id, title="Never reached Moodle",
+                              message="m", recipient_count=4, moodle_status="failed", created_at=now)
+        db.add_all([posted, pending, private, other, failed])
+        await db.flush()
+        db.add(Notification(user_id=me, event="announcement.posted", priority="important", title="Just sent",
+                            message="m", link=None, subject_key=f"announcement:{pending.id}", created_at=now))
+        db.add(Notification(user_id=me, event="announcement.posted", priority="important", title="Posted one",
+                            message="m", link=None, subject_key=f"announcement:{posted.id}", created_at=now))
+        await db.commit()
+        pending_id = pending.id
+    # the snapshot already has the posted one (same discussion id): it is listed once
+    await _snapshot(me, [_item(901, 55, "SH101", (now - timedelta(minutes=30)).strftime("%Y-%m-%dT%H:%M:00+08:00"),
+                               title="Posted one")], [])
+    body = (await get(c, me, "student", "/student/me/dashboard")).json()["moodle"]
+    assert [a["title"] for a in body["announcements"]] == ["Just sent", "Posted one"]
+    just = body["announcements"][0]
+    assert just["id"] == f"sc{pending_id}" and just["link"] is None and just["course_code"] == "SH101"
+    assert just["new"] is True and just["notification_id"] is not None
+    # the snapshot's copy of a SmartClass post is new while its announcement.posted notification is unread
+    assert body["announcements"][1]["new"] is True and body["announcements"][1]["notification_id"] is not None
+    # a student of another course sees none of them
+    assert (await get(c, c.outsider_user_id, "student", "/student/me/dashboard")).json()["moodle"]["announcements"] == []
+
+
 # ── a course's SPeCTRUM page ──────────────────────────────────────────────────
 
 MOODLE_CONTENTS = [

@@ -181,6 +181,10 @@ test.describe('at 1280 px', () => {
     await expect(quick.getByTestId('ix-quick-newest')).toContainText('E2E ties stay')
     await visible(page.getByTestId('ix-quick-all')).click()
     const sheetQuick = visible(all(page, 'ix-quick').filter({ hasText: 'E2E one word' }))
+    // answers fold to the newest one until "Show all answers"
+    await expect(sheetQuick.getByTestId('ix-quick-answer')).toHaveCount(0)
+    await expect(sheetQuick.getByTestId('ix-quick-newest')).toContainText('E2E ties stay')
+    await sheetQuick.getByTestId('ix-quick-answers-all').click()
     await expect(sheetQuick.getByTestId('ix-quick-answer')).toHaveCount(2)
     await expect(sheetQuick).toContainText('E2E order kept')
     for (const s of [a, b]) await expect(sheetQuick).not.toContainText(s.name)

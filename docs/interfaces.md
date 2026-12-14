@@ -355,6 +355,14 @@ course whose shortname is the course code, not stored). 404 when the course has 
 
 ### Lecturer announcements (S17, Shino)
 
+- `POST /lecturer/courses/{course_id}/announcements` (same body and reply as below): for a lecturer of any
+  class of the course (403 otherwise, also for an unknown course); notifies every active student of the
+  course's classes (the Moodle forum is the course's) and is stored on the lecturer's lecture (else first
+  class) of the course. The lecturer Home uses this one, always with `post_to_moodle: true`. The student
+  dashboard lists these announcements (30 days) at once, merged with the snapshot by Moodle discussion id
+  (`id` is the discussion id once posted, else `sc<announcement id>`; `link` null until posted), `new`
+  while the `announcement.posted` notification is unread.
+
 - `POST /lecturer/classes/{occurrence_id}/announcements` `{title, message, post_to_moodle=false}` →
   201 `AnnouncementOut`. Teaching lecturer only (403 otherwise, also for an unknown class). Title one
   line, 1–200 chars; message 1–1000 chars, line breaks kept; extra fields → 422.
@@ -501,6 +509,8 @@ max_chars, replaced while open), `m5_reactions` (session, student, kind, created
 (session, started_at, last_at, peak_students, class_size). Student ids are stored for M7 (S34) but
 never returned.
 
+- Asking a quick question closes any quick question still open in the class, and starting a poll closes any
+  poll still open (students see only the newest of each).
 - Quick questions: `GET /interaction/{id}/quick-questions` → `{attendance_session_id, status,
   quick_questions: [{id, attendance_session_id, prompt, max_chars, status, answer_count, answers:
   [{id, text, created_at}], my_answer, created_at, closed_at}]}`, newest first. The lecturer gets

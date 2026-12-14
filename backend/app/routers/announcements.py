@@ -1,7 +1,8 @@
 """Lecturer announcements to a class (FR-217) — S17.
 
 Only the lecturer assigned to the class may send or list them (NFR-04: 403 otherwise, also for
-an unknown class, so class ids can't be probed). Sending notifies the class's active enrolled students as *important* and, with
+an unknown class, so class ids can't be probed). `POST /lecturer/courses/{id}/announcements` sends to
+the whole course of a lecturer who teaches any of its classes. Sending notifies the class's active enrolled students as *important* and, with
 `post_to_moodle`, queues a post to the course news forum in Moodle whose status the list shows.
 """
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -12,11 +13,12 @@ from app.core.database import get_db
 from app.core.deps import ensure_teaches_occurrence, require_role
 from app.models.announcement import Announcement
 from app.models.class_ import ClassOccurrence, Course
-from app.models.user import User
+from app.models.user import Lecturer, User
 from app.schemas.announcement import AnnouncementIn, AnnouncementOut, MoodlePostOut
 from app.services.notifications import announcements
 
 router = APIRouter(prefix="/lecturer/classes", tags=["announcements"])
+courses_router = APIRouter(prefix="/lecturer/courses", tags=["announcements"])
 
 
 async def _teaching(db: AsyncSession, actor: User, occurrence_id: int) -> ClassOccurrence:
@@ -57,6 +59,29 @@ async def send_announcement(
                                      body.post_to_moodle)
     await db.refresh(row)
     course_code = await db.scalar(select(Course.code).where(Course.id == occurrence.course_id))
+    return _out(row, course_code, actor.name)
+
+
+@courses_router.post("/{course_id}/announcements", response_model=AnnouncementOut,
+                     status_code=status.HTTP_201_CREATED)
+async def send_course_announcement(
+    course_id: int,
+    body: AnnouncementIn,
+    db: AsyncSession = Depends(get_db),
+    actor: User = Depends(require_role("lecturer")),
+):
+    """Send an announcement to every student of a course the lecturer teaches (any of its classes): an
+    important notification, and with `post_to_moodle` a post to the course's Moodle news forum."""
+    occurrence = await db.scalar(
+        select(ClassOccurrence).join(Lecturer, Lecturer.id == ClassOccurrence.lecturer_id)
+        .where(ClassOccurrence.course_id == course_id, Lecturer.user_id == actor.id)
+        .order_by(ClassOccurrence.type != "LECTURE", ClassOccurrence.id).limit(1))
+    if occurrence is None:      # also an unknown course, so course ids can't be probed
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You do not teach this course")
+    row = await announcements.create(db, actor, occurrence, body.title, body.message, body.post_to_moodle,
+                                     course_wide=True)
+    await db.refresh(row)
+    course_code = await db.scalar(select(Course.code).where(Course.id == course_id))
     return _out(row, course_code, actor.name)
 
 

@@ -91,17 +91,19 @@ appId: host.exp.exponent
     text: "Not enough data yet"
 - assertVisible: "No class games yet."
 
-# Topic mastery: Sorting 2 of 3 right in graded quizzes; game topics kept apart (none)
+# Topic mastery: Sorting 2 of 3 right in graded quizzes; game topics kept apart (none), behind their tab
 - scrollUntilVisible:
     element:
-      id: "insights-mastery-game-empty"
+      id: "insights-mastery-graded"
     direction: DOWN
     timeout: 20000
-- assertVisible:
-    id: "insights-mastery-graded"
 - assertVisible: "Sorting"
 - assertVisible: "67%"
 - assertVisible: "2 of 3 questions right"
+- tapOn:
+    id: "insights-mastery-tab-game"
+- assertVisible:
+    id: "insights-mastery-game-empty"
 - assertVisible: "No game topics yet."
 - takeScreenshot: insights-mastery
 

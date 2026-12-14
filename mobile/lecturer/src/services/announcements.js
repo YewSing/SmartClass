@@ -14,3 +14,12 @@ export function announcementForm(title, message) {
   if (m.length > ANNOUNCEMENT_MESSAGE_MAX) return { error: `The message is longer than ${ANNOUNCEMENT_MESSAGE_MAX} characters.` }
   return { body: { title: t, message: m } }
 }
+
+// The lecturer's courses for the course picker, one per course: [{ value: course id, label }]
+export function announcementCourses(classes) {
+  const seen = new Map()
+  for (const c of classes ?? []) {
+    if (c.course_id != null && !seen.has(c.course_id)) seen.set(c.course_id, `${c.code} — ${c.name}`)
+  }
+  return [...seen].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label))
+}

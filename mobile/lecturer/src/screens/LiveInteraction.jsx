@@ -231,8 +231,11 @@ function QuestionsSheet({ visible, onClose, questions, open, act }) {
 
 // ─── Quick questions (FR-510, FR-511) ────────────────────────────────────────
 
+// The answers fold to the newest one; "Show all answers" opens the whole list (newest first) in place
 function QuickItem({ qq, sessionId, open, act, testID, full }) {
   const newest = newestAnswer(qq)
+  const [all, setAll] = useState(false)
+  const count = qq.answer_count ?? 0
   return (
     <View testID={testID} style={full ? styles.sheetItem : null}>
       <View style={ixStyles.row}>
@@ -244,7 +247,7 @@ function QuickItem({ qq, sessionId, open, act, testID, full }) {
       <Text style={styles.meta} testID="ix-quick-count">
         {qq.answer_count ?? 0} {qq.answer_count === 1 ? 'answer' : 'answers'} · up to {qq.max_chars} characters
       </Text>
-      {full ? [...(qq.answers ?? [])].reverse().map(a => (
+      {all ? [...(qq.answers ?? [])].reverse().map(a => (
         <View key={a.id} style={styles.answer} testID="ix-quick-answer">
           <Text style={styles.answerText}>{a.text}</Text>
         </View>
@@ -253,6 +256,10 @@ function QuickItem({ qq, sessionId, open, act, testID, full }) {
           <Text style={styles.answerLabel}>Newest answer</Text>
           <Text style={styles.answerText} numberOfLines={2}>{newest.text}</Text>
         </View>
+      ) : null}
+      {count > 1 ? (
+        <Btn kind="link" tone="purple" label={all ? 'Show only the newest' : `Show all ${count} answers`}
+          onPress={() => setAll(v => !v)} testID="ix-quick-answers-all" />
       ) : null}
       {qq.status === 'open' ? (
         <View style={[ixStyles.wrap, styles.gapAbove]}>

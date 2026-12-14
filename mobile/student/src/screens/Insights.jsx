@@ -12,7 +12,7 @@ import { LoadError } from '../components/InteractionParts'
 import { RangeBar } from '../components/PickerParts'
 import { dashStyles } from '../components/DashboardParts'
 import { getInsightCourses, getMyInsights } from '../services/api'
-import { insightsView, pickCourse } from '../services/insights'
+import { insightsView, pickCourse, newestFirst, FOLD } from '../services/insights'
 import { makeRange, rangeLabel, rangeParams } from '../services/range'
 import { C } from '../theme'
 
@@ -57,6 +57,24 @@ function Counts({ items }) {
   )
 }
 
+// The newest few of a long list, with "Show all" for the rest
+function Folded({ list, n, render, testID, noun }) {
+  const [all, setAll] = useState(false)
+  const { items, more } = newestFirst(list, n, all)
+  return (
+    <View testID={testID}>
+      {items.map(render)}
+      {more ? (
+        <TouchableOpacity onPress={() => setAll(v => !v)} style={s.foldBtn} testID={`${testID}-all`}
+          accessibilityRole="button">
+          <Text style={s.foldText}>{all ? 'Show fewer' : `Show all ${list.length} ${noun}`}</Text>
+          <Ionicons name={all ? 'chevron-up' : 'chevron-down'} size={14} color={C.primary} />
+        </TouchableOpacity>
+      ) : null}
+    </View>
+  )
+}
+
 function TopicRows({ rows }) {
   return (
     <>
@@ -76,7 +94,7 @@ function TopicRows({ rows }) {
   )
 }
 
-// One list for up to three topics; otherwise the weakest and the strongest three
+// One list for up to three topics; otherwise the weakest and the strongest three, each under a coloured label
 function Mastery({ groups, empty, testID }) {
   const { all, weak, strong, waiting } = groups
   const waitingNote = waiting
@@ -89,14 +107,35 @@ function Mastery({ groups, empty, testID }) {
     <View testID={testID}>
       {all.length ? <TopicRows rows={all} /> : (
         <>
-          <Text style={s.groupLabel}>Needs practice</Text>
+          <View style={s.groupHead}><Badge variant="red">Needs practice</Badge></View>
           <TopicRows rows={weak} />
-          <Text style={[s.groupLabel, s.subGap]}>Strong</Text>
+          <View style={[s.groupHead, s.subGap]}><Badge variant="green">Strong</Badge></View>
           <TopicRows rows={strong} />
         </>
       )}
       {waitingNote}
     </View>
+  )
+}
+
+// Graded quizzes and class games kept apart, one at a time
+function MasterySection({ mastery }) {
+  const [kind, setKind] = useState('graded')
+  const tabs = [{ key: 'graded', label: 'Graded quizzes' }, { key: 'game', label: 'Class games' }]
+  return (
+    <>
+      <View style={s.tabs} accessibilityRole="tablist">
+        {tabs.map(t => (
+          <TouchableOpacity key={t.key} style={[s.tab, kind === t.key && s.tabOn]} onPress={() => setKind(t.key)}
+            testID={`insights-mastery-tab-${t.key}`} accessibilityRole="tab" accessibilityState={{ selected: kind === t.key }}>
+            <Text style={[s.tabText, kind === t.key && s.tabTextOn]}>{t.label}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+      {kind === 'graded'
+        ? <Mastery groups={mastery.graded} empty="No graded quiz topics yet." testID="insights-mastery-graded" />
+        : <Mastery groups={mastery.game} empty="No game topics yet." testID="insights-mastery-game" />}
+    </>
   )
 }
 
@@ -190,7 +229,9 @@ export default function Insights({ route }) {
 
         {courses?.length ? (
           <View style={s.range}>
-            <RangeBar range={range} onChange={setRange} testID="insights-range" />
+            <View style={s.rangeRow}>
+              <RangeBar range={range} onChange={setRange} testID="insights-range" />
+            </View>
             {range.kind !== 'semester' ? <Text style={s.rangeNote}>Showing {rangeLabel(range)}</Text> : null}
           </View>
         ) : null}
@@ -219,13 +260,14 @@ export default function Insights({ route }) {
                 <Badge variant="red" dot style={s.streak}>{v.attendance.streak}</Badge>
               ) : null}
               {v.attendance.sessions.length ? (
-                <View style={s.sessions} testID="insights-attendance-sessions">
-                  {v.attendance.sessions.map(x => (
-                    <View key={x.id} style={s.session}>
-                      <Text style={s.sessionDate}>{x.date}</Text>
-                      <Badge variant={x.tone}>{x.label}</Badge>
-                    </View>
-                  ))}
+                <View style={s.sessions}>
+                  <Folded list={v.attendance.sessions} n={FOLD.sessions} noun="classes" testID="insights-attendance-sessions"
+                    render={x => (
+                      <View key={x.id} style={s.session}>
+                        <Text style={s.sessionDate}>{x.date}</Text>
+                        <Badge variant={x.tone}>{x.label}</Badge>
+                      </View>
+                    )} />
                 </View>
               ) : null}
               <Text style={s.hint}>Late counts as attended; excused classes are left out of the rate.</Text>
@@ -244,15 +286,16 @@ export default function Insights({ route }) {
               ) : null}>
               <Figure value={v.graded.figure} note={v.graded.note} enough={v.graded.enough}
                 tone={v.graded.tone} testID="insights-graded-figure" />
-              {v.graded.scores.map(q => (
-                <View key={q.id} style={s.score}>
-                  <View style={s.scoreMain}>
-                    <Text style={s.scoreTitle} numberOfLines={1}>{q.title}</Text>
-                    <Text style={s.scoreDate}>{q.date}</Text>
+              <Folded list={v.graded.scores} n={FOLD.scores} noun="quizzes" testID="insights-graded-scores"
+                render={q => (
+                  <View key={q.id} style={s.score}>
+                    <View style={s.scoreMain}>
+                      <Text style={s.scoreTitle} numberOfLines={1}>{q.title}</Text>
+                      <Text style={s.scoreDate}>{q.date}</Text>
+                    </View>
+                    <Text style={[s.scoreValue, { color: TONE[q.tone] }]}>{q.score}</Text>
                   </View>
-                  <Text style={[s.scoreValue, { color: TONE[q.tone] }]}>{q.score}</Text>
-                </View>
-              ))}
+                )} />
               <Text style={s.hint}>Only results your lecturer has released are counted.</Text>
             </Section>
 
@@ -263,10 +306,7 @@ export default function Insights({ route }) {
             </Section>
 
             <Section icon="school-outline" title="Topic mastery" testID="insights-mastery">
-              <Text style={s.sub}>Graded quizzes</Text>
-              <Mastery groups={v.mastery.graded} empty="No graded quiz topics yet." testID="insights-mastery-graded" />
-              <Text style={[s.sub, s.subGap]}>Class games</Text>
-              <Mastery groups={v.mastery.game} empty="No game topics yet." testID="insights-mastery-game" />
+              <MasterySection mastery={v.mastery} />
             </Section>
           </View>
         ) : null}
@@ -277,7 +317,15 @@ export default function Insights({ route }) {
 
 const s = StyleSheet.create({
   range: { marginBottom: 10, gap: 4 },
-  groupLabel: { fontSize: 12, fontWeight: '600', color: C.textSub, marginBottom: 4 },
+  rangeRow: { flexDirection: 'row' },
+  groupHead: { flexDirection: 'row', marginBottom: 6 },
+  foldBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 8 },
+  foldText: { fontSize: 13, fontWeight: '600', color: C.primary },
+  tabs: { flexDirection: 'row', backgroundColor: C.gray100, borderRadius: 8, padding: 3, marginBottom: 10 },
+  tab: { flex: 1, alignItems: 'center', paddingVertical: 6, borderRadius: 6 },
+  tabOn: { backgroundColor: C.card },
+  tabText: { fontSize: 13, fontWeight: '500', color: C.textSub },
+  tabTextOn: { color: C.text, fontWeight: '600' },
   rangeNote: { fontSize: 12, color: C.textSub },
   flex: { flex: 1, backgroundColor: C.bg },
   body: { padding: 16, paddingBottom: 32, flexGrow: 1 },

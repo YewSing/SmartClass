@@ -358,3 +358,16 @@ async def test_writes_rejected_once_closed_but_list_still_works(shino_class):
     assert body["status"] == "closed"
     mine = [x for x in body["polls"] if x["id"] == p["id"]][0]
     assert mine["status"] == "closed" and counts(mine) == [1, 1, 0]
+
+
+async def test_starting_a_poll_closes_the_one_still_open(shino_class):
+    c = shino_class
+    first = await started(c)
+    draft = await create(c)
+    second = await started(c)
+    assert second["status"] == "open"
+    assert (await poll_as(c, c.lecturer_user_id, "lecturer", first["id"]))["status"] == "closed"
+    assert (await poll_as(c, c.lecturer_user_id, "lecturer", draft["id"]))["status"] == "draft"
+    # a vote on the closed one is refused; the new one takes votes
+    await vote(c, c.student_user_ids[0], first["id"], [first["options"][0]["id"]], expect=409)
+    await vote(c, c.student_user_ids[0], second["id"], [second["options"][0]["id"]])

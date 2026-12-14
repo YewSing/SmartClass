@@ -23,13 +23,14 @@ from sqlalchemy.orm import selectinload
 
 from app.core.timezone import MYT, now_myt
 from app.core.config import settings
-from app.models.class_ import ClassOccurrence, Enrollment
+from app.models.class_ import ClassOccurrence, Course, Enrollment
 from app.models.interaction import InteractionSession, Poll, PollVote, QuickAnswer, QuickQuestion
 from app.models.notification import Notification
 from app.models.session import AttendanceSession
 from app.models.user import Lecturer, Student, User
 from app.services import attendance_read, session_service
 from app.services.interaction import sessions as interaction_sessions
+from app.services.notifications import announcements as announcement_store
 from app.services.attendance_stats import StatusCounts, session_date, student_course_history
 from app.services.dashboard.moodle_snapshot import get_snapshot
 from app.services.notifications import feed
@@ -102,31 +103,57 @@ def _parse(value) -> datetime | None:
         return None
 
 
+SMARTCLASS_ANNOUNCEMENT_DAYS = 30   # lecturer announcements from SmartClass shown before the snapshot has them
+
+
 async def _unread_moodle_notes(db: AsyncSession, user_id: int) -> dict[str, int]:
-    """subject_key -> notification id of the user's unread SPeCTRUM notifications (new announcements/deadlines)."""
+    """subject_key -> notification id of the user's unread SPeCTRUM and lecturer-announcement notifications."""
     rows = (await db.execute(select(Notification.subject_key, Notification.id).where(
         Notification.user_id == user_id, Notification.read_at.is_(None),
-        Notification.event.in_(("moodle.announcement", "moodle.deadline_added"))))).all()
+        Notification.event.in_(("moodle.announcement", "moodle.deadline_added", "announcement.posted"))))).all()
     return {key: nid for key, nid in rows}
 
 
-async def moodle_view(db: AsyncSession, user_id: int, snap: dict | None) -> dict:
+async def _smartclass_announcements(db: AsyncSession, course_ids: list[int]) -> list[dict]:
+    """Lecturer announcements posted to Moodle from SmartClass (FR-217), as snapshot-like items, so the
+    dashboard shows them at once instead of after the next SPeCTRUM refresh."""
+    since = clock() - timedelta(days=SMARTCLASS_ANNOUNCEMENT_DAYS)
+    rows = await announcement_store.recent_for_student_courses(db, course_ids, since)
+    courses = {c.id: c for c in (await db.scalars(select(Course).where(
+        Course.id.in_({r.course_id for r in rows})))).all()} if rows else {}
+    return [{
+        "course_id": r.course_id, "course_code": courses[r.course_id].code, "course_name": courses[r.course_id].name,
+        "id": r.moodle_discussion_id if r.moodle_discussion_id else f"sc{r.id}", "title": r.title,
+        "date": r.created_at.replace(tzinfo=MYT).isoformat(), "link": announcement_store.moodle_link(r.moodle_discussion_id),
+        "subject": f"announcement:{r.id}",
+    } for r in rows]
+
+
+async def moodle_view(db: AsyncSession, user_id: int, snap: dict | None, course_ids: list[int] = ()) -> dict:
     """The snapshot as the dashboard shows it: the newest `DASHBOARD_ANNOUNCEMENTS` announcements of any course
-    and the soonest `DASHBOARD_DEADLINES` deadlines still ahead. An item is `new` (with the `notification_id`
-    to mark read) while its SPeCTRUM notification is unread."""
-    if snap is None:
+    (the snapshot's, plus lecturer announcements made in SmartClass that it doesn't have yet) and the soonest
+    `DASHBOARD_DEADLINES` deadlines still ahead. An item is `new` (with the `notification_id` to mark read)
+    while its notification is unread."""
+    ours = await _smartclass_announcements(db, list(course_ids))
+    if snap is None and not ours:
         return {"announcements": [], "deadlines": [], "refreshed_at": None}
+    snap = snap or {"announcements": [], "deadlines": [], "refreshed_at": None}
     now = clock()
     unread = await _unread_moodle_notes(db, user_id)
 
     def mark(item: dict, subject: str) -> dict:
-        nid = unread.get(f"{subject}:{item.get('id')}")
+        nid = unread.get(item.pop("subject", None) or f"{subject}:{item.get('id')}")
         return {**item, "new": nid is not None, "notification_id": nid}
 
-    announcements = [mark(a, "moodle_announcement")
-                     for a in snap["announcements"][:max(0, settings.DASHBOARD_ANNOUNCEMENTS)]]
+    in_snapshot = {a.get("id") for a in snap["announcements"]}
+    ours_by_id = {a["id"]: a for a in ours}
+    # a SmartClass post the snapshot already has keeps its own notification for the New badge
+    merged = [{**a, "subject": ours_by_id[a.get("id")]["subject"]} if a.get("id") in ours_by_id else {**a}
+              for a in snap["announcements"]] + [a for a in ours if a["id"] not in in_snapshot]
+    merged.sort(key=lambda a: _parse(a.get("date")) or datetime.min, reverse=True)
+    announcements = [mark(a, "moodle_announcement") for a in merged[:max(0, settings.DASHBOARD_ANNOUNCEMENTS)]]
     upcoming = [d for d in snap["deadlines"] if (_parse(d.get("date")) or now) >= now]
-    deadlines = [mark(d, "moodle_deadline") for d in upcoming[:max(0, settings.DASHBOARD_DEADLINES)]]
+    deadlines = [mark({**d}, "moodle_deadline") for d in upcoming[:max(0, settings.DASHBOARD_DEADLINES)]]
     return {"announcements": announcements, "deadlines": deadlines, "refreshed_at": snap["refreshed_at"]}
 
 
@@ -209,7 +236,8 @@ async def student_dashboard(db: AsyncSession, user: User) -> dict:
             "closed_sessions": r.closed_sessions, "rate": r.rate,
         } for r in await attendance_read.student_rates(db, student.id)]
 
-    moodle = await moodle_view(db, user.id, await get_snapshot(db, user.id))
+    course_ids = sorted({o.course_id for o in occurrences}) if student is not None else []
+    moodle = await moodle_view(db, user.id, await get_snapshot(db, user.id), course_ids)
     return {
         "date": today, "today_classes": classes, "attendance_rates": rates, "moodle": moodle,
         **await _notifications(db, user.id), "live_activity": live,

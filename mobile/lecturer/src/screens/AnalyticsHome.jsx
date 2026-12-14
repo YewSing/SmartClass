@@ -16,7 +16,7 @@ import {
   followUpBody, replaceAlert, THRESHOLDS, RULES, rulesForm, rulesBody, defaultText,
   makeRange, rangeParams, rangeLabel, SECTIONS,
   toneFor, density, attendanceSeries, participationSeries, oneClassText, attendanceSplit,
-  overallAttendance, standingSplit, mostAbsent, quizBars, topicList, kpis, QUIZ_PASS,
+  overallAttendance, standingSplit, mostAbsent, quizBars, topicList, quizSeries, newestFirst, kpis, QUIZ_PASS,
 } from '../services/analytics'
 import { C } from '../theme'
 
@@ -218,10 +218,10 @@ function Participation({ d, rules, range, onWhole }) {
           <Text style={s.total} testID="analytics-part-questions">{`${totals.q} questions`}</Text>
           <Text style={s.total} testID="analytics-part-confusion">{`${totals.c} "I don't understand"`}</Text>
         </View>
-        {d.participation_trend.map(x => (
+        <Folded list={d.participation_trend} noun="classes" testID="analytics-part-sessions" render={x => (
           <Row key={x.session_id} testID="analytics-part-session" title={shortDate(x.date)}
             sub={`${x.questions} questions (${x.anonymous_questions} anonymous) · ${x.confusion} "I don't understand"`} />
-        ))}
+        )} />
         <Muted>{`"I don't understand" presses are counted per class only, never per student.`}</Muted>
       </Card>
     </>
@@ -237,21 +237,42 @@ function Quizzes({ d, range, onWhole }) {
     sub: `${shortDate(g.date)} · ${g.players} played · ${g.questions_asked} questions` }))
   const gradedTopics = topicList(d.topics, 'graded')
   const gameTopics = topicList(d.topics, 'game')
+  const gradedTrend = quizSeries(d.graded_quizzes, 'graded')
+  const gameTrend = quizSeries(d.games, 'game')
   if (!graded.length && !games.length) {
     return <Card><Empty range={range} onWhole={onWhole} testID="analytics-quiz-none" what="No quizzes or games" /></Card>
   }
   return (
     <>
+      {gradedTrend.points.length > 1 || gameTrend.points.length > 1 ? (
+        <Card>
+          <Heading>Results over time</Heading>
+          {gradedTrend.points.length > 1 ? (
+            <>
+              <Text style={s.subhead}>Graded quizzes: class average</Text>
+              <LineChart series={gradedTrend} name="Graded quiz averages over time" testID="analytics-quiz-trend" />
+            </>
+          ) : null}
+          {gameTrend.points.length > 1 ? (
+            <>
+              <Text style={s.subhead}>Live games: right answers</Text>
+              <LineChart series={gameTrend} name="Live game right answers over time" testID="analytics-game-trend" />
+            </>
+          ) : null}
+          <Muted>{`The dashed line is the pass mark (${pct(QUIZ_PASS)}).`}</Muted>
+        </Card>
+      ) : null}
       <Card>
         <Heading>Graded quizzes</Heading>
         {graded.length ? (
-          <HBars bars={graded.map((b, i) => ({ ...b, sub: `${b.sub} · ${d.graded_quizzes[i].takers} took it · lowest ${pct(b.low)}, highest ${pct(b.high)}` }))}
-            name="Graded quiz averages" showRange itemTestID="analytics-quiz" testID="analytics-quiz-chart" />
+          <FoldedBars bars={graded.map((b, i) => ({ ...b, sub: `${b.sub} · ${d.graded_quizzes[i].takers} took it · lowest ${pct(b.low)}, highest ${pct(b.high)}` }))}
+            name="Graded quiz averages" showRange itemTestID="analytics-quiz" testID="analytics-quiz-chart" noun="quizzes" />
         ) : <Muted testID="analytics-quiz-empty">No graded quizzes in this period.</Muted>}
       </Card>
       <Card>
         <Heading>Live games</Heading>
-        {games.length ? <HBars bars={games} name="Live game right answers" itemTestID="analytics-game" />
+        {games.length ? <FoldedBars bars={games} name="Live game right answers" itemTestID="analytics-game"
+          testID="analytics-game-chart" noun="games" />
           : <Muted>No live games in this period.</Muted>}
       </Card>
       <Card>
@@ -268,6 +289,32 @@ function Quizzes({ d, range, onWhole }) {
         ) : null}
       </Card>
     </>
+  )
+}
+
+// The newest rows of a long list (oldest first in the data), with "Show all" for the rest
+function Folded({ list, render, testID, noun }) {
+  const [all, setAll] = useState(false)
+  const { items, more } = newestFirst(list, undefined, all)
+  return (
+    <View testID={testID}>
+      {items.map(render)}
+      {more ? <Btn kind="link" label={all ? 'Show the newest 5' : `Show all ${list.length} ${noun}`}
+        onPress={() => setAll(v => !v)} testID={`${testID}-all`} /> : null}
+    </View>
+  )
+}
+
+// Bars of the newest five quizzes or games (newest first), with "Show all" for the rest
+function FoldedBars({ bars, noun, testID, ...rest }) {
+  const [all, setAll] = useState(false)
+  const { items, more } = newestFirst(bars, undefined, all)
+  return (
+    <View>
+      <HBars bars={items} testID={testID} {...rest} />
+      {more ? <Btn kind="link" label={all ? 'Show the newest 5' : `Show all ${bars.length} ${noun}`}
+        onPress={() => setAll(v => !v)} testID={`${testID}-all`} /> : null}
+    </View>
   )
 }
 

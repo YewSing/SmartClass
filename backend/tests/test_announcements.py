@@ -438,3 +438,41 @@ async def test_local_moodle_post_lands_in_the_news_forum(shino_class, monkeypatc
     mine = [d for d in body["discussions"] if int(d["discussion"]) == row.moodle_discussion_id]
     assert mine and mine[0]["name"] == title
     assert announcements.marker(aid) in mine[0]["message"]     # what a retry looks for
+
+
+# ── a whole course (the Moodle forum is the course's) ────────────────────────
+
+async def test_course_announcement_reaches_every_class_of_the_course(shino_class, moodle):
+    from app.models.class_ import ClassOccurrence, Enrollment
+
+    sc = shino_class
+    async with AsyncSessionLocal() as db:
+        course_id = (await db.get(ClassOccurrence, sc.occurrence_id)).course_id
+        tutorial = ClassOccurrence(course_id=course_id, type="TUTORIAL", label="T1", lecturer_id=sc.other_lecturer_id)
+        db.add(tutorial)
+        await db.flush()
+        db.add(Enrollment(student_id=sc.outsider_student_id, occurrence_id=tutorial.id))
+        await db.commit()
+    body = {"title": "Quiz moved", "message": "To Friday.", "post_to_moodle": True}
+    async with sc.client(sc.lecturer_user_id, "lecturer") as c:
+        resp = await c.post(f"/lecturer/courses/{course_id}/announcements", json=body)
+    assert resp.status_code == 201, resp.text
+    assert resp.json()["recipient_count"] == 5 and resp.json()["occurrence_id"] == sc.occurrence_id
+    notes = await _notifications()
+    assert sorted(n.user_id for n in notes) == sorted([*sc.student_user_ids, sc.outsider_user_id])
+    assert resp.json()["moodle"]["status"] == "pending"
+
+
+async def test_course_announcement_only_for_a_lecturer_of_the_course(shino_class, moodle):
+    from app.models.class_ import ClassOccurrence
+
+    sc = shino_class
+    async with AsyncSessionLocal() as db:
+        course_id = (await db.get(ClassOccurrence, sc.occurrence_id)).course_id
+    body = {"title": "t", "message": "m", "post_to_moodle": True}
+    async with sc.client(sc.other_lecturer_user_id, "lecturer") as c:
+        assert (await c.post(f"/lecturer/courses/{course_id}/announcements", json=body)).status_code == 403
+        assert (await c.post("/lecturer/courses/999999/announcements", json=body)).status_code == 403
+    async with sc.client(sc.student_user_ids[0], "student") as c:
+        assert (await c.post(f"/lecturer/courses/{course_id}/announcements", json=body)).status_code == 403
+    assert await _notifications() == []

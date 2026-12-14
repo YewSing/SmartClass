@@ -377,6 +377,24 @@ export function quizBars(graded = []) {
   }))
 }
 
+// Quiz results over time, oldest first, with the pass mark as the dashed line: graded quizzes by their class
+// average, live games by their share of right answers (0-1 rates become percents)
+export function quizSeries(items = [], kind = 'graded') {
+  const points = [...items].sort((a, b) => String(a.date ?? '').localeCompare(String(b.date ?? '')))
+    .map(q => {
+      const value = kind === 'graded' ? q.average : (q.correct_rate == null ? null : q.correct_rate * 100)
+      return { key: String(q.quiz_id), label: shortDate(q.date), value, text: pct(value), tone: toneFor(value, QUIZ_PASS) }
+    })
+  return { points, max: 100, threshold: QUIZ_PASS, thresholdText: `Pass mark ${pct(QUIZ_PASS)}` }
+}
+
+// A long list folded to its newest `n`: newest first (the list is oldest first), and how many more there are
+export const FOLD_ROWS = 5
+export function newestFirst(list, n = FOLD_ROWS, all = false) {
+  const items = [...(list ?? [])].reverse()
+  return { items: all ? items : items.slice(0, n), more: Math.max(0, items.length - n) }
+}
+
 // Topic mastery of one quiz type, weakest first; topics without enough data last and grey
 export function topicBars(topics = [], type = 'graded') {
   return topics.filter(t => t.quiz_type === type)

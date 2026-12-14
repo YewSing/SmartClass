@@ -179,6 +179,13 @@ export function masteryGroups(rows, side = MASTERY_SIDE) {
   return { all: [], weak: judged.slice(0, side), strong, waiting }
 }
 
+// A long list folded to its newest `n` (the list is oldest first): newest first, the rest counted
+export const FOLD = { sessions: 5, scores: 3 }
+export function newestFirst(list, n, all = false) {
+  const items = [...(list ?? [])].reverse()
+  return { items: all ? items : items.slice(0, n), more: Math.max(0, items.length - n) }
+}
+
 // Everything the screen needs for one course's reply
 export function insightsView(ins) {
   if (!ins) return null

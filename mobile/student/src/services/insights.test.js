@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   NOT_ENOUGH, coursesFromClasses, pickCourse, percentText, rateText, toneFor, dayLabel,
-  attendanceView, engagementView, gradedView, gameView, masteryView, masteryGroups, insightsView,
+  attendanceView, engagementView, gradedView, gameView, masteryView, masteryGroups, insightsView, newestFirst,
 } from './insights.js'
 
 const ATT = {
@@ -174,4 +174,11 @@ test('mastery groups: one list up to three topics, else the weakest and stronges
   const four = masteryGroups(['A', 'B', 'C', 'D'].map((t, i) => row(t, i * 10)))
   assert.deepEqual([four.weak.length, four.strong.map(r => r.topic)], [3, ['D']])
   assert.deepEqual(masteryGroups(null), { all: [], weak: [], strong: [], waiting: 0 })
+})
+
+test('long lists fold to the newest few, newest first', () => {
+  assert.deepEqual(newestFirst([1, 2, 3, 4, 5, 6, 7], 5), { items: [7, 6, 5, 4, 3], more: 2 })
+  assert.deepEqual(newestFirst([1, 2, 3, 4, 5, 6, 7], 5, true), { items: [7, 6, 5, 4, 3, 2, 1], more: 2 })
+  assert.deepEqual(newestFirst([1, 2], 3), { items: [2, 1], more: 0 })
+  assert.deepEqual(newestFirst(null, 3), { items: [], more: 0 })
 })

@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections import defaultdict
 
 from fastapi import HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import update, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -94,8 +94,13 @@ async def ask(db: AsyncSession, actor: User, member: Member, attendance_session_
     await sessions.require_open(db, attendance_session_id)
     limit = body.max_chars or settings.INTERACTION_QUICK_ANSWER_DEFAULT_CHARS
     limit = max(1, min(limit, QUICK_ANSWER_MAX_CHARS))
+    await sessions.lock_newest(db, attendance_session_id, "quick")
+    now = sessions.clock()
+    # students only see the newest quick question: one still open in the class closes now
+    await db.execute(update(QuickQuestion).where(QuickQuestion.attendance_session_id == attendance_session_id,
+                                                 QuickQuestion.status == "open").values(status="closed", closed_at=now))
     q = QuickQuestion(attendance_session_id=attendance_session_id, prompt=body.prompt, max_chars=limit,
-                      status="open", created_by_user_id=actor.id, created_at=sessions.clock())
+                      status="open", created_by_user_id=actor.id, created_at=now)
     db.add(q)
     await db.flush()
     live.changed(db, attendance_session_id, live.QUICK_QUESTIONS)

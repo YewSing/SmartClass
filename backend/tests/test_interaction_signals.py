@@ -581,3 +581,13 @@ async def test_no_spike_notification_when_press_rejected(shino_class, clock):
     await close_interaction(c)
     await press(c, c.student_user_ids[0], expect=409)
     assert await spikes() == []
+
+
+async def test_asking_a_quick_question_closes_the_one_still_open(shino_class, clock):
+    c = shino_class
+    first = await ask_quick(c, {"prompt": "First?"})
+    second = await ask_quick(c, {"prompt": "Second?"})
+    listed = {q["id"]: q["status"] for q in (await quick_list(c, c.lecturer_user_id, "lecturer"))["quick_questions"]}
+    assert listed == {first["id"]: "closed", second["id"]: "open"}
+    await answer(c, c.student_user_ids[0], first["id"], "late", expect=409)
+    await answer(c, c.student_user_ids[0], second["id"], "on time")

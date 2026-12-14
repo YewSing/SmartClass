@@ -67,25 +67,30 @@ def moodle_link(discussion_id: int | None) -> str | None:
     return f"{base}/mod/forum/discuss.php?d={discussion_id}"
 
 
-async def recipients(db: AsyncSession, occurrence_id: int) -> list[int]:
-    """users.id of the active students enrolled in the class."""
+async def recipients(db: AsyncSession, occurrence_id: int, *, course_wide: bool = False) -> list[int]:
+    """users.id of the active students enrolled in the class, or in any class of its course."""
+    occ_filter = Enrollment.occurrence_id == occurrence_id
+    if course_wide:
+        course_id = select(ClassOccurrence.course_id).where(ClassOccurrence.id == occurrence_id).scalar_subquery()
+        occ_filter = Enrollment.occurrence_id.in_(
+            select(ClassOccurrence.id).where(ClassOccurrence.course_id == course_id))
     rows = await db.execute(
-        select(User.id)
+        select(User.id).distinct()
         .join(Student, Student.user_id == User.id)
         .join(Enrollment, Enrollment.student_id == Student.id)
-        .where(Enrollment.occurrence_id == occurrence_id, User.status == "active",
-               User.role == "student")
+        .where(occ_filter, User.status == "active", User.role == "student")
         .order_by(User.id)
     )
     return list(rows.scalars())
 
 
 async def create(db: AsyncSession, actor: User, occurrence: ClassOccurrence, title: str,
-                 message: str, post_to_moodle: bool) -> Announcement:
-    """Store the announcement (the caller has checked the actor teaches the class). The
-    notifications and the first Moodle try run after the caller's commit."""
+                 message: str, post_to_moodle: bool, *, course_wide: bool = False) -> Announcement:
+    """Store the announcement (the caller has checked the actor teaches the class). `course_wide`
+    notifies every class of the course (the Moodle forum is the course's). The notifications and the
+    first Moodle try run after the caller's commit."""
     course = await db.get(Course, occurrence.course_id)
-    student_ids = await recipients(db, occurrence.id)
+    student_ids = await recipients(db, occurrence.id, course_wide=course_wide)
     row = Announcement(
         occurrence_id=occurrence.id, course_id=occurrence.course_id, author_user_id=actor.id,
         title=title, message=message, recipient_count=len(student_ids),
@@ -96,7 +101,8 @@ async def create(db: AsyncSession, actor: User, occurrence: ClassOccurrence, tit
     await db.flush()
     await write_log(db, actor.id, "ANNOUNCEMENT_SEND", "class_occurrence", occurrence.id,
                     new_val={"announcement_id": row.id, "recipients": len(student_ids),
-                             "post_to_moodle": post_to_moodle})
+                             "post_to_moodle": post_to_moodle, "course_id": occurrence.course_id,
+                             "course_wide": course_wide})
     payload = {"announcement_id": row.id, "title": title, "message": message,
                "course_code": course.code if course else None}
     announcement_id = row.id
@@ -264,6 +270,17 @@ async def announcement_moodle_loop() -> None:
 
 
 # ── read side ───────────────────────────────────────────────────────────────────
+
+async def recent_for_student_courses(db: AsyncSession, course_ids: list[int], since: datetime) -> list[Announcement]:
+    """Announcements posted (or still being posted) to Moodle in these courses since `since`, newest first;
+    a post that failed is left out (it never reached SPeCTRUM)."""
+    if not course_ids:
+        return []
+    return list((await db.execute(
+        select(Announcement).where(Announcement.course_id.in_(course_ids), Announcement.created_at >= since,
+                                   Announcement.moodle_status.in_(("pending", "posted")))
+        .order_by(Announcement.created_at.desc(), Announcement.id.desc()))).scalars())
+
 
 async def list_for_class(db: AsyncSession, occurrence_id: int) -> list[Announcement]:
     rows = await db.execute(

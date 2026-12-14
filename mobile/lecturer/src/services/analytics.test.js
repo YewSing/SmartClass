@@ -6,7 +6,7 @@ import {
   defaultText, THRESHOLDS, NOTE_MAX, hitText,
   parseYmd, makeRange, stepRange, canStep, isLatest, customRange, rangeParams, rangeLabel, csvSection, csvFilename,
   toneFor, density, attendanceSeries, participationSeries, oneClassText, attendanceSplit, overallAttendance,
-  standingSplit, mostAbsent, quizBars, topicBars, topicList, kpis,
+  standingSplit, mostAbsent, quizBars, topicBars, topicList, quizSeries, newestFirst, kpis,
   EXPORT_CATEGORIES, defaultCategories, toggleCategory, toggleAll, allPicked, exportPlan, xlsxFilename,
 } from './analytics.js'
 import { bytesToBase64 } from './base64.js'
@@ -342,4 +342,18 @@ test('topic list: weakest five with enough answers, the rest behind Show all, wa
   assert.equal(l.waiting, 1)
   assert.deepEqual(topicList(topics, 'game'), { shown: topicList(topics, 'game').all, all: topicList(topics, 'game').all, more: 0, waiting: 0 })
   assert.deepEqual(topicList([], 'graded'), { shown: [], all: [], more: 0, waiting: 0 })
+})
+
+test('quiz results over time: by date, pass mark dashed, games as percents', () => {
+  const graded = quizSeries([{ quiz_id: 2, date: '2026-11-20', average: 40 }, { quiz_id: 1, date: '2026-11-06', average: 75 }])
+  assert.deepEqual(graded.points.map(p => [p.key, p.value, p.tone]), [['1', 75, 'good'], ['2', 40, 'bad']])
+  assert.equal(graded.threshold, 50)
+  const games = quizSeries([{ quiz_id: 5, date: '2026-11-10', correct_rate: 0.62 }], 'game')
+  assert.equal(games.points[0].value, 62)
+})
+
+test('long lists fold to the newest five', () => {
+  assert.deepEqual(newestFirst([1, 2, 3, 4, 5, 6, 7]), { items: [7, 6, 5, 4, 3], more: 2 })
+  assert.deepEqual(newestFirst([1, 2, 3], 5, true), { items: [3, 2, 1], more: 0 })
+  assert.deepEqual(newestFirst(undefined), { items: [], more: 0 })
 })

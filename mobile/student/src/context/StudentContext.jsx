@@ -1,7 +1,8 @@
 import { createContext, useContext, useReducer, useCallback, useEffect, useRef } from 'react'
 import { AppState } from 'react-native'
 import * as api from '../services/api'
-import { onAuthExpired, getToken, refreshAccessToken, BASE } from '../services/client'
+import { onAuthExpired, getToken, getRefreshToken, refreshAccessToken, BASE } from '../services/client'
+import { restoreSession } from '../services/session'
 import { connectStudentLive } from '../services/live'
 import { recordedBannerText } from '../services/attendance'
 import { connectNotificationsLive } from '../services/notificationsLive'
@@ -13,6 +14,7 @@ const StudentContext = createContext(null)
 
 const initialState = {
   isLoggedIn: false,
+  restoring: false,   // checking a stored session at start-up (shows a spinner, not Login)
   student: null,
   classes: [],
   attendanceCourses: null,
@@ -28,7 +30,9 @@ const initialState = {
 function reducer(state, action) {
   switch (action.type) {
     case 'LOGIN':
-      return { ...state, isLoggedIn: true, loading: false, error: null }
+      return { ...state, isLoggedIn: true, restoring: false, loading: false, error: null }
+    case 'RESTORE_DONE':
+      return { ...state, restoring: false }
     case 'LOGOUT':
       return { ...initialState }
     case 'SET_STUDENT':
@@ -69,7 +73,28 @@ function reducer(state, action) {
 }
 
 export function StudentProvider({ children }) {
-  const [state, dispatch] = useReducer(reducer, initialState)
+  // initStorage() has run (App.js), so a stored session is known before the first render
+  const [state, dispatch] = useReducer(reducer, initialState,
+    s => ({ ...s, restoring: !!(getToken() || getRefreshToken()) }))
+
+  // Stay signed in across reloads and restarts: load /auth/me with the stored token (client.js refreshes
+  // it on a 401) instead of always showing Login.
+  useEffect(() => {
+    let cancelled = false
+    restoreSession({ hasStoredSession: !!(getToken() || getRefreshToken()), fetchMe: api.getStudent })
+      .then(({ user, signOut }) => {
+        if (cancelled) return
+        if (user) {
+          dispatch({ type: 'SET_STUDENT', payload: user })
+          dispatch({ type: 'LOGIN' })
+          api.registerForPush()
+          return
+        }
+        if (signOut) api.logout()
+        dispatch({ type: 'RESTORE_DONE' })
+      })
+    return () => { cancelled = true }
+  }, [])
   // The notification centre (S19): feed, unread count (the bell), live over /notifications/ws
   const [feed, feedDispatch] = useReducer(feedReducer, initialFeed)
 

@@ -21,7 +21,7 @@ from __future__ import annotations
 from collections import defaultdict
 
 from fastapi import HTTPException, status
-from sqlalchemy import delete, func, select
+from sqlalchemy import update, delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import after_commit
@@ -163,13 +163,18 @@ async def _notify_started(db: AsyncSession, attendance_session_id: int, poll_id:
 
 
 async def start(db: AsyncSession, member: Member, attendance_session_id: int, poll_id: int) -> PollOut:
-    """Draft → open (409 from any other state)."""
+    """Draft → open (409 from any other state). Students only see the newest poll, so a poll still open in
+    the class closes now."""
     sessions.require_lecturer(member)
     await sessions.require_open(db, attendance_session_id)
     poll = await _locked_poll(db, attendance_session_id, poll_id)
     if poll.status != "draft":
         raise _conflict("This poll has already been started")
-    poll.status, poll.started_at = "open", sessions.clock()
+    await sessions.lock_newest(db, attendance_session_id, "poll")
+    now = sessions.clock()
+    await db.execute(update(Poll).where(Poll.attendance_session_id == attendance_session_id, Poll.status == "open",
+                                        Poll.id != poll.id).values(status="closed", closed_at=now))
+    poll.status, poll.started_at = "open", now
     await db.flush()
     live.changed(db, attendance_session_id, live.POLLS)
     await _notify_started(db, attendance_session_id, poll.id)

@@ -145,6 +145,10 @@ FYI, no request. On Shino's instruction (plan-shino.md S10), the R1 events are n
 - `routers/face_verification.py` `approve` / `reject` → `face_enrolment.result` to the student.
 Your logic, responses and tests are unchanged.
 
+## Note for Yew Sing — the student app stays signed in after a reload — 2026-12-14
+
+FYI, no request. On Shino's instruction, the student app now restores a stored session at start-up the same way your lecturer app does (`src/services/session.js` + a `restoring` spinner in `StudentContext`/`AppNavigator`, `getStudent()` now also returns `roleKey`). Before, a web reload or a phone restart always showed Login although the tokens were kept. Login/logout themselves are unchanged.
+
 ## Open issue already raised
 
 - `GET /lecturer/analytics` (M7) lets any lecturer read any class's analytics (NFR-04). Details

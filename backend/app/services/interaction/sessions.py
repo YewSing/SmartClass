@@ -30,7 +30,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -217,6 +217,16 @@ async def join(db: AsyncSession, session: AttendanceSession) -> InteractionState
 
 
 # ── writes ───────────────────────────────────────────────────────────────────
+
+_NEWEST_LOCKS = {"poll": 7051, "quick": 7052}
+
+
+async def lock_newest(db: AsyncSession, attendance_session_id: int, kind: str) -> None:
+    """Serialise starting polls (or asking quick questions) in one class until the transaction ends, so two at
+    once can't both stay open."""
+    await db.execute(text("SELECT pg_advisory_xact_lock(:a, :b)"),
+                     {"a": _NEWEST_LOCKS[kind], "b": attendance_session_id})
+
 
 async def require_open(db: AsyncSession, attendance_session_id: int) -> InteractionSession:
     """Call first in every interaction write (S31–S33). Share-locks the class session and the

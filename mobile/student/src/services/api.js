@@ -42,6 +42,7 @@ export const login = async (username, password) => {
 export const getStudent = async () => {
   const u = await apiCall('GET', '/auth/me')
   return {
+    roleKey: u.role,
     name: u.name,
     email: u.email,
     initials: initials(u.name),

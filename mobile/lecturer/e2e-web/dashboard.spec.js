@@ -105,9 +105,9 @@ test.describe('at 1280 px', () => {
     await expect(page.getByTestId('dash-priority-all').filter({ visible: true })).toHaveCount(0)
   })
 
-  test('Post announcement from My classes: checks the form, then posts to SPeCTRUM', async ({ page }) => {
+  test('Post announcement from My classes: picks a course, checks the form, then posts to SPeCTRUM', async ({ page }) => {
     const sent = []
-    await page.route((url) => url.port === String(API_PORT) && /\/lecturer\/classes\/\d+\/announcements$/.test(url.pathname),
+    await page.route((url) => url.port === String(API_PORT) && /\/lecturer\/courses\/\d+\/announcements$/.test(url.pathname),
       async (route) => {
         if (route.request().method() !== 'POST') return route.continue()
         sent.push(route.request().postDataJSON())
