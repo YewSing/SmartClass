@@ -1,4 +1,4 @@
-// Pieces of the home dashboard (plan-shino.md S20; FR-201, FR-202, FR-208). The same file is in the
+// Pieces of the home dashboard (FR-201, FR-202, FR-208). The same file is in the
 // lecturer app.
 import { useCallback, useEffect, useReducer, useRef } from 'react'
 import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native'

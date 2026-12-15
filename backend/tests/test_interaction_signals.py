@@ -1,8 +1,8 @@
-"""S33: quick questions, reactions and "I don't understand" (FR-510–FR-512, FR-514, FR-515, NFR-04).
+"""Quick questions, reactions and "I don't understand" (FR-510–FR-512, FR-514, FR-515, NFR-04).
 
 Quick questions collect length-limited text answers that the lecturer sees as a list with no names;
 reactions and confusion are on until the student takes them back, the lecturer clears them or the class
-ends (S38g); within its cooldown (confusion default 2 min) a repeat continues the same signal instead of
+ends; within its cooldown (confusion default 2 min) a repeat continues the same signal instead of
 counting again; the lecturer sees only counts, timeline and topics; a `confusion.spike` goes to the lecturer once per spike when the presses in the window reach the
 configured share of the class (defaults 2 min / 25%). The clock (`sessions.clock`) is
 monkeypatched; the class is started and ended through M3's own services (see shino_helpers).
@@ -238,7 +238,7 @@ async def test_reaction_cooldown_configurable(shino_class, clock, monkeypatch):
     assert body["total"] == 2 and body["active"]["clear"] == 1
 
 
-# ── on and off (S38g) ────────────────────────────────────────────────────────
+# ── on and off ───────────────────────────────────────────────────────────────
 
 async def cancel(c, uid, what, expect=204, role="student"):
     await call(c, "DELETE", f"/interaction/{c.session_id}/{what}", uid, role, None, expect)

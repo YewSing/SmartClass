@@ -80,7 +80,7 @@ function AttendanceStack() {
   )
 }
 
-// Class interaction history (Module 5, S38d): sessions with interaction data and their summaries
+// Class interaction history (Module 5): sessions with interaction data and their summaries
 function InteractionStack() {
   return (
     <Stack.Navigator screenOptions={useStackOptions()}>

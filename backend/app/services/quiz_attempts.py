@@ -1,4 +1,4 @@
-"""A student's graded attempt (FR-607, FR-608) — S44.
+"""A student's graded attempt (FR-607, FR-608).
 
 One attempt per student and quiz. Answers are saved one by one as the student works, so an attempt
 resumes after a lost connection; its time never stops (rules in `quiz_timer`).

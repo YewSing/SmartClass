@@ -133,7 +133,7 @@ export function LecturerProvider({ children }) {
   const [state, dispatch] = useReducer(reducer, initialState,
     s => ({ ...s, restoring: !!(getToken() || getRefreshToken()) }))
   const wsRef = useRef(null)
-  // The notification centre (S19): feed, unread count (the bell), live over /notifications/ws
+  // The notification centre: feed, unread count (the bell), live over /notifications/ws
   const [feed, feedDispatch] = useReducer(feedReducer, initialFeed)
   const feedRef = useRef(feed)
   feedRef.current = feed
@@ -398,7 +398,7 @@ export function LecturerProvider({ children }) {
   const openLinkRef = useRef(openNotificationLink)
   openLinkRef.current = openNotificationLink
 
-  // Live: every (re)connect re-reads the first page, since nothing is replayed (S12). A phone drops
+  // Live: every (re)connect re-reads the first page, since nothing is replayed. A phone drops
   // sockets in the background, so a return to the app reconnects.
   useEffect(() => {
     if (!state.isLoggedIn) return undefined

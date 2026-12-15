@@ -1,6 +1,6 @@
-"""S66: the analytics CSV per section of the lecturer app (`export.csv?section=`), FR-707.
+"""The analytics CSV per section of the lecturer app (`export.csv?section=`), FR-707.
 
-The default (`everything`) stays the per-student file of S61; each section has its own table, same access checks."""
+The default (`everything`) stays the per-student file; each section has its own table, same access checks."""
 import csv
 import io
 

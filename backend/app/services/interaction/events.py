@@ -1,4 +1,4 @@
-"""Interaction event log writer (FR-517) — S34.
+"""Interaction event log writer (FR-517).
 
 Every student action in M5 calls `record` inside its own transaction, after the action itself has
 been written, so the log and the action commit (or roll back) together. Reading is

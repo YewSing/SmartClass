@@ -1,4 +1,4 @@
-"""Module 2 Expo push tokens, one row per device (FR-210, FR-212) — S13.
+"""Module 2 Expo push tokens, one row per device (FR-210, FR-212).
 
 The token is unique: a phone that signs in as another user moves its token to that user, so a
 device never receives someone else's notifications."""

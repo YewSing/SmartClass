@@ -1,4 +1,4 @@
-"""S34: m5_events, the interaction event log (FR-517), backfilled from the S31–S33 tables.
+"""m5_events, the interaction event log (FR-517), backfilled from the question, poll and signal tables.
 
 Revision ID: b8c9d0e1f2a4
 Revises: a7b8c9d0e1f3
@@ -31,7 +31,7 @@ def upgrade() -> None:
     op.create_index("ix_m5_events_session", "m5_events", ["attendance_session_id", "created_at"])
     op.create_index("ix_m5_events_student", "m5_events", ["student_id"])
 
-    # Backfill what S31–S33 already stored (one event per row; poll votes once per poll and student).
+    # Backfill what those tables already hold (one event per row; poll votes once per poll and student).
     op.execute("""
         INSERT INTO m5_events (attendance_session_id, student_id, type, ref_id, anonymous, created_at)
         SELECT attendance_session_id, student_id, 'question_asked', id, anonymous, created_at

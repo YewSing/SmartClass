@@ -1,5 +1,5 @@
-// The student's own learning insights (plan-shino.md S67; FR-705, FR-706): pure helpers that turn
-// `GET /student/me/insights?course_id=` (S62) into what the Insights screen shows. Every figure is the
+// The student's own learning insights (FR-705, FR-706): pure helpers that turn
+// `GET /student/me/insights?course_id=` into what the Insights screen shows. Every figure is the
 // student's own; quiz figures count only released results. An indicator below its minimum shows
 // "Not enough data yet" instead of a figure (FR-706), but its raw counts stay visible.
 

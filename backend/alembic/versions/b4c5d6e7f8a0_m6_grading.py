@@ -1,4 +1,4 @@
-"""S45: grading (FR-615): how an answer was graded, and when a quiz's results came out.
+"""Grading (FR-615): how an answer was graded, and when a quiz's results came out.
 
 Revision ID: b4c5d6e7f8a0
 Revises: a3b4c5d6e7f9

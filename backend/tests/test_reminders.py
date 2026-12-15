@@ -1,4 +1,4 @@
-"""S81: reminders before a quiz closes or a SPeCTRUM deadline (FR-215, FR-216)."""
+"""Reminders before a quiz closes or a SPeCTRUM deadline (FR-215, FR-216)."""
 from datetime import datetime, timedelta
 
 import pytest

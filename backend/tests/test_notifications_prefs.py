@@ -1,4 +1,4 @@
-"""S15: notification preferences (FR-214) and retention (FR-218).
+"""Notification preferences (FR-214) and retention (FR-218).
 
 Push goes to the respx fake (`fake_expo_push`), email to the in-memory `fake_smtp` sink; the
 clock is monkeypatched. Nothing leaves the process."""

@@ -1,4 +1,4 @@
-// Notification preferences (FR-214; plan-shino.md S19). Urgent and important notifications always
+// Notification preferences (FR-214). Urgent and important notifications always
 // go to the phone and by email; only general ones can be turned on or off per channel.
 import { useCallback, useEffect, useState } from 'react'
 import { View, Text, Switch, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native'

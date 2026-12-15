@@ -1,5 +1,5 @@
 """
-Test data for the lecturer analytics E2E flow (plan-shino.md S66, mobile/lecturer/e2e-web/analytics.spec.js).
+Test data for the lecturer analytics E2E flow (mobile/lecturer/e2e-web/analytics.spec.js).
 
     python scripts/e2e_analytics.py seed      --api http://127.0.0.1:8001
     python scripts/e2e_analytics.py teardown
@@ -8,7 +8,7 @@ Test data for the lecturer analytics E2E flow (plan-shino.md S66, mobile/lecture
 starts it) with four E2E students (STUDENTS; the accounts are kept between runs and reused). It adds four
 closed class sessions in the last four weeks with the attendance in PLAN and M5 interaction events in
 EVENTS, the same rows M3 and M5 write. A graded quiz QUIZ_TITLE is published, taken (SCORES) and closed
-through the real lecturer and student API. Then the S64 evaluation runs once for the course, so the at-risk
+through the real lecturer and student API. Then the at-risk evaluation runs once for the course, so the at-risk
 list holds: Aina low attendance (66.7%), Bala low attendance (25%) and 3 consecutive absences, Chong a
 participation drop; Devi is fine. It prints one JSON line `{"course_id", "occurrence_id", "students":
 [{"student_id", "name", "matric_no"}]}`.
@@ -208,7 +208,7 @@ async def teardown() -> None:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Test data for the lecturer analytics E2E flow (S66).")
+    parser = argparse.ArgumentParser(description="Test data for the lecturer analytics E2E flow.")
     parser.add_argument("action", choices=["seed", "teardown"])
     parser.add_argument("--api", default=os.environ.get("E2E_API_URL", "http://127.0.0.1:8000"))
     args = parser.parse_args()

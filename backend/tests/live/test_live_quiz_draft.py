@@ -1,4 +1,4 @@
-"""S41: AI quiz drafts with the real LLM, on the synthetic test course (FR-601–FR-603).
+"""AI quiz drafts with the real LLM, on the synthetic test course (FR-601–FR-603).
 
 Run and record:  cd backend && python -m pytest -m live -q --record-llm tests/live/test_live_quiz_draft.py
 """

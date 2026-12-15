@@ -1,7 +1,7 @@
-"""Module 2 per-user Moodle snapshot: announcements and deadlines (FR-203) — S16.
+"""Module 2 per-user Moodle snapshot: announcements and deadlines (FR-203).
 
 Written only on a successful Moodle login, with the user's own transient token; read-only for the
-dashboard (S18). One row per user; a failed refresh leaves the previous row untouched."""
+dashboard. One row per user; a failed refresh leaves the previous row untouched."""
 from datetime import datetime
 
 from sqlalchemy import JSON, ForeignKey

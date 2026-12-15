@@ -1,4 +1,4 @@
-// Lecturer Interaction tab (plan-shino.md S38d): past and current class sessions with interaction data,
+// Lecturer Interaction tab: past and current class sessions with interaction data,
 // newest first, and each session's summary with category pills (Questions, Polls, Quick questions,
 // Reactions, Confusion) instead of one long page, plus the CSV download.
 // Real backend data: a WIA0000 lecture four days ahead is started with M3's Start now

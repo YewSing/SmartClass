@@ -1,9 +1,9 @@
-// Hosting a live game quiz from the browser (plan-shino.md S52; FR-610–FR-614). The page is made for
+// Hosting a live game quiz from the browser (FR-610–FR-614). The page is made for
 // the projector: the question with a big countdown, how many players have answered, the controls
 // (start the next question, pause/resume, show the answer now, skip, end), then the reveal (correct
-// option, the class split, the explanation) and the leaderboard. The server runs the game (S48) and
+// option, the class split, the explanation) and the leaderboard. The server runs the game and
 // pushes the state over WS /quizzes/{id}/game/ws after each change; nothing of the answer exists on
-// this page before the reveal. The leaderboard (S49) is read whenever a question is over. With "Go on by
+// this page before the reveal. The leaderboard is read whenever a question is over. With "Go on by
 // itself" the server moves to the next question (or ends the game) a few seconds after each reveal; the
 // page counts down to it. Once the game is over, every question is listed for review.
 import { useCallback, useEffect, useRef, useState } from 'react'

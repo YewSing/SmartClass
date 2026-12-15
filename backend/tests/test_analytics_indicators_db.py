@@ -1,4 +1,4 @@
-"""S60: M7 indicators over real data — attendance (M3), interaction (M5) and quizzes (M6) read through their
+"""M7 indicators over real data — attendance (M3), interaction (M5) and quizzes (M6) read through their
 read interfaces only (FR-701, FR-702, FR-706, FR-713)."""
 from datetime import date, datetime, timedelta
 

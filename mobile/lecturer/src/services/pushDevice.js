@@ -1,4 +1,4 @@
-// The phone side of push (S19): what pushRegistration.js needs, from Expo. expo-notifications is
+// The phone side of push: what pushRegistration.js needs, from Expo. expo-notifications is
 // loaded only where push can work (a development or store build on a phone), so Expo Go on
 // Android and the browser never load it. The same file is in the student app.
 import { Platform } from 'react-native'

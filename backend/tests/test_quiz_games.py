@@ -1,4 +1,4 @@
-"""S48: the live game engine (FR-610–FR-612, NFR-41, NFR-43, NFR-46, NFR-49, NFR-53, NFR-55)."""
+"""The live game engine (FR-610–FR-612, NFR-41, NFR-43, NFR-46, NFR-49, NFR-53, NFR-55)."""
 import asyncio
 import json
 from datetime import timedelta
@@ -1105,7 +1105,7 @@ async def test_a_failing_listener_doesnt_undo_the_grades(shino_class, grader, mo
     assert [a.points for a in await answers()] == [200] and len(grader.calls) == 1
 
 
-# ── what other modules read (S44, S46, S47) ──────────────────────────────────
+# ── what other modules read ──────────────────────────────────────────────────
 
 @db
 async def test_the_read_interface_of_a_real_game(shino_class, clock):     # noqa: F811

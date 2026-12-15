@@ -1,9 +1,9 @@
-// Student live class for one class session (Module 5, plan-shino.md S38, S38c; FR-503–FR-516).
-// One scrolling page of section cards, latest only (Shino's layout 2026-11-23): status banner, the
+// Student live class for one class session (Module 5; FR-503–FR-516).
+// One scrolling page of section cards, latest only: status banner, the
 // lecturer's latest quick question, the latest poll, React (reactions + "I don't understand"), Ask
 // a question, and the newest questions (the rest in a "See all" sheet). The quick question and poll
-// cards only appear once the lecturer has published one; after voting the result sits on each option
-// (S38f). Reactions and "I don't understand" are on until tapped again (S38g). Earlier polls and quick questions aren't listed. Kept live by WS /interaction/{id}/ws: each
+// cards only appear once the lecturer has published one; after voting the result sits on each option.
+// Reactions and "I don't understand" are on until tapped again. Earlier polls and quick questions aren't listed. Kept live by WS /interaction/{id}/ws: each
 // `changed` re-reads its topic, and `closed` turns the screen read-only. Opened from Home's Today card.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
@@ -481,7 +481,7 @@ export default function LiveClass({ route, navigation }) {
       } else if (m.type === 'closed') showToast('The lecturer paused interaction', 'info')
       else if (m.type === 'opened') showToast('Interaction is open again', 'info')
     }
-    // S38e: after the end, re-check the class every few seconds; a reopen in the same slot (S38a)
+    // After the end, re-check the class every few seconds; a reopen in the same slot
     // shows Live again here and the socket reconnects (its `connected` re-reads every topic)
     const checkStatus = async () => {
       const s = await api.getInteraction(sessionId)
@@ -494,7 +494,7 @@ export default function LiveClass({ route, navigation }) {
     })
     let live = connect()
     const sub = AppState.addEventListener('change', (next) => {
-      // After the end the client's own status re-check covers a reopen (S38e)
+      // After the end the client's own status re-check covers a reopen
       if (next !== 'active' || endedRef.current) return
       live.close()
       live = connect()

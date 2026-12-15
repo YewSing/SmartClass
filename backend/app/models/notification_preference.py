@@ -1,4 +1,4 @@
-"""Module 2 notification preferences, one row per user (FR-214) — S15.
+"""Module 2 notification preferences, one row per user (FR-214).
 
 Only general notifications have a choice: urgent and important are always pushed and emailed, so
 they have no column. No row = the defaults (general push and email off, as FR-210/FR-211 send only

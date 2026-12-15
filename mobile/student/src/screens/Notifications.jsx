@@ -1,4 +1,4 @@
-// Notification centre (FR-208, FR-209, FR-213; plan-shino.md S19): newest first, pull to refresh,
+// Notification centre (FR-208, FR-209, FR-213): newest first, pull to refresh,
 // older pages on scroll, mark one (by opening it) or all read, tap opens the notification's
 // screen. New notifications arrive live through the context's websocket.
 import { useCallback, useEffect, useState } from 'react'

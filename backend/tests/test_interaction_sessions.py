@@ -1,4 +1,4 @@
-"""S30: interaction session tied to the M3 class session (FR-501, FR-502, NFR-04).
+"""Interaction session tied to the M3 class session (FR-501, FR-502, NFR-04).
 
 The class session is started and ended through M3's own services (`shino_class` uses
 `session_schedule.start_now`; `end_class` uses `session_service.close_session`), never by M5.

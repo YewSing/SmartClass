@@ -1,4 +1,4 @@
-"""Interaction session lifecycle and access (FR-501, FR-502) — S30.
+"""Interaction session lifecycle and access (FR-501, FR-502).
 
 The interaction belongs to one M3 class session (`AttendanceSession`) and follows it:
 
@@ -10,9 +10,9 @@ The interaction belongs to one M3 class session (`AttendanceSession`) and follow
   half-way through the write (its UPDATE waits for the write to commit, or the write sees it closed).
 - `sweep()` (a background loop, every `INTERACTION_SWEEP_SECONDS`) writes `closed/class_ended` onto
   the rows of ended classes and tells the `on_closed` listeners after its commit, so connected
-  clients (S35 websocket) learn it within the interval.
+  clients (websocket) learn it within the interval.
 
-- S38a: M3 may reopen an ended class inside its slot (same attendance_session_id). An interaction
+- M3 may reopen an ended class inside its slot (same attendance_session_id). An interaction
   closed only because the class ended (`class_ended`) is open again (`_ensure_row`); a lecturer's
   early close stays closed.
 
@@ -51,10 +51,10 @@ ROLE_STUDENT = "student"
 CLASS_ENDED = "class_ended"
 
 # Called with the attendance_session_id after a commit that closed an interaction (lecturer close
-# or sweep). S35's websocket registers here to send `closed`. A failing listener is logged only.
+# or sweep). The websocket registers here to send `closed`. A failing listener is logged only.
 ClosedListener = Callable[[int], Awaitable[None]]
 on_closed: list[ClosedListener] = []
-# Called (no arguments) after every sweep run. S35's websocket hub registers here to close the
+# Called (no arguments) after every sweep run. The websocket hub registers here to close the
 # sockets of classes that ended while their interaction was already closed by the lecturer (the
 # sweep's UPDATE doesn't match those rows, so `on_closed` doesn't fire for them).
 on_sweep: list[Callable[[], Awaitable[None]]] = []
@@ -141,7 +141,7 @@ def effective(session: AttendanceSession, row: InteractionSession | None) -> tup
     if session.status == "open":
         if row is not None and row.status == "closed" and row.closed_reason != CLASS_ENDED:
             return "closed", row.closed_reason or "lecturer"
-        return "open", None   # a class reopened in its slot (S38a) reopens its interaction
+        return "open", None   # a class reopened in its slot reopens its interaction
     if session.status == "scheduled":
         return "closed", "not_started"
     if row is not None and row.status == "closed" and row.closed_reason:
@@ -162,7 +162,7 @@ async def _row(db: AsyncSession, attendance_session_id: int, lock: str | None = 
 async def _ensure_row(db: AsyncSession, session: AttendanceSession) -> None:
     """Create the open row of a running class (idempotent, safe under concurrency).
 
-    S38a: M3 may reopen a class inside its slot (same attendance_session_id). A row the class's end
+    M3 may reopen a class inside its slot (same attendance_session_id). A row the class's end
     closed (`class_ended`) opens again here, keeping its questions, polls etc.; a lecturer's early
     close (`lecturer`) stays closed until the lecturer opens it."""
     await db.execute(
@@ -229,7 +229,7 @@ async def lock_newest(db: AsyncSession, attendance_session_id: int, kind: str) -
 
 
 async def require_open(db: AsyncSession, attendance_session_id: int) -> InteractionSession:
-    """Call first in every interaction write (S31–S33). Share-locks the class session and the
+    """Call first in every interaction write. Share-locks the class session and the
     interaction row until the transaction ends, so neither M3's close nor the lecturer's close can
     slip in between the check and the write. 409 when closed."""
     session = await _lock_class(db, attendance_session_id)
@@ -306,7 +306,7 @@ async def sweep() -> list[int]:
             .returning(InteractionSession.attendance_session_id)
             .execution_options(synchronize_session=False))
         ids = [r[0] for r in result.all()]
-        if ids:     # S38g: signals go down with the class, so a class reopened in its slot starts clean
+        if ids:     # signals go down with the class, so a class reopened in its slot starts clean
             for model in (Reaction, ConfusionPress):
                 await db.execute(
                     update(model).where(model.attendance_session_id.in_(ids), model.ended_at.is_(None))

@@ -1,5 +1,5 @@
 """
-Test data for the notification centre E2E flows (plan-shino.md S19).
+Test data for the notification centre E2E flows.
 
     python scripts/e2e_notifications.py seed  --user devlecturer@um.edu.my [--older 22]
     python scripts/e2e_notifications.py send  --user devlecturer@um.edu.my --api http://127.0.0.1:8001

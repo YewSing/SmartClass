@@ -1,4 +1,4 @@
-"""S18: student and lecturer dashboard reads (FR-201, FR-202)."""
+"""Student and lecturer dashboard reads (FR-201, FR-202)."""
 from datetime import datetime, timedelta
 
 import pytest
@@ -289,7 +289,7 @@ async def test_lecturer_dashboard_current_open_session_counts(shino_class):
     assert (ov["enrolled"], ov["present"], ov["late"], ov["excused"], ov["absent"], ov["not_recorded"]) \
         == (4, 1, 1, 0, 1, 1)
     assert ov["rate"] is None
-    # S80: no interaction, quizzes or alerts yet
+    # No interaction, quizzes or alerts yet
     assert body["participation"] == ({
         "session_id": c.session_id, "course_code": "SH101", "expected": 4, "participants": 0, "questions": 0,
         "poll_answers": 0, "quick_answers": 0, "reactions": 0, "confusion": 0})
@@ -354,7 +354,7 @@ async def test_roles_and_auth(shino_class):
     assert (await get(c, c.student_user_ids[0], "student", "/lecturer/dashboard")).status_code == 403
     assert (await get(c, c.lecturer_user_id, "lecturer", "/student/me/dashboard")).status_code == 403
     async with c.client() as anon:
-        # no token: HTTPBearer refuses before the role check (401 or 403, as in S11's feed tests)
+        # no token: HTTPBearer refuses before the role check (401 or 403, as in the feed tests)
         assert (await anon.get("/student/me/dashboard")).status_code in (401, 403)
         assert (await anon.get("/lecturer/dashboard")).status_code in (401, 403)
 

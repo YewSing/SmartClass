@@ -1,4 +1,4 @@
-"""S65: lecturer follow-up on at-risk alerts (FR-712, FR-715).
+"""Lecturer follow-up on at-risk alerts (FR-712, FR-715).
 
 Revision ID: b0c1d2e3f4a6
 Revises: a9b0c1d2e3f5

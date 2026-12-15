@@ -72,7 +72,7 @@ async def test_close_twice_conflicts_and_unknown_is_404(lecturer_client, classro
 
 
 async def test_closed_occurrence_can_be_reopened(lecturer_client, classroom, monkeypatch):
-    # S38a (Shino's rule 2026-11-23): inside the class's Mon 08:00-10:00 slot Start now reopens the
+    # One slot = one session: inside the class's Mon 08:00-10:00 slot Start now reopens the
     # ended session, so start outside any slot (23:00 today) to get a new one, as this test means.
     from app.core.timezone import now_myt
     from app.services import session_schedule

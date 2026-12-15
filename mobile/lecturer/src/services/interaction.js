@@ -1,6 +1,6 @@
-// Lecturer live interaction (Module 5, plan-shino.md S37). No React here, so it runs under `npm test`.
-// Data comes from the S31–S36 REST endpoints; WS /interaction/{id}/ws only says which topic changed
-// (S35), and the screen re-reads that topic.
+// Lecturer live interaction (Module 5). No React here, so it runs under `npm test`.
+// Data comes from the interaction REST endpoints; WS /interaction/{id}/ws only says which topic changed,
+// and the screen re-reads that topic.
 import { hhmm, timeRange, dayMonth } from './attendance.js'
 
 export const TOPICS = ['questions', 'polls', 'quick_questions', 'reactions', 'confusion']
@@ -52,7 +52,7 @@ export function pollBars(poll) {
 export const POLL_MIN_OPTIONS = 2
 export const POLL_MAX_OPTIONS = 6
 
-// A poll the server will take (S32: question ≤ 300, 2–6 distinct options ≤ 120), or an error
+// A poll the server will take (question ≤ 300, 2–6 distinct options ≤ 120), or an error
 export function validatePoll({ question, options }) {
   const q = (question ?? '').trim()
   const opts = (options ?? []).map(o => (o ?? '').trim()).filter(Boolean)
@@ -65,7 +65,7 @@ export function validatePoll({ question, options }) {
   return { question: q, options: opts }
 }
 
-// A quick question (S33: prompt ≤ 300, answers 1–500 characters)
+// A quick question (prompt ≤ 300, answers 1–500 characters)
 export function validateQuick({ prompt, maxChars }) {
   const p = (prompt ?? '').trim()
   if (!p) return { error: 'Write the question.' }
@@ -94,8 +94,8 @@ export function topReaction(counts) {
 
 const sum = (counts) => Object.values(counts ?? {}).reduce((n, x) => n + (x ?? 0), 0)
 
-// The numbers on Home's interaction card, from the session summary (S36; works during class too).
-// Reactions and confusion are what is on now while the class runs, after it how many students (S38g).
+// The numbers on Home's interaction card, from the session summary (works during class too).
+// Reactions and confusion are what is on now while the class runs, after it how many students.
 export function homeCounts(summary) {
   const questions = summary?.questions ?? []
   const live = summary?.class_status === 'open'
@@ -140,7 +140,7 @@ export function confusionRecentLabel(c) {
   return `${c.recent_students ?? 0} of ${c.class_size ?? 0} students in the last ${mins} min`
 }
 
-// ─── One-page layout (S38b) ──────────────────────────────────────────────────
+// ─── One-page layout ─────────────────────────────────────────────────────────
 
 const newestFirst = (a, b) =>
   String(b.created_at ?? '').localeCompare(String(a.created_at ?? '')) || (b.id ?? 0) - (a.id ?? 0)
@@ -177,14 +177,14 @@ export function spikeLabel(c) {
   return null
 }
 
-// The CSV file name the server also gives (S36): interaction_<course>_<yyyymmdd>_<id>.csv
+// The CSV file name the server also gives: interaction_<course>_<yyyymmdd>_<id>.csv
 export function summaryCsvName(summary) {
   const code = String(summary?.course_code ?? 'class').replace(/[^A-Za-z0-9]+/g, '')
   const date = String(summary?.class_date ?? '').replace(/-/g, '') || 'undated'
   return `interaction_${code}_${date}_${summary?.attendance_session_id ?? ''}.csv`
 }
 
-// ─── Interaction tab (S38d) ──────────────────────────────────────────────────
+// ─── Interaction tab ─────────────────────────────────────────────────────────
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
 
@@ -248,9 +248,9 @@ export function summaryPills(summary) {
 // ─── Live client ─────────────────────────────────────────────────────────────
 // Reconnects while the class runs. A 1008 close (bad or expired token) refreshes the token once
 // before reconnecting. After `closed` with reason `class_ended` (or a `connected` saying the class
-// isn't running) the server closes the socket. With `checkStatus` (S38e) the client then re-reads
+// isn't running) the server closes the socket. With `checkStatus` the client then re-reads
 // the class status every `watchMs` and reconnects once it is open again: the lecturer may reopen the
-// class in its slot with the same session id (S38a), or a not-started class may start. Without
+// class in its slot with the same session id, or a not-started class may start. Without
 // `checkStatus` nothing reconnects after the end.
 
 // True when the status read says the class runs again (GET /interaction/{id} answer)

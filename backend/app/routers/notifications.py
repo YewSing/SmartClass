@@ -1,4 +1,4 @@
-"""In-app notification feed, read state and live channel (FR-208, FR-209, FR-213) — S11, S12.
+"""In-app notification feed, read state and live channel (FR-208, FR-209, FR-213).
 
 Any signed-in active user (student, lecturer, admin) reads and marks only their own
 notifications. Someone else's notification answers 404, the same as one that doesn't exist, so
@@ -67,7 +67,7 @@ async def read_all(
 
 @router.post("/test", response_model=TestSendOut)
 async def send_test(actor: User = Depends(get_current_user)):
-    """Send the caller a test notification (S19): it arrives like a real important one (feed, live,
+    """Send the caller a test notification: it arrives like a real important one (feed, live,
     push, email), so a user can check a device. At most one per minute (the event's window)."""
     ids = await store.deliver("notification.test", [actor.id], {})
     return TestSendOut(sent=bool(ids))

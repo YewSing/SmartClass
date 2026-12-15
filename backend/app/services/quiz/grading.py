@@ -1,4 +1,4 @@
-"""The AI's grading of short answers (FR-615) — S45.
+"""The AI's grading of short answers (FR-615).
 
 Given questions with their suggested answers and one student's answers, the LLM replies with a score,
 a short reason and its confidence for each. Nothing is read or saved here (`quiz_grading` does that),

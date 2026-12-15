@@ -1,4 +1,4 @@
-// Bytes → base64, for writing a binary download (the analytics Excel file, S66) with expo-file-system,
+// Bytes → base64, for writing a binary download (the analytics Excel file) with expo-file-system,
 // which takes binary content only as a base64 string. No global btoa needed.
 const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
 

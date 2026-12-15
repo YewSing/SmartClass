@@ -1,4 +1,4 @@
-"""S17: lecturer announcements (FR-217, NFR-04).
+"""Lecturer announcements (FR-217, NFR-04).
 
 Moodle is mocked with respx (`FakeMoodle`); the `moodle` test at the bottom posts to the local
 SPeCTRUM simulation.
@@ -431,9 +431,9 @@ async def test_local_moodle_post_lands_in_the_news_forum(shino_class, monkeypatc
     async with AsyncSessionLocal() as db:         # post through the seeded WIA0000 course
         await db.execute(update(Course).where(Course.id == sc.course_id).values(code="WIA0000"))
         await db.commit()
-    title = f"[SmartClass test] S17 announcement {datetime.now():%Y-%m-%d %H:%M:%S}"
+    title = f"[SmartClass test] announcement {datetime.now():%Y-%m-%d %H:%M:%S}"
     async with sc.client(sc.lecturer_user_id, "lecturer") as c:
-        aid = (await _send(c, sc.occurrence_id, title=title, message="Posted by the S17 moodle test.",
+        aid = (await _send(c, sc.occurrence_id, title=title, message="Posted by the announcement moodle test.",
                            post_to_moodle=True)).json()["id"]
     await announcements.drain()
     row = await _row(aid)

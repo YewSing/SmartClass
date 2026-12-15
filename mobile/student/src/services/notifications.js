@@ -1,4 +1,4 @@
-// Notification centre helpers (FR-208, FR-209, FR-213; plan-shino.md S19). No React or storage
+// Notification centre helpers (FR-208, FR-209, FR-213). No React or storage
 // here, so it runs under `npm test`. The same file (except LINK_ROUTES) is in the lecturer app.
 
 // ─── Feed state ──────────────────────────────────────────────────────────────
@@ -103,7 +103,7 @@ export function timeLabel(iso, now = new Date()) {
 }
 
 // ─── Deep links ──────────────────────────────────────────────────────────────
-// Notification links are app-relative paths (S10). Each maps to a screen, or null when this app
+// Notification links are app-relative paths. Each maps to a screen, or null when this app
 // has no screen for it yet (the feed item shows the full text instead).
 
 const LINK_ROUTES = [

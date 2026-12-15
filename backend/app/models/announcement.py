@@ -1,4 +1,4 @@
-"""Module 2 lecturer announcements (FR-217) — S17.
+"""Module 2 lecturer announcements (FR-217).
 
 A lecturer sends a short announcement to the students of a class they teach. It is delivered as
 an *important* `announcement.posted` notification and, when asked for, posted to the course's

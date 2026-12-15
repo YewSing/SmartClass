@@ -1,4 +1,4 @@
-"""S16: scheduled refresh of the students' Moodle snapshots with the service token (FR-203).
+"""Scheduled refresh of the students' Moodle snapshots with the service token (FR-203).
 
 Moodle is mocked with respx; the SmartClass side is the Shino test class (SH101, 4 students) plus
 the outsider enrolled in SH202.

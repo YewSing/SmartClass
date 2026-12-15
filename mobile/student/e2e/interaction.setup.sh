@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Test data for interaction.yaml (plan-shino.md S38), run by scripts/e2e-mobile.sh:
+# Test data for interaction.yaml, run by scripts/e2e-mobile.sh:
 #   setup     makes course E2E038 for student4 plus one classmate, starts its class now, and starts
 #             the actor (classmate asks, lecturer opens a quick question, answers student4's question,
 #             starts a poll, then ends the class after an "I don't understand" press)

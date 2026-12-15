@@ -1,4 +1,4 @@
-"""The live game's websocket (FR-610, NFR-43) — S48.
+"""The live game's websocket (FR-610, NFR-43).
 
 Every message is `{"type": "state", ...}`: the viewer's own state (`state.Snapshot`), once on connecting and
 again after the commit of every change they can see. Everyone gets the changes of phase; a student's join or

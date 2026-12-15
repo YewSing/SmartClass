@@ -1,4 +1,4 @@
-// Lecturer live interaction after a class is reopened (plan-shino.md S38e, S38a). Real backend data:
+// Lecturer live interaction after a class is reopened. Real backend data:
 // a WIA0000 lecture three days ahead is started with M3's Start now (backend/scripts/e2e_interaction.py);
 // the class is ended with M3's close while the lecturer watches LiveInteraction, then started again in
 // its slot (`e2e_interaction.py reopen`: M3's own Start now reopens the same session id). Without
@@ -82,7 +82,7 @@ for (const [name, viewport] of [['at 1280 px', { width: 1280, height: 800 }], ['
       expect((await ask(request, 1, `${tag} while ended`)).status()).toBe(409)
       const socketsBefore = sockets.length
 
-      // Started again inside its slot: the same session (S38a)
+      // Started again inside its slot: the same session
       expect(lastJson(script('reopen', '--session', String(ctx.session_id)))).toEqual({
         session_id: ctx.session_id, reopened: true,
       })

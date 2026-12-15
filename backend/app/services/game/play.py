@@ -1,4 +1,4 @@
-"""Running and playing a live game (FR-610–FR-612) — S48: who may do what; the rules are in `engine`.
+"""Running and playing a live game (FR-610–FR-612): who may do what; the rules are in `engine`.
 
 Access (NFR-04): the lecturers of the quiz's course run it (any of them), the students enrolled in the course
 play it, own answers only. Everyone else, an unknown quiz and (for students) a draft get 403.

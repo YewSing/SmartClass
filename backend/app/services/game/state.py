@@ -1,4 +1,4 @@
-"""What the viewers of a live game see (FR-610, FR-611, NFR-41) — S48.
+"""What the viewers of a live game see (FR-610, FR-611, NFR-41).
 
 `load` reads a game once; the snapshot then gives each viewer their own state. Until its question is
 revealed, nobody's state (nor the lecturer's, which is on the projector) has the correct answer, the

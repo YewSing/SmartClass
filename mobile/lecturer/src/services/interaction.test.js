@@ -34,7 +34,7 @@ test('confusion right now', () => {
   assert.equal(confusionNowLabel(null), '')
 })
 
-// ─── Interaction tab (S38d) ──────────────────────────────────────────────────
+// ─── Interaction tab ─────────────────────────────────────────────────────────
 
 const ITEM = {
   attendance_session_id: 7, course_code: 'WIA2005', course_name: 'Algorithm Design', class_type: 'LECTURE',
@@ -272,7 +272,7 @@ test('a lecturer pause keeps the socket; a 1008 refreshes the token once', async
   assert.equal(f.timers.length, 0)
 })
 
-// ─── S38e: reconnect after a reopen ─────────────────────────────────────────
+// ─── reconnect after a reopen ───────────────────────────────────────────────
 
 test('classRunning reads the class status of GET /interaction/{id}', () => {
   assert.equal(classRunning({ status: 'closed', class_status: 'open' }), true)
@@ -303,7 +303,7 @@ test('after the class ends it re-checks the status slowly and reconnects when th
   await c.timers[1]()           // a failed read keeps watching
   assert.equal(c.made.length, 1)
   assert.equal(c.timers.length, 3)
-  await c.timers[2]()           // reopened in its slot (S38a, same session id): the socket comes back
+  await c.timers[2]()           // reopened in its slot (same session id): the socket comes back
   assert.equal(reads, 3)
   assert.equal(c.made.length, 2)
   assert.equal(c.made[1].url, 'ws://api.test:8000/interaction/42/ws?token=tok%201')
@@ -344,7 +344,7 @@ test('a class not running at connect is watched too; close() stops the watch', a
   assert.equal(d.timers.length, 1)
 })
 
-// ─── one-page layout (S38b) ──────────────────────────────────────────────────
+// ─── one-page layout ─────────────────────────────────────────────────────────
 
 test('newest open questions skip answered and hidden ones, newest first, at most n', () => {
   const qs = [

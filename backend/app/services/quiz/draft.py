@@ -1,4 +1,4 @@
-"""AI quiz draft from a lecturer's prompt (FR-601–FR-603) — S41.
+"""AI quiz draft from a lecturer's prompt (FR-601–FR-603).
 
 1. The LLM reads the settings, question counts and topics from the prompt.
 2. Passages come from the course knowledge base, only through `retrieval_api.search` (FR-814).

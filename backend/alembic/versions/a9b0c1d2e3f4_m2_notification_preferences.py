@@ -1,4 +1,4 @@
-"""S15: m2_notification_preferences (FR-214) + created_at index for retention (FR-218).
+"""m2_notification_preferences (FR-214) + created_at index for retention (FR-218).
 
 Revision ID: a9b0c1d2e3f4
 Revises: f8a9b0c1d2e3

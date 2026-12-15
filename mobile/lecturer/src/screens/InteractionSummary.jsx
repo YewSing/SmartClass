@@ -1,8 +1,8 @@
-// Interaction summary of one class session (Module 5, plan-shino.md S37; pills S38d; FR-518, FR-519):
+// Interaction summary of one class session (Module 5; FR-518, FR-519):
 // one category at a time — Questions, Polls, Quick questions, Reactions, Confusion — chosen with pill
 // buttons instead of one long page, plus the CSV export. Opened from Home (latest-class card), the
 // live screen and the Interaction tab. No student identity beyond the names of non-anonymous
-// questions (S36).
+// questions.
 import { useCallback, useEffect, useState } from 'react'
 import { View, Text, ScrollView, StyleSheet, RefreshControl } from 'react-native'
 import Topbar from '../components/Topbar'
@@ -75,7 +75,7 @@ function ReactionsPart({ summary }) {
       <Heading right={<Text style={styles.meta} testID="ix-summary-reactions-total">{students(summary.reactors)} reacted</Text>}>
         Reactions
       </Heading>
-      {/* Students, not taps: a reaction is on until it is taken back (S38g) */}
+      {/* Students, not taps: a reaction is on until it is taken back */}
       <Card>
         <Text style={[styles.meta, styles.gapBelow]}>How many students used each reaction</Text>
         <ReactionGrid counts={summary.reaction_people} testIDPrefix="ix-summary-reaction" />

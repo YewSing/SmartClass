@@ -1,6 +1,6 @@
-"""Student and lecturer dashboard shapes (FR-201, FR-202) — S18.
+"""Student and lecturer dashboard shapes (FR-201, FR-202).
 
-Fields from M5/M6/M7 (`live_activity`, `participation`, `quizzes`, `at_risk_alerts`) are filled by S80;
+`live_activity`, `participation`, `quizzes` and `at_risk_alerts` hold data from M5, M6 and M7;
 `live_activity` and `participation` are null when there is nothing to show.
 """
 from datetime import date, datetime
@@ -43,7 +43,7 @@ class CourseRateOut(BaseModel):
 
 
 class MoodleItemsOut(BaseModel):
-    # S16 snapshot items (course, title, date, link) plus `new` and `notification_id` (unread SPeCTRUM notification)
+    # Moodle snapshot items (course, title, date, link) plus `new` and `notification_id` (unread SPeCTRUM notification)
     announcements: list[dict[str, Any]]
     deadlines: list[dict[str, Any]]
     refreshed_at: Optional[datetime]     # null = never refreshed (no Moodle login yet)

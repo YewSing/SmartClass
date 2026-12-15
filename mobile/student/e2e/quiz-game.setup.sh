@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Test data for quiz-game.yaml (plan-shino.md S52), run by scripts/e2e-mobile.sh:
+# Test data for quiz-game.yaml, run by scripts/e2e-mobile.sh:
 #   setup     makes course E2E052 for student4, publishes the 3-question game quiz through the lecturer
 #             API, and starts the actor (it starts the game, waits for student4 to join, releases each
 #             question, waits for the answer, reveals it, and ends the game after the last one)

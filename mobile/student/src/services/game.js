@@ -1,5 +1,5 @@
-// Playing a live game quiz on the phone (plan-shino.md S52; FR-610–FR-614). The server runs the game
-// (S48): it times each question, takes the first answer only and says whether it was right only at the
+// Playing a live game quiz on the phone (FR-610–FR-614). The server runs the game:
+// it times each question, takes the first answer only and says whether it was right only at the
 // reveal. This file reads its state: the countdown (from `remaining_seconds`, never the phone clock),
 // what the student may do, the feedback after the reveal, a streak of right answers and the podium.
 // No React here, so it runs under `npm test` (game.test.js).
@@ -113,8 +113,8 @@ export const results = {
 }
 
 // ─── the leaderboard ─────────────────────────────────────────────────────────
-// Not pushed (S49): read when the phase becomes revealed, skipped or ended, and again when a short
-// answer's AI grade changes the counts (S48 review).
+// Not pushed: read when the phase becomes revealed, skipped or ended, and again when a short
+// answer's AI grade changes the counts.
 
 export function boardKey(s) {
   if (!s || !['revealed', 'skipped', 'ended'].includes(s.phase)) return null
@@ -140,7 +140,7 @@ export function rankLabel(mine) {
 
 // ─── live ────────────────────────────────────────────────────────────────────
 // WS /quizzes/{id}/game/ws: every message is the viewer's whole state. Reconnects on any close; 1011
-// means a send stalled (S48). A 1008 (bad or expired token) refreshes the token once; a second 1008
+// means a send stalled. A 1008 (bad or expired token) refreshes the token once; a second 1008
 // stops (`onGone`).
 
 export function connectGameLive({

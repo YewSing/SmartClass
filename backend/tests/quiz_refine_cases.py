@@ -1,4 +1,4 @@
-"""S42: the regenerate / refine cases shared by the live tests (tests/live/test_live_quiz_refine.py),
+"""The regenerate / refine cases shared by the live tests (tests/live/test_live_quiz_refine.py),
 which call the real LLM and record its replies, and the replay tests (tests/test_quiz_refine.py).
 
 They check structure and grounding on the synthetic test course, never exact wording.

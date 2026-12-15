@@ -1,4 +1,4 @@
-"""S38g: reactions and "I don't understand" are on/off (ended_at), one active per student per class.
+"""Reactions and "I don't understand" are on/off (ended_at), one active per student per class.
 
 Existing rows were momentary presses, so they are ended at the moment they were made.
 

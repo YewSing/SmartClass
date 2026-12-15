@@ -1,4 +1,4 @@
-"""S42: m6_quizzes.ai_scope, what the AI may draft from (FR-602, FR-604).
+"""m6_quizzes.ai_scope, what the AI may draft from (FR-602, FR-604).
 
 Revision ID: e1f2a3b4c5d7
 Revises: d0e1f2a3b4c6

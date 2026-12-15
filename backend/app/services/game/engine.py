@@ -1,4 +1,4 @@
-"""The rules and the server's timers of a live game (FR-610–FR-612, NFR-46, NFR-49) — S48.
+"""The rules and the server's timers of a live game (FR-610–FR-612, NFR-46, NFR-49).
 
     lobby --release--> question <--pause/resume--> paused
     question | paused --reveal--> revealed      (also by itself when the time is up)

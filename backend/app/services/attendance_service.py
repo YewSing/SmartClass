@@ -49,7 +49,7 @@ async def mark_present(
     Insert a 'present' or 'late' record for the student (FR-302).
     Returns (record, was_new) — was_new=False means the student was already recorded.
     Only the first recognition counts: an existing record is never changed, except the Absent an
-    earlier close wrote in a session that was reopened (S38a): recognition turns it into
+    earlier close wrote in a session that was reopened: recognition turns it into
     Present/Late (was_new=True). Lecturer overrides and flags are never changed.
     `camera_id` is the device that recognised the student (FR-405).
     """

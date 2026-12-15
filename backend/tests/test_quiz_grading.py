@@ -1,4 +1,4 @@
-"""S45: grading (FR-615, NFR-54) and the `quiz.graded` notification (FR-206).
+"""Grading (FR-615, NFR-54) and the `quiz.graded` notification (FR-206).
 
 The LLM is scripted here, or replayed from the replies the live tests recorded.
 """
@@ -396,7 +396,7 @@ async def test_unusable_grades_are_malformed_output(monkeypatch):
         await grading.grade([grading.ShortAnswer("Q?", "A", "B")])
 
 
-# ── the lecturer (S45) ────────────────────────────────────────────────────
+# ── the lecturer ──────────────────────────────────────────────────────────
 
 @db
 async def test_the_lecturer_lists_the_short_answers(shino_class, grader, clock):     # noqa: F811
@@ -621,7 +621,7 @@ async def test_a_manual_release_is_never_automatic(shino_class, clock):     # no
     await act(c, quiz["id"], "close")
     clock.now = NOW + 2 * HOUR
     assert await quiz_release.release_due() == 0 and await released_at(quiz) is None
-    # the lecturer's release (S46) goes through the same function
+    # the lecturer's release goes through the same function
     async with AsyncSessionLocal() as s:
         row_ = await s.get(Quiz, quiz["id"])
         assert await quiz_release.release(s, row_, clock.now) is True

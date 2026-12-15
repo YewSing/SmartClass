@@ -1,5 +1,5 @@
 """
-Test data for the lecturer quiz results E2E flow (plan-shino.md S53, mobile/lecturer/e2e-web/quiz-results.spec.js).
+Test data for the lecturer quiz results E2E flow (mobile/lecturer/e2e-web/quiz-results.spec.js).
 
     python scripts/e2e_quiz_results.py seed      --course WIA0000 --api http://127.0.0.1:8001
     python scripts/e2e_quiz_results.py teardown  --course WIA0000
@@ -154,7 +154,7 @@ async def _run(coro):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Test data for the lecturer quiz results E2E flow (S53).")
+    parser = argparse.ArgumentParser(description="Test data for the lecturer quiz results E2E flow.")
     parser.add_argument("action", choices=["seed", "teardown"])
     parser.add_argument("--course", default="WIA0000")
     parser.add_argument("--api", default=os.environ.get("E2E_API_URL", "http://127.0.0.1:8000"))

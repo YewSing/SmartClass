@@ -1,4 +1,4 @@
-"""S14: email for urgent/important notifications (FR-211).
+"""Email for urgent/important notifications (FR-211).
 
 Every SMTP call goes to the in-memory `fake_smtp` sink; nothing leaves the process."""
 import logging

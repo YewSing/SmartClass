@@ -130,7 +130,7 @@ export const cancelConfusion = (sessionId) => apiCall('DELETE', `/interaction/${
 // What this student has on right now: { reaction, confused, topic }
 export const getMySignals = (sessionId) => apiCall('GET', `/interaction/${sessionId}/my-signals`)
 
-// The student's own questions across classes, newest first (S36)
+// The student's own questions across classes, newest first
 export const getMyQuestions = (before = null, limit = 50) =>
   apiCall('GET', `/student/me/questions?limit=${limit}${before != null ? `&before=${before}` : ''}`)
 
@@ -156,7 +156,7 @@ export const submitQuizAttempt = (quizId) => apiCall('POST', `/student/me/quizze
 
 export const getQuizResult = (quizId) => apiCall('GET', `/student/me/quizzes/${quizId}/result`)
 
-// Live game (S48/S49, played in S52). Every call answers with the student's own state of the game;
+// Playing a live game. Every call answers with the student's own state of the game;
 // 404 before the lecturer starts it.
 export const getMyGame = (quizId) => apiCall('GET', `/student/me/quizzes/${quizId}/game`)
 export const joinGame = (quizId) => apiCall('POST', `/student/me/quizzes/${quizId}/game/join`)
@@ -167,7 +167,7 @@ export const getMyGameLeaderboard = (quizId) => apiCall('GET', `/student/me/quiz
 // Every question of the finished game with the right answer and the student's own
 export const getMyGameReview = (quizId) => apiCall('GET', `/student/me/quizzes/${quizId}/game/review`)
 
-// ─── Insights (Module 7, S67) ────────────────────────────────────────────────
+// ─── Insights (Module 7) ─────────────────────────────────────────────────────
 
 // The student's own courses (one per course, from their classes) and their own insights in one (FR-705)
 export const getInsightCourses = async () => coursesFromClasses(await apiCall('GET', '/classes'))

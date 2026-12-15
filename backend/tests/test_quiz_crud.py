@@ -1,4 +1,4 @@
-"""S40: quiz model and lecturer CRUD (FR-605, FR-606 settings, NFR-04).
+"""Quiz model and lecturer CRUD (FR-605, FR-606 settings, NFR-04).
 
 A lecturer who teaches the course creates, reads, updates and deletes draft quizzes and their
 settings; a game quiz always uses per-question timers; nobody else reaches them.

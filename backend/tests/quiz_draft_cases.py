@@ -1,4 +1,4 @@
-"""S41: the quiz draft cases shared by the live tests (tests/live/test_live_quiz_draft.py), which call
+"""The quiz draft cases shared by the live tests (tests/live/test_live_quiz_draft.py), which call
 the real LLM and record its replies, and the replay tests (tests/test_quiz_draft.py).
 
 They check structure and grounding on the synthetic test course, never exact wording.

@@ -125,7 +125,7 @@ test('threshold form: shows the values, sends only what changed, checks the limi
   }
 })
 
-// ─── S66 rework: time range ──────────────────────────────────────────────────
+// ─── time range ───────────────────────────────────────────────────────────────
 
 test('week and month ranges cover the whole period and step by one', () => {
   const thu = new Date(2026, 11, 10)            // Thursday 10 Dec 2026
@@ -233,7 +233,7 @@ test('bytes to base64 for saving the Excel file', () => {
   assert.equal(bytesToBase64(binary), Buffer.from(binary).toString('base64'))
 })
 
-// ─── S66 rework: chart data ──────────────────────────────────────────────────
+// ─── chart data ───────────────────────────────────────────────────────────────
 
 test('colours: green at or above, orange near, red below the threshold', () => {
   assert.equal(toneFor(95, 80), 'good')

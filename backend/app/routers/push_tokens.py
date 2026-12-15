@@ -1,4 +1,4 @@
-"""Device push tokens for the phone apps (FR-210, FR-212) — S13.
+"""Device push tokens for the phone apps (FR-210, FR-212).
 
 The apps register their Expo push token after sign-in and remove it on logout. One row per
 device: the token is unique, so registering a token that another account used on the same phone

@@ -50,7 +50,7 @@ for (const { name, size, press } of LAYOUTS) {
 
     test('the same holds for a page deeper inside another tab', async ({ page }) => {
       await login(page)
-      // The quiz tab is a one-page placeholder now (plan-shino.md S02), so use the assistant's
+      // The quiz tab is a one-page placeholder now, so use the assistant's
       // "Before next class" page as the deeper page.
       await press(page, 'Assistant')
       await visible(page.getByTestId('assistant-before-class')).click()

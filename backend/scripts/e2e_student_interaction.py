@@ -1,5 +1,5 @@
 """
-Test data for the student live class E2E flow (plan-shino.md S38, mobile/student/e2e/interaction.yaml).
+Test data for the student live class E2E flow (mobile/student/e2e/interaction.yaml).
 
     python scripts/e2e_student_interaction.py setup    [--student student4@example.com]
     python scripts/e2e_student_interaction.py actor    [--api http://127.0.0.1:8000]
@@ -15,8 +15,8 @@ other active student), and starts the class now through M3's own "Start now"
   2. once the student's question (ACTOR_QUESTION text) arrives, the lecturer marks it answered and
      starts a poll with results shown to students;
   3. once someone presses "I don't understand", the lecturer ends the class (M3's close), so the
-     interaction closes (the S30 sweep sends `closed` within INTERACTION_SWEEP_SECONDS);
-  4. (S38e) ENDED_PAUSE_SECONDS later it starts the class again in its slot (M3's Start now reopens
+     interaction closes (the interaction sweep sends `closed` within INTERACTION_SWEEP_SECONDS);
+  4. ENDED_PAUSE_SECONDS later it starts the class again in its slot (M3's Start now reopens
      the same session, see e2e_interaction.py `reopen`), the classmate asks REOPEN_QUESTION, and once
      the student upvotes it the lecturer ends the class again.
 Access tokens are made in memory by the actor and never written to disk.
@@ -49,14 +49,14 @@ from app.models.notification import Notification
 from app.models.session import AttendanceSession
 from app.models.user import Lecturer, Student, User
 from app.services import session_schedule
-from e2e_interaction import reopen_in_slot  # S38e: M3's Start now inside a slot around now (scripts/)
+from e2e_interaction import reopen_in_slot  # M3's Start now inside a slot around now (scripts/)
 
 COURSE_CODE = "E2E038"
 COURSE_NAME = "E2E Live Class"
 MARKER = os.path.join(tempfile.gettempdir(), "smartclass-e2e-student-interaction.json")
 
 CLASSMATE_QUESTION = "E2E: Is a heap always a complete tree?"
-# Two newer classmate questions, so after the student asks, the first one is only in "See all" (S38c)
+# Two newer classmate questions, so after the student asks, the first one is only in "See all"
 CLASSMATE_MORE = ["E2E: Classmate question two", "E2E: Classmate question three"]
 ACTOR_QUESTION = "E2E student question about heaps"      # what the flow types
 # An earlier poll and quick question, closed before the flow looks: the page shows only the latest
@@ -66,7 +66,7 @@ QUICK_PROMPT = "E2E: One word for recursion?"
 POLL_QUESTION = "E2E: Which sort is stable?"
 POLL_OPTIONS = ["Merge sort", "Quick sort", "Heap sort"]
 ACTOR_TIMEOUT_SECONDS = 15 * 60
-# S38e: after the end the actor waits, reopens the class in its slot (same session id), the classmate
+# After the end the actor waits, reopens the class in its slot (same session id), the classmate
 # asks this, and once the student upvotes it the class ends again
 ENDED_PAUSE_SECONDS = 60
 REOPEN_QUESTION = "E2E: Question after the reopen"
@@ -183,7 +183,7 @@ def actor(api: str) -> None:
         c.put(f"/lecturer/sessions/{sid}/close", headers=lecturer).raise_for_status()
         print("actor: class ended", flush=True)
 
-        # S38e: the student's screen stays open; the class is started again in its slot
+        # The student's screen stays open; the class is started again in its slot
         time.sleep(ENDED_PAUSE_SECONDS)
         asyncio.run(_run(_reopen(sid)))
         print(f"actor: class reopened (session {sid})", flush=True)

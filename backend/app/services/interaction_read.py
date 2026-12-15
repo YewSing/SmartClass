@@ -1,4 +1,4 @@
-"""Read interface for Module 7 over Module 5's interaction event log (FR-517, FR-702, FR-713) — S34.
+"""Read interface for Module 7 over Module 5's interaction event log (FR-517, FR-702, FR-713).
 Documented in docs/interfaces.md ("Interaction read interface for Module 7").
 
 Rules:

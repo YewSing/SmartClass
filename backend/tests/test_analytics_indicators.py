@@ -1,4 +1,4 @@
-"""S60: M7 indicators (FR-702, FR-706, FR-713) — the figures, from hand-built read results (no database)."""
+"""M7 indicators (FR-702, FR-706, FR-713) — the figures, from hand-built read results (no database)."""
 from dataclasses import FrozenInstanceError, fields, is_dataclass
 from datetime import date, datetime, timedelta
 

@@ -1,5 +1,5 @@
-"""S62: a student's own insights (FR-705) — `GET /student/me/insights?course_id=`.
-Data goes in through M3/M5/M6 as in the S60/S61 tests; the student reads it back over HTTP."""
+"""A student's own insights (FR-705) — `GET /student/me/insights?course_id=`.
+Data goes in through M3/M5/M6 as in the indicator and view tests; the student reads it back over HTTP."""
 import json
 
 import pytest

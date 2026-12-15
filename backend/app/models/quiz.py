@@ -1,8 +1,8 @@
-"""Module 6 quizzes (FR-605, FR-606) — S40.
+"""Module 6 quizzes (FR-605, FR-606).
 
-A quiz belongs to a course and is a `draft` until it is published (S43). Its questions come from
-the AI draft (S41) or the lecturer (S42). Attempts and answers are filled by the graded quiz (S44)
-and the live game (S48); those tasks add their own columns.
+A quiz belongs to a course and is a `draft` until it is published. Its questions come from
+the AI draft or the lecturer. Attempts and answers are filled by the graded quiz
+and the live game.
 """
 from datetime import datetime
 from decimal import Decimal
@@ -38,7 +38,7 @@ TOPIC_MAX_CHARS = 120
 SOURCE_FILE_MAX_CHARS = 512
 ANSWER_TEXT_MAX_CHARS = 2000
 
-# grading (S45)
+# grading
 GRADED_BY = ("auto", "ai", "lecturer")          # multiple choice | short answer | a score the lecturer changed
 SHORT_CORRECT_FROM = Decimal("0.5")             # a short answer counts as correct from this score
 REASON_MAX_CHARS = 500
@@ -48,10 +48,10 @@ FEEDBACK_MAX_CHARS = 1000
 class Quiz(Base):
     """`timer_seconds` is per question or for the whole quiz, by `timer_mode`; a game is always per
     question (FR-606). `release` says when the results come out (by the lecturer's hand, or when the
-    quiz closes) and `release_marks`/`release_answers` which parts (FR-616, S46); until then both
+    quiz closes) and `release_marks`/`release_answers` which parts (FR-616); until then both
     stay hidden. `speed_bonus` is used by game quizzes only (FR-612). `ai_scope` is what the AI may
-    draft from (`schemas.quiz.AiScope`, S42), so later AI changes keep to it; null = no limit.
-    `released_at` is set by `quiz_release.release` (S45)."""
+    draft from (`schemas.quiz.AiScope`), so later AI changes keep to it; null = no limit.
+    `released_at` is set by `quiz_release.release`."""
     __tablename__ = "m6_quizzes"
     __table_args__ = (
         CheckConstraint("type IN ('game','graded')", name="ck_m6_quizzes_type"),
@@ -84,8 +84,8 @@ class Quiz(Base):
     release_answers: Mapped[bool] = mapped_column(nullable=False, default=True)
     speed_bonus: Mapped[bool] = mapped_column(nullable=False, default=True)
     ai_scope: Mapped[Optional[dict[str, Any]]] = mapped_column(JSONB(none_as_null=True))
-    published_at: Mapped[Optional[datetime]] = mapped_column()          # naive MYT; null in a draft (S43)
-    released_at: Mapped[Optional[datetime]] = mapped_column()           # naive MYT; results out since (S45)
+    published_at: Mapped[Optional[datetime]] = mapped_column()          # naive MYT; null in a draft
+    released_at: Mapped[Optional[datetime]] = mapped_column()           # naive MYT; results out since
     created_at: Mapped[datetime] = mapped_column(nullable=False)        # naive MYT
     updated_at: Mapped[datetime] = mapped_column(nullable=False)        # naive MYT
 
@@ -96,7 +96,7 @@ class QuizQuestion(Base):
     Never sent to students as is (NFR-41): `answer`, `suggested_answer`, `explanation` are hidden."""
     __tablename__ = "m6_questions"
     __table_args__ = (
-        # deferred, so a reorder may pass through duplicates inside its transaction (S42)
+        # deferred, so a reorder may pass through duplicates inside its transaction
         UniqueConstraint("quiz_id", "position", name="uq_m6_questions_quiz_position",
                          deferrable=True, initially="DEFERRED"),
         CheckConstraint("type IN ('mcq','short')", name="ck_m6_questions_type"),
@@ -140,7 +140,7 @@ class QuizQuestion(Base):
 class QuizAttempt(Base):
     """One student's go at one quiz, graded or game (FR-607: one per student).
 
-    Graded attempts (S44; rules in `quiz_timer`): `ends_at` is the server's final deadline of the whole
+    Graded attempts (rules in `quiz_timer`): `ends_at` is the server's final deadline of the whole
     attempt, whatever the timer mode. With a timer per question, the question at `current_index` of the
     layout ends at `question_ends_at`; both are as of the last touch, so read them through
     `quiz_timer.settle`. `layout` is the attempt's own order, fixed when it starts:
@@ -170,13 +170,13 @@ class QuizAttempt(Base):
 
 class QuizAnswer(Base):
     """The student's answer to one question; `option_index` for an MCQ, `text` for a short answer.
-    Grading (S45, `quiz_grading`) fills `correct`, `score` (a share of the question's mark, 0 to 1) and
+    Grading (`quiz_grading`) fills `correct`, `score` (a share of the question's mark, 0 to 1) and
     `graded_by`/`graded_at`. A short answer of a submitted attempt without a score is pending. `reason`
     and `confidence` are the AI's and stay when the lecturer changes the score with `feedback`; `flagged`
     = the AI wasn't confident and no lecturer has set the score yet. A question without an answer has no
     row and scores 0.
 
-    In a game (S48, FR-612) `points_possible` is what the answer earns if it is right, fixed when it arrives
+    In a game (FR-612) `points_possible` is what the answer earns if it is right, fixed when it arrives
     (the speed bonus depends on that moment). `points` is what it earned: null until it is graded, and that
     never happens before its question is revealed."""
     __tablename__ = "m6_answers"
@@ -220,7 +220,7 @@ class QuizAnswer(Base):
 
 
 class Game(Base):
-    """The live game of a game quiz (FR-610), one per quiz; rules in `services.game.engine` (S48).
+    """The live game of a game quiz (FR-610), one per quiz; rules in `services.game.engine`.
 
     Phases: lobby, then per question: question (counting down to `question_ends_at`), paused (with
     `paused_left_ms` to go), revealed or skipped, and in the end ended. `position` is the current question's
@@ -253,7 +253,7 @@ class Game(Base):
     started_at: Mapped[datetime] = mapped_column(nullable=False)        # naive MYT
     updated_at: Mapped[datetime] = mapped_column(nullable=False)        # naive MYT, the last change of phase
     ended_at: Mapped[Optional[datetime]] = mapped_column()              # naive MYT
-    # the phase it was in when it ended (S49): a question still running then was never over
+    # the phase it was in when it ended: a question still running then was never over
     ended_in: Mapped[Optional[str]] = mapped_column(String(16))
     # go on by itself: after a reveal or skip, the next question (or the end) comes at `advance_at`
     auto_advance: Mapped[bool] = mapped_column(nullable=False, default=False, server_default="false")
@@ -264,7 +264,7 @@ NICKNAME_MAX_CHARS = 24
 
 
 class GamePlayer(Base):
-    """How a student is shown on game leaderboards (FR-613) — S49: a nickname instead of their name, or
+    """How a student is shown on game leaderboards (FR-613): a nickname instead of their name, or
     `hidden` (still ranked, never named). No row = their name, shown."""
     __tablename__ = "m6_players"
     __table_args__ = (

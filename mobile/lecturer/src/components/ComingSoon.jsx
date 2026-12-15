@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons'
 import Topbar from './Topbar'
 import { C } from '../theme'
 
-// Placeholder for areas being rebuilt (quizzes, analytics; plan-shino.md S02). `children`
+// Placeholder for areas being rebuilt (quizzes, analytics). `children`
 // sit under the notice, for working features that live on the same tab.
 export default function ComingSoon({ title, icon = 'construct-outline', message, right, children }) {
   return (

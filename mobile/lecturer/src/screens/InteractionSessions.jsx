@@ -1,4 +1,4 @@
-// The lecturer's Interaction tab (Module 5, plan-shino.md S38d): their past and current class
+// The lecturer's Interaction tab (Module 5): their past and current class
 // sessions that have interaction data, newest first, like the Attendance tab, filtered by course and
 // time range. Each card's counts use the live screens' section colours. A live
 // session opens its live screen (LiveInteraction), an ended one its summary (InteractionSummary). Data: GET /lecturer/interaction/sessions.

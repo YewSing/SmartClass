@@ -1,4 +1,4 @@
-"""S64: m7_alerts and m7_eval_state — at-risk alerts and rule evaluation (FR-710, FR-711).
+"""m7_alerts and m7_eval_state — at-risk alerts and rule evaluation (FR-710, FR-711).
 
 Revision ID: a9b0c1d2e3f5
 Revises: f8a9b0c1d2e4

@@ -1,5 +1,5 @@
-"""Validation of what the LLM returns for a quiz draft (FR-601–FR-603, S41), its changes (FR-604, S42)
-and the grades of short answers (FR-615, S45).
+"""Validation of what the LLM returns for a quiz draft (FR-601–FR-603), its changes (FR-604)
+and the grades of short answers (FR-615).
 
 Everything the model says is checked here before anything is saved. A `ValueError` message is sent
 back to the model for its one corrected try, so it says plainly what is wrong.

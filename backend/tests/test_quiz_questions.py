@@ -1,4 +1,4 @@
-"""S42: reviewing a draft's questions by hand (FR-604, NFR-04): add, edit, delete, reorder, approve."""
+"""Reviewing a draft's questions by hand (FR-604, NFR-04): add, edit, delete, reorder, approve."""
 import asyncio
 
 import pytest
@@ -257,7 +257,7 @@ async def test_questions_cannot_change_once_published_or_attempted(shino_class, 
 
 
 async def test_an_attempt_starting_first_wins(shino_class):
-    """The quiz row is locked: a change waits for the transaction that starts an attempt (S44)."""
+    """The quiz row is locked: a change waits for the transaction that starts an attempt."""
     c = shino_class
     quiz = await quiz_with(c, mcq("A?"))
     async with AsyncSessionLocal() as db:

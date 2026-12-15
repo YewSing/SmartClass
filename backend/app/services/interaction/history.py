@@ -1,9 +1,9 @@
-"""The lecturer's Interaction tab: their class sessions that have interaction data — S38d.
+"""The lecturer's Interaction tab: their class sessions that have interaction data.
 
 `list_sessions` lists the class sessions the lecturer teaches (the lecturer assigned to the class,
 or for a session without a timetable class the lecturer who ran it — the same rule as
 `sessions.authorize`) that have at least one question, poll that ran (drafts don't count, as in the
-S36 summary), quick question, reaction or confusion press. Newest first by the class's start
+session summary), quick question, reaction or confusion press. Newest first by the class's start
 (`opened_at`, else `starts_at`), then id; paged with `limit`/`offset`.
 
 Counts only: no student identity, nothing graded (FR-513). Read only.

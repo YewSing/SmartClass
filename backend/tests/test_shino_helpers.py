@@ -1,4 +1,4 @@
-"""S03: one sample test per helper in tests/shino_helpers.py."""
+"""One sample test per helper in tests/shino_helpers.py."""
 import json
 import smtplib
 from email.message import EmailMessage

@@ -1,4 +1,4 @@
-"""S13: m2_push_tokens — Expo push tokens, one row per device (FR-210, FR-212).
+"""m2_push_tokens — Expo push tokens, one row per device (FR-210, FR-212).
 
 Revision ID: f8a9b0c1d2e3
 Revises: e7f8a9b0c1d2

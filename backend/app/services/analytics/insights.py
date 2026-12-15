@@ -1,7 +1,7 @@
-"""A student's own learning insights (FR-705) — S62.
+"""A student's own learning insights (FR-705).
 Documented in docs/interfaces.md ("Student's own insights").
 
-Built only from `indicators` (S60) and `attendance_read`; never writes.
+Built only from `indicators` and `attendance_read`; never writes.
 - Whose data: the caller's only. `my_insights` takes the signed-in `User` and finds their `students` row
   itself; nothing a request sends can name another student, so another student's data can't be read.
 - Which course: one the student is enrolled in now (403 otherwise, also for an unknown course).

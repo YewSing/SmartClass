@@ -1,4 +1,4 @@
-"""S16: m2_moodle_snapshot (FR-203), per-user Moodle announcements and deadlines.
+"""m2_moodle_snapshot (FR-203), per-user Moodle announcements and deadlines.
 
 Revision ID: b0c1d2e3f4a5
 Revises: a9b0c1d2e3f4

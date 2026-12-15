@@ -50,7 +50,7 @@ fi
 
 # ── live LLM suite (T82): run at most once per AI code state ──────────────────
 # A round that changes app/services/kb/ runs the whole live suite; a round that changes only
-# app/services/quiz/ (M6 prompts) runs only the M6 live tests (S41), so a flaky M8 live test
+# app/services/quiz/ (M6 prompts) runs only the M6 live tests, so a flaky M8 live test
 # can't fail an M6 round. The hash of both directories is stored in .claude/.live-pass (whole
 # suite passed) or .claude/.live-pass-quiz (M6 tests passed), so the Stop hook and the loop
 # script (which call check.sh several times) don't burn the daily quota. New untracked files

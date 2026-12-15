@@ -1,4 +1,4 @@
-"""Module 5 interaction session (FR-501, FR-502) — S30.
+"""Module 5 interaction session (FR-501, FR-502).
 
 One row per M3 class session (`attendance_sessions`), the only class session there is. The
 interaction is open only while that class session is `open`: the row's own `status` can only make
@@ -43,7 +43,7 @@ QUESTION_MAX_CHARS = 500
 
 
 class Question(Base):
-    """A live question (FR-503–FR-506) — S31. `student_id` is the asker, kept even for anonymous
+    """A live question (FR-503–FR-506). `student_id` is the asker, kept even for anonymous
     questions so they count in class totals (FR-504, FR-713); no API response, event or audit value
     ever carries it for an anonymous question."""
     __tablename__ = "m5_questions"
@@ -87,7 +87,7 @@ POLL_STATUSES = ("draft", "open", "closed")
 
 
 class Poll(Base):
-    """A live poll (FR-507–FR-509) — S32. `draft` until the lecturer starts it, then `open`, then
+    """A live poll (FR-507–FR-509). `draft` until the lecturer starts it, then `open`, then
     `closed`. Not graded (FR-513)."""
     __tablename__ = "m5_polls"
     __table_args__ = (
@@ -147,7 +147,7 @@ QUICK_STATUSES = ("open", "closed")
 
 
 class QuickQuestion(Base):
-    """A live quick question with short text answers (FR-510) — S33. Opens when asked, closes
+    """A live quick question with short text answers (FR-510). Opens when asked, closes
     when the lecturer closes it. Not graded (FR-513)."""
     __tablename__ = "m5_quick_questions"
     __table_args__ = (
@@ -192,7 +192,7 @@ REACTION_KINDS = ("thumbs_up", "clear", "too_fast", "too_slow")
 
 
 class Reaction(Base):
-    """A quick reaction (FR-511) — S33. One row per stretch it was on (S38g): `ended_at` is null while
+    """A quick reaction (FR-511). One row per stretch it was on: `ended_at` is null while
     it is on, and a student has at most one on at a time."""
     __tablename__ = "m5_reactions"
     __table_args__ = (
@@ -216,7 +216,7 @@ CONFUSION_TOPIC_MAX_CHARS = 60
 
 
 class ConfusionPress(Base):
-    """An "I don't understand" press (FR-512) — S33; on until `ended_at` (S38g: one on per student
+    """An "I don't understand" press (FR-512); on until `ended_at` (one on per student
     at a time). `student_id` is kept for cooldowns, spike shares and M7 counts (FR-702); the lecturer's view never carries it (FR-515)."""
     __tablename__ = "m5_confusion_presses"
     __table_args__ = (
@@ -258,7 +258,7 @@ EVENT_TYPES = ("question_asked", "question_upvoted", "poll_voted", "quick_answer
 
 
 class InteractionEvent(Base):
-    """The interaction event log (FR-517) — S34. One row per student action: asking or upvoting a
+    """The interaction event log (FR-517). One row per student action: asking or upvoting a
     question, voting on a poll (each change of vote too), answering a quick question (each
     change), a reaction, a confusion press. `ref_id` is the question, poll or quick question id
     (null for reactions and confusion). `anonymous` marks an anonymous question; its `student_id`

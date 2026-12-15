@@ -1,4 +1,4 @@
-"""Event registry for Module 2 notifications (FR-206, FR-207, FR-216) — S10.
+"""Event registry for Module 2 notifications (FR-206, FR-207, FR-216).
 
 Each event type has one priority (set here, never by the caller), a default title and message,
 an app-relative link and a *subject*: what the event is about (a session, a quiz, a flag). Two
@@ -128,7 +128,7 @@ EVENTS: dict[str, EventSpec] = {
         "Announcement not posted to SPeCTRUM",
         "Your students got the announcement in SmartClass, but SPeCTRUM didn't accept it. Please post it there yourself.",
         "/home", "announcement_failed:{announcement_id}", timedelta(days=30)),
-    # S19: "Send a test notification" in the apps' preferences (checks push/email on a device).
+    # "Send a test notification" in the apps' preferences (checks push/email on a device).
     # Important so it is pushed and emailed like a real one; one per minute per user.
     "notification.test": _spec(
         "important", "Test notification", "Notifications are working on this account.",

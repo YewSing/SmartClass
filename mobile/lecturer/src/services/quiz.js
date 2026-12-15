@@ -1,4 +1,4 @@
-// Quiz authoring helpers (Module 6, plan-shino.md S50): labels, the settings form and the question
+// Quiz authoring helpers (Module 6): labels, the settings form and the question
 // editor. Pure functions, so they're unit-tested (quiz.test.js). Limits mirror the server's
 // (backend/app/models/quiz.py, schemas/quiz.py), which checks everything again.
 

@@ -1,6 +1,6 @@
-"""S36: after class — session summary, CSV export, a student's own questions (FR-518, FR-519).
+"""After class — session summary, CSV export, a student's own questions (FR-518, FR-519).
 
-The class is run through the real endpoints (S31–S33) and ended through M3's own service. The
+The class is run through the real endpoints and ended through M3's own service. The
 summary must show what happened without any student identity for anonymous questions, quick
 answers, reactions or confusion; the CSV must keep anonymous questions anonymous and escape
 formula-like cells; students list only their own questions with the answered status.
@@ -138,7 +138,7 @@ async def test_summary_after_class(shino_class, clock):
     assert qq["answer_count"] == 2 and sorted(a["text"] for a in qq["answers"]) == ["@self", "loops"]
     assert s["reactions"] == {"thumbs_up": 2, "clear": 0, "too_fast": 1, "too_slow": 0}
     assert s["reactions_total"] == 3
-    # different students, and when; nothing is on after the class (S38g)
+    # different students, and when; nothing is on after the class
     assert s["reaction_people"] == s["reactions"] and s["reactors"] == 3
     assert s["reactions_active"] == {"thumbs_up": 0, "clear": 0, "too_fast": 0, "too_slow": 0}
     assert s["reaction_timeline"] and s["reaction_timeline"][0]["counts"]["thumbs_up"] == 2
@@ -255,7 +255,7 @@ async def test_csv_keeps_anonymous_question_text_but_not_author(shino_class, clo
         assert who[key] not in r.text
 
 
-# ── a student's own questions (S36) ───────────────────────────────────────
+# ── a student's own questions ─────────────────────────────────────────────
 
 async def test_student_lists_own_past_questions(shino_class, clock):
     c = shino_class

@@ -1,5 +1,5 @@
 """
-Test data for the student insights E2E flow (plan-shino.md S67, mobile/student/e2e/insights.yaml).
+Test data for the student insights E2E flow (mobile/student/e2e/insights.yaml).
 
     python scripts/e2e_student_insights.py setup    [--student student4@example.com] [--api http://127.0.0.1:8000]
     python scripts/e2e_student_insights.py teardown
@@ -173,7 +173,7 @@ async def teardown() -> None:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Test data for the student insights E2E flow (S67).")
+    parser = argparse.ArgumentParser(description="Test data for the student insights E2E flow.")
     parser.add_argument("action", choices=["setup", "teardown"])
     parser.add_argument("--student", default="student4@example.com")
     parser.add_argument("--api", default=os.environ.get("E2E_API_URL", "http://127.0.0.1:8000"))

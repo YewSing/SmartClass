@@ -1,5 +1,5 @@
-"""S61: lecturer analytics — class dashboard, student view, CSV (FR-703, FR-704, FR-707, FR-714, FR-716).
-Data goes in through M3/M5/M6 as in the S60 tests; the views read it back over HTTP."""
+"""Lecturer analytics — class dashboard, student view, CSV (FR-703, FR-704, FR-707, FR-714, FR-716).
+Data goes in through M3/M5/M6 as in the indicator tests; the views read it back over HTTP."""
 import csv
 import io
 import json
@@ -44,7 +44,7 @@ async def admin_user_id() -> int:
 
 
 async def full_term(c):
-    """S60's four weeks plus class events, three graded quizzes (student 1: 100, 100, 0) and one game."""
+    """The indicator tests' four weeks plus class events, three graded quizzes (student 1: 100, 100, 0) and one game."""
     s1, s2, *_ = c.student_ids
     w = await term(c)
     await events(w[0], (s1, "poll_voted", False), (s1, "question_asked", False), (s1, "question_asked", True),

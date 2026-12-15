@@ -1,4 +1,4 @@
-"""Persist notification events (FR-205, FR-209, FR-216) — S10.
+"""Persist notification events (FR-205, FR-209, FR-216).
 
 `deliver` is what `app.services.notify.emit` calls. It opens its own database session (events are
 raised after the caller's commit), stores one row per recipient and drops duplicates: the same

@@ -1,4 +1,4 @@
-"""S30: m5_interaction_sessions (FR-501, FR-502), interaction tied to the M3 class session.
+"""m5_interaction_sessions (FR-501, FR-502), interaction tied to the M3 class session.
 
 Revision ID: d2e3f4a5b6c7
 Revises: c1d2e3f4a5b6

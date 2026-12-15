@@ -1,4 +1,4 @@
-"""A student's quizzes (FR-607) — S43; graded attempts (FR-607, FR-608) — S44; results (FR-616) — S46.
+"""A student's quizzes (FR-607); graded attempts (FR-607, FR-608); results (FR-616).
 Own data of enrolled courses only (NFR-04)."""
 from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy import select
@@ -25,7 +25,7 @@ async def my_quizzes(db: AsyncSession = Depends(get_db), actor: User = Depends(_
     return QuizCardListOut(quizzes=await quiz_cards.list_cards(db, student_id))
 
 
-# ── graded attempts — S44 ────────────────────────────────────────────────────
+# ── graded attempts ──────────────────────────────────────────────────────────
 
 @router.post("/{quiz_id}/attempt", response_model=AttemptOut)
 async def start_attempt(quiz_id: int, response: Response, db: AsyncSession = Depends(get_db),
@@ -62,7 +62,7 @@ async def submit_attempt(quiz_id: int, db: AsyncSession = Depends(get_db), actor
     return await quiz_attempts.submit(db, actor, quiz_id)
 
 
-# ── the result (FR-616) — S46 ────────────────────────────────────────────────
+# ── the result (FR-616) ──────────────────────────────────────────────────────
 
 @router.get("/{quiz_id}/result", response_model=StudentResultOut)
 async def my_result(quiz_id: int, db: AsyncSession = Depends(get_db), actor: User = Depends(_student)):

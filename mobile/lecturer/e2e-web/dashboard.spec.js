@@ -1,7 +1,7 @@
-// Lecturer dashboard in the browser (plan-shino.md S20; FR-202, FR-208). Real data: unread urgent and
+// Lecturer dashboard in the browser (FR-202, FR-208). Real data: unread urgent and
 // important notifications sit at the top until opened (a new one arrives live), in one card that shows
 // the newest three and "See all" for the rest. Today's classes are
-// not listed again under the session card (Shino, 2026-11-22). Stubbed API answers: the loading,
+// not listed again under the session card. Stubbed API answers: the loading,
 // error/retry and empty states, the latest-session overview, and the session card's End class /
 // +15 min controls. At 1280 px and at phone width.
 // Seeds devlecturer's notifications with backend/scripts/e2e_notifications.py and restores them after.
@@ -129,7 +129,7 @@ test.describe('at 1280 px', () => {
     await expect(page.getByTestId('announce-sheet').filter({ visible: true })).toHaveCount(0)
   })
 
-  test('running and recent quizzes and students at risk (S80)', async ({ page }) => {
+  test('running and recent quizzes and students at risk', async ({ page }) => {
     await page.route(apiPath('/lecturer/dashboard'), (route) => route.fulfill({
       status: 200, contentType: 'application/json', body: JSON.stringify(dashboardBody({
         quizzes: {

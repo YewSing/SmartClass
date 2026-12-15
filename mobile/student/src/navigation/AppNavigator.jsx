@@ -86,7 +86,7 @@ function AttendanceStack() {
   )
 }
 
-// The student's own learning insights per course (Module 7, plan-shino.md S67)
+// The student's own learning insights per course (Module 7)
 function InsightsStack() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>

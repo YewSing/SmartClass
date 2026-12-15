@@ -1,4 +1,4 @@
-# Student notification centre (plan-shino.md S19; FR-208, FR-209, FR-213, FR-214): the bell shows
+# Student notification centre (FR-208, FR-209, FR-213, FR-214): the bell shows
 # the unread count, opening a notification marks it read and follows its link, "Mark all as read"
 # clears the count, a new notification then arrives live over the websocket, and the general push
 # switch saves.

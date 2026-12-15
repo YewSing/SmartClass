@@ -16,7 +16,7 @@ from app.models.interaction import (
 
 
 class InteractionSessionOut(BaseModel):
-    """The interaction of one class session as the caller sees it (S30)."""
+    """The interaction of one class session as the caller sees it."""
     attendance_session_id: int
     occurrence_id: Optional[int]
     course_code: Optional[str]
@@ -29,7 +29,7 @@ class InteractionSessionOut(BaseModel):
     role: Literal["lecturer", "student"]            # the caller's role in this class
 
 
-# ── live questions (S31, FR-503–FR-506) ─────────────────────────────────────────
+# ── live questions (FR-503–FR-506) ──────────────────────────────────────────────
 
 class QuestionCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -77,7 +77,7 @@ class QuestionListOut(BaseModel):
     questions: list[QuestionOut]
 
 
-# ── live polls (S32, FR-507–FR-509) ─────────────────────────────────────────────
+# ── live polls (FR-507–FR-509) ──────────────────────────────────────────────────
 
 def _clean(v: str, what: str) -> str:
     v = v.strip()
@@ -153,7 +153,7 @@ class PollListOut(BaseModel):
     polls: list[PollOut]
 
 
-# ── quick questions, reactions, confusion (S33, FR-510–FR-515) ──────────────────
+# ── quick questions, reactions, confusion (FR-510–FR-515) ───────────────────────
 
 class QuickQuestionCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -288,7 +288,7 @@ class ConfusionOut(BaseModel):
     topics: list[ConfusionTopicCount]               # most pressed first
 
 
-# ── after class (S36, FR-518, FR-519) ────────────────────────────────────────────
+# ── after class (FR-518, FR-519) ─────────────────────────────────────────────────
 
 class SummaryQuestionCounts(BaseModel):
     asked: int                                      # every question, hidden and anonymous included
@@ -341,7 +341,7 @@ class InteractionSummaryOut(BaseModel):
 
 
 class MyQuestionOut(BaseModel):
-    """One of the student's own past questions (S36)."""
+    """One of the student's own past questions."""
     id: int
     attendance_session_id: int
     occurrence_id: Optional[int]
@@ -371,7 +371,7 @@ class InteractionHistoryCounts(BaseModel):
 
 
 class InteractionHistoryItem(BaseModel):
-    """One class session in the lecturer's Interaction tab (S38d)."""
+    """One class session in the lecturer's Interaction tab."""
     attendance_session_id: int
     occurrence_id: Optional[int]
     course_code: Optional[str]

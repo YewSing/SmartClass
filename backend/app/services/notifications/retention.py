@@ -1,4 +1,4 @@
-"""Notification retention (FR-218) — S15.
+"""Notification retention (FR-218).
 
 A daily background job (started in `app/main.py`) deletes notifications older than
 `NOTIFICATION_RETENTION_DAYS` (default 90), read or not. `NOTIFICATION_RETENTION_INTERVAL_SECONDS`

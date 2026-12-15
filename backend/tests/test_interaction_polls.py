@@ -1,4 +1,4 @@
-"""S32: live polls (FR-507–FR-509, NFR-04, FR-513).
+"""Live polls (FR-507–FR-509, NFR-04, FR-513).
 
 Lecturer creates (2–6 options, single/multiple), starts and closes; students vote once and may
 change their vote until the poll closes; the lecturer sees live counts and chooses whether

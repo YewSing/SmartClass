@@ -1,5 +1,5 @@
 """scripts/check.sh runs the live LLM suite when app/services/quiz/ (M6 prompts) changes, the
-same once-per-state way as app/services/kb/ (S03, T82).
+same once-per-state way as app/services/kb/ (T82).
 
 Runs the real check.sh in a throwaway git repo. The stand-in `python` runs `-c` snippets (the
 hash) with the real interpreter and only logs everything else, so the real tests never run.
@@ -111,7 +111,7 @@ def test_kb_change_still_runs_live(repo):
     assert live_runs(env) == 1
 
 
-# ── S41: a quiz-only change runs only Shino's M6 live tests ───────────────────
+# ── a quiz-only change runs only the M6 live tests ────────────────────────────
 
 def live_commands(env):
     lines = Path(env["FAKE_CALLS"]).read_text().splitlines()

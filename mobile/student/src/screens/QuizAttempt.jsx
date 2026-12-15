@@ -1,4 +1,4 @@
-// A graded quiz attempt (plan-shino.md S51; FR-607, FR-608). The server owns the time: the clock counts
+// A graded quiz attempt (FR-607, FR-608). The server owns the time: the clock counts
 // down from its `remaining_seconds`, every answer is saved as it is given (one save at a time, see
 // `createAutosaver`), and when the clock reaches zero the screen re-reads the attempt, which the server
 // has submitted (or, with a timer per question, moved on to the next question). Leaving the screen

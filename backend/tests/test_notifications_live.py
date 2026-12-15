@@ -1,4 +1,4 @@
-"""S12: live notifications over `WS /notifications/ws` (FR-213).
+"""Live notifications over `WS /notifications/ws` (FR-213).
 
 The websocket is driven in-process through a tiny ASGI client (`WSClient`), so it runs on the
 test's own event loop next to asyncpg; nothing leaves the process.

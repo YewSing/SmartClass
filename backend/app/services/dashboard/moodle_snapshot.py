@@ -1,4 +1,4 @@
-"""Moodle announcements and deadlines (FR-203) — S16.
+"""Moodle announcements and deadlines (FR-203).
 
 On a successful Moodle login the route calls `refresh_on_login(user_id, profile)` once, after its
 own commit. With the user's own transient token (never stored or logged, NFR-05) it reads:
@@ -10,7 +10,7 @@ own commit. With the user's own transient token (never stored or logged, NFR-05)
 
 The result replaces the user's row in `m2_moodle_snapshot` all at once. Any Moodle failure,
 warning, timeout or DB error keeps the previous snapshot and never fails the login. Manual and
-scheduled course syncs never call this. Read side: `get_snapshot` (S18 dashboard).
+scheduled course syncs never call this. Read side: `get_snapshot` (dashboard).
 
 Between logins, `snapshot_refresh_loop` refreshes every active student's snapshot every
 `MOODLE_SNAPSHOT_REFRESH_INTERVAL_SECONDS` with the service token: one read for all their

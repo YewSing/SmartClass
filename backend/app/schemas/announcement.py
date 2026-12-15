@@ -1,4 +1,4 @@
-"""Lecturer announcements (FR-217) — S17."""
+"""Lecturer announcements (FR-217)."""
 import re
 from datetime import datetime
 from typing import Optional

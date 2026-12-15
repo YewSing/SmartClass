@@ -1,6 +1,6 @@
-// Student live class (Module 5, plan-shino.md S38). No React here, so it runs under `npm test`.
-// Data comes from the S31–S36 REST endpoints (shaped for students by the server); WS
-// /interaction/{id}/ws only says which topic changed (S35), and the screen re-reads that topic.
+// Student live class (Module 5). No React here, so it runs under `npm test`.
+// Data comes from the interaction REST endpoints (shaped for students by the server); WS
+// /interaction/{id}/ws only says which topic changed, and the screen re-reads that topic.
 
 // The topics a student's socket can be told about (reactions/confusion go to the lecturer only;
 // `signals` says the lecturer cleared them, so the student's own are re-read)
@@ -94,7 +94,7 @@ export function pollResultsVisible(poll) {
   return !!poll && poll.total_voters != null && (poll.options ?? []).every(o => o.votes != null)
 }
 
-// What the poll card shows (S38f): `pick` to choose (not voted yet, or changing the vote) while it is
+// What the poll card shows: `pick` to choose (not voted yet, or changing the vote) while it is
 // open, else `results`: the options with the result on each one (only when the lecturer shows counts)
 export function pollMode(poll, open, changing) {
   const pollOpen = !!open && poll?.status === 'open'
@@ -144,7 +144,7 @@ export const CONFUSION_TOPIC_MAX_CHARS = 60
 
 export const NO_SIGNALS = { reaction: null, confused: false, topic: null }
 
-// What the student has on after a tap (S38g, like an online meeting): the same reaction again takes it
+// What the student has on after a tap (like an online meeting): the same reaction again takes it
 // back, another one replaces it
 export function afterReactionTap(signals, kind) {
   const s = signals ?? NO_SIGNALS
@@ -157,7 +157,7 @@ export function afterConfusionTap(signals, topic) {
     : { ...s, confused: true, topic: (topic ?? '').trim() || null }
 }
 
-// ─── One-page layout (S38c) ──────────────────────────────────────────────────
+// ─── One-page layout ─────────────────────────────────────────────────────────
 
 const newestFirst = (a, b) =>
   String(b?.created_at ?? '').localeCompare(String(a?.created_at ?? '')) || (b?.id ?? 0) - (a?.id ?? 0)
@@ -181,7 +181,7 @@ export function questionTags(q) {
   return [...(q?.mine ? [{ label: 'Mine', variant: 'blue' }] : []), ...questionBadges(q)]
 }
 
-// ─── Past questions (S36) ─────────────────────────────────────────────────
+// ─── Past questions ───────────────────────────────────────────────────────
 
 // "WIA0000 · 23 Nov" for one of the student's own past questions
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -205,9 +205,9 @@ export function mergeQuestionPages(current, page) {
 // ─── Live client ─────────────────────────────────────────────────────────────
 // Reconnects while the class runs. A 1008 close (bad or expired token) refreshes the token once
 // before reconnecting. After `closed` with reason `class_ended` (or a `connected` saying the class
-// isn't running) the server closes the socket. With `checkStatus` (S38e) the client then re-reads
+// isn't running) the server closes the socket. With `checkStatus` the client then re-reads
 // the class status every `watchMs` and reconnects once it is open again: a lecturer may reopen the
-// class in its slot with the same session id (S38a), or a not-started class may start. Without
+// class in its slot with the same session id, or a not-started class may start. Without
 // `checkStatus` nothing reconnects after the end.
 
 // True when the status read says the class runs again (GET /interaction/{id} answer)

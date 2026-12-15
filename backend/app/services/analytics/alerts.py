@@ -1,4 +1,4 @@
-"""At-risk rule evaluation and alerts (FR-710, FR-711) — S64. Documented in docs/interfaces.md.
+"""At-risk rule evaluation and alerts (FR-710, FR-711). Documented in docs/interfaces.md.
 
 When: the rules of a course are evaluated after one of its class sessions is finalised (closed), after one of its
 graded quizzes gets a score (auto, AI or a lecturer's change), and at least every `ANALYTICS_EVAL_DAILY_HOURS`.
@@ -6,7 +6,7 @@ Nothing in M3 or M6 calls in here: the job (`run_due`, every `ANALYTICS_EVAL_SEC
 course has a *trigger key*: how many of its sessions are closed and the latest `closed_at`, and how many graded-quiz
 answers have a score and the latest `graded_at`. A changed key means something was finalised or graded since the last
 evaluation (a reopened and re-closed session moves `closed_at`; a re-grade moves `graded_at`). The key also holds
-the course's rule settings' `updated_at` (S63), so a threshold change or a rule turned off is acted on next round.
+the course's rule settings' `updated_at`, so a threshold change or a rule turned off is acted on next round.
 
 What: `evaluate_course` runs the course's rules (`rules.evaluate` with `rule_settings.for_course`) on every enrolled
 student's indicators (`indicators.course_indicators`, the three read interfaces only, FR-701) and keeps `m7_alerts`:

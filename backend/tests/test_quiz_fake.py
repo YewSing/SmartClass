@@ -1,4 +1,4 @@
-"""S50: canned quiz replies for E2E runs (`LLM_FAKE=1`, `app/services/quiz/fake.py`).
+"""Canned quiz replies for E2E runs (`LLM_FAKE=1`, `app/services/quiz/fake.py`).
 
 The lecturer web E2E (`quiz-authoring.spec.js`) drafts, regenerates and refines with the fake; these
 tests check its replies pass the same checks as the real LLM's, through the real endpoints, and that

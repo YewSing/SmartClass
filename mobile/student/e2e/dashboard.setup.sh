@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Test data for dashboard.yaml (plan-shino.md S20), run by scripts/e2e-mobile.sh:
+# Test data for dashboard.yaml, run by scripts/e2e-mobile.sh:
 #   setup     seeds three unread notifications for student4 (urgent, important with a link, general)
 #   teardown  removes them and restores student4's own notifications and preferences
-# The Moodle part of the dashboard comes from student4's real sign-in (S16 snapshot), so it isn't seeded.
+# The Moodle part of the dashboard comes from student4's real sign-in (Moodle snapshot), so it isn't seeded.
 # setup runs before the flow logs in, so student4 must already exist in SmartClass.
 set -euo pipefail
 cd "$(dirname "$0")/../../../backend"

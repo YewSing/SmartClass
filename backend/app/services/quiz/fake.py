@@ -1,4 +1,4 @@
-"""Canned AI replies for the quiz prompts when `LLM_FAKE=1` (E2E runs only) — S50.
+"""Canned AI replies for the quiz prompts when `LLM_FAKE=1` (E2E runs only).
 
 M8's `llm.fake_chat` knows nothing of the quiz prompts, so `draft.ask` answers them here instead of
 calling the LLM. Each reply has the shape the real prompt asks for and passes the same checks
@@ -10,7 +10,7 @@ calling the LLM. Each reply has the shape the real prompt asks for and passes th
   "extended" unless the lecturer wants only the material, so both labels show.
 - a refine request changes the questions it names ("question 2") and adds one when it says "add".
 Every question text carries a running number, so a regenerated or added question is always new.
-- grades (S53): by the suggested answer's words the answer has (all, some, none); "some" is flagged.
+- grades: by the suggested answer's words the answer has (all, some, none); "some" is flagged.
 """
 from __future__ import annotations
 
@@ -134,7 +134,7 @@ def _words(text: str) -> set[str]:
 
 
 def grades(messages: list[dict]) -> dict:
-    """S53: a grade for each short answer, by the words it shares with the suggested answer. Every key word
+    """A grade for each short answer, by the words it shares with the suggested answer. Every key word
     → 1 (sure); some → 0.5 with a low confidence, so it is flagged for the lecturer; none → 0 (sure)."""
     user = next(m["content"] for m in messages if m["role"] == "user")
     out = []

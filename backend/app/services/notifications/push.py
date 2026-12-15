@@ -1,9 +1,9 @@
-"""Expo push for urgent and important notifications (FR-210, FR-212) — S13.
+"""Expo push for urgent and important notifications (FR-210, FR-212).
 
 `store.deliver` calls `schedule(ids)` after its commit. The send runs in a background task, so a
 slow or unreachable Expo never delays or fails the request that raised the event. Urgent and
 important notifications are pushed; general ones only to users who turned general push on
-(FR-214, S15; off by default). Only tokens whose platform is in `PUSH_PLATFORMS` are used
+(FR-214; off by default). Only tokens whose platform is in `PUSH_PLATFORMS` are used
 (Android by default: on iOS they arrive in-app and by email, FR-210).
 
 Messages go to `EXPO_PUSH_URL` in batches of at most 100 (Expo's limit). A `DeviceNotRegistered`

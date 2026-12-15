@@ -1,4 +1,4 @@
-"""Student and lecturer dashboards (FR-201, FR-202) — S18; a course's SPeCTRUM page (S20).
+"""Student and lecturer dashboards (FR-201, FR-202); a course's SPeCTRUM page.
 
 Each endpoint reads only the signed-in user's own data (NFR-04); see `services/dashboard/reads.py`.
 """

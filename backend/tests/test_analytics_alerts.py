@@ -1,6 +1,6 @@
-"""S64: at-risk rule evaluation and alerts (FR-710, FR-711).
+"""At-risk rule evaluation and alerts (FR-710, FR-711).
 
-Data goes in through M3/M6 as in the S60-S63 tests; the evaluation job (`alerts.run_due`) runs on a controlled
+Data goes in through M3/M6 as in the indicator and view tests; the evaluation job (`alerts.run_due`) runs on a controlled
 clock. Alerts reach the lecturer as Module 2 notifications (`at_risk.alert`)."""
 from datetime import datetime, timedelta
 

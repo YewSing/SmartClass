@@ -1,6 +1,6 @@
-// The student's own learning insights, one course at a time (plan-shino.md S67; FR-705, FR-706).
+// The student's own learning insights, one course at a time (FR-705, FR-706).
 // Course chips and a time range (whole semester, week, month or custom) at the top; then attendance, engagement in class, graded quizzes, class games and topic
-// mastery (graded and game kept apart). Everything comes from GET /student/me/insights (S62), which only
+// mastery (graded and game kept apart). Everything comes from GET /student/me/insights, which only
 // ever returns the signed-in student's own data. A figure below its minimum reads "Not enough data yet".
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { View, Text, ScrollView, StyleSheet, RefreshControl, ActivityIndicator, TouchableOpacity } from 'react-native'

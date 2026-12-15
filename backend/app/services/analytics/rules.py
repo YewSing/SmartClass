@@ -1,4 +1,4 @@
-"""At-risk rules (FR-708) on one student's indicators — S61 (defaults only).
+"""At-risk rules (FR-708) on one student's indicators (defaults only).
 
 Pure: no DB. `evaluate(indicators)` returns the rules a student meets now, each with the numbers
 behind it. Every rule skips an indicator that is "not enough data" (FR-706).
@@ -11,7 +11,7 @@ behind it. Every rule skips an indicator that is "not enough data" (FR-706).
   needs at least one earlier session with participation above 0.
 
 Defaults come from the settings (`ANALYTICS_RISK_*`); a course's own thresholds and on/off choices (FR-709) are
-loaded by `rule_settings.for_course` (S63). A rule that is off (`enabled`) is never evaluated.
+loaded by `rule_settings.for_course`. A rule that is off (`enabled`) is never evaluated.
 """
 from __future__ import annotations
 

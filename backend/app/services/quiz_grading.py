@@ -1,10 +1,10 @@
-"""Grading graded quizzes (FR-615, NFR-44, NFR-54) — S45.
+"""Grading graded quizzes (FR-615, NFR-44, NFR-54).
 
 - Multiple choice: `on_submit`, in the transaction that submits the attempt (`quiz_timer.submit`'s callers).
 - Short answers: the AI, in the background. `grade_pending` (every `QUIZ_GRADE_SECONDS`) takes the pending
   ones (`is_pending`) from the table, so nothing is lost when the server restarts or the AI is down: they
   stay pending and are tried again. No lock or transaction is held while the LLM works.
-- Games (S48): `game.engine` grades multiple choice when a question is revealed. The short answers are graded
+- Games: `game.engine` grades multiple choice when a question is revealed. The short answers are graded
   here from then on (`engine` sets their `grade_after`) and earn their points with it.
 - The scores are final. The lecturer may change a short answer's score with feedback (`change_score`); the
   AI never writes over a score that is there.
@@ -186,7 +186,7 @@ async def quiz_grading_loop() -> None:
 _sleep = asyncio.sleep   # tests replace this (not asyncio.sleep itself)
 
 
-# ── short answers: the lecturer (S45) ─────────────────────────────────────
+# ── short answers: the lecturer ───────────────────────────────────────────
 
 def _state(answer: QuizAnswer) -> ShortAnswerState:
     if answer.score is None:

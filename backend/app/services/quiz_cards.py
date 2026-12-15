@@ -1,4 +1,4 @@
-"""A student's quiz cards (FR-607) — S43.
+"""A student's quiz cards (FR-607).
 
 Published and closed quizzes of the courses the student is enrolled in. A card says what the quiz is
 and what the student can do with it; it carries nothing of its questions (NFR-41) except how many.

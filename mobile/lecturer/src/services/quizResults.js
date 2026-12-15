@@ -1,6 +1,6 @@
-// Quiz results and short-answer review (Module 6, plan-shino.md S53; FR-616, FR-617): labels, the
+// Quiz results and short-answer review (Module 6; FR-616, FR-617): labels, the
 // score distribution, per-question rows, the release choice and the re-score form. Pure functions, so
-// they're unit-tested (quizResults.test.js). The server (S45/S46) checks everything again.
+// they're unit-tested (quizResults.test.js). The server checks everything again.
 
 export const FEEDBACK_MAX = 1000
 export const SCORE_STEPS = [0, 0.25, 0.5, 0.75, 1]       // a share of the question's one mark
@@ -165,7 +165,7 @@ export function releaseBody(choiceKey, r) {
   return c ? { marks: c.marks, answers: c.answers } : null
 }
 
-// ── short answers (S45) ────────────────────────────────────────────────────
+// ── short answers ──────────────────────────────────────────────────────────
 
 const STATE = {
   flagged: { label: 'Check this', variant: 'orange' },
