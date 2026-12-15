@@ -51,7 +51,9 @@ Built in T44 (2026-11-13): `emit` exists, logs only, and raises `attendance.reco
 prefer a different one (e.g. with a priority level: urgent / important / general), say so here
 before T44 is built.
 
-**Status / reply:** open
+**Status / reply:** done (Shino, 2026-12-15). `emit(event, user_ids, payload)` works as it is; the priority comes from
+the event type. All four events are delivered in the app, and the important ones also by push and email. Details are in
+`docs/interfaces.md` ("Module 2 notification events").
 
 ---
 
@@ -79,8 +81,8 @@ and deadlines (FR-203): `MoodleProfile.moodle_token` (the user's own token, hidd
 in `moodle_auth.authenticate`) and one call in `POST /auth/moodle-login` after its commit,
 `moodle_snapshot.refresh_on_login(user.id, profile)`, which clears the token and never raises. Login
 behaviour is unchanged (your `test_moodle_login.py` passes unchanged). `configure_moodle.php` also
-allows `mod_forum_get_forums_by_courses`, `mod_forum_get_forum_discussions` and
-`core_calendar_get_calendar_events` in the `smartclass` service. Details in `docs/interfaces.md`.
+allows `mod_forum_get_forums_by_courses`, `mod_forum_get_forum_discussions`,
+`core_calendar_get_calendar_events` and `mod_forum_add_discussion` in the `smartclass` service. Details in `docs/interfaces.md`.
 
 **Status / reply:** open (for information)
 
@@ -155,11 +157,26 @@ FYI, no request. On Shino's instruction (NFR-27), tappable parts shared by both 
 
 ## Open issue already raised
 
-- `GET /lecturer/analytics` (M7) lets any lecturer read any class's analytics (NFR-04). Details
-  and the suggested fix are under Module 7 in `docs/requirements/functional-requirements.md`.
+- `GET /lecturer/analytics` (M7) lets any lecturer read any class's analytics (NFR-04, FR-714).
   Reply (Shino, 2026-11-21): the endpoint was removed in plan-shino.md S02; the rebuilt class
   views (S61) check `ensure_teaches_occurrence` (FR-714).
 
 ## Note for Yew Sing — requirement numbers of Modules 2 and 6 changed — 2026-12-15
 
 FYI, no request. Removed requirements left gaps, so the numbers were closed up: FR-615 → 614, 616 → 615, 618 → 616, 619 → 617, 620 → 618 (the answers interface for your Module 8), 621 → 619, and NFR-44–61 → NFR-43–60. FR-204 is now a course's Moodle page in the app. FR-609 and your own FRs and NFRs are unchanged.
+
+## Note for Yew Sing — merge of Modules 2, 5, 6 and 7 — 2026-12-15
+
+After pulling `main`:
+
+1. `cd backend && pip install -r requirements.txt` (new: `openpyxl`), then `alembic upgrade head`.
+2. Run `npm install --legacy-peer-deps` in `mobile/student` and `mobile/lecturer`.
+3. Run `backend/moodle/scripts/setup.sh` again, so the Moodle service allows the forum and calendar functions.
+4. Optional: the `SMTP_*` settings for email (README step 3). Everything starts without them.
+
+Two things in your AP2 files:
+- `docs/diagrams/build_lucid.py` now places the 26 new tables on the ERD, and the import file is rebuilt. The PNG
+  exports are still the old ones: export the ERD and architecture pages from Lucidchart again if you need current pictures.
+- `test_docs_report.py` counts only your flows and specs (your report's 16 and 11 are unchanged); Shino's are listed in the test.
+
+**Status / reply:** open (for information)

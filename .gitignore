@@ -69,3 +69,8 @@ docs/private/
 
 # Demo data manifest (backend/scripts/demo_data.py)
 backend/scripts/.demo_data.json
+
+# Codex backup tooling (local only)
+.codex/
+.agents/
+AGENTS.md

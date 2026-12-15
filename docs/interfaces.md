@@ -1,15 +1,34 @@
-# Interfaces Yew Sing's modules give Shino's modules
+# Interfaces between the modules
 
-This page lists the Python functions Shino's modules may call to read data Yew Sing's modules
-own. It is plain English on purpose: the code is the source of truth, this page says what to
+This page lists the Python functions and endpoints one person's modules offer the other's, and the
+API of Shino's modules (2, 5, 6, 7). It is plain English on purpose: the code is the source of truth, this page says what to
 expect from it. Fields may be added; names are not changed without a note in
 `docs/requests-for-shino.md`.
 
-Three interfaces so far:
+Contents:
 
+- **Access checks** every caller uses first (NFR-04) — below.
 - **Attendance read interface for Module 7 (FR-313)** — below.
 - **Course knowledge base retrieval for Module 6 (FR-814, T88)** — below.
-- **Notification hook for Module 2 (FR-406, T44)** — below.
+- **Notification hook for Module 2 (FR-406, T44)** and the live WebSocket channels — below.
+- **Module 2** (notifications, dashboards, announcements), **Module 5** (interaction), **Module 6** (quizzes,
+  live games) and **Module 7** (analytics) — after the notification hook.
+- **What Module 8 can use from Module 6** (FR-820–FR-824) — at the end.
+
+---
+
+## Access checks (NFR-04)
+
+**File:** `backend/app/core/deps.py`
+
+| Helper | Use | Result |
+|---|---|---|
+| `get_current_user` | FastAPI dependency | the signed-in, active `User`; 401 otherwise |
+| `require_role(*roles)` | `Depends(require_role("lecturer", "admin"))` | the `User`; 403 if their role is not listed |
+| `ensure_teaches_occurrence(db, actor, occurrence_id)` | `await` it inside a handler | the caller's `Lecturer` row; 403 unless they are the class's assigned lecturer |
+
+`ensure_teaches_occurrence` refuses admins too, so a handler that also lets admins in calls it only
+when `actor.role == "lecturer"`. The interfaces below do no permission checks of their own.
 
 ---
 
@@ -136,7 +155,7 @@ Yew Sing did not edit `analytics.py` because M7 belongs to Shino.
 async def search(course_id: int, query: str, k: int = 8) -> list[Passage]
 ```
 
-Returns the top-k passages for `query` within one course. Module 6 (AI quiz generation)
+`search` returns the top-k passages for `query` within one course. Module 6 (AI quiz generation)
 uses this to draft questions from a course's materials without parsing them itself.
 
 Each `Passage` (from `app.services.kb.search`) carries its source so citations and quiz
@@ -167,7 +186,7 @@ async def emit(event: str, user_ids: Iterable[int], payload: dict) -> None
 
 Yew Sing's modules raise a notification event here and Module 2 delivers it (push, in-app or
 email). Since S10 it **stores an in-app notification** per recipient (`m2_notifications`, see
-"Module 2 notification events" below); push/email follow in S13/S14. It **never raises**, so a
+"Module 2 notification events" below) and sends urgent and important ones by push and email. It **never raises**, so a
 notification can never fail the request that raised it. `user_ids` are `users.id`, not
 `students.id` or `lecturers.id`. The payload is never logged: it holds names and matric numbers
 (NFR-02 / PDPA).
@@ -177,9 +196,12 @@ notification can never fail the request that raised it. `user_ids` are `users.id
 | Event | To | Payload fields |
 |---|---|---|
 | `attendance.recorded` | the student | `session_id`, `course_code`, `course_name`, `status` (`present` \| `late`), `detected_at`, `source` (`recognition` \| `student_flag`), `message` |
+| `attendance.flagged` | the class's lecturer | `session_id`, `course_code`, `flag_id` |
+| `face_enrolment.pending_review` | lecturers of the student's courses | `enrolment_id` |
+| `face_enrolment.result` | the student | `enrolment_id`, `status` (`approved` \| `rejected`) |
 
-`attendance.flagged` and `face_enrolment.pending_review` / `face_enrolment.result` (R1 in
-`docs/requests-for-shino.md`) are not raised through `emit` yet.
+The last three are raised through `app/services/notifications/hooks.py` (see below). Modules 2, 5, 6 and 7
+raise the other events of the next table.
 
 ### Module 2 notification events (S10, Shino)
 
@@ -433,11 +455,12 @@ course whose shortname is the course code, not stored). 404 when the course has 
 
 ### Live channels (until M2)
 
-The apps can also listen on WebSockets directly:
+The apps can also listen on WebSockets directly. Each message is JSON with an `event` field.
 
-- Lecturers: `/ws/sessions/{id}?token=<access JWT>` — the session's live feed (`attendance_update`,
-  `attendance_flagged`, `attendance_flag_resolved`, `session_closed`, ...). Only the lecturer who
-  teaches the class may connect.
+- Lecturers: `/ws/sessions/{id}?token=<access JWT>` — one session's live feed. Only the lecturer who
+  teaches the class may connect. Events: `session_state` (sent once on connect: counts and the
+  class list), `attendance_update`, `attendance_alert` (low attendance), `attendance_override`,
+  `attendance_flagged`, `attendance_flag_resolved`, `moodle_sync`, `session_closed`.
 - Students: `/ws/me?token=<access JWT>` — the student's own events (`connected`,
   `attendance_recorded`, `attendance_flag_resolved`). Only an active student may connect; anyone
   else is closed with code 1008.
@@ -1282,3 +1305,15 @@ No matric no, name or student id in the reply. Every indicator carries `enough_d
   student's courses from `GET /classes` (one chip per `course_id`) and shows this reply per course; a figure with
   `enough_data: false` reads "Not enough data yet" while its raw counts stay visible. E2E data:
   `backend/scripts/e2e_student_insights.py setup|teardown` (courses E2E067 with data, E2E068 without, for student4).
+
+---
+
+## What Module 8 can use from Module 6 (FR-820–FR-824)
+
+| Needed | Function in `app/services/quiz_read.py` |
+|---|---|
+| whether a student has an active graded quiz attempt in a course (FR-820) | `has_active_graded_attempt` |
+| a student's answers per question, with the topic, source and whether they were right (FR-821–FR-823) | `student_answers` |
+| the whole class's answers, for lecturers (FR-824) | `course_answers` |
+
+They are described under "Quiz read interface for Modules 7 and 8" above. Module 8 does not call them yet.
