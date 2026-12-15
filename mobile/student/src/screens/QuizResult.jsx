@@ -1,4 +1,4 @@
-// The student's own result of a graded quiz (plan-shino.md S51; FR-618). Shows only what the lecturer
+// The student's own result of a graded quiz (plan-shino.md S51; FR-616). Shows only what the lecturer
 // released: the server sends null for a part that isn't out, and a question's mark, reason and feedback
 // only when both marks and answers are out. Never ranked against classmates (FR-605, FR-613).
 import { useCallback, useEffect, useRef, useState } from 'react'

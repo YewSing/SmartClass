@@ -5,7 +5,7 @@ Built only from `indicators` (S60) and `attendance_read`; never writes.
 - Whose data: the caller's only. `my_insights` takes the signed-in `User` and finds their `students` row
   itself; nothing a request sends can name another student, so another student's data can't be read.
 - Which course: one the student is enrolled in now (403 otherwise, also for an unknown course).
-- Quiz figures use `audience="student"`: only released results count (FR-618). Graded and game quiz
+- Quiz figures use `audience="student"`: only released results count (FR-616). Graded and game quiz
   performance and topic mastery stay apart (FR-702).
 - Anonymous questions are not counted per student (FR-713), as in every M7 figure.
 """
@@ -44,7 +44,7 @@ class AttendanceMark:
 
 @dataclass(frozen=True)
 class TopicMasteryByType:
-    graded: tuple[TopicMastery, ...]   # released graded quizzes only (FR-618)
+    graded: tuple[TopicMastery, ...]   # released graded quizzes only (FR-616)
     game: tuple[TopicMastery, ...]
 
 

@@ -388,7 +388,7 @@ async def test_a_token_claiming_lecturer_does_not_help_a_student(shino_class):
     {"type": "short", "options": None, "answer": None},        # a short answer needs a suggestion
     {"type": "short", "suggested_answer": "x"},                # ...and no options
     {"origin": "made_up"},
-    {"origin": "from_material"},                               # needs its source (NFR-48)
+    {"origin": "from_material"},                               # needs its source (NFR-47)
     {"origin": "from_material", "source_file": "a.pdf"},
     {"text": ""},
 ])

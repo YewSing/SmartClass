@@ -158,7 +158,7 @@ class Settings(BaseSettings):
     QUIZ_DEFAULT_QUESTION_SECONDS: int = 30    # timer of a new quiz, per question (5-600)
     QUIZ_DEFAULT_QUIZ_SECONDS: int = 1800      # ...or for the whole quiz (60-14400)
     QUIZ_MAX_QUESTIONS: int = 50               # in one quiz
-    QUIZ_SWEEP_SECONDS: float = 1.0            # submits attempts whose time is up (NFR-47: within 2 s); <= 0 = off
+    QUIZ_SWEEP_SECONDS: float = 1.0            # submits attempts whose time is up (NFR-46: within 2 s); <= 0 = off
     # live game (S48, FR-610-FR-612): a right answer earns the base points, plus the speed points x the share
     # of the question's time that was left (rounded down) when the quiz has the speed bonus on
     QUIZ_GAME_BASE_POINTS: int = 100
@@ -171,16 +171,16 @@ class Settings(BaseSettings):
     QUIZ_DRAFT_MAX_PASSAGES: int = 16          # course passages sent to the LLM
     QUIZ_DRAFT_PLAN_TOKENS: int = 2000         # output budgets (thinking models reason inside them)
     QUIZ_DRAFT_OUTPUT_TOKENS: int = 9000
-    # AI grading of short answers (S45, FR-616, FR-617, NFR-45)
+    # AI grading of short answers (S45, FR-615, NFR-44)
     QUIZ_GRADE_SECONDS: float = 2.0            # looks for answers to grade; <= 0 = off
-    QUIZ_GRADE_RETRY_SECONDS: int = 60         # ...again after the provider failed (NFR-55)
+    QUIZ_GRADE_RETRY_SECONDS: int = 60         # ...again after the provider failed (NFR-54)
     QUIZ_GRADE_RETRY_MAX_SECONDS: int = 3600   # longest wait for an answer whose grades keep coming back unusable
     QUIZ_GRADE_CONCURRENCY: int = 4            # LLM calls at a time
     QUIZ_GRADE_BATCH: int = 10                 # answers of one student per call
     QUIZ_GRADE_OUTPUT_TOKENS: int = 3000
     QUIZ_GRADE_CONFIDENT: float = 0.7          # a score the AI is less sure of is flagged for the lecturer
     QUIZ_RELEASE_SECONDS: float = 5.0          # looks for quizzes whose results come out by themselves; <= 0 = off
-    QUIZ_MOST_MISSED: int = 5                  # questions in the lecturer's most-missed list (S46, FR-619)
+    QUIZ_MOST_MISSED: int = 5                  # questions in the lecturer's most-missed list (S46, FR-617)
 
     # ── Module 7: learning analytics (S60, FR-702, FR-706) ───────────────────
     # Below these an indicator is "not enough data" (shown as such, never alerted on).

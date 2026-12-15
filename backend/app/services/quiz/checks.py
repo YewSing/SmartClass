@@ -1,5 +1,5 @@
 """Validation of what the LLM returns for a quiz draft (FR-601–FR-603, S41), its changes (FR-604, S42)
-and the grades of short answers (FR-616, S45).
+and the grades of short answers (FR-615, S45).
 
 Everything the model says is checked here before anything is saved. A `ValueError` message is sent
 back to the model for its one corrected try, so it says plainly what is wrong.
@@ -272,7 +272,7 @@ def check_changes(data: dict, passages: list[Passage], texts: list[str], *, only
     return out
 
 
-# ── grades of short answers (FR-616) ─────────────────────────────────────────
+# ── grades of short answers (FR-615) ─────────────────────────────────────────
 
 _Share = Annotated[float, Field(strict=True, ge=0, le=1, allow_inf_nan=False)]
 

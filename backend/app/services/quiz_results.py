@@ -1,4 +1,4 @@
-"""Results of graded quizzes: the student's own (FR-618) and the lecturer's (FR-619) — S46.
+"""Results of graded quizzes: the student's own (FR-616) and the lecturer's (FR-617) — S46.
 
 Every question is worth one mark. An answer's score is its share of that mark (`quiz_grading`); a question
 without an answer scores 0; a pending short answer isn't counted until it is graded.

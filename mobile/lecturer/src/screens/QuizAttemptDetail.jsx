@@ -1,4 +1,4 @@
-// One student's attempt at a graded quiz, for the lecturer (Module 6, FR-617/FR-619). An
+// One student's attempt at a graded quiz, for the lecturer (Module 6, FR-617). An
 // "Attempt" card with the student's total and status, then every
 // question in the quiz's order: the options with the student's choice and the right one, or their short
 // answer beside the ideal answer, each with its verdict and score. A short answer's score can be changed

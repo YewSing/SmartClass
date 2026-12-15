@@ -1,4 +1,4 @@
-"""S45: grading (FR-616, FR-617, NFR-55) and the `quiz.graded` notification (FR-206).
+"""S45: grading (FR-615, NFR-54) and the `quiz.graded` notification (FR-206).
 
 The LLM is scripted here, or replayed from the replies the live tests recorded.
 """
@@ -269,7 +269,7 @@ async def test_a_game_is_not_graded_here(shino_class, grader):
     await set_score(c, quiz, answer, expect=409)
 
 
-# ── when the AI fails (NFR-55) ───────────────────────────────────────────────
+# ── when the AI fails (NFR-54) ───────────────────────────────────────────────
 
 async def retext(answer_text, new):
     async with AsyncSessionLocal() as s:
@@ -396,7 +396,7 @@ async def test_unusable_grades_are_malformed_output(monkeypatch):
         await grading.grade([grading.ShortAnswer("Q?", "A", "B")])
 
 
-# ── the lecturer (FR-617) ────────────────────────────────────────────────────
+# ── the lecturer (S45) ────────────────────────────────────────────────────
 
 @db
 async def test_the_lecturer_lists_the_short_answers(shino_class, grader, clock):     # noqa: F811

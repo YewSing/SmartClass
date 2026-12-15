@@ -48,7 +48,7 @@ FEEDBACK_MAX_CHARS = 1000
 class Quiz(Base):
     """`timer_seconds` is per question or for the whole quiz, by `timer_mode`; a game is always per
     question (FR-606). `release` says when the results come out (by the lecturer's hand, or when the
-    quiz closes) and `release_marks`/`release_answers` which parts (FR-618, S46); until then both
+    quiz closes) and `release_marks`/`release_answers` which parts (FR-616, S46); until then both
     stay hidden. `speed_bonus` is used by game quizzes only (FR-612). `ai_scope` is what the AI may
     draft from (`schemas.quiz.AiScope`, S42), so later AI changes keep to it; null = no limit.
     `released_at` is set by `quiz_release.release` (S45)."""
@@ -92,7 +92,7 @@ class Quiz(Base):
 
 class QuizQuestion(Base):
     """An MCQ has `options` and `answer` (index of the correct one); a short answer has
-    `suggested_answer`. `from_material` questions name their source file and page (FR-603, NFR-48).
+    `suggested_answer`. `from_material` questions name their source file and page (FR-603, NFR-47).
     Never sent to students as is (NFR-41): `answer`, `suggested_answer`, `explanation` are hidden."""
     __tablename__ = "m6_questions"
     __table_args__ = (

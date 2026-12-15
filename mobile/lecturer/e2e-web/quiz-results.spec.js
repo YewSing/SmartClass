@@ -1,4 +1,4 @@
-// Lecturer quiz results and short-answer review (plan-shino.md S53; FR-617–FR-619), on the live results
+// Lecturer quiz results and short-answer review (plan-shino.md S53; FR-616, FR-617), on the live results
 // page: the Live results card, then Student attempts / Questions tabs;
 // a student's attempt opens on its own page with every question.
 // backend/scripts/e2e_quiz_results.py publishes the graded quiz "E2E Results quiz" in WIA0000 (two

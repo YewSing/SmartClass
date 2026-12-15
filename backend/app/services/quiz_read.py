@@ -1,11 +1,11 @@
-"""Read interfaces over Module 6's quizzes for Module 8 (FR-609, FR-620) and Module 7 (FR-621) — S47.
+"""Read interfaces over Module 6's quizzes for Module 8 (FR-609, FR-618) and Module 7 (FR-619) — S47.
 Documented in docs/interfaces.md ("Quiz read interface for Modules 7 and 8").
 
 Rules:
 - Only submitted attempts of students enrolled in the course now. So nothing of a game shows before the
   student's attempt in it is submitted, which the game does when it ends.
 - `audience` says who will see the figures. "lecturer": everything. "student": the student themselves, so only
-  what the lecturer has released (FR-618, NFR-41): a graded score once the marks are out; a graded quiz's
+  what the lecturer has released (FR-616, NFR-41): a graded score once the marks are out; a graded quiz's
   answers and topics once marks and answers both are, as each of them gives the other away. Games have
   nothing to release. The `course_*` functions are for lecturers.
 - A graded question the student left unanswered is a row with `answered` False and counts as not correct. A
@@ -219,7 +219,7 @@ def _released_to_student(quiz: Quiz) -> tuple[bool, bool]:
     return marks, marks and answers
 
 
-# ── answers (FR-620) ─────────────────────────────────────────────────────────
+# ── answers (FR-618) ─────────────────────────────────────────────────────────
 
 def _answer(taken: _Taken, question: QuizQuestion, number: int, answer: QuizAnswer | None) -> StudentQuizAnswer:
     if answer is None:
@@ -273,7 +273,7 @@ async def course_answers(db: AsyncSession, course_id: int, from_date: date | Non
     return await _answers(db, await _taken(db, course_id=course_id, from_date=from_date, to_date=to_date))
 
 
-# ── graded scores (FR-621) ───────────────────────────────────────────────────
+# ── graded scores (FR-619) ───────────────────────────────────────────────────
 
 async def _scores(db: AsyncSession, taken: list[_Taken]) -> list[GradedScore]:
     given = await _answers_of(db, taken)
@@ -304,7 +304,7 @@ async def course_graded_scores(db: AsyncSession, course_id: int, from_date: date
                                           to_date=to_date))
 
 
-# ── topics (FR-621, FR-702) ──────────────────────────────────────────────────
+# ── topics (FR-619, FR-702) ──────────────────────────────────────────────────
 
 def _topics(answers: list[StudentQuizAnswer]) -> list[TopicResult]:
     groups: dict[tuple, list[StudentQuizAnswer]] = defaultdict(list)
@@ -338,7 +338,7 @@ async def course_topic_results(db: AsyncSession, course_id: int, from_date: date
     return _topics(await course_answers(db, course_id, from_date, to_date))
 
 
-# ── game participation (FR-621, FR-702) ──────────────────────────────────────
+# ── game participation (FR-619, FR-702) ──────────────────────────────────────
 
 async def _participation(db: AsyncSession, *, course_id: int | None = None, student_id: int | None = None,
                          from_date: date | None = None, to_date: date | None = None) -> list[GameParticipation]:

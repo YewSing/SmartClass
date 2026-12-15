@@ -1,5 +1,5 @@
 """Quiz settings and questions (FR-603–FR-606) — S40; draft review (FR-604) — S42; short-answer
-scores (FR-616, FR-617) — S45; results (FR-618, FR-619) — S46."""
+scores (FR-615) — S45; results (FR-616, FR-617) — S46."""
 import unicodedata
 from datetime import datetime
 from typing import Annotated, Literal, Optional
@@ -524,7 +524,7 @@ class CourseLeaderboardOut(BaseModel):
     mine: Optional[CourseLeaderboardEntryOut]
 
 
-# ── short-answer scores, for the lecturer (FR-616, FR-617) — S45 ─────────────
+# ── short-answer scores, for the lecturer (FR-615) — S45 ─────────────
 
 ShortAnswerState = Literal["pending", "flagged", "graded"]
 
@@ -537,7 +537,7 @@ class ScoreIn(BaseModel):
 
 
 class ShortAnswerOut(BaseModel):
-    """Lecturer view of one student's short answer: never for a student (FR-618, NFR-41)."""
+    """Lecturer view of one student's short answer: never for a student (FR-616, NFR-41)."""
     id: int
     student_id: int
     student_name: str
@@ -563,7 +563,7 @@ class ShortAnswerListOut(BaseModel):
     answers: list[ShortAnswerOut]
 
 
-# ── results (FR-618, FR-619) — S46 ───────────────────────────────────────────
+# ── results (FR-616, FR-617) — S46 ───────────────────────────────────────────
 
 class QuizReleaseIn(BaseModel):
     """What students see from now on. Both false takes the results back."""
@@ -618,7 +618,7 @@ class StudentResultQuestionOut(BaseModel):
 
 
 class StudentResultOut(BaseModel):
-    """The student's own result. `marks` and `questions` are null until that part is released (FR-618)."""
+    """The student's own result. `marks` and `questions` are null until that part is released (FR-616)."""
     quiz_id: int
     title: str
     course_code: str

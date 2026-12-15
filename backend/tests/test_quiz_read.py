@@ -1,4 +1,4 @@
-"""S47: read interfaces for M8 (FR-609, FR-620) and M7 (FR-621)."""
+"""S47: read interfaces for M8 (FR-609, FR-618) and M7 (FR-619)."""
 import inspect
 from dataclasses import FrozenInstanceError, fields
 from datetime import date, timedelta
@@ -163,7 +163,7 @@ async def test_any_running_attempt_counts(shino_class):
     assert await active(c) is True
 
 
-# ── answers (FR-620) ─────────────────────────────────────────────────────────
+# ── answers (FR-618) ─────────────────────────────────────────────────────────
 
 async def test_answers_carry_topic_source_and_type(shino_class, grader):     # noqa: F811
     c = shino_class
@@ -320,7 +320,7 @@ async def test_the_course_filter(shino_class):
         assert [x.course_code for x in await ask(name, other)] == ["SH202"]
 
 
-# ── what the student may see (FR-618, NFR-41) ────────────────────────────────
+# ── what the student may see (FR-616, NFR-41) ────────────────────────────────
 
 @pytest.mark.parametrize(("parts", "score", "full"), [
     (None, False, False), (NEITHER, False, False), (MARKS, True, False), (ANSWERS, False, False), (BOTH, True, True)])
@@ -372,7 +372,7 @@ async def test_the_audience_must_be_chosen(shino_class, name):
     assert inspect.signature(getattr(quiz_read, name)).parameters["audience"].default is inspect.Parameter.empty
 
 
-# ── graded scores with dates (FR-621) ────────────────────────────────────────
+# ── graded scores with dates (FR-619) ────────────────────────────────────────
 
 async def test_graded_scores(shino_class, grader, clock):     # noqa: F811
     c = shino_class
@@ -464,7 +464,7 @@ async def test_a_range_the_wrong_way_round(shino_class):
             await ask(name, first, **days)
 
 
-# ── topics (FR-621, FR-702) ──────────────────────────────────────────────────
+# ── topics (FR-619, FR-702) ──────────────────────────────────────────────────
 
 async def test_topics_keep_graded_and_game_apart(shino_class, grader):     # noqa: F811
     c = shino_class
@@ -496,7 +496,7 @@ async def test_topics_add_up_over_quizzes_and_are_per_student(shino_class):
         ("SH000001", "Topicword", 2, 2, 1.0), ("SH000002", "Topicword", 2, 1, 0.5)]
 
 
-# ── game participation (FR-621, FR-702) ──────────────────────────────────────
+# ── game participation (FR-619, FR-702) ──────────────────────────────────────
 
 async def test_game_participation(shino_class):
     c = shino_class

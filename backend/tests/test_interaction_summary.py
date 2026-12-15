@@ -1,4 +1,4 @@
-"""S36: after class — session summary, CSV export, a student's own questions (FR-518–FR-520).
+"""S36: after class — session summary, CSV export, a student's own questions (FR-518, FR-519).
 
 The class is run through the real endpoints (S31–S33) and ended through M3's own service. The
 summary must show what happened without any student identity for anonymous questions, quick
@@ -255,7 +255,7 @@ async def test_csv_keeps_anonymous_question_text_but_not_author(shino_class, clo
         assert who[key] not in r.text
 
 
-# ── a student's own questions (FR-520) ───────────────────────────────────────
+# ── a student's own questions (S36) ───────────────────────────────────────
 
 async def test_student_lists_own_past_questions(shino_class, clock):
     c = shino_class

@@ -47,7 +47,7 @@ async def test_own_attendance_engagement_quizzes_and_topics(shino_class):
     e = d["engagement"]
     assert (e["polls_answered"], e["questions"], e["reactions"], e["participation"], e["sessions"]) == (1, 1, 2, 4, 3)
 
-    # graded results are not released yet (FR-618): nothing graded shows, games do
+    # graded results are not released yet (FR-616): nothing graded shows, games do
     assert (d["graded"]["scores"], d["graded"]["average"], d["topic_mastery"]["graded"]) == ([], None, [])
     assert (d["games"]["games_played"], d["games"]["correct_rate"]) == (1, 0.5)
     assert [(t["quiz_type"], t["topic"]) for t in d["topic_mastery"]["game"]] == [("game", "Other"),
@@ -68,7 +68,7 @@ async def test_graded_results_appear_once_released(shino_class):
 
 
 async def test_marks_only_release_keeps_topic_correctness_hidden(shino_class):
-    """FR-618: with marks released but answers not, the score shows but which questions were right doesn't."""
+    """FR-616: with marks released but answers not, the score shows but which questions were right doesn't."""
     c = shino_class
     quiz = await quiz_with(c, mcq=2)
     await take(c, quiz, 2, 0)

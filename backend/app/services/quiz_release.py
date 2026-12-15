@@ -1,4 +1,4 @@
-"""The moment a graded quiz's results come out (FR-618) and its `quiz.graded` notification — S45, S46.
+"""The moment a graded quiz's results come out (FR-616) and its `quiz.graded` notification — S45, S46.
 
 Students see a part (marks, answers) while `released_at` is set and the quiz releases that part
 (`released_parts`); what that shows is in `quiz_results`. `release` is the only way to set `released_at`.

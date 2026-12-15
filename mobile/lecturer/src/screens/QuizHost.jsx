@@ -1,4 +1,4 @@
-// Hosting a live game quiz from the browser (plan-shino.md S52; FR-610–FR-615). The page is made for
+// Hosting a live game quiz from the browser (plan-shino.md S52; FR-610–FR-614). The page is made for
 // the projector: the question with a big countdown, how many players have answered, the controls
 // (start the next question, pause/resume, show the answer now, skip, end), then the reveal (correct
 // option, the class split, the explanation) and the leaderboard. The server runs the game (S48) and

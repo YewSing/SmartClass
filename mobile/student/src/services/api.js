@@ -134,7 +134,7 @@ export const getMySignals = (sessionId) => apiCall('GET', `/interaction/${sessio
 export const getMyQuestions = (before = null, limit = 50) =>
   apiCall('GET', `/student/me/questions?limit=${limit}${before != null ? `&before=${before}` : ''}`)
 
-// ─── Quizzes (Module 6: FR-607, FR-608, FR-618) ───────────────────────────────
+// ─── Quizzes (Module 6: FR-607, FR-608, FR-616) ───────────────────────────────
 // The server times every attempt; a 409 means time is up (or the quiz isn't open).
 
 export const getMyQuizzes = () => apiCall('GET', '/student/me/quizzes')

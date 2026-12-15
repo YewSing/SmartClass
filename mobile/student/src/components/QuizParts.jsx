@@ -1,4 +1,4 @@
-// Pieces of the student's graded quiz screens (plan-shino.md S51; FR-607, FR-608, FR-618).
+// Pieces of the student's graded quiz screens (plan-shino.md S51; FR-607, FR-608, FR-616).
 import { useCallback, useRef, useState } from 'react'
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'

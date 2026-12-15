@@ -1,4 +1,4 @@
-"""S45: grading short answers with the real LLM (FR-616, NFR-49), on questions of the synthetic test course.
+"""S45: grading short answers with the real LLM (FR-615, NFR-48), on questions of the synthetic test course.
 
 Run and record:  cd backend && python -m pytest -m live -q --record-llm tests/live/test_live_quiz_grading.py
 """

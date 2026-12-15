@@ -1,4 +1,4 @@
-// Playing a live game quiz on the phone (plan-shino.md S52; FR-610–FR-615). The server runs the game
+// Playing a live game quiz on the phone (plan-shino.md S52; FR-610–FR-614). The server runs the game
 // (S48): it times each question, takes the first answer only and says whether it was right only at the
 // reveal. This file reads its state: the countdown (from `remaining_seconds`, never the phone clock),
 // what the student may do, the feedback after the reveal, a streak of right answers and the podium.

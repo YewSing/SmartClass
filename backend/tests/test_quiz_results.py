@@ -1,4 +1,4 @@
-"""S46: releasing results (FR-618, NFR-41) and the lecturer's results (FR-619, NFR-50)."""
+"""S46: releasing results (FR-616, NFR-41) and the lecturer's results (FR-617, NFR-49)."""
 import asyncio
 import json
 
@@ -80,7 +80,7 @@ async def taken(c, close=True, **over):
     return quiz
 
 
-# ── what a student sees (FR-618, NFR-41) ─────────────────────────────────────
+# ── what a student sees (FR-616, NFR-41) ─────────────────────────────────────
 
 @pytest.mark.parametrize("parts", [None, NEITHER])
 async def test_nothing_is_shown_before_the_release(shino_class, grader, parts):     # noqa: F811
@@ -439,7 +439,7 @@ async def test_the_release_is_validated(shino_class, grader, body):     # noqa: 
     assert await released_at(quiz) is None
 
 
-# ── the lecturer's results (FR-619) ──────────────────────────────────────────
+# ── the lecturer's results (FR-617) ──────────────────────────────────────────
 
 async def test_results_against_hand_worked_values(shino_class, grader, clock):     # noqa: F811
     c = shino_class

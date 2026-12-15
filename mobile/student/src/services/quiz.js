@@ -1,4 +1,4 @@
-// Graded quizzes on the student app (plan-shino.md S51; FR-607, FR-608, FR-618). The server owns
+// Graded quizzes on the student app (plan-shino.md S51; FR-607, FR-608, FR-616). The server owns
 // every rule: it times the attempt, refuses late answers and submits when time is up. The app only
 // counts down from the server's `remaining_seconds` (phone clocks differ), saves answers one at a
 // time (the server keeps the last save to arrive), and shows what the lecturer has released.

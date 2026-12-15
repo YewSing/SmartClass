@@ -1,4 +1,4 @@
-// Live results of a graded quiz (Module 6, plan-shino.md S53; FR-617–FR-619).
+// Live results of a graded quiz (Module 6, plan-shino.md S53; FR-616, FR-617).
 // The "Live results" card comes first (in progress, submitted, average
 // score; highest/lowest, the quiz's status and Release results / Close now / Back to draft), then the two
 // tabs under it:
@@ -357,7 +357,7 @@ export default function QuizResults({ navigation, route }) {
         )}
       </ScrollView>
 
-      {/* What students see of their result (FR-618) */}
+      {/* What students see of their result (FR-616) */}
       <IxSheet visible={releaseOpen} title="Release results" onClose={() => setReleaseOpen(false)} testID="results-release">
         <Text style={s.help} testID="results-release-text">{rel.text}</Text>
         {rel.canChange ? (

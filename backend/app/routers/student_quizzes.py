@@ -1,4 +1,4 @@
-"""A student's quizzes (FR-607) — S43; graded attempts (FR-607, FR-608) — S44; results (FR-618) — S46.
+"""A student's quizzes (FR-607) — S43; graded attempts (FR-607, FR-608) — S44; results (FR-616) — S46.
 Own data of enrolled courses only (NFR-04)."""
 from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy import select
@@ -62,7 +62,7 @@ async def submit_attempt(quiz_id: int, db: AsyncSession = Depends(get_db), actor
     return await quiz_attempts.submit(db, actor, quiz_id)
 
 
-# ── the result (FR-618) — S46 ────────────────────────────────────────────────
+# ── the result (FR-616) — S46 ────────────────────────────────────────────────
 
 @router.get("/{quiz_id}/result", response_model=StudentResultOut)
 async def my_result(quiz_id: int, db: AsyncSession = Depends(get_db), actor: User = Depends(_student)):

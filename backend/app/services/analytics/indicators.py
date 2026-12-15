@@ -3,7 +3,7 @@ Documented in docs/interfaces.md ("Learning analytics indicators").
 
 Rules:
 - Reads only through the three read interfaces: `attendance_read` (M3, FR-313), `interaction_read`
-  (M5, FR-517) and `quiz_read` (M6, FR-621). Never writes, never commits (FR-701).
+  (M5, FR-517) and `quiz_read` (M6, FR-619). Never writes, never commits (FR-701).
 - Attendance follows FR-308 as `attendance_read` does: Late counts as attended, Excused is neither
   attended nor an absence, only closed sessions count.
 - Participation is counted per closed class session the student was expected at (their records,
@@ -16,7 +16,7 @@ Rules:
   minimum (`ANALYTICS_MIN_*`). Screens show "not enough data" for it and the at-risk rules (S63) skip it.
 - No permission checks: the caller checks the user may see the course (NFR-04, FR-714) first. A
   student's own view must use `student_indicators(..., audience="student")` so unreleased quiz
-  results stay hidden (FR-618).
+  results stay hidden (FR-616).
 Returned objects are frozen dataclasses; fields may be added later but are never renamed or removed.
 """
 from __future__ import annotations
@@ -360,7 +360,7 @@ async def student_indicators(db: AsyncSession, student_id: int, course_id: int, 
                              from_date: date | None = None, to_date: date | None = None,
                              minimums: Minimums | None = None) -> StudentIndicators | None:
     """One student's indicators in one course, or None when they aren't enrolled in it.
-    `audience="student"` for the student's own view: only released quiz results count (FR-618)."""
+    `audience="student"` for the student's own view: only released quiz results count (FR-616)."""
     if audience not in ("student", "lecturer"):
         raise ValueError(f"unknown audience {audience!r}")
     rate = next((r for r in await attendance_read.student_rates(db, student_id, from_date, to_date)

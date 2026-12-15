@@ -836,7 +836,7 @@ and unknown ids); a game is 409; all but the first are 404 before the start. Eve
   `closes_at`; at the deadline itself it is over. Per question, each question's time starts when the one before it
   ends (by `next` or by its timer), so being away never adds time, and moving on early brings `ends_at` forward.
   Over → submitted with `auto_submitted` and `submitted_at` = the deadline: on the next request, or by the sweep
-  every `QUIZ_SWEEP_SECONDS` (1; NFR-47). Closing the quiz by hand submits running attempts at that moment.
+  every `QUIZ_SWEEP_SECONDS` (1; NFR-46). Closing the quiz by hand submits running attempts at that moment.
 - **For code:** read a running attempt through `quiz_timer.settle` (its stored question is as of the last touch);
   `quiz_timer.submit` is the only place an attempt ends, and its callers then call `quiz_grading.on_submit` (S45) in
   the same transaction. Lock order: quiz, then attempt.
@@ -844,7 +844,7 @@ and unknown ids); a game is 409; all but the first are 404 before the start. Eve
   that refer to each other ("All of the above", "Both A and B") keep their order. `m6_answers.option_index` is
   always the question's own option index.
 
-### Grading and release (S45, FR-616)
+### Grading and release (S45, FR-615)
 
 `app/services/quiz_grading.py` (rules, queue, lecturer), `app/services/quiz/grading.py` (the LLM call),
 `app/services/quiz_release.py`. Graded quizzes only.
@@ -857,7 +857,7 @@ and unknown ids); a game is 409; all but the first are 404 before the start. Eve
   LLM call per student (at most `QUIZ_GRADE_BATCH` answers), no student identity sent. The score is final at once;
   a confidence below `QUIZ_GRADE_CONFIDENT` flags it.
 - When the AI is down they stay pending and are tried again every `QUIZ_GRADE_RETRY_SECONDS`; an unusable grade is
-  retried alone, with longer and longer waits (NFR-55).
+  retried alone, with longer and longer waits (NFR-54).
 - `GET /lecturer/quizzes/{id}/short-answers?state=pending|flagged|graded` → `{pending_count, flagged_count, answers:
   [ShortAnswerOut]}`, by question then student; the counts are always of the whole quiz. `ShortAnswerOut`: `{id,
   student_id, student_name, matric_no, question_id, question_text, suggested_answer, text, state, score, correct,
@@ -870,7 +870,7 @@ and unknown ids); a game is 409; all but the first are 404 before the start. Eve
   (`QUIZ_RELEASE_SECONDS`) calls it for `release: on_close` quizzes once they are closed (by hand or by `closes_at`) and
   nothing is pending. Unpublishing clears it. Releasing by hand and what students see: below.
 
-### Results (S46, FR-618, FR-619)
+### Results (S46, FR-616, FR-617)
 
 `app/services/quiz_release.py` (`set_release`, `released_parts`), `app/services/quiz_results.py`. Graded quizzes only
 (409 for a game). Every question is worth one mark.
@@ -948,7 +948,7 @@ Replaces the S50 `QuizCompose` + `QuizEditor` pages and the S53 two-column resul
   per question (`attempt-question-verdict`, `attempt-question-score`, `attempt-option-mine`, `attempt-answer-text`,
   `attempt-answer-reason`, `attempt-answer-feedback`, `attempt-rescore` → `results-score-sheet`).
 
-### Lecturer results screen (S53, FR-618, FR-619)
+### Lecturer results screen (S53, FR-616, FR-617)
 
 No API change; the lecturer app (QuizStack) uses the S45/S46 endpoints above. `LLM_FAKE=1` now also grades short
 answers (`quiz/fake.py::grades`: every key word of the suggested answer → 1, some → 0.5 with confidence 0.4, so
@@ -964,7 +964,7 @@ flagged, none → 0), so E2E short answers no longer stay pending.
   `results-score-save`), `results-submission` (+ `-marks`), `results-refresh`. Two columns at ≥ wide layout; re-reads
   every 5 s while short answers are pending.
 
-### Live game screens (S52, FR-610–FR-615)
+### Live game screens (S52, FR-610–FR-614)
 
 No API change; both apps use the S48/S49 endpoints and `WS /quizzes/{id}/game/ws` (`services/game.js` in each app:
 `connectGameLive` reconnects on any close and refreshes the token once on 1008; `newerState` keeps the later
@@ -983,7 +983,7 @@ No API change; both apps use the S48/S49 endpoints and `WS /quizzes/{id}/game/ws
   quite / No answer / Being marked), `game-streak` ("N in a row", from 2; kept per game in the app while it runs, the
   server keeps none), `game-points`, `game-rank`, `game-skipped`, `game-final` + `game-podium`.
 
-### Quiz read interface for Modules 7 and 8 (S47, FR-609, FR-620, FR-621)
+### Quiz read interface for Modules 7 and 8 (S47, FR-609, FR-618, FR-619)
 
 `app/services/quiz_read.py`. Read only, frozen dataclasses (fields only ever added), **no permission checks**: the
 caller checks NFR-04 first (a student only ever gets their own id). `student_id` is `students.id`.
@@ -1000,7 +1000,7 @@ caller checks NFR-04 first (a student only ever gets their own id). `student_id`
 
 - **`audience` is required: who will see the figures.** `"lecturer"` = everything. `"student"` = the student
   themselves (an assistant answer, recommendations, their own insights), so only what the lecturer has released
-  (FR-618, NFR-41): a graded score once the marks are out; a graded quiz's answers and topics once marks **and** answers
+  (FR-616, NFR-41): a graded score once the marks are out; a graded quiz's answers and topics once marks **and** answers
   both are. Results taken back disappear again. Games have nothing to release. The `course_*` functions are for
   lecturers (and for rules whose result only lecturers see).
 - Only submitted attempts (none that is still running) of students enrolled in the course now; one row however many of
@@ -1112,7 +1112,7 @@ Frozen dataclasses; fields only ever added.
 | Function | Arguments | Returns |
 |---|---|---|
 | `course_indicators` | `db, course_id, from_date=None, to_date=None, *, minimums=None` | `list[StudentIndicators]`, every enrolled student, by matric no. Lecturer view (unreleased quiz results included) |
-| `student_indicators` | `db, student_id, course_id, *, audience, from_date=None, to_date=None, minimums=None` | `StudentIndicators`, or `None` if not enrolled. `audience="student"` for the student's own view: only released quiz results (FR-618) |
+| `student_indicators` | `db, student_id, course_id, *, audience, from_date=None, to_date=None, minimums=None` | `StudentIndicators`, or `None` if not enrolled. `audience="student"` for the student's own view: only released quiz results (FR-616) |
 | `class_totals` | `db, course_id, from_date=None, to_date=None` | `ClassTotals`: interaction totals over the closed sessions, anonymous questions included, no identity |
 | `build_student` | the rows of the three reads for one student | `StudentIndicators` (pure, no DB) |
 
@@ -1270,7 +1270,7 @@ later is a new alert and a new notification. S65 adds the lecturer's follow-up o
 `app/services/analytics/insights.py`; read only, no schema change. There is no student parameter: the student is
 the signed-in user's own `students` row, so no request can read another student's data. 403 when the course isn't one
 the student is enrolled in (also for an unknown course); 422 without `course_id`. Optional `?from=&to=` (422 if
-from > to). Quiz figures are the student's view: only released results (FR-618).
+from > to). Quiz figures are the student's view: only released results (FR-616).
 
 → `{course_id, course_code, course_name, from_date, to_date, attendance` (S60 `AttendanceIndicator`),
 `attendance_by_session: [{session_id, date, class_type, status}]` (closed sessions, excused included),

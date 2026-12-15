@@ -1,4 +1,4 @@
-"""S49: game and course leaderboards, nicknames and opting out (FR-613, FR-614, FR-605)."""
+"""S49: game and course leaderboards, nicknames and opting out (FR-613, FR-605)."""
 import pytest
 from sqlalchemy import delete
 

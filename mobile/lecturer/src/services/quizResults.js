@@ -1,4 +1,4 @@
-// Quiz results and short-answer review (Module 6, plan-shino.md S53; FR-617–FR-619): labels, the
+// Quiz results and short-answer review (Module 6, plan-shino.md S53; FR-616, FR-617): labels, the
 // score distribution, per-question rows, the release choice and the re-score form. Pure functions, so
 // they're unit-tested (quizResults.test.js). The server (S45/S46) checks everything again.
 
@@ -122,7 +122,7 @@ export function mostMissed(r) {
   return r.most_missed.map(id => byId.get(id)).filter(Boolean)
 }
 
-// ── release (FR-618) ──────────────────────────────────────────────────────────
+// ── release (FR-616) ──────────────────────────────────────────────────────────
 
 export const RELEASE_CHOICES = [
   { key: 'none', label: 'Nothing', marks: false, answers: false },
@@ -165,7 +165,7 @@ export function releaseBody(choiceKey, r) {
   return c ? { marks: c.marks, answers: c.answers } : null
 }
 
-// ── short answers (FR-617) ────────────────────────────────────────────────────
+// ── short answers (S45) ────────────────────────────────────────────────────
 
 const STATE = {
   flagged: { label: 'Check this', variant: 'orange' },

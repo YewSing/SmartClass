@@ -1,4 +1,4 @@
-// Hosting a live game quiz in the browser (plan-shino.md S52; FR-610–FR-615). The server owns every
+// Hosting a live game quiz in the browser (plan-shino.md S52; FR-610–FR-614). The server owns every
 // rule (S48): it times each question, reveals it when the time is up and never sends the correct
 // answer before the reveal. This file only reads its state: which controls to show, the countdown
 // (from `remaining_seconds`, never the browser clock), the reveal and the leaderboard. No React here,

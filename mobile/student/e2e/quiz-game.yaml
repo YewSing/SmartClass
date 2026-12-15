@@ -1,4 +1,4 @@
-# Student live game (plan-shino.md S52; FR-610–FR-615): the game card on Home opens the game, the
+# Student live game (plan-shino.md S52; FR-610–FR-614): the game card on Home opens the game, the
 # student joins the lobby, answers each question before its countdown ends, sees right/wrong feedback
 # with points after each reveal and a streak of right answers, and the podium with their own place at
 # the end. Run: bash scripts/e2e-mobile.sh student quiz-game

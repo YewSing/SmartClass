@@ -1,4 +1,4 @@
-"""S48: the live game engine (FR-610–FR-612, NFR-41, NFR-44, NFR-47, NFR-50, NFR-54, NFR-56)."""
+"""S48: the live game engine (FR-610–FR-612, NFR-41, NFR-43, NFR-46, NFR-49, NFR-53, NFR-55)."""
 import asyncio
 import json
 from datetime import timedelta
@@ -618,7 +618,7 @@ async def test_the_first_answer_stands(shino_class, clock):     # noqa: F811
     [given] = await answers()
     assert (given.option_index, given.answered_at, given.points_possible) == (1, NOW, 200)
     assert given.correct is given.score is given.points is None
-    # the answer reached the server, the reply was lost: the app may repeat it after the time too (NFR-54)
+    # the answer reached the server, the reply was lost: the app may repeat it after the time too (NFR-53)
     clock.now += 60 * SEC
     await engine.sweep()
     assert (await choose(c, quiz, q, 1))["phase"] == "revealed"
@@ -805,7 +805,7 @@ def test_the_states_have_exactly_the_documented_fields():
     assert set(GAME_PHASES) == {"lobby", "question", "paused", "revealed", "skipped", "ended"}
 
 
-# ── points (FR-612, NFR-50) ──────────────────────────────────────────────────
+# ── points (FR-612, NFR-49) ──────────────────────────────────────────────────
 
 @pytest.mark.parametrize(("seconds", "left", "points"), [
     (20, 20.0, 200), (20, 15.0, 175), (20, 10.0, 150), (20, 5.0, 125), (20, 0.2, 101), (20, 0.199, 100),

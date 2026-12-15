@@ -112,7 +112,7 @@ On Shino's instruction (plan-shino.md S38a), M3 now treats one timetable slot as
 **FR-820–FR-824 can now use Module 6:** `app/services/quiz_read.py` (S47; `docs/interfaces.md` "Quiz read interface for Modules 7 and 8"). M8 is unchanged; the stub `kb/integrations.get_active_attempt` is yours to replace.
 
 - FR-820: `await quiz_read.has_active_graded_attempt(db, student_id, course_id)` → bool. Your stub has no `db` parameter, but both its callers (`assistant.py`, `chat_tools.py`) only test it for None. It is false from the deadline on; game quizzes never count.
-- FR-821–FR-823: `quiz_read.student_answers(db, student_id, course_id, audience="student")`: the student's answers with topic, source (file + page/slide), quiz type, the correct answer and the explanation. `audience="student"` leaves out what the lecturer hasn't released (FR-618, NFR-41), so anything a student will see must use it.
+- FR-821–FR-823: `quiz_read.student_answers(db, student_id, course_id, audience="student")`: the student's answers with topic, source (file + page/slide), quiz type, the correct answer and the explanation. `audience="student"` leaves out what the lecturer hasn't released (FR-616, NFR-41), so anything a student will see must use it.
 - FR-824: `quiz_read.course_answers(db, course_id)`: the whole class, for lecturers only.
 - They check no permissions (NFR-04): check the caller first, as with `attendance_read`.
 
@@ -159,3 +159,7 @@ FYI, no request. On Shino's instruction (NFR-27), tappable parts shared by both 
   and the suggested fix are under Module 7 in `docs/requirements/functional-requirements.md`.
   Reply (Shino, 2026-11-21): the endpoint was removed in plan-shino.md S02; the rebuilt class
   views (S61) check `ensure_teaches_occurrence` (FR-714).
+
+## Note for Yew Sing — requirement numbers of Modules 2 and 6 changed — 2026-12-15
+
+FYI, no request. Removed requirements left gaps, so the numbers were closed up: FR-615 → 614, 616 → 615, 618 → 616, 619 → 617, 620 → 618 (the answers interface for your Module 8), 621 → 619, and NFR-44–61 → NFR-43–60. FR-204 is now a course's Moodle page in the app. FR-609 and your own FRs and NFRs are unchanged.

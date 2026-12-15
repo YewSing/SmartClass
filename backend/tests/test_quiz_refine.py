@@ -1,4 +1,4 @@
-"""S42: regenerating one question and refining a draft with the AI (FR-604, FR-602, NFR-55).
+"""S42: regenerating one question and refining a draft with the AI (FR-604, FR-602, NFR-54).
 
 The LLM is scripted here, or replayed from the replies the live tests recorded. Retrieval is faked,
 except in the replay tests, which search the synthetic course. Access and 409s before the LLM is
@@ -344,7 +344,7 @@ def test_a_refine_plan_is_tidied():
     assert (p.questions, p.topics, p.sections, p.only_material) == ([3, 1], [], ["week 5"], None)
 
 
-# ── failures save nothing (NFR-55) ───────────────────────────────────────────
+# ── failures save nothing (NFR-54) ───────────────────────────────────────────
 
 @pytest.mark.db
 @pytest.mark.parametrize("replies,status", [

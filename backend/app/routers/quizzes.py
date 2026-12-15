@@ -1,5 +1,5 @@
 """Lecturer quizzes (FR-605, FR-606) — S40; AI drafts (FR-601–FR-603) — S41; draft review (FR-604) — S42;
-publishing (FR-606) — S43; short-answer scores (FR-616, FR-617) — S45; results (FR-618, FR-619) — S46.
+publishing (FR-606) — S43; short-answer scores (FR-615) — S45; results (FR-616, FR-617) — S46.
 
 Lecturers who teach a class of the course only (403 for everyone else and for unknown ids).
 """
@@ -48,7 +48,7 @@ _lecturer = require_role("lecturer")
 
 @contextmanager
 def _llm_errors(expected: str) -> Iterator[None]:
-    """502 when the AI's reply can't be used, 503 when the AI can't be reached (NFR-55)."""
+    """502 when the AI's reply can't be used, 503 when the AI can't be reached (NFR-54)."""
     try:
         yield
     except LLMMalformedOutput as exc:
@@ -80,7 +80,7 @@ async def create_quiz(body: QuizCreate, db: AsyncSession = Depends(get_db), acto
 async def draft_quiz(body: QuizDraftIn, db: AsyncSession = Depends(get_db), actor: User = Depends(_lecturer)):
     """A draft quiz written by the AI from the lecturer's prompt and the course materials, with the
     settings read from the prompt. Every question is unapproved. Nothing is saved when it fails:
-    502 the AI's reply can't be used, 503 the AI can't be reached (NFR-55: the lecturer can still
+    502 the AI's reply can't be used, 503 the AI can't be reached (NFR-54: the lecturer can still
     write questions by hand)."""
     with _llm_errors("a usable quiz. Try again, ask for fewer questions, or write them by hand."):
         return await draft.create_draft(db, actor, body)
@@ -191,7 +191,7 @@ async def refine_quiz(quiz_id: int, body: QuizRefineIn, db: AsyncSession = Depen
         return await refine.refine(db, actor, quiz_id, body)
 
 
-# ── short-answer scores (FR-616, FR-617) — S45. Graded quizzes only (409) ────
+# ── short-answer scores (FR-615) — S45. Graded quizzes only (409) ────
 
 @router.get("/{quiz_id}/short-answers", response_model=ShortAnswerListOut)
 async def list_short_answers(quiz_id: int, state: Optional[ShortAnswerState] = None,
@@ -208,7 +208,7 @@ async def change_short_answer_score(quiz_id: int, answer_id: int, body: ScoreIn,
     return await quiz_grading.change_score(db, actor, quiz_id, answer_id, body)
 
 
-# ── results (FR-618, FR-619) — S46. Graded quizzes only (409) ────────────────
+# ── results (FR-616, FR-617) — S46. Graded quizzes only (409) ────────────────
 
 @router.get("/{quiz_id}/results", response_model=QuizResultsOut)
 async def read_results(quiz_id: int, db: AsyncSession = Depends(get_db), actor: User = Depends(_lecturer)):

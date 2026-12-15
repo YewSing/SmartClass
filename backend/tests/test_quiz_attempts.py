@@ -1,4 +1,4 @@
-"""S44: graded attempts and the server's timers (FR-607, FR-608, NFR-41, NFR-47, NFR-54)."""
+"""S44: graded attempts and the server's timers (FR-607, FR-608, NFR-41, NFR-46, NFR-53)."""
 import asyncio
 import json
 import random
@@ -790,7 +790,7 @@ async def test_the_sweep_loop_is_off_when_the_interval_is_not_positive(monkeypat
 
 
 def test_the_sweep_runs_often_enough():
-    assert 0 < settings.QUIZ_SWEEP_SECONDS < 2      # NFR-47
+    assert 0 < settings.QUIZ_SWEEP_SECONDS < 2      # NFR-46
 
 
 # ── the timer rules (pure) ───────────────────────────────────────────────────

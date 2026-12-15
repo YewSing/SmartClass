@@ -1,7 +1,7 @@
 # Use Cases: Modules 2, 5, 6, 7 — Dashboard and Notifications, Classroom Interaction, AI Quiz, Learning Analytics
 
 **Modules:** 2 (Dashboard and Notifications), 5 (Classroom Interaction), 6 (AI-Powered Quiz and Assessment), 7 (Learning Analytics and Early Warning) | **Owner:** Shino
-**Requirements:** FR-201–FR-203, FR-205–FR-219, FR-501–FR-519, FR-601–FR-613, FR-615, FR-616, FR-618–FR-621, FR-701–FR-716, NFR-04, NFR-06, NFR-40–NFR-42, NFR-44–NFR-61
+**Requirements:** FR-201–FR-218, FR-501–FR-519, FR-601–FR-619, FR-701–FR-716, NFR-04, NFR-06, NFR-40–NFR-60
 
 Use case IDs follow the module: UC-2xx = Module 2, UC-5xx = Module 5, and so on.
 
@@ -17,18 +17,18 @@ Use case IDs follow the module: UC-2xx = Module 2, UC-5xx = Module 5, and so on.
 - **Postconditions:** None (read-only).
 
 **Main Flow:**
-1. User opens the app. System loads the role's dashboard (NFR-46).
+1. User opens the app. System loads the role's dashboard (NFR-45).
 2. *Student:* system shows today's classes with attendance status, the courses they take, the soonest deadlines and newest announcements from Moodle, and any live activity now (poll, quick question, live game, open quiz) (FR-201, FR-203).
 3. *Lecturer:* system shows today's classes, attendance overview of the current or latest session, participation summary, running and recent quizzes, at-risk alerts and the classes they teach (FR-202).
 4. Unread urgent and important notifications from the last 7 days are shown at the top, newest first. "See all" opens the notification feed (FR-208).
 5. User taps an item to open the related screen.
 
 **Alternative Flows:**
-- *A poll or quick question starts or closes while the student's dashboard is open:* its button appears or goes away without refreshing (FR-516, NFR-44).
+- *A poll or quick question starts or closes while the student's dashboard is open:* its button appears or goes away without refreshing (FR-516, NFR-43).
 - *Student opens a course card:* the course's Moodle page opens (UC-205).
 
 **Exception Flows:**
-- *Moodle unreachable:* the dashboard still loads and shows the last synced announcements and deadlines with a "last updated" time (NFR-57).
+- *Moodle unreachable:* the dashboard still loads and shows the last synced announcements and deadlines with a "last updated" time (NFR-56).
 
 ---
 
@@ -53,7 +53,7 @@ Use case IDs follow the module: UC-2xx = Module 2, UC-5xx = Module 5, and so on.
 - *Old notifications:* deleted after the retention period (FR-218).
 
 **Exception Flows:**
-- *Push or email fails:* the action that raised the event is not affected, and failed emails are retried (NFR-53).
+- *Push or email fails:* the action that raised the event is not affected, and failed emails are retried (NFR-52).
 
 ---
 
@@ -102,7 +102,7 @@ Use case IDs follow the module: UC-2xx = Module 2, UC-5xx = Module 5, and so on.
 
 **Main Flow:**
 1. Student taps a course card on the dashboard.
-2. System reads the course page from Moodle and shows its sections and items. Items hidden from students are left out (FR-219).
+2. System reads the course page from Moodle and shows its sections and items. Items hidden from students are left out (FR-204).
 3. Student taps an item. A file opens in the app; any other item opens in Moodle.
 
 **Exception Flows:**
@@ -146,7 +146,7 @@ Use case IDs follow the module: UC-2xx = Module 2, UC-5xx = Module 5, and so on.
 **Main Flow:**
 1. Student opens the live class from the dashboard.
 2. Student types a question under Ask a question and chooses whether to send it anonymously (FR-503).
-3. System adds the question to the list. The lecturer's screen updates at once (FR-516, NFR-44).
+3. System adds the question to the list. The lecturer's screen updates at once (FR-516, NFR-43).
 4. Other students can upvote it, once each (FR-505).
 
 **Alternative Flows:**
@@ -184,9 +184,9 @@ Use case IDs follow the module: UC-2xx = Module 2, UC-5xx = Module 5, and so on.
 
 **Main Flow:**
 1. Lecturer taps Create a poll, types the question and 2–6 options, and chooses single or multiple choice and whether students see the results (FR-507, FR-509).
-2. Lecturer taps Start now (NFR-59). System closes any poll still open (FR-507). Students get a `poll.started` notification and see the poll on the live class screen and a button for it on their dashboard (FR-206, FR-201).
-3. Each student votes once and can change the vote until the poll closes (FR-508, NFR-58).
-4. Lecturer sees live results (FR-509, NFR-44).
+2. Lecturer taps Start now (NFR-58). System closes any poll still open (FR-507). Students get a `poll.started` notification and see the poll on the live class screen and a button for it on their dashboard (FR-206, FR-201).
+3. Each student votes once and can change the vote until the poll closes (FR-508, NFR-57).
+4. Lecturer sees live results (FR-509, NFR-43).
 5. Lecturer taps Close poll. Students see the results only if the lecturer shows them; this can be changed at any time during the class (FR-509).
 
 **Alternative Flows:**
@@ -203,7 +203,7 @@ Use case IDs follow the module: UC-2xx = Module 2, UC-5xx = Module 5, and so on.
 - **Postconditions:** The signal is recorded for the session and for Module 7.
 
 **Main Flow:**
-1. Student taps "I Don't Understand" and optionally adds a topic (FR-512, NFR-58).
+1. Student taps "I Don't Understand" and optionally adds a topic (FR-512, NFR-57).
 2. System turns the student's signal on and records the press; a press within the cooldown (default 2 minutes) of the last one is not counted again (FR-512, FR-517).
 3. Lecturer's screen shows how many are on right now and a timeline, with no student names (FR-515).
 4. If enough students press within the time window, the system raises a `confusion.spike` notification to the lecturer (FR-514).
@@ -250,14 +250,14 @@ Use case IDs follow the module: UC-2xx = Module 2, UC-5xx = Module 5, and so on.
 2. System reads the quiz details from the prompt and fills the settings (FR-601).
 3. System drafts the questions from the materials through Module 8's retrieval (FR-602, FR-814). It may add extended questions, unless the lecturer said to use only the material.
 4. System labels each question "from material" or "extended", tags it with topic and source page or slide, and writes an explanation of the correct answer (FR-602, FR-603).
-5. System shows the draft for review (UC-602) (NFR-45).
+5. System shows the draft for review (UC-602) (NFR-44).
 
 **Alternative Flows:**
 - *Prompt has no quiz details:* settings are left at defaults for the lecturer to fill in.
 - *Further prompt:* the lecturer refines the draft, for example "make question 3 harder" (FR-604).
 
 **Exception Flows:**
-- *LLM fails or times out:* a clear error is shown and the lecturer can add questions manually (NFR-55).
+- *LLM fails or times out:* a clear error is shown and the lecturer can add questions manually (NFR-54).
 - *Materials have no extractable text:* the system says so and asks the lecturer to choose other materials.
 
 ---
@@ -293,14 +293,14 @@ Use case IDs follow the module: UC-2xx = Module 2, UC-5xx = Module 5, and so on.
 - **Postconditions:** Points and answers are saved; leaderboard shown; the quiz does not count toward marks.
 
 **Main Flow:**
-1. Lecturer opens the game quiz and taps Start game (NFR-59). Students get a `game.started` notification and tap Join game in the lobby (FR-206, FR-607, FR-610).
+1. Lecturer opens the game quiz and taps Start game (NFR-58). Students get a `game.started` notification and tap Join game in the lobby (FR-206, FR-607, FR-610).
 2. Lecturer releases question 1. Students see it with a countdown (FR-610, FR-608).
-3. Students answer. The lecturer sees live answer counts (FR-610, NFR-44).
-4. When the timer ends (or the lecturer taps Show answer), answers lock (NFR-47).
+3. Students answer. The lecturer sees live answer counts (FR-610, NFR-43).
+4. When the timer ends (or the lecturer taps Show answer), answers lock (NFR-46).
 5. System reveals the correct answer, how the class answered and the explanation (FR-611). The server only sends the answer at this point (NFR-41).
-6. System awards points: base points plus a speed bonus (FR-612, NFR-50).
+6. System awards points: base points plus a speed bonus (FR-612, NFR-49).
 7. System shows the leaderboard: top five and the student's own rank (FR-613).
-8. Steps 2–7 repeat for each question. At the end the app shows a podium and a celebration (FR-615).
+8. Steps 2–7 repeat for each question. At the end the app shows a podium and a celebration (FR-614).
 
 **Alternative Flows:**
 - *Go on by itself:* with this on, the next question comes a few seconds after each answer is shown.
@@ -308,7 +308,7 @@ Use case IDs follow the module: UC-2xx = Module 2, UC-5xx = Module 5, and so on.
 - *Lecturer pauses, skips or ends the game:* the system applies it to all screens (FR-610). A skipped question gives no points.
 
 **Exception Flows:**
-- *A student loses connection:* they rejoin at the current question within 5 seconds of reconnecting (NFR-56).
+- *A student loses connection:* they rejoin at the current question within 5 seconds of reconnecting (NFR-55).
 
 ---
 
@@ -320,15 +320,15 @@ Use case IDs follow the module: UC-2xx = Module 2, UC-5xx = Module 5, and so on.
 - **Postconditions:** Answers are submitted and graded; the student has used their one attempt.
 
 **Main Flow:**
-1. Student opens the quiz card and taps Start (FR-607, NFR-58). System marks the student as having an active graded attempt for Module 8 (FR-609).
+1. Student opens the quiz card and taps Start (FR-607, NFR-57). System marks the student as having an active graded attempt for Module 8 (FR-609).
 2. System shows the questions with the timer (whole quiz or per question) (FR-608).
-3. Student selects or types answers. Each answer is saved within 5 seconds (NFR-54).
-4. Student submits, or the timer ends and the system submits automatically (FR-608, NFR-47).
-5. System grades multiple-choice answers and short answers (UC-605) (FR-616).
+3. Student selects or types answers. Each answer is saved within 5 seconds (NFR-53).
+4. Student submits, or the timer ends and the system submits automatically (FR-608, NFR-46).
+5. System grades multiple-choice answers and short answers (UC-605) (FR-615).
 6. The student sees "Submitted". Results are shown after the lecturer releases them (UC-606).
 
 **Alternative Flows:**
-- *Connection lost or app closed:* the student reopens the quiz and continues; saved answers are kept and the time is not extended (NFR-54).
+- *Connection lost or app closed:* the student reopens the quiz and continues; saved answers are kept and the time is not extended (NFR-53).
 
 **Exception Flows:**
 - *Student already attempted:* the card opens their result instead (UC-606) (FR-607).
@@ -344,13 +344,13 @@ Use case IDs follow the module: UC-2xx = Module 2, UC-5xx = Module 5, and so on.
 - **Postconditions:** Every short answer has a final score and a short reason.
 
 **Main Flow:**
-1. System sends each short answer to the AI with the suggested answer (FR-616, NFR-45).
-2. AI returns a score and a short reason. The score is final without lecturer approval (FR-616).
+1. System sends each short answer to the AI with the suggested answer (FR-615, NFR-44).
+2. AI returns a score and a short reason. The score is final without lecturer approval (FR-615).
 3. Lecturer opens a student's attempt from the quiz results, reads the answer, score, reason and how sure the AI is, and optionally changes the score and adds feedback.
 4. System logs the change with actor, old score, new score and time.
 
 **Exception Flows:**
-- *LLM fails:* the short answers stay "pending" and are graded when the provider recovers. Multiple-choice grading is not affected (NFR-55).
+- *LLM fails:* the short answers stay "pending" and are graded when the provider recovers. Multiple-choice grading is not affected (NFR-54).
 
 ---
 
@@ -363,12 +363,12 @@ Use case IDs follow the module: UC-2xx = Module 2, UC-5xx = Module 5, and so on.
 
 **Main Flow:**
 1. Student receives a `quiz.graded` notification and taps it, or opens the quiz card (FR-206).
-2. System shows the marks. For each question it shows the student's answer, the correct answer and the explanation, as far as the lecturer released them (FR-618).
+2. System shows the marks. For each question it shows the student's answer, the correct answer and the explanation, as far as the lecturer released them (FR-616).
 3. Where the answers are released, each question names its course material and the page or slide. Student taps it to open the material (FR-603).
 
 **Alternative Flows:**
 - *The material was removed, or two have the same title:* only its name is shown.
-- *Lecturer has not released marks or answers:* the unreleased parts stay hidden. The server does not send them to the app (FR-618, NFR-41).
+- *Lecturer has not released marks or answers:* the unreleased parts stay hidden. The server does not send them to the app (FR-616, NFR-41).
 
 ---
 
@@ -380,9 +380,9 @@ Use case IDs follow the module: UC-2xx = Module 2, UC-5xx = Module 5, and so on.
 - **Postconditions:** Results are released to students as chosen.
 
 **Main Flow:**
-1. Lecturer opens the quiz results (FR-619).
+1. Lecturer opens the quiz results (FR-617).
 2. System shows submissions, score distribution, average and the correct rate of each question, including the most-missed questions.
-3. Lecturer taps Release results and chooses marks, answers, both or neither (FR-618).
+3. Lecturer taps Release results and chooses marks, answers, both or neither (FR-616).
 4. System makes the chosen parts visible to students and sends `quiz.graded` (FR-206).
 
 **Alternative Flows:**
@@ -454,7 +454,7 @@ Use case IDs follow the module: UC-2xx = Module 2, UC-5xx = Module 5, and so on.
 **Main Flow:**
 1. Student opens the Insights tab.
 2. Student picks a course and optionally a time range.
-3. System shows the student's attendance status, engagement summary, quiz performance and topic mastery for that course (FR-705, FR-702). Only released quiz results are counted (FR-618).
+3. System shows the student's attendance status, engagement summary, quiz performance and topic mastery for that course (FR-705, FR-702). Only released quiz results are counted (FR-616).
 4. Topic mastery from graded and game quizzes is shown separately (FR-702).
 
 **Alternative Flows:**
@@ -474,7 +474,7 @@ Use case IDs follow the module: UC-2xx = Module 2, UC-5xx = Module 5, and so on.
 
 **Main Flow:**
 1. System evaluates the rules after each attendance session is finalised, after each graded quiz is graded, and once a day (FR-710).
-2. A student meets a rule: attendance rate below the minimum, absent several sessions in a row, graded-quiz scores declining, or participation dropping a lot (FR-708, NFR-52).
+2. A student meets a rule: attendance rate below the minimum, absent several sessions in a row, graded-quiz scores declining, or participation dropping a lot (FR-708, NFR-51).
 3. System raises one `at_risk.alert` per course through Module 2 to the lecturer: how many students are newly at risk, with up to three names and the rule that fired for each (FR-711). Push and email text has no figures (NFR-42).
 4. Lecturer taps the notification, or opens Analytics → At risk, to see the students with their rules and figures (FR-712).
 5. Lecturer contacts the student, then marks the alert Acknowledged, Followed up or Dismissed, with an optional note (FR-712).
@@ -498,5 +498,5 @@ Use case IDs follow the module: UC-2xx = Module 2, UC-5xx = Module 5, and so on.
 **Main Flow:**
 1. Lecturer opens the course's Analytics → Thresholds.
 2. System shows each rule with its threshold (default attendance minimum 80%, 3 consecutive absences, 3 declining quizzes, 50% participation drop) (FR-708).
-3. Lecturer changes a value or turns a rule on or off (FR-709, NFR-61).
+3. Lecturer changes a value or turns a rule on or off (FR-709, NFR-60).
 4. Lecturer taps Save thresholds. System saves it and writes an audit entry (FR-715).
