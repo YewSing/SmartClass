@@ -193,7 +193,7 @@ export default function QuizResults({ navigation, route }) {
   const header = (
     <Topbar title="Live Results" sub={quiz ? `${quiz.course_code} · ${quiz.title}` : title} onBack={() => navigation.goBack()}
       right={
-        <TouchableOpacity style={s.refresh} onPress={load} testID="results-refresh" accessibilityLabel="Refresh">
+        <TouchableOpacity style={s.refresh} onPress={load} testID="results-refresh" accessibilityRole="button" accessibilityLabel="Refresh">
           <Ionicons name="refresh-outline" size={18} color={C.primary} />
         </TouchableOpacity>
       } />
@@ -379,7 +379,7 @@ const s = StyleSheet.create({
   pad: { padding: 16, paddingBottom: 40 },
   top: { marginTop: 8 },
   grow: { flex: 1, minWidth: 0 },
-  refresh: { padding: 6 },
+  refresh: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', marginRight: -13 },
   help: { fontSize: 13, color: C.textSub, lineHeight: 19, marginBottom: 10 },
   note: { fontSize: 12, color: C.textSub, marginTop: 6 },
   counter: { fontSize: 11, color: C.textHint, fontWeight: '600' },
@@ -416,7 +416,7 @@ const s = StyleSheet.create({
     overflow: 'hidden', marginBottom: 12,
   },
   tabBtn: {
-    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12,
+    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 48,
     borderBottomWidth: 2, borderBottomColor: 'transparent',
   },
   tabBtnOn: { borderBottomColor: C.primary },

@@ -4,7 +4,7 @@ import {
   TOPICS, topicsFor, interactionState, liveClasses, validateQuestion, askerLabel, questionBadges, canUpvote,
   toggleChoice, voteAction, pollMode, pollResultsVisible, pollBars, sortPolls, validateQuickAnswer, charsLeft,
   NO_SIGNALS, afterReactionTap, afterConfusionTap, myQuestionMeta, myQuestionBadge, mergeQuestionPages,
-  connectInteractionLive, classRunning, QUESTION_MAX_CHARS,
+  connectInteractionLive, classRunning, changesHome, QUESTION_MAX_CHARS,
   latestPoll, latestQuick, newestQuestions, questionTags, QUESTIONS_ON_PAGE,
 } from './interaction.js'
 
@@ -367,4 +367,14 @@ test('a class not running at connect is watched too; close() stops the watch', a
   await pending
   assert.equal(d.made.length, 1)
   assert.equal(d.timers.length, 1)
+})
+
+test('Home reloads when a poll or quick question starts or closes, and after a reconnect', () => {
+  for (const topic of ['polls', 'quick_questions']) assert.equal(changesHome({ type: 'changed', topic }), true)
+  for (const topic of ['questions', 'reactions', 'signals']) assert.equal(changesHome({ type: 'changed', topic }), false)
+  assert.equal(changesHome({ type: 'closed', reason: 'class_ended' }), true)
+  assert.equal(changesHome({ type: 'opened' }), true)
+  assert.equal(changesHome({ type: 'connected' }), false)
+  assert.equal(changesHome({ type: 'connected' }, true), true)
+  assert.equal(changesHome(null), false)
 })

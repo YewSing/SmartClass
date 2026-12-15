@@ -114,15 +114,17 @@ async def test_answers_alone_carry_no_marks(shino_class, grader):     # noqa: F8
     assert (out["marks_released"], out["answers_released"], out["marks"]) == (False, True, None)
     a, b, d, e = await quiz_ids(quiz["id"])
     hidden = {"pending": None, "score": None, "correct": None, "reason": None, "feedback": None}
+    source = {"title": "filename.pdf", "location_type": "slide", "open_page": 3, "material_id": None, "file_url": None}
     choice = {"type": "mcq", "options": [{"index": i, "text": t} for i, t in enumerate("WXYZ")], "answer_text": None,
-              "correct_option_index": 2, "suggested_answer": None, "explanation": "Secret explanation", **hidden}
+              "correct_option_index": 2, "suggested_answer": None, "explanation": "Secret explanation", "source": source,
+              **hidden}
     assert out["questions"] == [
         {"id": a, "number": 1, "text": "Question 0?", "option_index": 2, **choice},
         {"id": b, "number": 2, "text": "Question 1?", "option_index": 0, **choice},
         {"id": d, "number": 3, "text": "Question 2?", "option_index": None, **choice},
         {"id": e, "number": 4, "type": "short", "text": "Why 0?", "options": None, "option_index": None,
          "answer_text": "0.25 partly", "correct_option_index": None, "suggested_answer": "SHA-answer",
-         "explanation": "Secret explanation", **hidden}]
+         "explanation": "Secret explanation", "source": source, **hidden}]
     assert not any(w in json.dumps(out).lower() for w in MARK_WORDS)
 
 
@@ -148,7 +150,39 @@ def test_the_student_schemas_hold_nothing_else():
         "marks_released", "answers_released", "marks", "questions"}
     assert set(StudentResultQuestionOut.model_fields) == {
         "id", "number", "type", "text", "options", "option_index", "answer_text", "correct_option_index",
-        "suggested_answer", "explanation", "pending", "score", "correct", "reason", "feedback"}
+        "suggested_answer", "explanation", "pending", "score", "correct", "reason", "feedback", "source"}
+
+
+async def test_released_answers_name_and_link_their_source(shino_class, grader):     # noqa: F811
+    from app.models.knowledge import KbMaterial
+    from app.models.quiz import QuizQuestion
+
+    c = shino_class
+    quiz = await taken(c)
+    a, b, d, e = await quiz_ids(quiz["id"])
+    async with AsyncSessionLocal() as db:
+        def material(title, key, course_id=c.course_id, url="http://moodle/f"):
+            return KbMaterial(course_id=course_id, source_key=key, source="moodle", file_name="f.pdf", title=title,
+                              file_url=url)
+        db.add_all([material("Week 5", "k1"), material("Twice", "k2"), material("Twice", "k3"),
+                    material("Week 5", "k4", course_id=c.course_id + 1)])        # another course's file
+        for qid, title, page in ((a, "Week 5", 12), (b, "Twice", 3), (d, "Removed", 1)):
+            q = await db.get(QuizQuestion, qid)
+            q.source_file, q.source_type, q.source_page = title, "page", page
+        hand = await db.get(QuizQuestion, e)
+        hand.origin, hand.source_file, hand.source_type, hand.source_page = "extended", None, None, None
+        await db.commit()
+        mine = await db.scalar(select(KbMaterial.id).where(KbMaterial.source_key == "k1"))
+    await release(c, quiz, MARKS)
+    assert (await result(c, quiz))["questions"] is None                          # not before the answers are out
+    await release(c, quiz, ANSWERS)
+    first, twice, removed, by_hand = [q["source"] for q in (await result(c, quiz))["questions"]]
+    assert first == {"title": "Week 5", "location_type": "page", "open_page": 12, "material_id": mine,
+                     "file_url": f"/student/assistant/materials/{mine}/file"}
+    # two files with that title, or none any more: named, not linked
+    assert twice["title"] == "Twice" and twice["file_url"] is None and twice["material_id"] is None
+    assert removed["title"] == "Removed" and removed["file_url"] is None
+    assert by_hand is None
 
 
 async def test_a_part_that_is_taken_back_is_hidden_again(shino_class, grader, clock):     # noqa: F811

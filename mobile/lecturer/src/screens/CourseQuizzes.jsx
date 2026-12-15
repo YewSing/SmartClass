@@ -48,9 +48,11 @@ export default function CourseQuizzes({ navigation, route }) {
             const on = filter === f
             const n = quizzes ? filterQuizzes(quizzes, f).length : 0
             return (
-              <TouchableOpacity key={f} onPress={() => setFilter(f)} style={[styles.pill, on && styles.pillOn]}
+              <TouchableOpacity key={f} onPress={() => setFilter(f)} style={styles.pillTouch}
                 testID={`quiz-filter-${f}`} accessibilityRole="tab" accessibilityState={{ selected: on }}>
-                <Text style={[styles.pillText, on && styles.pillTextOn]}>{f.charAt(0).toUpperCase() + f.slice(1)} ({n})</Text>
+                <View style={[styles.pill, on && styles.pillOn]}>
+                  <Text style={[styles.pillText, on && styles.pillTextOn]}>{f.charAt(0).toUpperCase() + f.slice(1)} ({n})</Text>
+                </View>
               </TouchableOpacity>
             )
           })}
@@ -74,6 +76,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: C.bg },
   pad: { padding: 16, paddingBottom: 32 },
   filterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
+  pillTouch: { minHeight: 48, justifyContent: 'center' },
   pill: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14, backgroundColor: C.gray100, borderWidth: 1, borderColor: C.border },
   pillOn: { backgroundColor: C.primary, borderColor: C.primary },
   pillText: { fontSize: 12, fontWeight: '700', color: C.textSub },

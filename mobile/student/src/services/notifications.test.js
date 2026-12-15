@@ -118,7 +118,12 @@ test('student links open their screens; links without a screen yet open nothing'
   assert.deepEqual(linkTarget('/quizzes/7/game'), { kind: 'screen', tab: 'Home', screen: 'QuizGame', params: { quizId: 7 } })
   // new SPeCTRUM announcement or deadline: the course's SPeCTRUM page
   assert.deepEqual(linkTarget('/courses/12'), { kind: 'screen', tab: 'Home', screen: 'CoursePage', params: { courseId: 12 } })
-  for (const l of ['/courses/x', '/announcements/3', '/quizzes/7', '/quizzes/x/game', '/interaction/5', '/attendance/sessions/x',
+  // a quiz opens by its state, released results directly, a poll opens the live class, an announcement its full text
+  assert.deepEqual(linkTarget('/quizzes/7'), { kind: 'quiz', quizId: 7 })
+  assert.deepEqual(linkTarget('/quizzes/7/result'), { kind: 'screen', tab: 'Home', screen: 'QuizResult', params: { quizId: 7 } })
+  assert.deepEqual(linkTarget('/interaction/5'), { kind: 'screen', tab: 'Home', screen: 'LiveClass', params: { sessionId: 5 } })
+  assert.deepEqual(linkTarget('/announcements/3'), { kind: 'screen', tab: 'Home', screen: 'Notifications' })
+  for (const l of ['/courses/x', '/announcements/x', '/quizzes/x', '/quizzes/x/game', '/interaction/x', '/attendance/sessions/x',
                    'https://evil.example/home', '//home', null, undefined, 42]) {
     assert.equal(linkTarget(l), null, String(l))
   }

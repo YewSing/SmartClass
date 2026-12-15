@@ -217,10 +217,10 @@ export default function Insights({ route }) {
             {courses.map(c => {
               const on = c.id === course?.id
               return (
-                <TouchableOpacity key={c.id} style={[s.chip, on && s.chipOn]} onPress={() => setCourseId(c.id)}
+                <TouchableOpacity key={c.id} style={s.chipTouch} onPress={() => setCourseId(c.id)}
                   testID={`insights-course-${c.code}`} accessibilityRole="button"
                   accessibilityState={{ selected: on }} accessibilityLabel={`${c.code} insights`}>
-                  <Text style={[s.chipText, on && s.chipTextOn]}>{c.code}</Text>
+                  <View style={[s.chip, on && s.chipOn]}><Text style={[s.chipText, on && s.chipTextOn]}>{c.code}</Text></View>
                 </TouchableOpacity>
               )
             })}
@@ -319,10 +319,10 @@ const s = StyleSheet.create({
   range: { marginBottom: 10, gap: 4 },
   rangeRow: { flexDirection: 'row' },
   groupHead: { flexDirection: 'row', marginBottom: 6 },
-  foldBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 8 },
+  foldBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 48 },
   foldText: { fontSize: 13, fontWeight: '600', color: C.primary },
   tabs: { flexDirection: 'row', backgroundColor: C.gray100, borderRadius: 8, padding: 3, marginBottom: 10 },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: 6, borderRadius: 6 },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 48, borderRadius: 6 },
   tabOn: { backgroundColor: C.card },
   tabText: { fontSize: 13, fontWeight: '500', color: C.textSub },
   tabTextOn: { color: C.text, fontWeight: '600' },
@@ -330,7 +330,8 @@ const s = StyleSheet.create({
   flex: { flex: 1, backgroundColor: C.bg },
   body: { padding: 16, paddingBottom: 32, flexGrow: 1 },
   spinner: { marginTop: 48 },
-  chips: { gap: 8, paddingBottom: 12 },
+  chips: { gap: 8, paddingBottom: 4 },
+  chipTouch: { minHeight: 48, justifyContent: 'center' },
   chip: {
     borderRadius: 16, borderWidth: 1, borderColor: C.border, backgroundColor: C.card,
     paddingHorizontal: 14, paddingVertical: 7,

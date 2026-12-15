@@ -470,7 +470,7 @@ async def interaction_sessions(
                                        date_from=from_, date_to=to)
 
 
-# ── after class (S36, FR-518–FR-520) ─────────────────────────────────────────────
+# ── after class (S36, FR-518, FR-519) ─────────────────────────────────────────────
 
 @router.get("/lecturer/interaction/{attendance_session_id}/summary", response_model=InteractionSummaryOut)
 async def interaction_summary(

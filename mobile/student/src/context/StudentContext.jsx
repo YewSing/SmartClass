@@ -7,6 +7,7 @@ import { connectStudentLive } from '../services/live'
 import { recordedBannerText } from '../services/attendance'
 import { connectNotificationsLive } from '../services/notificationsLive'
 import { feedReducer, initialFeed, linkTarget, courseForSession } from '../services/notifications'
+import { quizScreen } from '../services/quiz'
 import { onPushTapped } from '../services/pushDevice'
 import { navigateTo } from '../navigation/navigationRef'
 
@@ -170,6 +171,16 @@ export function StudentProvider({ children }) {
     if (target.kind === 'screen') {
       // initial: false keeps the tab's main page under it, so Back returns there
       navigateTo(target.tab, { screen: target.screen, params: target.params, initial: target.screen === 'HomeScreen' })
+      return true
+    }
+    // A quiz: its card says what it opens now; with nothing to open, the quiz list shows why
+    if (target.kind === 'quiz') {
+      let open = null
+      try {
+        const { quizzes } = await api.getMyQuizzes()
+        open = quizScreen(quizzes.find(q => q.id === target.quizId))
+      } catch (e) { showToast(e.message, 'error') }
+      navigateTo('Home', { screen: open?.screen ?? 'Quizzes', params: open?.params, initial: false })
       return true
     }
     // An attendance session: its screen needs the course it belongs to

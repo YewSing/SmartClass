@@ -69,6 +69,16 @@ export function cardAction(c) {
   return null
 }
 
+// The screen a quiz card opens: { screen, params }, or null when there is nothing to open yet (or any more)
+export function quizScreen(card) {
+  if (!card) return null
+  const action = cardAction(card)
+  if (action === 'start' || action === 'resume') return { screen: 'QuizAttempt', params: { quizId: card.id, card } }
+  if (action === 'result') return { screen: 'QuizResult', params: { quizId: card.id } }
+  if (action === 'game') return { screen: 'QuizGame', params: { quizId: card.id, card } }
+  return null
+}
+
 export function cardWhen(c) {
   switch (c.state) {
     case 'open': return c.closes_at ? `Closes ${whenLabel(c.closes_at)}` : 'Open now'
@@ -238,6 +248,11 @@ export function resultView(r) {
   if (r.status !== 'submitted') return { kind: 'in_progress' }
   if (!r.released_at || (!r.marks_released && !r.answers_released)) return { kind: 'waiting' }
   return { kind: 'released', marks: r.marks_released, answers: r.answers_released }
+}
+
+// "Week 5 slides · slide 12"
+export function sourceLabel(s) {
+  return `${s.title} · ${s.location_type} ${s.open_page}`
 }
 
 // One question's verdict once marks and answers are out; null when they aren't

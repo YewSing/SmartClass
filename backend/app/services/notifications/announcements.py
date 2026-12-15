@@ -5,7 +5,8 @@ enrolled students through `notify.emit("announcement.posted", ...)` (priority *i
 the registry). With `post_to_moodle` the row is queued (`moodle_status = "pending"`): one try
 starts in the background right after the commit, and `announcement_moodle_loop` retries due rows
 after RETRY_BASE * 2^(attempts-1) seconds (capped) until ANNOUNCEMENT_MOODLE_MAX_ATTEMPTS tries
-have failed (`failed`). The queue lives in the table, so it survives a restart.
+have failed (`failed`), and then tells the author (`announcement.failed`). The queue lives in the
+table, so it survives a restart.
 
 The post uses the SmartClass service token (the lecturer's Moodle token is never stored, NFR-05),
 so Moodle shows the service account as the author; the message names the lecturer. Each post
@@ -35,6 +36,7 @@ from app.services.kb.moodle_client import MoodleClient, MoodleError
 log = logging.getLogger(__name__)
 
 EVENT = "announcement.posted"
+EVENT_FAILED = "announcement.failed"    # to the author, once the Moodle post has finally failed
 _DISCUSSIONS_CHECKED = 50        # newest forum discussions searched for a lost post's marker
 
 _run_lock = asyncio.Lock()       # one Moodle post at a time (never the same row twice)
@@ -208,8 +210,13 @@ async def post_to_moodle(announcement_id: int, now: datetime | None = None) -> s
                     row.moodle_status, row.moodle_next_at, row.moodle_error = "posted", None, None
                     row.moodle_discussion_id, row.moodle_posted_at = discussion_id, now
                 status = row.moodle_status
+                failed_to = row.author_user_id if status == "failed" else None
+                payload = {"announcement_id": row.id, "announcement_title": row.title,
+                           "course_code": course.code if course else None}
                 await db.commit()
-                return status
+        if failed_to is not None:
+            await notify.emit(EVENT_FAILED, [failed_to], payload)
+        return status
     except asyncio.CancelledError:
         raise
     except Exception as exc:  # noqa: BLE001 - a DB problem leaves the row pending for the loop

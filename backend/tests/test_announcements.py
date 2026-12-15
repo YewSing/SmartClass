@@ -383,6 +383,12 @@ async def test_without_moodle_token_the_first_failure_is_final(shino_class, monk
     row = await _row(resp.json()["id"])
     assert row.moodle_status == "failed" and "MOODLE_TOKEN" in row.moodle_error
     assert len(await _notifications()) == 4
+    # the author is told once that SPeCTRUM doesn't have it; nobody else is
+    [note] = await _notifications("announcement.failed")
+    assert note.user_id == sc.lecturer_user_id and note.priority == "important"
+    assert note.message.startswith('"Test 1 moved" (SH101) reached your students') and note.link == "/home"
+    await announcements.post_to_moodle(row.id)
+    assert len(await _notifications("announcement.failed")) == 1
 
 
 async def test_pending_post_survives_a_restart(shino_class, moodle, clock, monkeypatch):

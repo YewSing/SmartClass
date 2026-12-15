@@ -60,6 +60,11 @@ export function num(v, places = 1) {
 
 export const TREND_LABELS = { up: 'Improving', down: 'Declining', flat: 'Steady' }
 export const trendLabel = (t) => TREND_LABELS[t] ?? '—'
+const TREND_VARIANTS = { up: 'green', down: 'red', flat: 'blue' }
+const TREND_ICONS = { up: 'trending-up', down: 'trending-down', flat: 'remove' }
+// The coloured badge of a quiz trend, or null when there is none yet
+export const trendBadge = (t) => (TREND_LABELS[t]
+  ? { label: TREND_LABELS[t], variant: TREND_VARIANTS[t], icon: TREND_ICONS[t] } : null)
 
 // Bars of a chart: `value` per item, `height` 0-1 against `max` (or the largest value), `label` under it.
 // Items without a value get height 0 and the "—" text.
@@ -386,6 +391,61 @@ export function quizSeries(items = [], kind = 'graded') {
       return { key: String(q.quiz_id), label: shortDate(q.date), value, text: pct(value), tone: toneFor(value, QUIZ_PASS) }
     })
   return { points, max: 100, threshold: QUIZ_PASS, thresholdText: `Pass mark ${pct(QUIZ_PASS)}` }
+}
+
+// ─── one student (FR-704) ────────────────────────────────────────────────────
+
+// The student's attendance rate after each class, oldest first: late counts as attended, excused is skipped
+export function runningAttendance(marks = [], minAttendance = null) {
+  let attended = 0
+  let counted = 0
+  const points = []
+  for (const m of marks) {
+    if (m.status === 'excused') continue
+    counted += 1
+    if (m.status === 'present' || m.status === 'late') attended += 1
+    const value = Math.round((attended / counted) * 1000) / 10
+    points.push({ key: String(m.session_id), label: shortDate(m.date), value, text: pct(value), tone: toneFor(value, minAttendance) })
+  }
+  return { points, max: 100, threshold: minAttendance, thresholdText: minAttendance == null ? null : `Minimum ${pct(minAttendance)}` }
+}
+
+// The student's graded quiz scores over time; one still being marked has no point yet
+export const studentQuizSeries = (scores = []) => quizSeries(
+  scores.filter(q => q.complete).map(q => ({ quiz_id: q.quiz_id, date: q.date, average: q.percent })))
+
+// Poll answers, questions and reactions of the student per class, oldest first
+export function studentParticipationSeries(sessions = []) {
+  const points = sessions.map(x => ({ key: String(x.session_id), label: shortDate(x.date), value: x.participation,
+    text: String(x.participation), tone: x.participation ? 'good' : 'bad' }))
+  return { points, max: Math.max(1, ...points.map(p => p.value)), threshold: null, thresholdText: null }
+}
+
+// The figures on top of the page: attendance, participation and quiz average, each with its colour. A figure
+// without enough data keeps its number but no colour.
+export function studentKpis(ind, minAttendance = null) {
+  const att = ind.attendance
+  const part = ind.participation
+  const graded = ind.graded
+  return [
+    { key: 'rate', label: 'Attendance', value: pct(att.rate), enough: att.enough_data,
+      tone: att.enough_data ? toneFor(att.rate, minAttendance) : 'none' },
+    { key: 'graded', label: 'Quiz average', value: pct(graded.average), enough: graded.enough_data,
+      tone: graded.enough_data ? toneFor(graded.average, QUIZ_PASS) : 'none' },
+    { key: 'participation', label: 'Actions per class', value: num(part.per_session, 2), enough: part.enough_data, tone: 'none' },
+  ]
+}
+
+// Topics for the bars, weakest first; ones without enough answers are only counted
+export function studentTopics(topics = []) {
+  const judged = topics.filter(t => t.enough_data && t.correct_rate != null)
+    .map(t => {
+      const value = Math.round(t.correct_rate * 1000) / 10
+      return { key: t.topic ?? '-', label: t.topic ?? 'No topic', value, text: pct(value), tone: toneFor(value, QUIZ_PASS),
+        sub: `${t.correct_count} of ${t.answered_count} right` }
+    })
+    .sort((a, b) => a.value - b.value || a.label.localeCompare(b.label))
+  return { judged, waiting: topics.length - judged.length }
 }
 
 // A long list folded to its newest `n`: newest first (the list is oldest first), and how many more there are

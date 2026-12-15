@@ -55,6 +55,7 @@ function HomeStack() {
       <Stack.Screen name="CourseQuizzes" component={CourseQuizzes} />
       <Stack.Screen name="QuizAttempt" component={QuizAttempt} options={{ gestureEnabled: false }} />
       <Stack.Screen name="QuizResult" component={QuizResult} />
+      <Stack.Screen name="AssistantPdf" component={AssistantPdf} />
       <Stack.Screen name="QuizGame" component={QuizGame} />
     </Stack.Navigator>
   )
@@ -69,6 +70,7 @@ function QuizStack() {
       <Stack.Screen name="CourseQuizzes" component={CourseQuizzes} />
       <Stack.Screen name="QuizAttempt" component={QuizAttempt} options={{ gestureEnabled: false }} />
       <Stack.Screen name="QuizResult" component={QuizResult} />
+      <Stack.Screen name="AssistantPdf" component={AssistantPdf} />
       <Stack.Screen name="QuizGame" component={QuizGame} />
     </Stack.Navigator>
   )

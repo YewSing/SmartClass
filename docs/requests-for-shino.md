@@ -149,6 +149,10 @@ Your logic, responses and tests are unchanged.
 
 FYI, no request. On Shino's instruction, the student app now restores a stored session at start-up the same way your lecturer app does (`src/services/session.js` + a `restoring` spinner in `StudentContext`/`AppNavigator`, `getStudent()` now also returns `roleKey`). Before, a web reload or a phone restart always showed Login although the tokens were kept. Login/logout themselves are unchanged.
 
+## Note for Yew Sing — 48 dp touch areas in shared components — 2026-12-15
+
+FYI, no request. On Shino's instruction (NFR-27), tappable parts shared by both apps now have a touch area of at least 48 x 48 dp: the `Topbar` back button, `NotificationBell`, and the Home profile button and "+15 min" / "End class" buttons in the lecturer app. Props and behaviour are unchanged; your own screens were not resized. Also, the student quiz result opens a question's source with your `openCitation` and `AssistantPdf` screen, which is now registered in the Home and Quiz stacks too; neither was changed.
+
 ## Open issue already raised
 
 - `GET /lecturer/analytics` (M7) lets any lecturer read any class's analytics (NFR-04). Details

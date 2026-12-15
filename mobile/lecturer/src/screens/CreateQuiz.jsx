@@ -97,15 +97,22 @@ function Chips({ items, isOn, onPress, testIDPrefix, disabled }) {
   )
 }
 
+// On web the switch's own click must not also press the row around it
+const stop = e => e.stopPropagation()
+const SWITCH_ONLY = { onClick: stop, onKeyDown: stop }
+
 function SwitchRow({ label, hint, value, onChange, testID }) {
   return (
-    <View style={styles.switchRow}>
+    <TouchableOpacity style={styles.switchRow} onPress={() => onChange(!value)} activeOpacity={0.7} accessible={false}
+      focusable={false}>
       <View style={styles.flex1}>
         <Text style={kit.subLabel}>{label}</Text>
         {hint ? <Text style={[kit.hint, styles.noGap]}>{hint}</Text> : null}
       </View>
-      <Switch value={!!value} onValueChange={onChange} trackColor={{ true: C.green }} testID={testID} />
-    </View>
+      <View {...SWITCH_ONLY}>
+        <Switch value={!!value} onValueChange={onChange} trackColor={{ true: C.green }} testID={testID} accessibilityLabel={label} />
+      </View>
+    </TouchableOpacity>
   )
 }
 
@@ -586,7 +593,8 @@ export default function CreateQuiz({ navigation, route }) {
             <TextInput style={[kit.input, styles.multi]} multiline value={prompt} onChangeText={setPrompt} maxLength={PROMPT_MAX}
               placeholder={PROMPT_EXAMPLE} placeholderTextColor={C.textHint} editable={busy !== 'ai'} testID="quiz-prompt"
               textAlignVertical="top" />
-            <TouchableOpacity onPress={() => setPrompt(PROMPT_EXAMPLE)} disabled={busy === 'ai'} testID="quiz-prompt-example">
+            <TouchableOpacity onPress={() => setPrompt(PROMPT_EXAMPLE)} disabled={busy === 'ai'} testID="quiz-prompt-example"
+              style={styles.linkTouch} accessibilityRole="button">
               <Text style={styles.link}>Use the example</Text>
             </TouchableOpacity>
             <Text style={kit.subLabel}>Level</Text>
@@ -671,14 +679,15 @@ const styles = StyleSheet.create({
   confirm: { fontSize: 12, color: C.redDk, marginTop: 6 },
   detailRow: { flexDirection: 'row', gap: 10 },
   detailCol: { flex: 1, minWidth: 0 },
-  switchRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, marginBottom: 4 },
   noGap: { marginBottom: 0 },
   error: { fontSize: 12, color: C.redDk, marginBottom: 8 },
-  deleteLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, marginTop: 12 },
+  deleteLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 48, marginTop: 4 },
   deleteText: { fontSize: 13, fontWeight: '600', color: C.redDk },
   multi: { minHeight: 90 },
-  link: { fontSize: 13, fontWeight: '600', color: C.primary, marginTop: -4, marginBottom: 10 },
+  linkTouch: { minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start', marginTop: -8 },
+  link: { fontSize: 13, fontWeight: '600', color: C.primary },
   materialsHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
-  syncBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 8, backgroundColor: C.blueLt },
+  syncBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, minHeight: 48, borderRadius: 8, backgroundColor: C.blueLt },
   syncText: { fontSize: 11, fontWeight: '700', color: C.blueDk },
 })

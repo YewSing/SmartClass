@@ -1,7 +1,7 @@
 # Use Cases: Modules 2, 5, 6, 7 — Dashboard and Notifications, Classroom Interaction, AI Quiz, Learning Analytics
 
 **Modules:** 2 (Dashboard and Notifications), 5 (Classroom Interaction), 6 (AI-Powered Quiz and Assessment), 7 (Learning Analytics and Early Warning) | **Owner:** Shino
-**Requirements:** FR-201–FR-218, FR-501–FR-520, FR-601–FR-621, FR-701–FR-716, NFR-04, NFR-06, NFR-10–NFR-13, NFR-20–NFR-23, NFR-28–NFR-32, NFR-38–NFR-42, NFR-46, NFR-47, NFR-51, NFR-52
+**Requirements:** FR-201–FR-218, FR-501–FR-519, FR-601–FR-613, FR-615–FR-621, FR-701–FR-716, NFR-04, NFR-06, NFR-10–NFR-13, NFR-20–NFR-23, NFR-28–NFR-32, NFR-38–NFR-42, NFR-46, NFR-47, NFR-51, NFR-52
 
 Use case IDs follow the module: UC-2xx = Module 2, UC-5xx = Module 5, and so on.
 
@@ -75,18 +75,18 @@ Use case IDs follow the module: UC-2xx = Module 2, UC-5xx = Module 5, and so on.
 ## UC-204: Send a class announcement
 
 - **Actor:** Lecturer
-- **Description:** The lecturer sends a short announcement to the students of a class they teach, and can also post it to the course's Moodle announcement forum.
-- **Preconditions:** Lecturer teaches the class.
-- **Postconditions:** Students receive an important notification; the Moodle post exists if chosen.
+- **Description:** The lecturer sends a short announcement to the students of a course they teach. It is also posted to the course's Moodle announcement forum.
+- **Preconditions:** Lecturer teaches the course.
+- **Postconditions:** Students receive an important notification; the announcement is in the Moodle forum.
 
 **Main Flow:**
-1. Lecturer opens the class and chooses New announcement.
-2. Lecturer writes the message and chooses whether to also post it to Moodle (FR-217).
+1. Lecturer taps Post announcement next to My classes on the dashboard and picks the course.
+2. Lecturer writes a title and a message (FR-217).
 3. System sends an important notification to the enrolled students (UC-202).
-4. If chosen, system posts it to the course announcement forum in Moodle and shows the post status.
+4. System posts it to the course announcement forum in Moodle.
 
 **Exception Flows:**
-- *Moodle post fails:* the in-app notification is still sent; the post is retried and the lecturer sees its status (FR-217).
+- *Moodle post fails:* the in-app notification is still sent and the post is retried. If it finally fails, the lecturer is notified (FR-217).
 
 ---
 
@@ -126,7 +126,6 @@ Use case IDs follow the module: UC-2xx = Module 2, UC-5xx = Module 5, and so on.
 
 **Alternative Flows:**
 - *Anonymous:* no one sees who asked; the author is stored only for class totals (FR-504, NFR-10).
-- *After class:* the student can see their own past questions and whether the lecturer marked them answered (FR-520).
 
 **Exception Flows:**
 - *Session closed:* the app says questions are closed.
@@ -276,7 +275,6 @@ Use case IDs follow the module: UC-2xx = Module 2, UC-5xx = Module 5, and so on.
 **Alternative Flows:**
 - *Student joins late:* enters at the current question (FR-610).
 - *Lecturer pauses, skips or ends the game:* the system applies it to all screens (FR-610).
-- *Student chose a nickname or opted out:* shown as the nickname or not at all on the leaderboard (FR-613, NFR-13).
 
 **Exception Flows:**
 - *A student loses connection:* they rejoin at the current question within 5 seconds of reconnecting (NFR-41).
@@ -358,20 +356,18 @@ Use case IDs follow the module: UC-2xx = Module 2, UC-5xx = Module 5, and so on.
 
 ---
 
-## UC-608: View leaderboards
+## UC-608: View a game leaderboard
 
 - **Actor:** Student, Lecturer
-- **Description:** Shows how students rank in game quizzes, per quiz and across the course.
+- **Description:** Shows how students rank in one game quiz.
 - **Preconditions:** At least one game quiz has been played.
 - **Postconditions:** None (read-only).
 
 **Main Flow:**
-1. User opens the course's Leaderboard.
-2. System shows the course leaderboard, which adds up each student's points across the game quizzes (FR-614).
-3. User opens one game quiz to see its leaderboard (FR-613).
+1. User opens a game quiz.
+2. System shows its leaderboard: the top five and the student's own rank (FR-613).
 
 **Alternative Flows:**
-- *Student chose a nickname or opted out:* other students see the nickname or no entry. Lecturers always see real names (FR-613, NFR-13).
 - *Graded quiz:* no leaderboard is shown (FR-613).
 
 ---
@@ -391,9 +387,6 @@ Use case IDs follow the module: UC-2xx = Module 2, UC-5xx = Module 5, and so on.
 3. System shows attendance trend by session, participation trend, quiz performance by quiz and by topic, and the number of at-risk students (FR-703).
 4. System also shows the most-missed quiz topics and the lowest-engagement sessions (FR-716).
 5. Lecturer optionally exports the report as CSV (FR-707).
-
-**Alternative Flows:**
-- *Administrator:* can open the analytics of any class (FR-714).
 
 **Exception Flows:**
 - *Lecturer does not teach the class:* the request is rejected (FR-714, NFR-04).
@@ -445,7 +438,7 @@ Use case IDs follow the module: UC-2xx = Module 2, UC-5xx = Module 5, and so on.
 **Main Flow:**
 1. System evaluates the rules after each attendance session is finalised, after each graded quiz is graded, and once a day (FR-710).
 2. A student meets a rule: attendance rate below the minimum, absent several sessions in a row, graded-quiz scores declining, or participation dropping a lot (FR-708, NFR-32).
-3. System raises an `at_risk.alert` through Module 2 to the lecturer, showing which rule fired and the numbers behind it (FR-711). Push and email text has no student details (NFR-12).
+3. System raises one `at_risk.alert` per course through Module 2 to the lecturer: how many students are newly at risk, with up to three names and the rule that fired for each (FR-711). Push and email text has no figures (NFR-42).
 4. Lecturer opens the At-risk list for the course (FR-712).
 5. Lecturer contacts the student, then marks the alert Acknowledged, Followed up or Dismissed, with an optional note (FR-712).
 6. System writes an audit entry (FR-715, NFR-06).

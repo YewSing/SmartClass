@@ -164,7 +164,7 @@ export const deletePushToken = (token) => apiCall('DELETE', `/me/push-tokens/${e
 // push can't work)
 export const registerForPush = () => registerPush({ ...pushEnv, sendToken: registerPushToken })
 
-// ─── Classroom interaction (Module 5: FR-501–FR-520) ──────────────────────────
+// ─── Classroom interaction (Module 5: FR-501–FR-519) ──────────────────────────
 
 const ix = (id) => `/interaction/${id}`
 const lx = (id) => `/lecturer/interaction/${id}`

@@ -7,10 +7,10 @@ export default function Topbar({ title, sub, onBack, right }) {
   const insets = useSafeAreaInsets()
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top + 8 }]}>
+    <View style={[styles.container, { paddingTop: insets.top + 6 }]}>
       <View style={styles.inner}>
         {onBack ? (
-          <TouchableOpacity onPress={onBack} style={styles.backBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          <TouchableOpacity onPress={onBack} style={styles.backBtn}
             testID="topbar-back" accessibilityRole="button" accessibilityLabel="Back">
 
             <Ionicons name="arrow-back" size={22} color={C.text} />
@@ -31,17 +31,21 @@ const styles = StyleSheet.create({
     backgroundColor: C.card,
     borderBottomWidth: 1,
     borderBottomColor: C.border,
-    paddingBottom: 10,
+    paddingBottom: 6,
     paddingHorizontal: 16,
   },
   inner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 4,
+    minHeight: 48,
   },
   backBtn: {
-    width: 32,
-    alignItems: 'flex-start',
+    width: 48,
+    height: 48,
+    marginLeft: -13,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   titleWrap: {
     flex: 1,

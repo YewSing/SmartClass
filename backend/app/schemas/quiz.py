@@ -455,7 +455,7 @@ class GameStudentOut(GameOut):
     answer: Optional[GameAnswerOut]
 
 
-# ── leaderboards (FR-613, FR-614) — S49 ──────────────────────────────────────
+# ── leaderboards (FR-613) — S49 ──────────────────────────────────────
 
 def _nickname(v: Optional[str]) -> Optional[str]:
     """Spaces collapsed; empty = none. No control or invisible characters (they'd fake an empty name)."""
@@ -587,9 +587,18 @@ class MarksOut(BaseModel):
     pending_count: int                              # answers still to be graded; 0 = the marks are complete
 
 
+class QuestionSourceOut(BaseModel):
+    """The course material a question draws on (FR-603), in the shape the app opens cited files with."""
+    title: str
+    location_type: Literal["page", "slide", "section"]
+    open_page: int                                  # the page, slide or section number
+    material_id: Optional[int]                      # null: the file can't be opened (removed or renamed since)
+    file_url: Optional[str]                         # API path that streams the file; null with material_id
+
+
 class StudentResultQuestionOut(BaseModel):
-    """One question of a student's result, once the answers are released. The last five are null unless
-    the marks are released too: each of them gives the mark away."""
+    """One question of a student's result, once the answers are released. `pending` to `feedback` are null
+    unless the marks are released too: each of them gives the mark away."""
     id: int
     number: int                                     # 1-based; questions and options in the attempt's order
     type: Literal["mcq", "short"]
@@ -605,6 +614,7 @@ class StudentResultQuestionOut(BaseModel):
     correct: Optional[bool]
     reason: Optional[str]                           # the AI's
     feedback: Optional[str]                         # the lecturer's
+    source: Optional[QuestionSourceOut] = None      # null: written by hand, or not from a material
 
 
 class StudentResultOut(BaseModel):

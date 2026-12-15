@@ -112,6 +112,12 @@ const LINK_ROUTES = [
   [/^\/home$/,                        () => ({ kind: 'screen', tab: 'Home', screen: 'HomeScreen' })],
   [/^\/courses\/(\d+)$/,              m => ({ kind: 'screen', tab: 'Home', screen: 'CoursePage', params: { courseId: Number(m[1]) } })],
   [/^\/quizzes\/(\d+)\/game$/,        m => ({ kind: 'screen', tab: 'Home', screen: 'QuizGame', params: { quizId: Number(m[1]) } })],
+  [/^\/quizzes\/(\d+)\/result$/,      m => ({ kind: 'screen', tab: 'Home', screen: 'QuizResult', params: { quizId: Number(m[1]) } })],
+  // what a quiz opens depends on its state (start, resume, result, ...): see quizScreen
+  [/^\/quizzes\/(\d+)$/,              m => ({ kind: 'quiz', quizId: Number(m[1]) })],
+  [/^\/interaction\/(\d+)$/,          m => ({ kind: 'screen', tab: 'Home', screen: 'LiveClass', params: { sessionId: Number(m[1]) } })],
+  // a lecturer's announcement: the feed shows its full text
+  [/^\/announcements\/(\d+)$/,        () => ({ kind: 'screen', tab: 'Home', screen: 'Notifications' })],
 ]
 
 export function linkTarget(link) {

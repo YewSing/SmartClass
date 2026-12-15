@@ -101,8 +101,9 @@ export default function Notifications({ navigation }) {
           <TouchableOpacity
             onPress={() => navigation.navigate('NotificationPrefs')}
             testID="notif-prefs"
+            accessibilityRole="button"
             accessibilityLabel="Notification settings"
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            style={styles.iconTouch}
           >
             <Ionicons name="settings-outline" size={21} color={C.text} />
           </TouchableOpacity>
@@ -135,7 +136,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: C.bg },
   list: { padding: 16, paddingBottom: 32, gap: 8, flexGrow: 1 },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 16, paddingTop: 12 },
-  markAll: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4 },
+  iconTouch: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', marginRight: -13 },
+  markAll: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 48 },
   markAllText: { fontSize: 13, fontWeight: '600', color: C.primary },
   item: {
     flexDirection: 'row',
@@ -161,6 +163,6 @@ const styles = StyleSheet.create({
   empty: { alignItems: 'center', paddingTop: 64, paddingHorizontal: 32, gap: 8 },
   emptyTitle: { fontSize: 15, fontWeight: '600', color: C.text },
   emptyText: { fontSize: 13, color: C.textSub, textAlign: 'center', lineHeight: 19 },
-  retry: { marginTop: 8, backgroundColor: C.primary, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 20 },
+  retry: { marginTop: 8, backgroundColor: C.primary, borderRadius: 10, minHeight: 48, justifyContent: 'center', paddingHorizontal: 20 },
   retryText: { fontSize: 14, fontWeight: '600', color: '#fff' },
 })

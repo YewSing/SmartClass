@@ -111,9 +111,9 @@ const s = StyleSheet.create({
   rangeKind: { width: 150, flexDirection: 'row' },
   stepper: {
     flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-    borderWidth: 1, borderColor: C.border, borderRadius: 8, backgroundColor: C.card, paddingHorizontal: 4, minHeight: 36,
+    borderWidth: 1, borderColor: C.border, borderRadius: 8, backgroundColor: C.card, minHeight: 48,
   },
-  stepBtn: { padding: 6 },
+  stepBtn: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   rangeLabel: { flex: 1, textAlign: 'center', fontSize: 13, fontWeight: '500', color: C.text },
   sheetBody: { gap: 10, paddingBottom: 8 },
 })
@@ -122,14 +122,14 @@ const dd = StyleSheet.create({
   box: {
     flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6,
     borderWidth: 1, borderColor: C.border, borderRadius: 8, backgroundColor: C.card,
-    paddingHorizontal: 10, paddingVertical: 8, minHeight: 36,
+    paddingHorizontal: 12, minHeight: 48,
   },
   label: { flex: 1, fontSize: 13, fontWeight: '500', color: C.text },
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'flex-end' },
   sheet: {
     backgroundColor: C.card, borderTopLeftRadius: 16, borderTopRightRadius: 16, maxHeight: 320, paddingVertical: 8,
   },
-  option: { paddingHorizontal: 20, paddingVertical: 14 },
+  option: { paddingHorizontal: 20, paddingVertical: 14, minHeight: 48 },
   optionActive: { backgroundColor: C.blueLt },
   optionText: { fontSize: 14, color: C.text },
   optionTextActive: { color: C.primary, fontWeight: '600' },

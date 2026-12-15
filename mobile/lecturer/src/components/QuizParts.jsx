@@ -159,7 +159,8 @@ const s = StyleSheet.create({
   multi: { minHeight: 64 },
   choice: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   choiceItem: {
-    borderWidth: 1, borderColor: C.border, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 7, backgroundColor: C.card,
+    borderWidth: 1, borderColor: C.border, borderRadius: 8, paddingHorizontal: 12, minHeight: 48,
+    justifyContent: 'center', backgroundColor: C.card,
   },
   choiceOn: { borderColor: C.primary, backgroundColor: C.blueLt },
   choiceText: { fontSize: 13, color: C.textSub, fontWeight: '500' },

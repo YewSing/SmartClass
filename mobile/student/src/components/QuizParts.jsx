@@ -4,17 +4,15 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useFocusEffect } from '@react-navigation/native'
 import Badge from './Badge'
-import { SectionTitle, EmptyRow, dashStyles } from './DashboardParts'
+import { SectionTitle, TitleLink, EmptyRow, dashStyles } from './DashboardParts'
 import * as api from '../services/api'
-import { cardBadge, cardAction, cardWhen, cardMeta, activeCards, clockLabel, isLowTime } from '../services/quiz'
+import { cardBadge, cardAction, quizScreen, cardWhen, cardMeta, activeCards, clockLabel, isLowTime } from '../services/quiz'
 import { C } from '../theme'
 
 // Where a card goes: the attempt (start/resume) or the result; null = nothing to open yet
 export function openQuizCard(navigation, card) {
-  const action = cardAction(card)
-  if (action === 'start' || action === 'resume') navigation.navigate('QuizAttempt', { quizId: card.id, card })
-  else if (action === 'result') navigation.navigate('QuizResult', { quizId: card.id })
-  else if (action === 'game') navigation.navigate('QuizGame', { quizId: card.id, card })
+  const target = quizScreen(card)
+  if (target) navigation.navigate(target.screen, target.params)
 }
 
 export function QuizCard({ card, onPress, first }) {
@@ -69,10 +67,7 @@ export function QuizHomeSection({ navigation }) {
   return (
     <>
       <SectionTitle right={(
-        <TouchableOpacity onPress={() => navigation.navigate('Quizzes')} testID="dash-quizzes-all"
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button">
-          <Text style={styles.link}>All quizzes</Text>
-        </TouchableOpacity>
+        <TitleLink label="All quizzes" onPress={() => navigation.navigate('Quizzes')} testID="dash-quizzes-all" />
       )}>Quizzes</SectionTitle>
       <View style={dashStyles.card} testID="dash-quizzes">
         {cards == null && !error ? <EmptyRow text="Loading quizzes…" /> : null}
@@ -103,7 +98,6 @@ export function ClockPill({ seconds, label = 'Time left', testID = 'quiz-clock' 
 }
 
 const styles = StyleSheet.create({
-  link: { fontSize: 13, fontWeight: '500', color: C.primary },
   clock: {
     flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5,
     borderRadius: 16, backgroundColor: C.blueLt,

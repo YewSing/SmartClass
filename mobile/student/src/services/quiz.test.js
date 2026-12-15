@@ -5,7 +5,7 @@ import {
   whenLabel, clockLabel, timerLabel, deadlineFrom, secondsLeft, isLowTime,
   cardBadge, cardAction, cardWhen, cardMeta, activeCards,
   answersFrom, answerBody, isAnswered, answeredCount, countdownSeconds, isLastQuestion, isTimeUp, saveLabel,
-  createAutosaver, marksLabel, percentLabel, resultView, questionVerdict, optionMark,
+  createAutosaver, marksLabel, percentLabel, resultView, questionVerdict, optionMark, quizScreen, sourceLabel,
 } from './quiz.js'
 
 // ─── times ───────────────────────────────────────────────────────────────────
@@ -278,4 +278,18 @@ test('Quizzes page: open ones by nearest closing time, then grouped by course', 
   assert.deepEqual(courseFilter(cards, 'done').map(c => c.id), [4])
   assert.deepEqual(courseFilter(cards, 'upcoming').map(c => c.id), [5])
   assert.equal(courseFilter(cards, 'all').length, 5)
+})
+
+test('what a quiz card (or its notification) opens follows the quiz state', () => {
+  const graded = (extra) => ({ id: 7, type: 'graded', state: 'open', attempt_status: null, ...extra })
+  assert.equal(quizScreen(graded()).screen, 'QuizAttempt')
+  assert.equal(quizScreen(graded({ attempt_status: 'in_progress' })).screen, 'QuizAttempt')
+  assert.deepEqual(quizScreen(graded({ attempt_status: 'submitted' })), { screen: 'QuizResult', params: { quizId: 7 } })
+  assert.equal(quizScreen({ id: 8, type: 'game', state: 'open' }).screen, 'QuizGame')
+  assert.equal(quizScreen(graded({ state: 'closed' })), null)
+  assert.equal(quizScreen(undefined), null)
+})
+
+test('a question source names the file and the page or slide', () => {
+  assert.equal(sourceLabel({ title: 'Week 5 slides', location_type: 'slide', open_page: 12 }), 'Week 5 slides · slide 12')
 })

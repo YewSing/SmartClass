@@ -44,7 +44,7 @@ export const TONE_LEGEND = [
 
 // A line over time: one point per class, coloured by tone, with a dashed threshold line.
 // series: { points: [{ key, label, value, text, tone }], max, threshold, thresholdText }
-export function LineChart({ series, name, height = 170, compact = false, testID }) {
+export function LineChart({ series, name, height = 170, compact = false, showTones = true, testID }) {
   const [width, onLayout] = useWidth()
   const pad = { l: 34, r: 22, t: compact ? 12 : 20, b: 24 }
   const pts = series.points
@@ -104,7 +104,7 @@ export function LineChart({ series, name, height = 170, compact = false, testID 
         <Legend items={[
           { key: 'line', label: name, color: C.primary },
           ...(series.thresholdText ? [{ key: 'threshold', label: series.thresholdText, color: C.red, dashed: true }] : []),
-          ...TONE_LEGEND,
+          ...(showTones && series.threshold != null ? TONE_LEGEND : []),
         ]} />
       ) : null}
     </View>

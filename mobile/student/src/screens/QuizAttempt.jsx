@@ -378,7 +378,7 @@ const styles = StyleSheet.create({
   qText: { fontSize: 15, color: C.text, lineHeight: 22 },
   options: { gap: 8 },
   option: {
-    flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 11,
+    flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 8, minHeight: 48,
     borderRadius: 10, borderWidth: 1, borderColor: C.border, backgroundColor: C.card,
   },
   optionOn: { borderColor: C.primary, backgroundColor: C.blueLt },

@@ -84,7 +84,7 @@ Role-based dashboards plus push, email and in-app notifications with three prior
 | FR-214 | The system shall let a user choose to turn off push and email for general notifications. Urgent and important notifications cannot be turned off. | Could Have | All |
 | FR-215 | The system shall send a reminder before a Moodle deadline or an open quiz closes, a configurable time before it (default 24 hours and 1 hour). | Should Have | Student |
 | FR-216 | The system shall not send the same event to the same user twice (de-duplication by event type, subject and time window). | Should Have | System |
-| FR-217 | The system shall let a lecturer send a short announcement to the students of a class they teach. It is delivered as an *important* notification and posted to the course's announcement forum in Moodle, so the lecturer does not need to open SPeCTRUM; students are not notified a second time when the post appears in SPeCTRUM. Failed posts are retried. (Always posted to Moodle: Shino, 2026-12-14.) | Should Have | Lecturer |
+| FR-217 | The system shall let a lecturer send a short announcement to the students of a class they teach. It is delivered as an *important* notification and posted to the course's announcement forum in Moodle, so the lecturer does not need to open SPeCTRUM; students are not notified a second time when the post appears in SPeCTRUM. Failed posts are retried, and the lecturer is notified if a post finally fails. (Always posted to Moodle: Shino, 2026-12-14.) | Should Have | Lecturer |
 | FR-218 | The system shall keep notifications for a configurable retention period (default 90 days), then delete them. | Could Have | System |
 
 ---
@@ -159,7 +159,6 @@ Non-graded real-time interaction during a class: live questions, polls, live qui
 | FR-517 | The system shall store every interaction event (type, student, session, timestamp) so Module 7 can count participation, questions and confusion signals per student (FR-513 and FR-702 interface). | Must Have | System |
 | FR-518 | The system shall show the lecturer a session summary after class: questions asked and answered, poll results, reactions, and the confusion timeline. | Should Have | Lecturer |
 | FR-519 | The system shall let a lecturer export a session summary as CSV. Anonymous questions are exported without identity. | Could Have | Lecturer |
-| FR-520 | The system shall let a student see their own past questions and the lecturer's "answered" status. | Could Have | Student |
 
 ---
 
@@ -193,8 +192,7 @@ Lecturers generate draft questions from the course materials with a natural-lang
 | FR-610 | The system shall let a lecturer run a game quiz live in class: the lecturer releases one question at a time, students see it with a countdown on their phones, and the lecturer sees live answer counts and can pause, skip or end. Screens update without a manual refresh, and a late joiner enters at the current question. | Must Have | Lecturer, Student |
 | FR-611 | The system shall reveal the correct answer after each live question, with how the class answered and the explanation (FR-603), then show the leaderboard (FR-613). | Must Have | System |
 | FR-612 | The system shall score each correct answer in a game quiz with base points plus a speed bonus (the faster the answer, the more points). The lecturer can turn the speed bonus off. | Must Have | System |
-| FR-613 | The system shall show a game quiz leaderboard after each question and at the end, with the top five and the student's own rank. Students can use a nickname or opt out of being shown. Graded quizzes have no leaderboard. | Must Have | Student |
-| FR-614 | The system shall keep a course leaderboard that adds up each student's points across the course's game quizzes. | Should Have | Student |
+| FR-613 | The system shall show a game quiz leaderboard after each question and at the end, with the top five and the student's own rank. Graded quizzes have no leaderboard. | Must Have | Student |
 | FR-615 | The system shall give game quizzes visual feedback: a countdown, correct and wrong animations, a streak indicator for consecutive correct answers, and a podium at the end. | Should Have | Student |
 
 ### 6D. Grading and results
@@ -233,10 +231,10 @@ Combines attendance (Module 3), participation (Module 5) and quiz results (Modul
 | FR-708 | The system shall flag a student as at-risk with a rule-based check against these default rules: (a) attendance rate below a minimum (default 80%), (b) absent for a number of consecutive sessions (default 3), (c) graded-quiz scores declining over a number of consecutive quizzes (default 3), (d) participation dropping by more than a set share against the student's earlier average (default 50%). | Must Have | System |
 | FR-709 | The system shall let a lecturer change the thresholds for the courses they teach, and turn individual rules on or off. Values are configuration, not hard-coded. | Should Have | Lecturer |
 | FR-710 | The system shall evaluate the rules after each attendance session is finalised and after each quiz is graded, and at least once a day. | Must Have | System |
-| FR-711 | The system shall raise an `at_risk.alert` through Module 2 to the lecturer when a student first meets a rule, showing which rule fired and the numbers behind it. The same rule for the same student shall not alert again until it clears and recurs. | Must Have | System |
+| FR-711 | The system shall raise an `at_risk.alert` through Module 2 to the lecturer when students first meet a rule: one summary per course and evaluation, with how many students are newly at risk and, for up to three of them, the name and the rule that fired. The numbers behind each rule are in the at-risk list (FR-712). The same rule for the same student shall not alert again until it clears and recurs. | Must Have | System |
 | FR-712 | The system shall show the lecturer a list of at-risk students per course with their rules and evidence, and let the lecturer mark an alert as acknowledged, followed up, or dismissed (with an optional note). | Must Have | Lecturer |
 | FR-713 | The system shall keep anonymous questions (FR-504) out of any individual-level figure shown to a lecturer. They are counted only in class totals. | Must Have | System |
-| FR-714 | The system shall let a lecturer open the analytics of a class only if they teach it, and shall reject other lecturers (NFR-04). Administrators may view all classes. The API check is `ensure_teaches_occurrence` for lecturers. | Must Have | System |
+| FR-714 | The system shall let a lecturer open the analytics of a class only if they teach it, and shall reject other lecturers (NFR-04). The API check is `ensure_teaches_occurrence`. | Must Have | System |
 | FR-715 | The system shall record an audit entry when an alert is acknowledged, dismissed or its thresholds changed. | Should Have | System |
 | FR-716 | The system shall show lecturers the most-missed quiz topics and the class's lowest-engagement sessions, to help plan what to revisit. (Per-topic recommendations are Module 8, FR-824.) | Could Have | Lecturer |
 

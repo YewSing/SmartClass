@@ -288,7 +288,7 @@ class ConfusionOut(BaseModel):
     topics: list[ConfusionTopicCount]               # most pressed first
 
 
-# ── after class (S36, FR-518–FR-520) ────────────────────────────────────────────
+# ── after class (S36, FR-518, FR-519) ────────────────────────────────────────────
 
 class SummaryQuestionCounts(BaseModel):
     asked: int                                      # every question, hidden and anonymous included
@@ -341,7 +341,7 @@ class InteractionSummaryOut(BaseModel):
 
 
 class MyQuestionOut(BaseModel):
-    """One of the student's own past questions (FR-520)."""
+    """One of the student's own past questions (S36)."""
     id: int
     attendance_session_id: int
     occurrence_id: Optional[int]

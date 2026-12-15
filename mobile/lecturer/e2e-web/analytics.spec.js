@@ -297,7 +297,7 @@ test.describe('at 1280 px', () => {
     await rows.filter({ hasText: 'E2E Analytics Bala' }).click()
     await expect(byId(page, 'analytics-student-range')).toHaveText('Whole semester')
     await expect(byId(page, 'analytics-student-rate')).toHaveText('25%')
-    await expect(byId(page, 'analytics-student-consecutive')).toHaveText('3')
+    await expect(byId(page, 'analytics-student-consecutive')).toHaveText('3 missed in a row')
     await expect(all(page, 'analytics-student-risk')).toHaveCount(2)
     await expect(all(page, 'analytics-student-session')).toHaveCount(4)
     await expect(visible(page.getByTestId('analytics-student-quiz').filter({ hasText: 'E2E Analytics quiz' })))

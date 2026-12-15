@@ -2,14 +2,16 @@
 // released: the server sends null for a part that isn't out, and a question's mark, reason and feedback
 // only when both marks and answers are out. Never ranked against classmates (FR-605, FR-613).
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { View, Text, ScrollView, StyleSheet, RefreshControl, ActivityIndicator } from 'react-native'
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, RefreshControl, ActivityIndicator } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useFocusEffect } from '@react-navigation/native'
 import Topbar from '../components/Topbar'
 import Badge from '../components/Badge'
 import { Btn, LoadError } from '../components/InteractionParts'
+import { useStudent } from '../context/StudentContext'
 import * as api from '../services/api'
-import { marksLabel, percentLabel, resultView, questionVerdict, optionMark, whenLabel } from '../services/quiz'
+import { openCitation } from '../services/openSource'
+import { marksLabel, percentLabel, resultView, questionVerdict, optionMark, whenLabel, sourceLabel } from '../services/quiz'
 import { C } from '../theme'
 
 const OPTION_LOOK = {
@@ -42,7 +44,28 @@ function Block({ kind, title, children, testID }) {
   )
 }
 
-function ResultQuestion({ q }) {
+// Where the question comes from in the course materials; opens the file at that page (a PDF in the app)
+function SourceLink({ source, navigation }) {
+  const { showToast } = useStudent()
+  const [opening, setOpening] = useState(false)
+  const label = sourceLabel(source)
+  if (!source.file_url) return <Text style={styles.muted} testID="result-source-text">{label}</Text>
+  const open = async () => {
+    setOpening(true)
+    try { await openCitation(source, navigation) } catch (e) { showToast(e.message, 'error') }
+    setOpening(false)
+  }
+  return (
+    <TouchableOpacity style={styles.source} onPress={open} disabled={opening} testID="result-source"
+      accessibilityRole="button" accessibilityLabel={`Open ${label}`}>
+      <Ionicons name="document-text-outline" size={18} color={C.primary} />
+      <Text style={styles.sourceText}>{opening ? 'Opening…' : label}</Text>
+      <Ionicons name="open-outline" size={16} color={C.primary} />
+    </TouchableOpacity>
+  )
+}
+
+function ResultQuestion({ q, navigation }) {
   const v = questionVerdict(q)
   return (
     <View style={styles.card} testID={`result-question-${q.number}`}>
@@ -79,6 +102,7 @@ function ResultQuestion({ q }) {
       {q.reason ? <Block kind="marking" title="Marking">{q.reason}</Block> : null}
       {q.feedback ? <Block kind="lecturer" title="Lecturer's feedback" testID="result-feedback">{q.feedback}</Block> : null}
       {q.explanation ? <Block kind="explain" title="Explanation">{q.explanation}</Block> : null}
+      {q.source ? <SourceLink source={q.source} navigation={navigation} /> : null}
     </View>
   )
 }
@@ -162,7 +186,7 @@ export default function QuizResult({ navigation, route }) {
           </View>
         ) : null}
         {view.kind === 'released' && view.answers
-          ? (result.questions ?? []).map(q => <ResultQuestion key={q.id} q={q} />)
+          ? (result.questions ?? []).map(q => <ResultQuestion key={q.id} q={q} navigation={navigation} />)
           : null}
       </ScrollView>
     </View>
@@ -203,4 +227,9 @@ const styles = StyleSheet.create({
   blockHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   blockTitle: { fontSize: 12, fontWeight: '700' },
   blockText: { fontSize: 14, color: C.text, lineHeight: 20 },
+  source: {
+    flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 12,
+    borderRadius: 10, borderWidth: 1, borderColor: C.border,
+  },
+  sourceText: { flex: 1, fontSize: 13, fontWeight: '600', color: C.primary },
 })

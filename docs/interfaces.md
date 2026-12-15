@@ -214,6 +214,7 @@ call `emit` after your commit (an `after_commit` callback). The event registry i
 | `moodle.announcement` | general | `announcement_id`, `item_title`, `course_code`, `course_id` (link `/courses/{course_id}`) | `announcement_id` | 30 d |
 | `moodle.deadline_added` | general | `moodle_event_id`, `item_title`, `course_code`, `due`, `course_id` (link `/courses/{course_id}`) | `moodle_event_id` | 30 d |
 | `announcement.posted` | important | `announcement_id`, `title`, `message` | `announcement_id` | 24 h |
+| `announcement.failed` | important | `announcement_id`, `announcement_title`, `course_code` (to the author, link `/home`) | `announcement_id` | 30 d |
 | `notification.test` | important | — (S19 test button) | fixed `test` | 1 min |
 
 Raised from Module 3/4 code through `app/services/notifications/hooks.py` (one call each, sent after the
@@ -245,9 +246,9 @@ else's (or a missing) id → 404. Item: `{id, event, priority, title, message, l
 **Apps (S19).** Both apps show a bell with `unread_count` on Home/Dashboard, a feed screen and a
 preferences screen. They keep one `WS /notifications/ws` open while signed in and re-read the first
 page on every `connected`. Links they open: student `/attendance/sessions/{id}`, `/profile/face`,
-`/home`; lecturer `/attendance/sessions/{id}`, `/face-verification`, `/analytics/courses/{id}`,
-`/home`. Other links (quizzes, games, interaction, announcements) open nothing yet; the feed item
-shows the full text. The phone apps register the Expo push token after sign-in (`POST
+`/home`, `/courses/{id}`, `/interaction/{session_id}`, `/quizzes/{id}` (attempt, game or result, by its state),
+`/quizzes/{id}/result`, `/announcements/{id}` (the feed, full text); lecturer `/attendance/sessions/{id}`, `/face-verification`, `/analytics/courses/{id}`,
+`/interaction/{session_id}`, `/home`. A link a role has no screen for opens nothing. The phone apps register the Expo push token after sign-in (`POST
 /me/push-tokens`) and delete it on sign-out, in development/store builds with an EAS `projectId`
 only (Expo Go on Android has no remote push since SDK 53; the browser never registers).
 
@@ -378,7 +379,8 @@ course whose shortname is the course code, not stored). 404 when the course has 
   failed`). One try in the background after commit, then `announcement_moodle_loop` retries after
   `ANNOUNCEMENT_MOODLE_RETRY_BASE_SECONDS` (30) doubling up to `..._RETRY_MAX_SECONDS` (1800), at most
   `ANNOUNCEMENT_MOODLE_MAX_ATTEMPTS` (5) tries, then `failed`. Without `MOODLE_TOKEN` or with
-  `ANNOUNCEMENT_MOODLE_INTERVAL_SECONDS <= 0` the first failure is final.
+  `ANNOUNCEMENT_MOODLE_INTERVAL_SECONDS <= 0` the first failure is final. The final failure sends
+  the author `announcement.failed`.
 - Posted with the **service token** (`mod_forum_add_discussion` to the course's news forum, added to
   the `smartclass` allowlist in `configure_moodle.php`; real SPeCTRUM needs it too), so Moodle shows
   the service account as author; the message names the lecturer and ends with the marker
@@ -632,7 +634,7 @@ unknown id. Client text is ignored. Hub: `app/services/interaction/live.py` (one
   the commit (reactions/confusion always lecturer-only); `sessions.open_interaction` now returns
   `True` when it reopened.
 
-### After class: summary, CSV, my questions (S36, FR-518–FR-520)
+### After class: summary, CSV, my questions (S36, FR-518, FR-519)
 
 Read only (`app/services/interaction/summary.py`); no schema change. Both lecturer routes need the
 teaching lecturer (403 otherwise, unknown id 403) and work while the class runs too.
@@ -885,8 +887,9 @@ and unknown ids); a game is 409; all but the first are 404 before the start. Eve
   questions}`; a part that isn't released is null (200, not an error).
   - `marks`: `{score, max_score, percent, pending_count}`; not complete while `pending_count` > 0.
   - `questions` (answers released): `{id, number, type, text, options: [{index, text}], option_index, answer_text,
-    correct_option_index, suggested_answer, explanation, pending, score, correct, reason, feedback}` in the attempt's
-    own order. The last five need marks **and** answers released (null otherwise): each gives the other part away.
+    correct_option_index, suggested_answer, explanation, source, pending, score, correct, reason, feedback}` in the attempt's
+    own order. `source` = `{title, location_type, open_page, material_id, file_url}` or null (no material); `material_id` /
+    `file_url` open it as an assistant citation does, and are null unless exactly one openable course material has that title. The last five need marks **and** answers released (null otherwise): each gives the other part away.
 - `GET /lecturer/quizzes/{id}/results` → `QuizResultsOut`: `QuizReleaseOut` + `{quiz_id, title, status, question_count,
   enrolled_count, not_started_count, in_progress_count, submitted_count, graded_count, pending_answer_count,
   average_score, average_percent, highest_score, lowest_score, distribution: [{from_percent, to_percent, count}] (10
@@ -1078,7 +1081,7 @@ the start. Every request answers with the caller's own state.
 - **For code:** lock order quiz, game, attempts (`engine`); an answer share-locks the game. `quiz_grading.on_graded`:
   listeners called with the answer ids after the AI's scores are committed.
 
-### Leaderboards (S49, FR-613, FR-614)
+### Leaderboards (S49, FR-613)
 
 `app/services/game/leaderboard.py`. Table `m6_players` (one row per student: `nickname` ≤ 24 chars, `hidden`). Graded
 quizzes have no leaderboard: 404 (after the access check). Access as for the game (403 otherwise).

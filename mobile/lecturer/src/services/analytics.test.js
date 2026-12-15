@@ -6,7 +6,8 @@ import {
   defaultText, THRESHOLDS, NOTE_MAX, hitText,
   parseYmd, makeRange, stepRange, canStep, isLatest, customRange, rangeParams, rangeLabel, csvSection, csvFilename,
   toneFor, density, attendanceSeries, participationSeries, oneClassText, attendanceSplit, overallAttendance,
-  standingSplit, mostAbsent, quizBars, topicBars, topicList, quizSeries, newestFirst, kpis,
+  standingSplit, mostAbsent, quizBars, topicBars, topicList, quizSeries, newestFirst, kpis, trendBadge,
+  runningAttendance, studentQuizSeries, studentParticipationSeries, studentKpis, studentTopics,
   EXPORT_CATEGORIES, defaultCategories, toggleCategory, toggleAll, allPicked, exportPlan, xlsxFilename,
 } from './analytics.js'
 import { bytesToBase64 } from './base64.js'
@@ -356,4 +357,38 @@ test('long lists fold to the newest five', () => {
   assert.deepEqual(newestFirst([1, 2, 3, 4, 5, 6, 7]), { items: [7, 6, 5, 4, 3], more: 2 })
   assert.deepEqual(newestFirst([1, 2, 3], 5, true), { items: [3, 2, 1], more: 0 })
   assert.deepEqual(newestFirst(undefined), { items: [], more: 0 })
+})
+
+test('a trend has its own colour: declining red, improving green, steady blue', () => {
+  assert.deepEqual(['down', 'up', 'flat'].map(t => [trendBadge(t).label, trendBadge(t).variant]),
+    [['Declining', 'red'], ['Improving', 'green'], ['Steady', 'blue']])
+  assert.equal(trendBadge(null), null)
+})
+
+test('one student: attendance after each class skips excused and counts late', () => {
+  const marks = ['present', 'excused', 'absent', 'late'].map((status, i) => ({ session_id: i, date: `2026-11-0${i + 1}`, status }))
+  const line = runningAttendance(marks, 80)
+  assert.deepEqual(line.points.map(p => [p.key, p.value, p.tone]), [['0', 100, 'good'], ['2', 50, 'bad'], ['3', 66.7, 'bad']])
+  assert.equal(line.threshold, 80)
+  assert.equal(runningAttendance([], null).thresholdText, null)
+})
+
+test('one student: quiz line leaves out quizzes still being marked; participation counts per class', () => {
+  const scores = [{ quiz_id: 1, date: '2026-11-01', percent: 80, complete: true }, { quiz_id: 2, date: '2026-11-08', percent: 10, complete: false },
+    { quiz_id: 3, date: '2026-11-15', percent: 40, complete: true }]
+  assert.deepEqual(studentQuizSeries(scores).points.map(p => [p.key, p.tone]), [['1', 'good'], ['3', 'bad']])
+  const part = studentParticipationSeries([{ session_id: 1, date: '2026-11-01', participation: 3 }, { session_id: 2, date: '2026-11-08', participation: 0 }])
+  assert.equal(part.max, 3)
+  assert.deepEqual(part.points.map(p => p.tone), ['good', 'bad'])
+})
+
+test('one student: figures are coloured only with enough data; weakest topics first', () => {
+  const ind = { attendance: { rate: 50, enough_data: true }, participation: { per_session: 1.256, enough_data: true },
+    graded: { average: 30, enough_data: false } }
+  assert.deepEqual(studentKpis(ind, 80).map(k => [k.key, k.value, k.tone]),
+    [['rate', '50%', 'bad'], ['graded', '30%', 'none'], ['participation', '1.26', 'none']])
+  const t = (topic, correct_rate, enough_data = true) => ({ topic, correct_rate, enough_data, correct_count: 1, answered_count: 4 })
+  const v = studentTopics([t('A', 0.9), t('B', 0.2), t('C', 0, false)])
+  assert.deepEqual(v.judged.map(x => x.label), ['B', 'A'])
+  assert.equal(v.waiting, 1)
 })

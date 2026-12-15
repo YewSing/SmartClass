@@ -8,14 +8,15 @@ export default function NotificationBell({ count, onPress, light = false }) {
   const label = countLabel(count)
   return (
     <TouchableOpacity
-      style={[styles.btn, light ? styles.btnLight : styles.btnPlain]}
+      style={styles.touch}
       onPress={onPress}
       testID="notif-bell"
       accessibilityRole="button"
       accessibilityLabel={bellLabel(count)}
-      hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
     >
-      <Ionicons name="notifications-outline" size={20} color={light ? '#fff' : C.text} />
+      <View style={[styles.btn, light ? styles.btnLight : styles.btnPlain]}>
+        <Ionicons name="notifications-outline" size={20} color={light ? '#fff' : C.text} />
+      </View>
       {label ? (
         <View style={styles.badge}>
           <Text style={styles.badgeText} testID="notif-bell-count">{label}</Text>
@@ -26,6 +27,7 @@ export default function NotificationBell({ count, onPress, light = false }) {
 }
 
 const styles = StyleSheet.create({
+  touch: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   btn: {
     width: 36,
     height: 36,
@@ -37,8 +39,8 @@ const styles = StyleSheet.create({
   btnPlain: { backgroundColor: C.card, borderWidth: 1, borderColor: C.border },
   badge: {
     position: 'absolute',
-    top: -3,
-    right: -3,
+    top: 3,
+    right: 3,
     minWidth: 18,
     height: 18,
     borderRadius: 9,

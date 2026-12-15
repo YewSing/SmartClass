@@ -85,22 +85,30 @@ export default function NotificationPrefs({ navigation }) {
   )
 }
 
+// On web the switch's own click must not also press the row around it
+const stop = e => e.stopPropagation()
+const SWITCH_ONLY = { onClick: stop, onKeyDown: stop }
+
 function Row({ group, label, sub, value, locked = false, busy = false, onChange, testID }) {
+  const off = locked || busy
   return (
-    <View style={styles.row}>
+    <TouchableOpacity style={styles.row} onPress={() => onChange(!value)} disabled={off} activeOpacity={0.7} accessible={false}
+      focusable={false}>
       <View style={{ flex: 1 }}>
         <Text style={styles.rowLabel}>{label}</Text>
         {locked ? <Text style={styles.rowSub}>Always on</Text> : sub ? <Text style={styles.rowSub}>{sub}</Text> : null}
       </View>
-      <Switch
-        value={value}
-        onValueChange={onChange}
-        disabled={locked || busy}
-        trackColor={{ true: C.primary, false: C.gray300 }}
-        testID={testID}
-        accessibilityLabel={`${group}: ${label}${locked ? ', always on' : ''}`}
-      />
-    </View>
+      <View {...SWITCH_ONLY}>
+        <Switch
+          value={value}
+          onValueChange={onChange}
+          disabled={off}
+          trackColor={{ true: C.primary, false: C.gray300 }}
+          testID={testID}
+          accessibilityLabel={`${group}: ${label}${locked ? ', always on' : ''}`}
+        />
+      </View>
+    </TouchableOpacity>
   )
 }
 
@@ -111,10 +119,10 @@ const styles = StyleSheet.create({
   card: { backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 12, padding: 14 },
   cardTitle: { fontSize: 15, fontWeight: '600', color: C.text },
   cardHint: { fontSize: 12, color: C.textSub, marginTop: 2, marginBottom: 6 },
-  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderTopWidth: 1, borderTopColor: C.border, gap: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, minHeight: 48, borderTopWidth: 1, borderTopColor: C.border, gap: 8 },
   rowLabel: { fontSize: 14, color: C.text },
   rowSub: { fontSize: 12, color: C.textHint, marginTop: 1 },
-  test: { borderWidth: 1, borderColor: C.primary, borderRadius: 10, paddingVertical: 12, alignItems: 'center', backgroundColor: C.card },
+  test: { borderWidth: 1, borderColor: C.primary, borderRadius: 10, minHeight: 48, justifyContent: 'center', alignItems: 'center', backgroundColor: C.card },
   testText: { fontSize: 14, fontWeight: '600', color: C.primary },
   disabled: { opacity: 0.5 },
   retry: { alignSelf: 'center', marginTop: 40, backgroundColor: C.primary, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 20 },

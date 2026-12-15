@@ -94,7 +94,7 @@ export const deletePushToken = (token) => apiCall('DELETE', `/me/push-tokens/${e
 // After sign-in: register this phone for push (never throws; skipped where push can't work)
 export const registerForPush = () => registerPush({ ...pushEnv, sendToken: registerPushToken })
 
-// ─── Live class interaction (Module 5: FR-501–FR-520) ─────────────────────────
+// ─── Live class interaction (Module 5: FR-501–FR-519) ─────────────────────────
 // Keyed to the attendance (class) session id; every write is refused (409) once the class ends.
 
 export const getInteraction = (sessionId) => apiCall('GET', `/interaction/${sessionId}`)
@@ -130,7 +130,7 @@ export const cancelConfusion = (sessionId) => apiCall('DELETE', `/interaction/${
 // What this student has on right now: { reaction, confused, topic }
 export const getMySignals = (sessionId) => apiCall('GET', `/interaction/${sessionId}/my-signals`)
 
-// The student's own questions across classes, newest first (FR-520)
+// The student's own questions across classes, newest first (S36)
 export const getMyQuestions = (before = null, limit = 50) =>
   apiCall('GET', `/student/me/questions?limit=${limit}${before != null ? `&before=${before}` : ''}`)
 

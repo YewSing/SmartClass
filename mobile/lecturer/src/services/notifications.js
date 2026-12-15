@@ -112,6 +112,8 @@ const LINK_ROUTES = [
   // an at-risk alert (S64) opens the course's at-risk list (S66)
   [/^\/analytics\/courses\/(\d+)$/,   m => ({ kind: 'screen', tab: 'Analytics', screen: 'AnalyticsScreen',
     params: { courseId: Number(m[1]), section: 'risk' } })],
+  // a confusion spike (FR-514) opens that class's live interaction
+  [/^\/interaction\/(\d+)$/,          m => ({ kind: 'screen', tab: 'Home', screen: 'LiveInteraction', params: { sessionId: Number(m[1]) } })],
   [/^\/home$/,                        () => ({ kind: 'screen', tab: 'Home', screen: 'Dashboard' })],
 ]
 

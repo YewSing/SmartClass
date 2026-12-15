@@ -68,15 +68,18 @@ export default function QuizList({ navigation }) {
 
   const right = (
     <View style={styles.headerRight}>
-      <TouchableOpacity style={styles.topBtn} onPress={() => navigation.navigate('CreateQuiz', {})} testID="quiz-new"
+      <TouchableOpacity style={styles.topTouch} onPress={() => navigation.navigate('CreateQuiz', {})} testID="quiz-new"
         accessibilityRole="button">
-        <Ionicons name="add" size={16} color="#fff" />
-        <Text style={styles.topBtnText}>Create quiz</Text>
+        <View style={styles.topBtn}>
+          <Ionicons name="add" size={16} color="#fff" />
+          <Text style={styles.topBtnText}>Create quiz</Text>
+        </View>
       </TouchableOpacity>
-      <TouchableOpacity style={[styles.topBtn, { backgroundColor: C.orange }]} onPress={() => setDraftsOpen(true)}
-        testID="quiz-drafts" accessibilityRole="button">
-        <Ionicons name="document-text" size={16} color="#fff" />
-        <Text style={styles.topBtnText}>Draft{drafts.length ? ` (${drafts.length})` : ''}</Text>
+      <TouchableOpacity style={styles.topTouch} onPress={() => setDraftsOpen(true)} testID="quiz-drafts" accessibilityRole="button">
+        <View style={[styles.topBtn, { backgroundColor: C.orange }]}>
+          <Ionicons name="document-text" size={16} color="#fff" />
+          <Text style={styles.topBtnText}>Draft{drafts.length ? ` (${drafts.length})` : ''}</Text>
+        </View>
       </TouchableOpacity>
     </View>
   )
@@ -163,13 +166,14 @@ const styles = StyleSheet.create({
   empty: { alignItems: 'center', justifyContent: 'center', padding: 24, gap: 10 },
   emptyText: { fontSize: 14, color: C.textSub },
   headerRight: { flexDirection: 'row', gap: 8 },
+  topTouch: { minHeight: 48, justifyContent: 'center' },
   topBtn: {
     flexDirection: 'row', alignItems: 'center', backgroundColor: C.primary, borderRadius: 8,
-    paddingHorizontal: 10, paddingVertical: 6, gap: 4,
+    paddingHorizontal: 10, paddingVertical: 8, gap: 4,
   },
   topBtnText: { fontSize: 13, fontWeight: '700', color: '#fff' },
   cardRight: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  courseTap: { paddingVertical: 4 },
+  courseTap: { paddingVertical: 4, minHeight: 48, justifyContent: 'center' },
   courseName: { fontSize: 14, fontWeight: '800', color: C.text },
   courseMeta: { fontSize: 11, color: C.textHint, marginTop: 2 },
   courseHint: { fontSize: 11, color: C.primary, fontWeight: '600', marginTop: 4 },
@@ -181,7 +185,7 @@ const styles = StyleSheet.create({
   draftMeta: { fontSize: 11, color: C.textHint, marginTop: 2 },
   publishBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: C.green, borderRadius: 8,
-    paddingHorizontal: 10, paddingVertical: 7,
+    paddingHorizontal: 12, minHeight: 48,
   },
   publishText: { fontSize: 12, fontWeight: '700', color: '#fff' },
 })

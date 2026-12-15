@@ -1,4 +1,4 @@
-// The student's own questions from every class, newest first, with answered status (FR-520;
+// The student's own questions from every class, newest first, with answered status (S36;
 // plan-shino.md S38). Anonymous ones are listed too: they are the student's own.
 import { useCallback, useEffect, useState } from 'react'
 import { View, Text, FlatList, StyleSheet, RefreshControl, ActivityIndicator } from 'react-native'

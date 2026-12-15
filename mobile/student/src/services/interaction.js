@@ -181,7 +181,7 @@ export function questionTags(q) {
   return [...(q?.mine ? [{ label: 'Mine', variant: 'blue' }] : []), ...questionBadges(q)]
 }
 
-// ─── Past questions (FR-520) ─────────────────────────────────────────────────
+// ─── Past questions (S36) ─────────────────────────────────────────────────
 
 // "WIA0000 · 23 Nov" for one of the student's own past questions
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -213,6 +213,14 @@ export function mergeQuestionPages(current, page) {
 // True when the status read says the class runs again (GET /interaction/{id} answer)
 export function classRunning(status) {
   return status?.class_status === 'open'
+}
+
+// Whether a live message changes what Home shows for a running class: a poll or quick question started or
+// closed, the interaction paused, resumed or ended, or a reconnect (nothing is replayed, so read again)
+export function changesHome(message, reconnected = false) {
+  if (message?.type === 'connected') return reconnected
+  if (message?.type === 'opened' || message?.type === 'closed') return true
+  return message?.type === 'changed' && (message.topic === 'polls' || message.topic === 'quick_questions')
 }
 
 export function connectInteractionLive({

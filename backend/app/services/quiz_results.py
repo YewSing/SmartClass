@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.models.class_ import Course
+from app.models.knowledge import KbMaterial
 from app.models.quiz import QuizAnswer, QuizAttempt, QuizQuestion
 from app.models.user import Student, User
 from app.schemas.quiz import (
@@ -30,6 +31,7 @@ from app.schemas.quiz import (
     LecturerAttemptQuestionOut,
     MarksOut,
     QuestionResultOut,
+    QuestionSourceOut,
     QuizResultsOut,
     ScoreBandOut,
     StudentResultOut,
@@ -93,6 +95,28 @@ def _question_out(question: QuizQuestion, item: dict, number: int, answer: QuizA
     return out
 
 
+async def _sources(db: AsyncSession, course_id: int, questions: Iterable[QuizQuestion]) -> dict[int, QuestionSourceOut]:
+    """question id -> its source. A question keeps its material's title, so the file is linked only when exactly
+    one openable material of the course has that title."""
+    cited = [q for q in questions if q.source_file and q.source_type and q.source_page]
+    if not cited:
+        return {}
+    by_title = defaultdict(list)
+    for material_id, title in (await db.execute(
+            select(KbMaterial.id, KbMaterial.title).where(
+                KbMaterial.course_id == course_id, KbMaterial.title.in_({q.source_file for q in cited}),
+                KbMaterial.source == "moodle", KbMaterial.file_url.is_not(None)))).all():
+        by_title[title].append(material_id)
+    out = {}
+    for q in cited:
+        ids = by_title[q.source_file]
+        material_id = ids[0] if len(ids) == 1 else None
+        out[q.id] = QuestionSourceOut(
+            title=q.source_file, location_type=q.source_type, open_page=q.source_page, material_id=material_id,
+            file_url=f"/student/assistant/materials/{material_id}/file" if material_id else None)
+    return out
+
+
 async def student_result(db: AsyncSession, actor: User, quiz_id: int) -> StudentResultOut:
     """The caller's own result, cut down to what is released. Access as for the attempt: 403 unless
     enrolled, 409 for a game, 404 when not taken."""
@@ -119,6 +143,9 @@ async def student_result(db: AsyncSession, actor: User, quiz_id: int) -> Student
         out.questions = [
             _question_out(questions[item["question_id"]], item, n, answers.get(item["question_id"]), marks_out)
             for n, item in enumerate(attempt.layout, start=1)]
+        sources = await _sources(db, quiz.course_id, questions.values())
+        for q in out.questions:
+            q.source = sources.get(q.id)
     return out
 
 

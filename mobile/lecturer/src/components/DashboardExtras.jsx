@@ -3,7 +3,7 @@
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import Badge from './Badge'
-import { SectionTitle, EmptyRow, dashStyles } from './DashboardParts'
+import { SectionTitle, TitleLink, EmptyRow, dashStyles } from './DashboardParts'
 import { runningQuizRow, recentQuizRow, riskSummary } from '../services/dashboard'
 import { C } from '../theme'
 
@@ -27,12 +27,7 @@ export function QuizzesCard({ quizzes, onHost, onResults, onAll }) {
   const recent = quizzes.recent.map(q => recentQuizRow(q))
   return (
     <View testID="dash-quizzes">
-      <SectionTitle right={(
-        <TouchableOpacity onPress={onAll} testID="dash-quizzes-all" accessibilityRole="button"
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-          <Text style={s.link}>All quizzes</Text>
-        </TouchableOpacity>
-      )}>Quizzes</SectionTitle>
+      <SectionTitle right={<TitleLink label="All quizzes" onPress={onAll} testID="dash-quizzes-all" />}>Quizzes</SectionTitle>
       <View style={dashStyles.card}>
         {!running.length && !recent.length ? <EmptyRow text="No quiz running or closed in the last two weeks." testID="dash-quizzes-empty" /> : null}
         {running.map((q, i) => (
@@ -66,7 +61,6 @@ export function AtRiskCard({ risk, onOpen }) {
 }
 
 const s = StyleSheet.create({
-  link: { fontSize: 13, fontWeight: '500', color: C.primary },
   count: { fontSize: 12, fontWeight: '500', color: C.redDk },
   figure: { fontSize: 14, fontWeight: '600' },
 })

@@ -134,7 +134,7 @@ async def answer_question(quiz_id: int, question_id: int, body: AnswerIn, db: As
     return await play.answer(db, actor, quiz_id, question_id, body)
 
 
-# ── leaderboards (FR-613, FR-614) — S49 ──────────────────────────────────────
+# ── leaderboards (FR-613) — S49 ──────────────────────────────────────
 
 _Number = Query(None, ge=1, le=10_000, description="After this question (default: the last one that is over)")
 

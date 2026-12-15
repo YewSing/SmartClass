@@ -49,7 +49,7 @@ export function IxSheet({ visible, title, onClose, children, testID }) {
           <View style={s.handle} />
           <View style={s.sheetHead}>
             <Text style={s.sheetTitle}>{title}</Text>
-            <TouchableOpacity onPress={onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel="Close"
+            <TouchableOpacity onPress={onClose} style={s.close} accessibilityRole="button" accessibilityLabel="Close"
               testID={testID ? `${testID}-close` : undefined}>
               <Ionicons name="close" size={20} color={C.textSub} />
             </TouchableOpacity>
@@ -213,8 +213,8 @@ export function PollResults({ poll }) {
 
 export const ixStyles = StyleSheet.create({
   input: {
-    borderWidth: 1, borderColor: C.border, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8,
-    fontSize: 14, color: C.text, backgroundColor: C.card,
+    borderWidth: 1, borderColor: C.border, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8,
+    minHeight: 48, fontSize: 14, color: C.text, backgroundColor: C.card,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -236,7 +236,8 @@ const s = StyleSheet.create({
     paddingTop: 10, maxHeight: '88%', flexShrink: 1,
   },
   handle: { width: 40, height: 4, backgroundColor: C.gray300, borderRadius: 2, alignSelf: 'center', marginBottom: 10 },
-  sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
+  sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
+  close: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', marginRight: -14 },
   sheetTitle: { fontSize: 16, fontWeight: '600', color: C.text },
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 },
   sectionIcon: { width: 30, height: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
@@ -254,17 +255,17 @@ const s = StyleSheet.create({
   errorCard: { flexDirection: 'row', alignItems: 'center', gap: 10, borderColor: C.redLt, backgroundColor: C.redLt },
   errorTitle: { fontSize: 13, fontWeight: '600', color: C.redDk },
   errorText: { fontSize: 12, color: C.redDk, marginTop: 2 },
-  retry: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, backgroundColor: C.card, borderWidth: 1, borderColor: C.border },
+  retry: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 8, backgroundColor: C.card, borderWidth: 1, borderColor: C.border },
   retryText: { fontSize: 13, fontWeight: '600', color: C.text },
   btn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5,
-    paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8,
+    minHeight: 48, paddingHorizontal: 14, borderRadius: 8,
   },
-  btnWide: { alignSelf: 'stretch', paddingVertical: 11 },
+  btnWide: { alignSelf: 'stretch' },
   btnOutline: { borderWidth: 1, borderColor: C.border, backgroundColor: C.card },
   btnDisabled: { opacity: 0.45 },
   btnText: { fontSize: 13, fontWeight: '600' },
-  toggle: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
+  toggle: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },
   box: {
     width: 18, height: 18, borderRadius: 5, borderWidth: 1.5, borderColor: C.gray300,
     alignItems: 'center', justifyContent: 'center', backgroundColor: C.card,
@@ -278,7 +279,7 @@ const s = StyleSheet.create({
   segments: {
     flexDirection: 'row', backgroundColor: C.gray100, borderRadius: 10, padding: 3, marginBottom: 12, gap: 2,
   },
-  segment: { flex: 1, alignItems: 'center', paddingVertical: 7, borderRadius: 8 },
+  segment: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 48, borderRadius: 8 },
   segmentOn: { backgroundColor: C.card, borderWidth: 1, borderColor: C.border },
   segmentText: { fontSize: 13, fontWeight: '500', color: C.textSub },
   segmentTextOn: { color: C.primary },

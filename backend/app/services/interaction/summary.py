@@ -1,4 +1,4 @@
-"""After class: session summary, CSV export and a student's own questions (FR-518–FR-520) — S36.
+"""After class: session summary, CSV export and a student's own questions (FR-518, FR-519) — S36.
 
 - `build` gives the teaching lecturer the summary of one class session's interaction: question
   counts and the questions (the lecturer's view, so anonymous ones have no author), the polls that
@@ -10,7 +10,7 @@
   (FR-519), quick answers and confusion have no author column value at all, and every text cell that
   a spreadsheet would read as a formula (starting with = + - @, tab or CR) gets a leading `'`.
 - `my_questions` lists a student's own questions across every class session, newest first, with the
-  lecturer's answered status (FR-520). Hidden questions stay hidden from their asker (as in S31).
+  lecturer's answered status (S36). Hidden questions stay hidden from their asker (as in S31).
 
 Read only: no writes, no events, nothing graded (FR-513).
 """
@@ -155,7 +155,7 @@ def csv_filename(s: InteractionSummaryOut) -> str:
     return f"interaction_{code}_{day or s.attendance_session_id}_{s.attendance_session_id}.csv"
 
 
-# ── a student's own questions (FR-520) ───────────────────────────────────────
+# ── a student's own questions (S36) ───────────────────────────────────────
 
 async def my_questions(db: AsyncSession, student_id: int, *, attendance_session_id: int | None = None,
                        limit: int = MY_QUESTIONS_DEFAULT_LIMIT, before: int | None = None) -> MyQuestionListOut:

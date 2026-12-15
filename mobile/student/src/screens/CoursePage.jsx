@@ -82,7 +82,7 @@ export default function CoursePage({ route, navigation }) {
             testID="course-open-moodle"
             accessibilityRole="link"
             accessibilityLabel="Open in SPeCTRUM"
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            style={styles.iconTouch}
           >
             <Ionicons name="open-outline" size={20} color={C.primary} />
           </TouchableOpacity>
@@ -178,7 +178,8 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 32 },
   muted: { fontSize: 13, color: C.textSub, textAlign: 'center' },
   inlineError: { fontSize: 12, color: C.redDk, marginBottom: 8 },
-  retry: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: C.border, backgroundColor: C.card },
+  iconTouch: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', marginRight: -13 },
+  retry: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 8, borderWidth: 1, borderColor: C.border, backgroundColor: C.card },
   retryText: { fontSize: 13, fontWeight: '600', color: C.primary },
   card: {
     backgroundColor: C.card, borderRadius: 12, borderWidth: 1, borderColor: C.border,
@@ -189,7 +190,7 @@ const styles = StyleSheet.create({
   sectionSub: { fontSize: 12, color: C.textSub, marginTop: 2 },
   summary: { fontSize: 13, color: C.textSub, lineHeight: 19, paddingBottom: 8 },
   label: { fontSize: 13, color: C.text, lineHeight: 19, paddingVertical: 8, borderTopWidth: 1, borderTopColor: C.border },
-  module: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.border },
+  module: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, minHeight: 48, borderTopWidth: 1, borderTopColor: C.border },
   icon: { width: 32, height: 32, borderRadius: 8, backgroundColor: C.blueLt, alignItems: 'center', justifyContent: 'center' },
   moduleName: { fontSize: 14, fontWeight: '500', color: C.text },
   moduleMeta: { fontSize: 12, color: C.textSub, marginTop: 2 },

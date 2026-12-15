@@ -120,6 +120,14 @@ EVENTS: dict[str, EventSpec] = {
         "important", "{title}", "{message}",
         "Announcement", "Your lecturer posted an announcement.",
         "/announcements/{announcement_id}", "announcement:{announcement_id}"),
+    # The Moodle post of an announcement finally failed: to its author
+    "announcement.failed": _spec(
+        "important", "Announcement not posted to SPeCTRUM",
+        "\"{announcement_title}\" ({course_code}) reached your students in SmartClass, but SPeCTRUM didn't accept it. "
+        "Please post it in SPeCTRUM yourself.",
+        "Announcement not posted to SPeCTRUM",
+        "Your students got the announcement in SmartClass, but SPeCTRUM didn't accept it. Please post it there yourself.",
+        "/home", "announcement_failed:{announcement_id}", timedelta(days=30)),
     # S19: "Send a test notification" in the apps' preferences (checks push/email on a device).
     # Important so it is pushed and emailed like a real one; one per minute per user.
     "notification.test": _spec(

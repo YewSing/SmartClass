@@ -18,6 +18,7 @@ import {
 } from '../services/dashboard'
 import { timeLabel } from '../services/notifications'
 import { liveClasses } from '../services/interaction'
+import { useLiveHome } from '../components/useLiveHome'
 import { QuizHomeSection } from '../components/QuizParts'
 import { C } from '../theme'
 
@@ -160,6 +161,7 @@ export default function Home({ navigation }) {
   const { classes, student } = state
   const insets = useSafeAreaInsets()
   const { dash, dispatch: dashDispatch, refresh } = useDashboard(api.getDashboard, feed.unread)
+  useLiveHome(liveClasses(dash.data?.today_classes).map(c => c.session_id), refresh)
 
   useEffect(() => { loadClasses() }, [loadClasses])
 
@@ -321,6 +323,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 8,
+    minHeight: 48,
     marginBottom: 8,
   },
   taskLabel: {
@@ -339,7 +342,7 @@ const styles = StyleSheet.create({
     backgroundColor: C.blueLt,
     borderRadius: 8,
     paddingHorizontal: 12,
-    paddingVertical: 9,
+    minHeight: 48,
     marginBottom: 10,
   },
   liveDot: {

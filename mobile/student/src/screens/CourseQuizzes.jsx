@@ -32,9 +32,11 @@ export default function CourseQuizzes({ navigation, route }) {
               {COURSE_FILTERS.map(f => {
                 const on = f.key === filter
                 return (
-                  <TouchableOpacity key={f.key} onPress={() => setFilter(f.key)} style={[styles.pill, on && styles.pillOn]}
+                  <TouchableOpacity key={f.key} onPress={() => setFilter(f.key)} style={styles.pillTouch}
                     testID={`course-quizzes-${f.key}`} accessibilityRole="tab" accessibilityState={{ selected: on }}>
-                    <Text style={[styles.pillText, on && styles.pillTextOn]}>{f.label} ({courseFilter(mine, f.key).length})</Text>
+                    <View style={[styles.pill, on && styles.pillOn]}>
+                      <Text style={[styles.pillText, on && styles.pillTextOn]}>{f.label} ({courseFilter(mine, f.key).length})</Text>
+                    </View>
                   </TouchableOpacity>
                 )
               })}
@@ -56,6 +58,7 @@ const styles = StyleSheet.create({
   body: { padding: 16, paddingBottom: 32 },
   spinner: { marginTop: 48 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
+  pillTouch: { minHeight: 48, justifyContent: 'center' },
   pill: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14, backgroundColor: C.gray100, borderWidth: 1, borderColor: C.border },
   pillOn: { backgroundColor: C.primary, borderColor: C.primary },
   pillText: { fontSize: 12, fontWeight: '700', color: C.textSub },

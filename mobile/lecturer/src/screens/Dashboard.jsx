@@ -11,7 +11,7 @@ import AttendanceCounts from '../components/AttendanceCounts'
 import InteractionHomeCard from '../components/InteractionHomeCard'
 import NotificationBell from '../components/NotificationBell'
 import {
-  useDashboard, SectionTitle, LoadingCard, ErrorCard, EmptyRow, PriorityNotifications, dashStyles,
+  useDashboard, SectionTitle, TitleLink, LoadingCard, ErrorCard, EmptyRow, PriorityNotifications, dashStyles,
 } from '../components/DashboardParts'
 import * as api from '../services/api'
 import { sessionCounts } from '../services/attendance'
@@ -255,8 +255,11 @@ export default function Dashboard({ navigation }) {
         </View>
         <View style={styles.headerActions}>
           <NotificationBell count={feed.unread} onPress={() => navigation.navigate('Notifications')} />
-          <TouchableOpacity style={styles.profileBtn} accessibilityLabel="Profile" onPress={() => navigation.navigate('Profile')}>
-            <Text style={styles.profileInitials}>{lecturer?.initials ?? 'ME'}</Text>
+          <TouchableOpacity style={styles.profileTouch} accessibilityRole="button" accessibilityLabel="Profile"
+            onPress={() => navigation.navigate('Profile')}>
+            <View style={styles.profileBtn}>
+              <Text style={styles.profileInitials}>{lecturer?.initials ?? 'ME'}</Text>
+            </View>
           </TouchableOpacity>
         </View>
       </View>
@@ -422,13 +425,9 @@ export default function Dashboard({ navigation }) {
       {/* Every class taught, to set its schedule or start it (FR-301, FR-316) */}
       {allClasses.length > 0 && (
         <>
-          <View style={[styles.sectionHeader, styles.sectionHeaderRow, { paddingTop: 4 }]}>
-            <Text style={styles.sectionTitle}>My classes</Text>
-            <TouchableOpacity onPress={() => setAnnouncing(true)} testID="home-announce"
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button">
-              <Text style={styles.headerLink}>Post announcement</Text>
-            </TouchableOpacity>
-          </View>
+          <SectionTitle right={(
+            <TitleLink label="Post announcement" onPress={() => setAnnouncing(true)} testID="home-announce" />
+          )}>My classes</SectionTitle>
           <AnnouncementSheet visible={announcing} classes={allClasses} onClose={() => setAnnouncing(false)}
             onPosted={(a) => {
               setAnnouncing(false)
@@ -467,8 +466,6 @@ export default function Dashboard({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  sectionHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  headerLink: { fontSize: 13, fontWeight: '600', color: C.primary },
   flex: { flex: 1, backgroundColor: C.bg },
   content: {
     backgroundColor: C.bg,
@@ -521,8 +518,9 @@ const styles = StyleSheet.create({
   headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 2,
   },
+  profileTouch: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   profileBtn: {
     width: 36,
     height: 36,
@@ -608,7 +606,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
-    paddingVertical: 9,
+    minHeight: 48,
     borderRadius: 8,
   },
   ctrlOutline: {
@@ -715,6 +713,7 @@ const styles = StyleSheet.create({
   },
   tappableClass: {
     flex: 1,
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -726,7 +725,7 @@ const styles = StyleSheet.create({
   myClassRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 4,
+    minHeight: 52,
     gap: 8,
   },
   nextClassRowBorder: {

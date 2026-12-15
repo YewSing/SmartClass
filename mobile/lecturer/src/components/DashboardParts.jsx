@@ -54,6 +54,15 @@ export function SectionTitle({ children, right }) {
   )
 }
 
+// A text link on the right of a section title
+export function TitleLink({ label, onPress, testID }) {
+  return (
+    <TouchableOpacity onPress={onPress} style={styles.titleLink} testID={testID} accessibilityRole="button">
+      <Text style={styles.titleLinkText}>{label}</Text>
+    </TouchableOpacity>
+  )
+}
+
 export function LoadingCard() {
   return (
     <View style={[styles.card, styles.center]} testID="dash-loading">
@@ -141,6 +150,7 @@ export const dashStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+    minHeight: 48,
     paddingVertical: 10,
   },
   rowBorder: { borderTopWidth: 1, borderTopColor: C.border },
@@ -160,9 +170,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingTop: 10,
-    paddingBottom: 6,
+    minHeight: 34,
   },
+  titleLink: { minHeight: 48, justifyContent: 'center', paddingLeft: 16 },
+  titleLinkText: { fontSize: 13, fontWeight: '600', color: C.primary },
   sectionTitle: {
     fontSize: 11,
     fontWeight: '600',
@@ -174,7 +185,7 @@ const styles = StyleSheet.create({
   errorInline: { marginTop: 10 },
   errorTitle: { fontSize: 14, fontWeight: '600', color: C.redDk },
   errorText: { fontSize: 12, color: C.redDk, marginTop: 2 },
-  retry: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8, backgroundColor: C.card, borderWidth: 1, borderColor: '#FECACA' },
+  retry: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 8, backgroundColor: C.card, borderWidth: 1, borderColor: '#FECACA' },
   retryText: { fontSize: 13, fontWeight: '600', color: C.redDk },
   empty: { fontSize: 13, color: C.textSub, paddingVertical: 6 },
   attention: { paddingVertical: 4 },
@@ -188,7 +199,7 @@ const styles = StyleSheet.create({
   priorityMsg: { fontSize: 13, color: C.textSub, lineHeight: 18 },
   seeAll: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4,
-    borderTopWidth: 1, borderTopColor: C.border, paddingTop: 10, paddingBottom: 6,
+    borderTopWidth: 1, borderTopColor: C.border, minHeight: 48,
   },
   seeAllText: { fontSize: 13, fontWeight: '600', color: C.primary },
   time: { fontSize: 11, color: C.textHint },

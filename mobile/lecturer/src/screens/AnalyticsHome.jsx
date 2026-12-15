@@ -405,7 +405,7 @@ function AtRisk({ list, count, history, onHistory, onFollowUp, onOpen }) {
           </Card>
         ) : list.students.map(st => (
           <Card key={st.student_id} testID="analytics-risk-student">
-            <TouchableOpacity style={s.studentHead} onPress={() => onOpen(st)} accessibilityRole="button">
+            <TouchableOpacity style={[s.studentHead, s.riskName]} onPress={() => onOpen(st)} accessibilityRole="button">
               <View style={s.flex1}>
                 <Text style={s.rowTitle}>{st.name}</Text>
                 <Text style={s.rowSub}>{st.matric_no}</Text>
@@ -687,7 +687,7 @@ export default function AnalyticsHome({ navigation, route }) {
     }
   }
   const openStudent = (st) => navigation.navigate('AnalyticsStudent', {
-    occId, studentId: st.student_id, name: st.name, code: cls?.code, range,
+    occId, studentId: st.student_id, name: st.name, code: cls?.code, range, minAttendance: rules?.min_attendance ?? null,
   })
   const saveFollowUp = async (body) => {
     const updated = await api.followUpAlert(occId, following.alert.id, body)
@@ -730,11 +730,13 @@ export default function AnalyticsHome({ navigation, route }) {
         title="Analytics"
         sub="Attendance, participation, quizzes and students at risk"
         right={
-          <TouchableOpacity style={[s.exportBtn, !occId && s.disabled]} onPress={onExport}
+          <TouchableOpacity style={[s.exportTouch, !occId && s.disabled]} onPress={onExport}
             testID="analytics-attendance-export" accessibilityRole="button"
             accessibilityLabel="Export the attendance report or analytics categories">
-            <Ionicons name="download-outline" size={14} color="#fff" />
-            <Text style={s.exportBtnText}>Export</Text>
+            <View style={s.exportBtn}>
+              <Ionicons name="download-outline" size={14} color="#fff" />
+              <Text style={s.exportBtnText}>Export</Text>
+            </View>
           </TouchableOpacity>
         }
       />
@@ -766,9 +768,10 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.bg },
   flex1: { flex: 1 },
   content: { padding: 16, gap: 4, paddingBottom: 32 },
+  exportTouch: { minHeight: 48, justifyContent: 'center' },
   exportBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 4,
-    backgroundColor: C.primary, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6,
+    backgroundColor: C.primary, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8,
   },
   disabled: { opacity: 0.4 },
   exportBtnText: { fontSize: 13, fontWeight: '600', color: '#fff' },
@@ -817,6 +820,7 @@ const s = StyleSheet.create({
   cellLabel: { fontSize: 11, color: C.textHint },
   cellValue: { fontSize: 13, fontWeight: '600', color: C.text },
   cellNoData: { fontWeight: '400', color: C.textHint },
+  riskName: { minHeight: 48 },
   riskHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   riskHeadRed: { backgroundColor: C.redLt, borderColor: '#FECACA' },
   riskCount: { fontSize: 24, fontWeight: '600', color: TONE_COLOR.good },

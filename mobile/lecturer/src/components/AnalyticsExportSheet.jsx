@@ -69,7 +69,7 @@ export default function AnalyticsExportSheet({ visible, onClose, attendance, tab
               {folder ? (
                 <>
                   <Text style={[s.rowText, s.flex1]}>Saves to {folder}</Text>
-                  <TouchableOpacity onPress={changeFolder} accessibilityRole="button" hitSlop={8}>
+                  <TouchableOpacity onPress={changeFolder} accessibilityRole="button" style={s.changeTouch}>
                     <Text style={s.change}>Change</Text>
                   </TouchableOpacity>
                 </>
@@ -130,9 +130,10 @@ const s = StyleSheet.create({
   summary: { backgroundColor: C.gray50, borderRadius: 10, padding: 12, gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   rowText: { fontSize: 13, color: C.text },
+  changeTouch: { minHeight: 48, justifyContent: 'center', paddingLeft: 12 },
   change: { fontSize: 13, fontWeight: '600', color: C.primary },
   list: { borderWidth: 1, borderColor: C.border, borderRadius: 10, overflow: 'hidden' },
-  check: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9, paddingHorizontal: 12,
+  check: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 12,
     borderBottomWidth: 1, borderBottomColor: C.border, backgroundColor: '#fff' },
   box: { width: 18, height: 18, borderRadius: 4, borderWidth: 1.5, borderColor: C.border, alignItems: 'center',
     justifyContent: 'center', backgroundColor: '#fff' },

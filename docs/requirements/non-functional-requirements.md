@@ -22,8 +22,7 @@ The evaluation context is **one classroom of about 20 students**, one entrance c
 | NFR-09 | Chat privacy | No API shall return a student's individual assistant chats to anyone but that student. Aggregates for lecturers shall include only topics asked by at least 3 distinct students. | Must Have | FR-808, FR-813 |
 | NFR-40 | Anonymity | No API shall return the identity behind an anonymous question to a lecturer or another student, and anonymous questions shall be left out of any individual-level figure shown to a lecturer. | Must Have | FR-504, FR-515, FR-713 |
 | NFR-41 | Quiz integrity | The server shall not send a question's correct answer or explanation to a student's device before the question has closed (live game) or before the lecturer releases results (graded quiz). Unreleased marks and answers shall be hidden by the server, not just in the app. | Must Have | FR-611, FR-618 |
-| NFR-42 | Notification content | Push and email text shall not contain marks, attendance rates or other performance details about a student. Such details are shown only after the user opens the app and signs in. | Should Have | FR-205, FR-210, FR-211, FR-711 |
-| NFR-43 | Leaderboard privacy | The server shall honour each student's nickname or opt-out choice: no API shall return the real name of a student who chose a nickname or opted out to other students. | Must Have | FR-613 |
+| NFR-42 | Notification content | Push and email text shall not contain marks, attendance rates or other performance figures about a student. The at-risk summary sent to the course's lecturer (FR-711) may name students and the rule that fired, without the figures behind it. Figures are shown only after the user opens the app and signs in. | Should Have | FR-205, FR-210, FR-211, FR-711 |
 
 ## Performance
 
