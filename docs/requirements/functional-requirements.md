@@ -3,7 +3,7 @@
 **Project:** Smart Classroom Management System (SmartClass) — UM FYP
 **Source of scope:** `docs/private/PROJECT PROPOSAL PAPER.pdf` (local only, git-ignored) (revised scope, Nov 2026)
 **Module ownership:** M1, M3, M4, M8 → Yong Yew Sing | M2, M5, M6, M7 → Chow Shino
-**Last revised:** 2026-11-20 (M1, M3, M4, M8 rewritten 2026-11-08; M2, M5, M6, M7 written by Shino)
+**Last revised:** 2026-11-20 (M1, M3, M4, M8 rewritten 2026-11-08; M2, M5, M6, M7 written by Shino, last revised 2026-12-15)
 
 IDs are numbered per module: `FR-1xx` = Module 1, `FR-3xx` = Module 3, and so on.
 Priorities use MoSCoW. **Deferred** = in scope of the proposal but blocked on another module; not built until that module exists.
@@ -64,27 +64,28 @@ Role-based dashboards plus push, email and in-app notifications with three prior
 
 | ID | Description | Priority | Actor |
 |----|-------------|----------|-------|
-| FR-201 | The system shall show each student a dashboard with: today's classes and their attendance status, attendance rate per course (from FR-309), upcoming deadlines and latest announcements from Moodle, urgent and important notifications, and any classroom activity (live poll, live question, open quiz) running now. | Must Have | Student |
+| FR-201 | The system shall show each student a dashboard with: today's classes and their attendance status, the courses they take, upcoming deadlines and latest announcements from Moodle, urgent and important notifications, and any classroom activity (live poll, quick question, open quiz) running now. The attendance rate per course is shown on the Attendance and Insights screens (FR-309, FR-705). | Must Have | Student |
 | FR-202 | The system shall show each lecturer a dashboard with: today's classes, attendance overview of the current or latest session, participation summary (from Module 5), running and recent quizzes (from Module 6), at-risk alerts (from Module 7) and urgent and important notifications. | Must Have | Lecturer |
 | FR-203 | The system shall retrieve announcements (course news forum) and deadlines (assignment and calendar events) for the user's courses from Moodle on successful Moodle login, and show them with course, title, date and a link back to Moodle. A read-only per-user snapshot is retained between logins, with its last refresh time, and is also refreshed on a schedule for students (default every 5 minutes) with the service account, keeping only what the student can see: deadlines of activities hidden from students are left out. Course/enrolment syncs do not refresh it. Moodle tokens are used transiently during login and are not persisted. New announcements and deadlines found by a refresh notify the student. (Scheduled refresh added by Shino, 2026-12-13.) | Must Have | System |
+| FR-219 | The system shall let a student open a course's Moodle main page inside the app: its visible sections and items, with items hidden from students left out. Files open in the app; other items open in Moodle. | Should Have | Student |
 
 ### 2B. Notification delivery
 
 | ID | Description | Priority | Actor |
 |----|-------------|----------|-------|
 | FR-205 | The system shall provide one internal notification event interface that any module can call with: event type, recipients, priority, title, message and a link to the relevant screen. Modules shall not send push or email themselves. | Must Have | System |
-| FR-206 | The system shall support at least these events: `attendance.recorded`, `attendance.flagged`, `face_enrolment.result`, `face_enrolment.pending_review`, `quiz.published`, `quiz.deadline_reminder`, `quiz.graded`, `game.started`, `poll.started`, `confusion.spike`, `at_risk.alert`, and Moodle deadline reminders. | Must Have | System |
+| FR-206 | The system shall support at least these events: `attendance.recorded`, `attendance.flagged`, `face_enrolment.result`, `face_enrolment.pending_review`, `quiz.published`, `quiz.deadline_reminder`, `quiz.graded`, `game.started`, `poll.started`, `confusion.spike`, `at_risk.alert`, `announcement.posted`, `announcement.failed`, `moodle.announcement`, `moodle.deadline_added` and `moodle.deadline_reminder`. | Must Have | System |
 | FR-207 | The system shall give every notification one priority: **urgent**, **important** or **general**, set by the event type. | Must Have | System |
-| FR-208 | The system shall show urgent and important notifications at the top of the dashboard until read, and general notifications in the notification feed only. | Must Have | System |
+| FR-208 | The system shall show urgent and important notifications at the top of the dashboard until they are read or a configurable number of days old (default 7), newest first. Older ones stay in the notification feed. General notifications are shown in the feed only. | Must Have | System |
 | FR-209 | The system shall keep an in-app notification feed per user, newest first, with read and unread state, "mark as read" and "mark all as read". | Must Have | All |
 | FR-210 | The system shall send urgent and important notifications as push notifications on Android through the Expo Push Notification Service. On iOS they are delivered in-app and by email (proposal §4.9). | Must Have | System |
 | FR-211 | The system shall send urgent and important notifications by email (SMTP) to the user's registered email address. General notifications are not emailed. | Should Have | System |
 | FR-212 | The system shall register a device's push token when the user signs in on the phone app, and remove it on logout. | Must Have | System |
 | FR-213 | The system shall push live notifications to an open app screen without a manual refresh. | Must Have | System |
 | FR-214 | The system shall let a user choose to turn off push and email for general notifications. Urgent and important notifications cannot be turned off. | Could Have | All |
-| FR-215 | The system shall send a reminder before a Moodle deadline or an open quiz closes, a configurable time before it (default 24 hours and 1 hour). | Should Have | Student |
+| FR-215 | The system shall send a reminder to students before a Moodle deadline, and before an open graded quiz closes to those who have not submitted it, a configurable time before it (default 24 hours and 1 hour). | Should Have | Student |
 | FR-216 | The system shall not send the same event to the same user twice (de-duplication by event type, subject and time window). | Should Have | System |
-| FR-217 | The system shall let a lecturer send a short announcement to the students of a class they teach. It is delivered as an *important* notification and posted to the course's announcement forum in Moodle, so the lecturer does not need to open SPeCTRUM; students are not notified a second time when the post appears in SPeCTRUM. Failed posts are retried, and the lecturer is notified if a post finally fails. (Always posted to Moodle: Shino, 2026-12-14.) | Should Have | Lecturer |
+| FR-217 | The system shall let a lecturer send a short announcement to all students of a course they teach. It is delivered as an *important* notification and posted to the course's announcement forum in Moodle, so the lecturer does not need to open SPeCTRUM; students are not notified a second time when the post appears in SPeCTRUM. Failed posts are retried, and the lecturer is notified if a post finally fails. (Always posted to Moodle: Shino, 2026-12-14.) | Should Have | Lecturer |
 | FR-218 | The system shall keep notifications for a configurable retention period (default 90 days), then delete them. | Could Have | System |
 
 ---
@@ -140,16 +141,16 @@ Non-graded real-time interaction during a class: live questions, polls, live qui
 
 | ID | Description | Priority | Actor |
 |----|-------------|----------|-------|
-| FR-501 | The system shall let a lecturer open and close the interaction session of a class they are running. It shall close automatically when the class session ends (FR-301, FR-316). | Must Have | Lecturer, System |
+| FR-501 | The system shall open the interaction session when the class session starts and close it when the class session ends (FR-301, FR-316). While the class is running, the lecturer can pause it and resume it. | Must Have | Lecturer, System |
 | FR-502 | The system shall let only students enrolled in the course (and the lecturers who teach it) join its interaction session. | Must Have | System |
 | FR-503 | The system shall let a student submit a live question to the lecturer during an open session, with an option to submit it **anonymously**. | Must Have | Student |
 | FR-504 | The system shall never show a lecturer or other students the identity behind an anonymous question. The identity is stored only so the question can be counted in the class totals (FR-713). | Must Have | System |
 | FR-505 | The system shall let students upvote questions, once each, and shall list questions by votes and time. | Should Have | Student |
 | FR-506 | The system shall let a lecturer mark a question as answered, pin it, or hide it. Each hide is audited. | Must Have | Lecturer |
-| FR-507 | The system shall let a lecturer create a live poll (a question with 2–6 options, single or multiple choice), start it, and close it. | Must Have | Lecturer |
+| FR-507 | The system shall let a lecturer create a live poll (a question with 2–6 options, single or multiple choice), start it, and close it. Only one poll is open at a time: starting a poll closes the one still open. | Must Have | Lecturer |
 | FR-508 | The system shall let each student vote once per poll while it is open, and change their vote until it closes. | Must Have | Student |
 | FR-509 | The system shall show the lecturer live poll results as they come in, and let the lecturer choose whether students see the results. | Must Have | Lecturer |
-| FR-510 | The system shall let a lecturer ask a live quick question and collect short text answers (up to a configurable length). Answers are shown to the lecturer as a list, anonymous to the class. | Should Have | Lecturer, Student |
+| FR-510 | The system shall let a lecturer ask a live quick question and collect short text answers (up to a configurable length). Answers are shown to the lecturer as a list, without names. Only one quick question is open at a time: asking a new one closes the one still open. | Should Have | Lecturer, Student |
 | FR-511 | The system shall let students send quick reactions (for example thumbs-up, "clear", "too fast", "too slow") during an open session. A reaction is on until the student takes it back or switches to another (one at a time); taps within a few seconds count once. The lecturer sees how many of each are on now and can clear them. | Should Have | Student |
 | FR-512 | The system shall provide an "I Don't Understand" button. It is on until the student takes it back, and may carry an optional topic tag; presses within a per-student cooldown (configurable, default 2 minutes) count once. The lecturer sees how many are on now and a timeline, and can clear them. | Must Have | Student |
 | FR-513 | The system shall not grade or score any interaction in this module. Formal assessment is Module 6. | Must Have | System |
@@ -157,7 +158,7 @@ Non-graded real-time interaction during a class: live questions, polls, live qui
 | FR-515 | The system shall show lecturers confusion only as an aggregate (count and timeline). Individual presses are not attributed to a named student in the lecturer's live view. | Must Have | System |
 | FR-516 | The system shall update the lecturer's and students' screens in real time without a manual refresh. | Must Have | System |
 | FR-517 | The system shall store every interaction event (type, student, session, timestamp) so Module 7 can count participation, questions and confusion signals per student (FR-513 and FR-702 interface). | Must Have | System |
-| FR-518 | The system shall show the lecturer a session summary after class: questions asked and answered, poll results, reactions, and the confusion timeline. | Should Have | Lecturer |
+| FR-518 | The system shall show the lecturer a session summary during and after class: questions asked and answered, poll results, reactions, and the confusion timeline. | Should Have | Lecturer |
 | FR-519 | The system shall let a lecturer export a session summary as CSV. Anonymous questions are exported without identity. | Could Have | Lecturer |
 
 ---
@@ -219,10 +220,10 @@ Combines attendance (Module 3), participation (Module 5) and quiz results (Modul
 | FR-701 | The system shall collect data from Module 3 (through FR-313), Module 5 (FR-517) and Module 6 (FR-621). Module 7 only reads this data and never changes it. | Must Have | System |
 | FR-702 | The system shall calculate, per student per course: attendance rate and number of absences, consecutive absences, participation frequency (polls answered, questions, reactions), number of questions submitted, number of confusion signals, graded-quiz scores with their trend, game-quiz participation, and topic mastery per student (from graded and game quiz answers, shown separately). Excused sessions are not counted as absences (FR-308). | Must Have | System |
 | FR-703 | The system shall give each lecturer a class-level dashboard for a course: attendance trend by session, participation trend, quiz performance by quiz and by topic (FR-603), and the number of at-risk students. | Must Have | Lecturer |
-| FR-704 | The system shall give each lecturer a student-level view: that student's indicators, trends over time and any alerts. | Must Have | Lecturer |
-| FR-705 | The system shall let a student view their own attendance status, engagement summary, quiz performance and topic mastery. A student can never see another student's data. | Must Have | Student |
+| FR-704 | The system shall give each lecturer a student-level view: that student's indicators, trends over time as charts, and any alerts. | Must Have | Lecturer |
+| FR-705 | The system shall let a student view their own attendance status, engagement summary, quiz performance and topic mastery. The student can choose the time range. A student can never see another student's data. | Must Have | Student |
 | FR-706 | The system shall show a student's indicator as "not enough data" when there are too few sessions or quizzes to judge (a configurable minimum), and shall not raise an alert from it. | Should Have | System |
-| FR-707 | The system shall let a lecturer export a course analytics report as CSV. | Could Have | Lecturer |
+| FR-707 | The system shall let a lecturer export a course analytics report for a chosen time range and chosen categories: one category as CSV, several as one Excel file (`.xlsx`). | Could Have | Lecturer |
 
 ### 7B. Early warning
 
@@ -237,10 +238,6 @@ Combines attendance (Module 3), participation (Module 5) and quiz results (Modul
 | FR-714 | The system shall let a lecturer open the analytics of a class only if they teach it, and shall reject other lecturers (NFR-04). The API check is `ensure_teaches_occurrence`. | Must Have | System |
 | FR-715 | The system shall record an audit entry when an alert is acknowledged, dismissed or its thresholds changed. | Should Have | System |
 | FR-716 | The system shall show lecturers the most-missed quiz topics and the class's lowest-engagement sessions, to help plan what to revisit. (Per-topic recommendations are Module 8, FR-824.) | Could Have | Lecturer |
-
-> **Open issue for Shino (found 2026-11-09, not fixed because M7 is your module):** `GET /lecturer/analytics` in `backend/app/routers/analytics.py` checks that the caller is a lecturer or admin, but not that a lecturer teaches the class in `occurrence_id`. Any lecturer can read any class's analytics, including the names, matric numbers and attendance rates of its at-risk students. NFR-04 says lecturers may only reach the courses they teach. Requirement FR-714 now covers this.
->
-> **Fix:** when the caller is a lecturer, call `await ensure_teaches_occurrence(db, actor, occurrence_id)` (from `app.core.deps`) after the "Occurrence not found" check. It returns 403 if they aren't assigned to the class. `backend/tests/test_lecturer_access.py` shows how to test it. Delete this note once it's fixed.
 
 ---
 

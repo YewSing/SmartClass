@@ -635,3 +635,8 @@ Tests: lecturer unit 95/95; Playwright dashboard, live-session, desktop pass. NO
 - TEST-CHANGE: backend/tests/test_quiz_results.py (answers-alone test and the result field set) - questions now carry `source`; the other assertions are unchanged.
 - TEST-CHANGE: mobile/student/src/services/notifications.test.js and mobile/lecturer/src/services/notifications.test.js (unknown links open nothing) - `/quizzes/{id}`, `/interaction/{id}` and (student) `/announcements/{id}` now open screens; they moved to the known-link cases.
 - TEST-CHANGE: mobile/lecturer/e2e-web/analytics.spec.js (`analytics-student-consecutive`) - the page now says "3 missed in a row" instead of "3".
+
+### S90 (part) — Requirements and use cases match the app — 2026-12-15
+- Changed (docs only): FR-201, 206, 208, 215, 217, 501, 507, 510, 518, 704, 705, 707 reworded to what the app does; new FR-219 (a course's Moodle page in the app); the fixed "Open issue" note under Module 7 removed. `UC-M2-M5-M6-M7.md`: flows checked against the screens and updated (UC-201 to 204, 501 to 506, 601 to 607, 701 to 705), new UC-205, old NFR numbers replaced by the current ones.
+- Tests: none (docs only); a script checked that every FR, NFR and UC number used in the use cases exists.
+- Noted: FR-617 flags doubtful short-answer scores on the server, but the app has no list of them; an attempt only shows how sure the AI is.
