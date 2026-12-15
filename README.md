@@ -25,7 +25,7 @@ Each person builds and is graded on their own modules. Requests between the two 
 | 3 Attendance management (sessions, statuses, Moodle sync) | Yew Sing | Built |
 | 4 Face recognition (door camera) | Yew Sing | Built; Raspberry Pi hardware test still to do |
 | 5 Classroom interaction | Shino | Built |
-| 6 AI quiz | Shino | Built; AI question quality and short-answer grading still to be rated by a lecturer |
+| 6 AI quiz | Shino | Built |
 | 7 Learning analytics | Shino | Built |
 | 8 AI learning assistant | Yew Sing | Built; answer-quality review (T83) still to do |
 

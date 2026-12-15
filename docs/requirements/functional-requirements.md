@@ -300,4 +300,4 @@ Module 8 turns each course's lecturer materials into a course knowledge base. St
 - **iOS push:** per proposal §4.9, iOS gets in-app and email notifications only.
 - **Quizzes are not synced to Moodle.** Proposal §4.6 says the quiz set syncs back to Moodle. This is dropped by decision (2026-11-20), because students play and are graded in SmartClass. Record it as a scope change.
 - **Game vs graded quizzes (M6):** only graded quizzes count toward M7 score trends and trigger M8's FR-820 restriction. Game quiz answers feed M7 topic mastery and participation, and M8 as a lower-weight signal, but never the at-risk score-decline rule.
-- **AI grading** of short answers is automatic and final (FR-615).
+- **AI grading** of short answers is automatic; the lecturer can change a score (FR-615).
