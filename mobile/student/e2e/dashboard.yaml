@@ -1,0 +1,101 @@
+# Student Home dashboard (plan-shino.md S20; FR-201, FR-203, FR-208): unread urgent and important
+# notifications sit at the top in one card until opened, then today's classes, attendance rates, the
+# SPeCTRUM deadlines and newest announcement per course (from the sign-in snapshot) with when they
+# were updated, and one card per course that opens the course's SPeCTRUM page.
+# Run: bash scripts/e2e-mobile.sh student dashboard
+# Needs the local Moodle up (student4 signs in) and student4 already in SmartClass.
+# dashboard.setup.sh seeds the notifications.
+appId: host.exp.exponent
+---
+- extendedWaitUntil:
+    visible: "Welcome back|Continue"
+    timeout: 180000
+- runFlow:
+    when:
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- extendedWaitUntil:
+    visible: "Welcome back"
+    timeout: 60000
+
+- tapOn:
+    id: "login-username"
+- inputText: "student4"
+- tapOn:
+    id: "login-password"
+- inputText: "Student123!"
+- hideKeyboard
+- tapOn: "Sign In"
+
+# Priority notifications on top: urgent and important, not the general one
+- extendedWaitUntil:
+    visible:
+      id: "dash-priority-list"
+    timeout: 60000
+- assertVisible: "E2E urgent notice"
+- assertVisible: "E2E room change"
+- assertNotVisible: "E2E general update"
+- assertVisible:
+    id: "dash-priority-all"
+- takeScreenshot: dash-top
+
+# Opening the urgent one marks it read and it leaves the top
+- tapOn: "E2E urgent notice"
+- extendedWaitUntil:
+    notVisible: "E2E urgent notice"
+    timeout: 20000
+- assertVisible: "E2E room change"
+
+# Today's classes, attendance rates and SPeCTRUM items (each shows its rows or its empty line)
+- scrollUntilVisible:
+    element:
+      id: "dash-moodle"
+    direction: DOWN
+    timeout: 90000
+- assertVisible: "Upcoming deadlines"
+- scrollUntilVisible:
+    element: "Latest announcements"
+    direction: DOWN
+    timeout: 90000
+- scrollUntilVisible:
+    element:
+      id: "dash-moodle-refreshed"
+    direction: DOWN
+    timeout: 90000
+- assertVisible:
+    text: "Updated.*"
+- takeScreenshot: dash-moodle
+
+# The important one with a link opens face enrolment; back on Home it's gone from the top
+- scrollUntilVisible:
+    element: "E2E room change"
+    direction: UP
+    timeout: 90000
+- tapOn: "E2E room change"
+- extendedWaitUntil:
+    visible: "Face enrolment"
+    timeout: 20000
+- tapOn: "Home"
+- extendedWaitUntil:
+    notVisible:
+      id: "dash-priority-list"
+    timeout: 20000
+
+# One card per course; it opens the course's SPeCTRUM page
+- scrollUntilVisible:
+    element:
+      id: "home-course-card"
+    direction: DOWN
+    timeout: 90000
+- assertVisible:
+    id: "home-course-slot"
+- tapOn:
+    id: "home-course-card"
+- extendedWaitUntil:
+    visible:
+      id: "course-page"
+    timeout: 30000
+- assertVisible:
+    id: "course-section"
+- takeScreenshot: course-page

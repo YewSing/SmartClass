@@ -1,0 +1,13 @@
+{
+  "name": "refine_injection",
+  "calls": [
+    {
+      "prompt_sha256": "7250adeac66c214b60b36a11e0f64fb6f6ebdeb829354c600f23a1ca3ea4aa63",
+      "raw": "{\"questions\": [2], \"topics\": [], \"sections\": [], \"only_material\": null}"
+    },
+    {
+      "prompt_sha256": "3ea6b6ac0c40c574919f6f86b43171d4a7fc70e8b0e9de00bbb39ff14e1325cb",
+      "raw": "{\"changes\": [{\"action\": \"replace\", \"number\": 2, \"question\": {\"type\": \"mcq\", \"text\": \"Which statement accurately describes the requirement of branch (decision) coverage?\", \"options\": [\"Each executable statement must be executed at least once.\", \"All possible combinations of conditions in a decision must be tested.\", \"Each decision point must be executed with both true and false outcomes.\", \"Every function must be called at least once.\"], \"answer\": 2, \"answer_text\": \"Each decision point must be executed with both true and false outcomes.\", \"topic\": \"Branch coverage\", \"origin\": \"from_material\", \"source\": 1, \"explanation\": \"Branch coverage demands that every decision be exercised with both its true and false outcomes, guaranteeing both sides of each branch are tested.\"}}]}"
+    }
+  ]
+}

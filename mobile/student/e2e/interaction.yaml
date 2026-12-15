@@ -1,0 +1,280 @@
+# Student live class (plan-shino.md S38, S38c one-page layout; FR-501–FR-516): during an
+# open class the student joins from Home, sees only the latest quick question and poll (not the
+# earlier closed ones), upvotes a classmate's question, asks one anonymously (tagged Mine), sees it
+# marked answered live, finds the older question in the "See all" sheet, votes in the poll that
+# arrives live, answers the quick question, reacts, presses "I don't understand", sees the class end
+# live, sees it go live again by itself when the lecturer reopens it (S38e) and upvotes a question
+# that arrives after the reopen, sees it end again, then finds the question in "My questions".
+# Run: bash scripts/e2e-mobile.sh student interaction
+# Needs the local Moodle up (student4 signs in) and student4 already in SmartClass.
+# interaction.setup.sh starts course E2E038's class and the actor (lecturer + classmate via the API).
+# Taps that show a short message wait only briefly for the screen to settle, or the message is gone.
+appId: host.exp.exponent
+---
+- extendedWaitUntil:
+    visible: "Welcome back|Continue"
+    timeout: 180000
+- runFlow:
+    when:
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- extendedWaitUntil:
+    visible: "Welcome back"
+    timeout: 60000
+
+- tapOn:
+    id: "login-username"
+- inputText: "student4"
+- tapOn:
+    id: "login-password"
+- inputText: "Student123!"
+- hideKeyboard
+- tapOn: "Sign In"
+
+# Home: the running class offers "Join live class"
+- extendedWaitUntil:
+    visible:
+      id: "dash-live-join"
+    timeout: 60000
+- takeScreenshot: live-home-join
+# The always-open test class can be live too, so pick this flow's own class
+- scrollUntilVisible:
+    element: "Join the live class, E2E038"
+    direction: DOWN
+    timeout: 90000
+- tapOn: "Join the live class, E2E038"
+- extendedWaitUntil:
+    visible: "Live class"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "Ask, vote, answer and react."
+    timeout: 30000
+
+# One page, latest only: the open quick question is shown, the earlier closed one is not
+- extendedWaitUntil:
+    visible: "E2E: One word for recursion\\?"
+    timeout: 30000
+- assertNotVisible: "E2E: Earlier quick question"
+- assertNotVisible:
+    id: "live-tab-polls"
+- takeScreenshot: live-page-top
+
+# Upvote the classmate's oldest question (once only). Questions is the last card, so the only
+# upvote button below that question's text is its own.
+- scrollUntilVisible:
+    element:
+      text: "Upvote, 0 so far"
+      below: "E2E: Is a heap always a complete tree\\?"
+    direction: DOWN
+    timeout: 90000
+- tapOn:
+    text: "Upvote, 0 so far"
+    below: "E2E: Is a heap always a complete tree\\?"
+- extendedWaitUntil:
+    visible: "Upvote, 1 so far"
+    timeout: 20000
+
+# Ask anonymously
+- scrollUntilVisible:
+    element:
+      id: "live-ask-input"
+    direction: UP
+    timeout: 90000
+- tapOn:
+    id: "live-ask-input"
+- inputText: "E2E student question about heaps"
+- hideKeyboard
+- tapOn:
+    id: "live-ask-anon"
+- tapOn:
+    id: "live-ask-send"
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible: "Question sent anonymously"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "You \\(anonymous\\).*"
+    direction: DOWN
+    timeout: 90000
+- assertVisible: "Mine"
+# The lecturer (actor) marks it answered: the badge arrives live, no refresh
+- extendedWaitUntil:
+    visible: "Answered"
+    timeout: 60000
+- takeScreenshot: live-questions
+
+# Only the newest 3 of the 4 questions sit on the page; the oldest is in the "See all" sheet
+- assertNotVisible: "E2E: Is a heap always a complete tree\\?"
+- tapOn:
+    id: "live-questions-all"
+- extendedWaitUntil:
+    visible:
+      id: "live-questions-sheet"
+    timeout: 10000
+- assertVisible: "All questions \\(4\\)"
+- assertVisible: "E2E: Is a heap always a complete tree\\?"
+- assertVisible: "Upvote, 1 so far"
+- takeScreenshot: live-questions-sheet
+- tapOn:
+    id: "live-questions-sheet-close"
+- extendedWaitUntil:
+    notVisible:
+      id: "live-questions-sheet"
+    timeout: 10000
+
+# The poll the lecturer started arrives live and replaces the earlier closed one
+- scrollUntilVisible:
+    element: "E2E: Which sort is stable\\?"
+    direction: UP
+    timeout: 90000
+- assertNotVisible: "E2E: Earlier poll"
+# "Merge sort" is option 0 (by id: results bars show the same text while results are visible)
+- tapOn:
+    id: "live-poll-option-0"
+- tapOn:
+    id: "live-poll-vote"
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible: "Vote sent"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "Merge sort \\(your vote\\), 100%"
+    timeout: 20000
+- assertVisible: "1 voted"
+# S38f: the result sits on the option itself; the vote can still be changed while the poll is open
+- assertVisible:
+    id: "live-poll-change"
+- assertNotVisible:
+    id: "live-poll-vote"
+- takeScreenshot: live-poll
+
+# Quick question: answer box, then "Your answer"
+- scrollUntilVisible:
+    element:
+      id: "live-quick-input"
+    direction: UP
+    timeout: 90000
+- tapOn:
+    id: "live-quick-input"
+- inputText: "selfreference"
+- hideKeyboard
+- tapOn:
+    id: "live-quick-send"
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible: "Answer sent"
+    timeout: 20000
+- assertVisible:
+    id: "live-quick-mine"
+    text: "selfreference"
+- assertVisible: "Your answer"
+- assertNotVisible:
+    id: "live-quick-input"
+
+# React (lecturer-only counts; the student sees the confirmation)
+- scrollUntilVisible:
+    element:
+      id: "live-react-thumbs_up"
+    direction: DOWN
+    timeout: 90000
+- tapOn:
+    id: "live-react-thumbs_up"
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible: "Sent: Thumbs up"
+    timeout: 20000
+# S38g: tap again to take it back, then send it once more
+- tapOn:
+    id: "live-react-thumbs_up"
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible: "Reaction taken back"
+    timeout: 20000
+- tapOn:
+    id: "live-react-thumbs_up"
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible: "Thumbs up, on"
+    timeout: 20000
+
+# "I don't understand" with a topic; the actor then ends the class
+- scrollUntilVisible:
+    element:
+      id: "live-confused-add-topic"
+    direction: DOWN
+    timeout: 90000
+- tapOn:
+    id: "live-confused-add-topic"
+- tapOn:
+    id: "live-confused-topic"
+- inputText: "heaps"
+- hideKeyboard
+- tapOn:
+    id: "live-confused"
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible: "The lecturer can see the class is unsure.*"
+    timeout: 20000
+- takeScreenshot: live-signals
+
+# The class ends: the banner says so and the page turns read-only by itself
+- scrollUntilVisible:
+    element:
+      id: "live-ended"
+    direction: UP
+    timeout: 90000
+- assertVisible: "Class ended"
+- assertNotVisible:
+    id: "live-confused"
+- assertNotVisible:
+    id: "live-ask-input"
+- takeScreenshot: live-ended
+
+# S38e: the lecturer (actor) starts the class again in its slot (same session). Without leaving the
+# screen it turns Live again within a few seconds and the classmate's new question arrives live
+- extendedWaitUntil:
+    visible: "Ask, vote, answer and react."
+    timeout: 90000
+- assertNotVisible:
+    id: "live-ended"
+- scrollUntilVisible:
+    element:
+      text: "Upvote, 0 so far"
+      below: "E2E: Question after the reopen"
+    direction: DOWN
+    timeout: 90000
+# Newest first, so its own button is the nearest one below its text (Maestro picks the closest);
+# the actor only ends the class once this exact question has the upvote
+- tapOn:
+    text: "Upvote, 0 so far"
+    below: "E2E: Question after the reopen"
+- extendedWaitUntil:
+    visible: "Upvote, 1 so far"
+    timeout: 20000
+- takeScreenshot: live-reopened
+
+# The actor ends the class again after that upvote
+- scrollUntilVisible:
+    element:
+      id: "live-ended"
+    direction: UP
+    timeout: 90000
+- assertVisible: "Class ended"
+
+# Past questions: the anonymous one is listed as answered
+- tapOn:
+    id: "live-ended-my-questions"
+- extendedWaitUntil:
+    visible: "E2E student question about heaps"
+    timeout: 20000
+- assertVisible: "E2E038 · .* · Anonymous"
+- assertVisible: "Answered"
+- takeScreenshot: live-my-questions

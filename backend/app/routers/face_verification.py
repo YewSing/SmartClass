@@ -19,6 +19,7 @@ from app.schemas.face_enrolment import PendingEnrolmentOut, RejectIn, ReviewImag
 from app.services import face_enrolment_service as enrolment_service
 from app.services.audit_service import write_log
 from app.services.consent_service import require_active_consent
+from app.services.notifications import hooks as notification_hooks
 
 router = APIRouter(prefix="/face-verification", tags=["face-verification"])
 
@@ -136,6 +137,7 @@ async def approve(enrolment_id: int, db: AsyncSession = Depends(get_db), actor: 
     photos = await _decide(db, enrolment, "active", None)
     await write_log(db, actor.id, "FACE_ENROL_APPROVE", "student", student.user_id,
                     new_val={"enrolment_id": enrolment.id, "photos_deleted": photos})
+    notification_hooks.face_enrolment_decided(db, student.user_id, enrolment.id, approved=True)   # M2 (FR-206)
 
 
 @router.post("/{enrolment_id}/reject", status_code=status.HTTP_204_NO_CONTENT)
@@ -149,3 +151,4 @@ async def reject(
     photos = await _decide(db, enrolment, "rejected", body.reason)
     await write_log(db, actor.id, "FACE_ENROL_REJECT", "student", student.user_id,
                     new_val={"enrolment_id": enrolment.id, "reason": body.reason, "photos_deleted": photos})
+    notification_hooks.face_enrolment_decided(db, student.user_id, enrolment.id, approved=False)   # M2 (FR-206)
