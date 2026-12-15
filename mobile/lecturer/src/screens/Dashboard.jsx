@@ -55,7 +55,7 @@ function nextLabel(c) {
   return `${when} · ${c.start_time}–${c.end_time}`
 }
 
-// The latest session's numbers from GET /lecturer/dashboard (FR-202, S18). Today's classes aren't
+// The latest session's numbers from GET /lecturer/dashboard (FR-202). Today's classes aren't
 // listed again: the session card above shows the class running now, or the next ones.
 function LatestOverview({ data, openClass, openInteraction, refreshKey }) {
   const { attendance_overview: o } = data

@@ -1,4 +1,4 @@
-// Hosting a live game from the browser (plan-shino.md S52; FR-610–FR-614). backend/scripts/e2e_game.py
+// Hosting a live game from the browser (FR-610–FR-614). backend/scripts/e2e_game.py
 // publishes the game quiz "E2E Live game" (3 multiple-choice questions, 60 s each, speed bonus) in WIA0000
 // and hands over access tokens of enrolled students, who join and answer through the real API while the
 // lecturer hosts: lobby with the players arriving live, a question with its countdown and live answer

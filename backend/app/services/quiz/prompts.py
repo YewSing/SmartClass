@@ -1,5 +1,5 @@
-"""Prompts of the AI quiz draft (FR-601–FR-603) — S41 — and of changing it (FR-604) — S42;
-grading short answers (FR-615) — S45."""
+"""Prompts of the AI quiz draft (FR-601–FR-603) and of changing it (FR-604);
+grading short answers (FR-615)."""
 from __future__ import annotations
 
 import json

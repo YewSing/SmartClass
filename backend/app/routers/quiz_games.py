@@ -1,4 +1,4 @@
-"""Live game quizzes (FR-610–FR-612) — S48.
+"""Live game quizzes (FR-610–FR-612).
 
 Lecturers of the quiz's course run the game, students enrolled in it play (403 for everyone else). Every
 request answers with the caller's own state of the game; the websocket pushes the same.
@@ -134,7 +134,7 @@ async def answer_question(quiz_id: int, question_id: int, body: AnswerIn, db: As
     return await play.answer(db, actor, quiz_id, question_id, body)
 
 
-# ── leaderboards (FR-613) — S49 ──────────────────────────────────────
+# ── leaderboards (FR-613) ────────────────────────────────────────────
 
 _Number = Query(None, ge=1, le=10_000, description="After this question (default: the last one that is over)")
 

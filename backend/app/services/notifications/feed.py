@@ -1,4 +1,4 @@
-"""Per-user notification feed and read state (FR-208, FR-209) — S11.
+"""Per-user notification feed and read state (FR-208, FR-209).
 
 Every query here is scoped to one `user_id` (users.id); callers pass the signed-in user's id,
 never one from the request. Order is newest first by (created_at, id), paged with an opaque

@@ -1,4 +1,4 @@
-"""Notification preferences for the caller (FR-214) — S15.
+"""Notification preferences for the caller (FR-214).
 
 Only general notifications have a choice: push and email for them can be turned on or off.
 Urgent and important ones are always delivered; sending `false` for them answers 422.

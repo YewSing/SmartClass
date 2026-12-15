@@ -1,6 +1,6 @@
-"""Draft quizzes and their settings (FR-605, FR-606) — S40.
+"""Draft quizzes and their settings (FR-605, FR-606).
 
-Kept outside `app/services/quiz/`, which holds the AI drafting code (S41) and triggers the live LLM
+Kept outside `app/services/quiz/`, which holds the AI drafting code and triggers the live LLM
 tests when it changes.
 
 Access (NFR-04): a quiz belongs to a course, so every lecturer assigned to a class of that course
@@ -191,7 +191,7 @@ async def detail(db: AsyncSession, quiz: Quiz) -> QuizDetailOut:
 
 async def create(db: AsyncSession, actor: User, body: QuizCreate,
                  questions: Sequence[QuestionIn] = (), scope: AiScope | None = None) -> QuizDetailOut:
-    """A new draft, with the AI's questions and scope when it was drafted from a prompt (S41).
+    """A new draft, with the AI's questions and scope when it was drafted from a prompt.
     Questions are never approved here (FR-604)."""
     await ensure_teaches_course(db, actor, body.course_id)
     values = resolve_settings(None, body.model_dump(exclude_unset=True, exclude={"course_id"}))

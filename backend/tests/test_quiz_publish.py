@@ -1,4 +1,4 @@
-"""S43: publishing, unpublishing and closing quizzes (FR-604, FR-606) and a student's quiz cards (FR-607)."""
+"""Publishing, unpublishing and closing quizzes (FR-604, FR-606) and a student's quiz cards (FR-607)."""
 import asyncio
 import json
 from datetime import datetime, timedelta

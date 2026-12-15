@@ -1,4 +1,4 @@
-"""S10: m2_notifications — Module 2 in-app notification store (FR-205–FR-207, FR-216).
+"""m2_notifications — Module 2 in-app notification store (FR-205–FR-207, FR-216).
 
 Revision ID: e7f8a9b0c1d2
 Revises: b5c6d7e8f9a0

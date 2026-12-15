@@ -1,4 +1,4 @@
-"""S43: m6_quizzes.published_at, when the quiz was published (FR-606).
+"""m6_quizzes.published_at, when the quiz was published (FR-606).
 
 Revision ID: f2a3b4c5d6e8
 Revises: e1f2a3b4c5d7

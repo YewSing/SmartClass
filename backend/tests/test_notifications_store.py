@@ -1,4 +1,4 @@
-"""S10: notification store and event interface (FR-205, FR-206, FR-207, FR-216)."""
+"""Notification store and event interface (FR-205, FR-206, FR-207, FR-216)."""
 import logging
 from datetime import datetime, timedelta
 

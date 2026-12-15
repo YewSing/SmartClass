@@ -1,4 +1,4 @@
-"""S47: read interfaces for M8 (FR-609, FR-618) and M7 (FR-619)."""
+"""Read interfaces for M8 (FR-609, FR-618) and M7 (FR-619)."""
 import inspect
 from dataclasses import FrozenInstanceError, fields
 from datetime import date, timedelta
@@ -49,7 +49,7 @@ async def game_with(c, *topics, **over) -> dict:
 
 
 async def play(quiz, student_id, *given, at=NOW, status="submitted"):
-    """What the live game (S48) stores: the student's options by question; None = not answered."""
+    """What the live game stores: the student's options by question; None = not answered."""
     [attempt_id] = await insert(QuizAttempt(quiz_id=quiz["id"], student_id=student_id, status=status, started_at=at,
                                             submitted_at=at if status == "submitted" else None))
     await insert(*(QuizAnswer(attempt_id=attempt_id, question_id=qid, option_index=option, correct=option == 1,

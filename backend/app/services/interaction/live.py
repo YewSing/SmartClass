@@ -1,4 +1,4 @@
-"""Live interaction updates over a websocket (FR-516) — S35.
+"""Live interaction updates over a websocket (FR-516).
 
 Every open `WS /interaction/{attendance_session_id}/ws` connection is registered here with the
 caller's role in that class (`lecturer` or `student`). Messages are invalidations, not data: they

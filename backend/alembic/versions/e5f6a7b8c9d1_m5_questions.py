@@ -1,4 +1,4 @@
-"""S31: m5_questions and m5_question_votes (FR-503–FR-506), live questions.
+"""m5_questions and m5_question_votes (FR-503–FR-506), live questions.
 
 Revision ID: e5f6a7b8c9d1
 Revises: d2e3f4a5b6c7

@@ -1,4 +1,4 @@
-"""S48: live games (FR-610 to FR-612): the game of a quiz, and what its answers are worth.
+"""Live games (FR-610 to FR-612): the game of a quiz, and what its answers are worth.
 
 Revision ID: c5d6e7f8a9b1
 Revises: b4c5d6e7f8a0

@@ -1,4 +1,4 @@
-"""Live polls (FR-507–FR-509) — S32.
+"""Live polls (FR-507–FR-509).
 
 The lecturer creates a poll (2–6 options, single or multiple choice) as a `draft`, starts it
 (`open`, students get a `poll.started` notification after the commit) and closes it. While it is

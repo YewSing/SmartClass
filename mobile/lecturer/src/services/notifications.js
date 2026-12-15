@@ -1,4 +1,4 @@
-// Notification centre helpers (FR-208, FR-209, FR-213; plan-shino.md S19). No React or storage
+// Notification centre helpers (FR-208, FR-209, FR-213). No React or storage
 // here, so it runs under `npm test`. The same file (except the deep links) is in the student app.
 
 // ─── Feed state ──────────────────────────────────────────────────────────────
@@ -103,13 +103,13 @@ export function timeLabel(iso, now = new Date()) {
 }
 
 // ─── Deep links ──────────────────────────────────────────────────────────────
-// Notification links are app-relative paths (S10). Each maps to a screen, or null when this app
+// Notification links are app-relative paths. Each maps to a screen, or null when this app
 // has no screen for it yet (the feed item shows the full text instead).
 
 const LINK_ROUTES = [
   [/^\/attendance\/sessions\/(\d+)$/, m => ({ kind: 'session', sessionId: Number(m[1]) })],
   [/^\/face-verification$/,           () => ({ kind: 'screen', tab: 'Home', screen: 'FaceVerification' })],
-  // an at-risk alert (S64) opens the course's at-risk list (S66)
+  // an at-risk alert opens the course's at-risk list
   [/^\/analytics\/courses\/(\d+)$/,   m => ({ kind: 'screen', tab: 'Analytics', screen: 'AnalyticsScreen',
     params: { courseId: Number(m[1]), section: 'risk' } })],
   // a confusion spike (FR-514) opens that class's live interaction

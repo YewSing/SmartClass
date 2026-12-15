@@ -1,4 +1,4 @@
-"""Publishing, unpublishing and closing quizzes (FR-604, FR-606) — S43.
+"""Publishing, unpublishing and closing quizzes (FR-604, FR-606).
 
     draft --publish--> published --close--> closed
     published | closed --unpublish--> draft      (only without attempts)

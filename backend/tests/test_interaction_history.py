@@ -1,4 +1,4 @@
-"""S38d: the lecturer's Interaction tab — `GET /lecturer/interaction/sessions`.
+"""The lecturer's Interaction tab — `GET /lecturer/interaction/sessions`.
 
 Classes are run through the real interaction endpoints and ended/started through M3's own services.
 The list shows only class sessions the caller teaches that have interaction data (a draft poll alone
@@ -75,7 +75,7 @@ async def test_lists_taught_sessions_with_counts(shino_class, clock):
     assert item["class_status"] == "open" and item["status"] == "open"
     assert item["class_date"] and item["starts_at"]
     # 3 questions (hidden one too), 1 poll that ran (draft left out), 1 quick question, 3 reactions,
-    # 3 confusion presses — the same numbers as the S36 summary
+    # 3 confusion presses — the same numbers as the session summary
     assert item["counts"] == {"questions": 3, "polls": 1, "quick_questions": 1, "reactions": 3, "confusion": 3}
     for uid in c.student_user_ids:
         assert_no_identity(body, await identity(uid), "interaction sessions")

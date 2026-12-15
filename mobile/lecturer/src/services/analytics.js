@@ -1,4 +1,4 @@
-// Lecturer learning analytics (Module 7, plan-shino.md S66): labels, chart bars, the at-risk list and the
+// Lecturer learning analytics (Module 7): labels, chart bars, the at-risk list and the
 // threshold form. No React here, so it runs under `npm test`. The API is in docs/interfaces.md
 // ("Lecturer analytics views", "At-risk thresholds per course", "At-risk list and follow-up").
 
@@ -152,7 +152,7 @@ export function replaceAlert(list, alert) {
   }
 }
 
-// ─── thresholds (S63) ────────────────────────────────────────────────────────
+// ─── thresholds ──────────────────────────────────────────────────────────────
 
 // Each rule's thresholds: field, label, unit and limits as the server checks them
 export const THRESHOLDS = [
@@ -232,7 +232,7 @@ export function csvFilename(code, section, params = {}) {
   return `analytics_${safeCode(code)}${part}${span}.csv`
 }
 
-// ─── Export sheet: categories (Shino 2026-12-13) ─────────────────────────────
+// ─── Export sheet: categories ───────────────────────────────────────────────
 // The lecturer ticks categories: one downloads its CSV, two or more one Excel file with a sheet per category.
 // Keys are the server's section names; the order is the workbook's sheet order.
 
@@ -290,7 +290,7 @@ export function exportPlan(picked = [], code, params = {}) {
 // good (green) at or above the threshold plus the near band, near (orange) just above it, bad (red) below it
 
 export const NEAR_POINTS = 10          // attendance: within 10 percentage points above the minimum is "near"
-export const QUIZ_PASS = 50            // quiz averages and topic mastery: below 50% is weak (no S63 rule for it)
+export const QUIZ_PASS = 50            // quiz averages and topic mastery: below 50% is weak (no at-risk rule for it)
 
 export function toneFor(value, threshold, near = NEAR_POINTS) {
   if (value == null || threshold == null) return 'none'
@@ -307,14 +307,14 @@ export function density(points = []) {
   return n === 0 ? 'none' : n === 1 ? 'one' : 'many'
 }
 
-// Attendance rate per class against the course's minimum attendance (S63 `min_attendance`)
+// Attendance rate per class against the course's minimum attendance (`min_attendance`)
 export function attendanceSeries(trend = [], minAttendance = null) {
   const points = attendanceBars(trend).map(p => ({ ...p, tone: toneFor(p.value, minAttendance) }))
   return { points, max: 100, threshold: minAttendance, thresholdText: minAttendance == null ? null : `Minimum ${pct(minAttendance)}` }
 }
 
 // Participation per expected student per class. The dashed line is the course's drop threshold: the class's
-// average lowered by the S63 `participation_drop` share (e.g. 50% below average).
+// average lowered by the `participation_drop` share (e.g. 50% below average).
 export function participationSeries(trend = [], drop = null) {
   const base = participationBars(trend)
   const vals = base.map(p => p.value).filter(v => v != null)

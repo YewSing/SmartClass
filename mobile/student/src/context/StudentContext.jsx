@@ -96,7 +96,7 @@ export function StudentProvider({ children }) {
       })
     return () => { cancelled = true }
   }, [])
-  // The notification centre (S19): feed, unread count (the bell), live over /notifications/ws
+  // The notification centre: feed, unread count (the bell), live over /notifications/ws
   const [feed, feedDispatch] = useReducer(feedReducer, initialFeed)
 
   const openModal  = useCallback((type, data) => dispatch({ type: 'OPEN_MODAL', payload: { type, data } }), [])
@@ -206,7 +206,7 @@ export function StudentProvider({ children }) {
   const stateRef = useRef(state)
   stateRef.current = state
 
-  // Live: every (re)connect re-reads the first page, since nothing is replayed (S12). Phones drop
+  // Live: every (re)connect re-reads the first page, since nothing is replayed. Phones drop
   // sockets in the background, so a return to the app reconnects.
   useEffect(() => {
     if (!state.isLoggedIn) return undefined

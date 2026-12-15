@@ -18,7 +18,7 @@ Rules:
   Unidentified faces are not recognitions.
 - R5 – a class without a schedule is never opened by the job; Start now works.
 - R6 – the job never touches `ClassOccurrence` columns.
-- R7 (S38a, Shino's rule 2026-11-23) – one class slot = one session. Start now inside today's slot
+- R7 – one class slot = one session. Start now inside today's slot
   (until the scheduled end, or the extended `ends_at` if later) reopens the slot's ended session
   (`closed`/`needs_confirmation`) instead of making a new `manual` row; audit `SESSION_REOPEN`.
   The next close marks Absent again and queues the Moodle sync again.
@@ -281,7 +281,7 @@ REOPENABLE_STATUSES = ("closed", "needs_confirmation")
 
 async def _slot_session_to_reopen(db: AsyncSession, occ: ClassOccurrence,
                                   now: datetime) -> AttendanceSession | None:
-    """S38a (Shino's rule, 2026-11-23): one class slot = one session. The session of today's slot
+    """One class slot = one session. The session of today's slot
     that was ended (or is waiting for confirmation) while `now` is still inside that slot: from
     the early-open time to the scheduled end, or the session's own `ends_at` when later (an
     extended class). The slot's `schedule` row first, else the newest `manual` row started inside
@@ -312,7 +312,7 @@ async def _slot_session_to_reopen(db: AsyncSession, occ: ClassOccurrence,
 
 async def _reopen(db: AsyncSession, session: AttendanceSession, occ: ClassOccurrence, lec: Lecturer,
                   now: datetime, duration_minutes: int | None) -> AttendanceSession:
-    """Open the slot's ended session again (S38a). Records are kept: the Absents the close wrote
+    """Open the slot's ended session again. Records are kept: the Absents the close wrote
     can still become Present/Late from recognition (attendance_service.mark_present), overrides
     stay. The Moodle sync state is cleared while the class runs (`moodle_session_id` is kept, so
     the next close updates the same Moodle session instead of adding one)."""
@@ -345,7 +345,7 @@ async def _reopen(db: AsyncSession, session: AttendanceSession, occ: ClassOccurr
 async def start_now(db: AsyncSession, occ: ClassOccurrence, lec: Lecturer,
                     now: datetime, duration_minutes: int | None) -> AttendanceSession:
     """Start the class now (FR-316). Inside today's slot an ended session of that slot is opened
-    again (S38a); otherwise today's slot row when there is one, else a manual row."""
+    again; otherwise today's slot row when there is one, else a manual row."""
     if await db.scalar(select(AttendanceSession.id).where(
         AttendanceSession.occurrence_id == occ.id,
         AttendanceSession.status == "open",

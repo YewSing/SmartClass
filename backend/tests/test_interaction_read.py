@@ -1,4 +1,4 @@
-"""S34: the interaction event log (FR-517) and the M7 read interface (FR-702, FR-713, FR-513).
+"""The interaction event log (FR-517) and the M7 read interface (FR-702, FR-713, FR-513).
 
 Every student action through the M5 API leaves one `m5_events` row (type, student, session, time);
 `app.services.interaction_read` turns them into per-student counts (anonymous questions never
@@ -230,7 +230,7 @@ async def test_course_reads_join_sessions_filter_dates_and_isolate_courses(shino
 
 
 async def test_backfill_migration_matches_live_logging(shino_class, clock):
-    """The migration's backfill SQL rebuilds the same counts from the S31–S33 tables."""
+    """The migration's backfill SQL rebuilds the same counts from the question, poll and signal tables."""
     from pathlib import Path
 
     from sqlalchemy import delete, text

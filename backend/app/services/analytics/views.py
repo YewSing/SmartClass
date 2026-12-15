@@ -1,7 +1,7 @@
-"""Lecturer analytics views (FR-703, FR-704, FR-707, FR-716) — S61.
+"""Lecturer analytics views (FR-703, FR-704, FR-707, FR-716).
 Documented in docs/interfaces.md ("Lecturer analytics views").
 
-Built only from `indicators` (S60), the at-risk `rules` and the three read interfaces (FR-701); never writes.
+Built only from `indicators`, the at-risk `rules` and the three read interfaces (FR-701); never writes.
 No permission checks: the router checks the lecturer teaches the class (FR-714, NFR-04) first.
 
 - Everything is per course: a class (occurrence) shows its course's analytics.
@@ -166,7 +166,7 @@ class StudentView:
     course_name: str
     from_date: date | None
     to_date: date | None
-    indicators: dict             # S60 StudentIndicators without the per-student confusion counts (FR-515)
+    indicators: dict             # StudentIndicators without the per-student confusion counts (FR-515)
     attendance_by_session: tuple[AttendanceMark, ...]   # oldest first, excused included
     at_risk: tuple[rules.RuleHit, ...]                  # rules met now, with the numbers behind them
 
@@ -336,7 +336,7 @@ CSV_COLUMNS = [
 
 
 Table = tuple[list[str], list[tuple]]
-# Each export is a table (header, rows); the CSVs and the Excel workbook (S66) are written from the same tables.
+# Each export is a table (header, rows); the CSVs and the Excel workbook are written from the same tables.
 # Text cells that start like a formula get a leading ' (`safe_cell`), in both.
 
 
@@ -384,7 +384,7 @@ def csv_filename(d: ClassDashboard, section: str = "everything") -> str:
     return f"analytics_{_code(d)}{part}{span}.csv"
 
 
-# ── CSV per section (S66) ──────────────────────────────────────────────────────
+# ── CSV per section ────────────────────────────────────────────────────────────
 # The lecturer app exports the tab being viewed. `everything` (and `students`) is the per-student file above;
 # the others are class-level tables. Confusion presses appear only per session (FR-515), anonymous questions only
 # as class counts (FR-713).
@@ -442,7 +442,7 @@ def at_risk_table(alert_list) -> Table:
 
 
 def section_table(d: ClassDashboard, section: str, alert_list=None) -> Table:
-    """The table of one section; `alert_list` (S65 `AlertList`) is needed for `at_risk`."""
+    """The table of one section; `alert_list` (an `AlertList`) is needed for `at_risk`."""
     if section == "attendance":
         return attendance_table(d)
     if section == "participation":
@@ -455,11 +455,11 @@ def section_table(d: ClassDashboard, section: str, alert_list=None) -> Table:
 
 
 def section_csv(d: ClassDashboard, section: str, alert_list=None) -> str:
-    """The CSV of one section; `alert_list` (S65 `AlertList`) is needed for `at_risk`."""
+    """The CSV of one section; `alert_list` (an `AlertList`) is needed for `at_risk`."""
     return _write(section_table(d, section, alert_list))
 
 
-# ── Excel workbook of several categories (S66, Shino 2026-12-13) ──────────────
+# ── Excel workbook of several categories ────────────────────────────────────
 # The Export sheet's ticked categories, one worksheet each (the same rows as each section's CSV) after an "About"
 # sheet with the course, the range and when it was exported.
 

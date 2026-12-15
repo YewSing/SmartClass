@@ -1,4 +1,4 @@
-"""Game leaderboards (FR-613) and how a student is shown on them — S49.
+"""Game leaderboards (FR-613) and how a student is shown on them.
 
 - A game's leaderboard ranks everyone who joined it by the points of the questions asked up to question
   `number` (default: the last one that is over). Points only exist once a question is revealed

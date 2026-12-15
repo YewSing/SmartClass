@@ -117,7 +117,7 @@ test('desktop: every screen and dialog opens without a runtime error', async ({ 
   await visible(page.getByLabel('Back')).click()
   await expect(visible(page.getByTestId('quiz-new'))).toBeVisible()
 
-  // Analytics (S66): the course's overview, with the attendance report export kept
+  // Analytics: the course's overview, with the attendance report export kept
   await page.getByTestId('sidenav-Analytics').click()
   await expectScreen(page, 'Whole semester')
   await expect(visible(page.getByTestId('analytics-tab-overview'))).toBeVisible()

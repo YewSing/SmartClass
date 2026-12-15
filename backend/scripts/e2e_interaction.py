@@ -1,17 +1,17 @@
 """
-Test data for the lecturer live interaction E2E flow (plan-shino.md S37).
+Test data for the lecturer live interaction E2E flow.
 
     python scripts/e2e_interaction.py setup    --course WIA0000 --day Wed [--students 3]
     python scripts/e2e_interaction.py reopen   --session 123
     python scripts/e2e_interaction.py teardown
 
-`reopen` (S38e) starts that ended class again the way the lecturer does inside its slot, so M3's
-S38a rule reopens the same session id (records kept, audit `SESSION_REOPEN`). The E2E lecture is on
+`reopen` starts that ended class again the way the lecturer does inside its slot, so M3's
+one-session-per-slot rule reopens the same session id (records kept, audit `SESSION_REOPEN`). The E2E lecture is on
 another weekday, so it has no slot around the current time: only M3's slot lookup is pointed at a
 window around now for this one call (like the tests' controlled clock); the reopen is M3's own code.
 
 `setup` starts the course's lecture on that weekday now, through M3's own "Start now"
-(`session_schedule.start_now`, as the S03 test helper does), and prints one JSON line:
+(`session_schedule.start_now`, as the test helper does), and prints one JSON line:
 `{"session_id", "students": [{"name", "token"}]}` with short-lived access tokens of active enrolled
 students, so the flow can ask, vote, answer, react and press "I don't understand" through the real
 API. Tokens (normal access-token lifetime) are printed only to the caller and never written to disk.

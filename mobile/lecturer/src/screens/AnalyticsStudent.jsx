@@ -13,7 +13,7 @@ import {
 import { statusLabel } from '../services/attendance'
 import { C } from '../theme'
 
-// One student's analytics in a course (FR-704, plan-shino.md S66): the main figures and the at-risk rules met
+// One student's analytics in a course (FR-704): the main figures and the at-risk rules met
 // now, then attendance, graded quizzes, live games and participation as sections that fold. A closed section
 // still shows its main figure. Figures below the minimums say "Not enough data" (FR-706). Confusion presses
 // are never shown per student (FR-515).

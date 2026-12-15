@@ -1,4 +1,4 @@
-"""S13: push tokens and Expo push for urgent/important notifications (FR-210, FR-212).
+"""Push tokens and Expo push for urgent/important notifications (FR-210, FR-212).
 
 Every Expo call goes to the respx fake (`fake_expo_push`); nothing leaves the process."""
 import logging
@@ -167,7 +167,7 @@ async def test_ios_devices_are_not_pushed_by_default(shino_class, fake_expo_push
     me = shino_class.student_user_ids[0]
     await register(shino_class, me, TOK_C, platform="ios")
     await emit("quiz.published", [me], QUIZ)
-    assert fake_expo_push.messages == []        # FR-210: iOS gets in-app (and email, S14)
+    assert fake_expo_push.messages == []        # FR-210: iOS gets in-app (and email)
 
 
 async def test_duplicate_event_is_not_pushed_again(shino_class, fake_expo_push):

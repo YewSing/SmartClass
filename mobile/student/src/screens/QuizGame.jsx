@@ -1,4 +1,4 @@
-// Playing a live game quiz on the phone (plan-shino.md S52; FR-610–FR-614). The lecturer runs the game
+// Playing a live game quiz on the phone (FR-610–FR-614). The lecturer runs the game
 // from the browser; this screen follows it over WS /quizzes/{id}/game/ws: join, wait in the lobby, the
 // question with its countdown (from the server's `remaining_seconds`), one answer per question, then
 // the reveal with right/wrong feedback, points and a streak of right answers, and at the end a podium

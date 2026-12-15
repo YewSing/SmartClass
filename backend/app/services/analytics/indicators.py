@@ -1,4 +1,4 @@
-"""Per-student, per-course indicators for Module 7 (FR-701, FR-702, FR-706, FR-713) — S60.
+"""Per-student, per-course indicators for Module 7 (FR-701, FR-702, FR-706, FR-713).
 Documented in docs/interfaces.md ("Learning analytics indicators").
 
 Rules:
@@ -13,7 +13,7 @@ Rules:
 - Graded-quiz average, trend and declining run use complete scores only (no short answer still
   waiting for a grade). Game quizzes and topic mastery from graded and game answers stay apart.
 - "Not enough data" (FR-706): every indicator carries `enough_data`, false below the configured
-  minimum (`ANALYTICS_MIN_*`). Screens show "not enough data" for it and the at-risk rules (S63) skip it.
+  minimum (`ANALYTICS_MIN_*`). Screens show "not enough data" for it and the at-risk rules skip it.
 - No permission checks: the caller checks the user may see the course (NFR-04, FR-714) first. A
   student's own view must use `student_indicators(..., audience="student")` so unreleased quiz
   results stay hidden (FR-616).

@@ -20,7 +20,7 @@ import {
 } from '../services/analytics'
 import { C } from '../theme'
 
-// Analytics tab (Module 7, plan-shino.md S66, reworked 2026-12-11): one class's course at a time, over a time range
+// Analytics tab (Module 7): one class's course at a time, over a time range
 // (whole semester, a week or month stepped with ‹ ›, or a custom range). Tabs: Overview (KPI cards and one small
 // chart per category), Attendance, Participation, Quizzes (FR-703), Students with a drill-down (FR-704), At risk with
 // follow-up (FR-712) and Thresholds (FR-709). The top bar's one Export opens a sheet with M3's attendance report

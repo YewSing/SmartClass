@@ -1,4 +1,4 @@
-// The lecturer Home's quiz and at-risk cards (FR-202, plan-shino.md S80), from `GET /lecturer/dashboard`'s
+// The lecturer Home's quiz and at-risk cards (FR-202), from `GET /lecturer/dashboard`'s
 // `quizzes` and `at_risk_alerts`.
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'

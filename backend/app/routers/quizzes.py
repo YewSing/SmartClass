@@ -1,5 +1,5 @@
-"""Lecturer quizzes (FR-605, FR-606) — S40; AI drafts (FR-601–FR-603) — S41; draft review (FR-604) — S42;
-publishing (FR-606) — S43; short-answer scores (FR-615) — S45; results (FR-616, FR-617) — S46.
+"""Lecturer quizzes (FR-605, FR-606); AI drafts (FR-601–FR-603); draft review (FR-604);
+publishing (FR-606); short-answer scores (FR-615); results (FR-616, FR-617).
 
 Lecturers who teach a class of the course only (403 for everyone else and for unknown ids).
 """
@@ -114,7 +114,7 @@ async def copy_quiz(quiz_id: int, body: QuizCopyIn, db: AsyncSession = Depends(g
     return await quiz_store.copy(db, actor, quiz_id, body.course_id)
 
 
-# ── publishing (FR-606) — S43 ────────────────────────────────────────────────
+# ── publishing (FR-606) ──────────────────────────────────────────────────────
 
 @router.post("/{quiz_id}/publish", response_model=QuizDetailOut)
 async def publish_quiz(quiz_id: int, db: AsyncSession = Depends(get_db), actor: User = Depends(_lecturer)):
@@ -135,7 +135,7 @@ async def close_quiz(quiz_id: int, db: AsyncSession = Depends(get_db), actor: Us
     return await quiz_publish.close(db, actor, quiz_id)
 
 
-# ── draft review (FR-604) — S42. Drafts without attempts only (409) ──────────
+# ── draft review (FR-604). Drafts without attempts only (409) ────────────────
 
 @router.post("/{quiz_id}/questions", response_model=QuizDetailOut, status_code=status.HTTP_201_CREATED)
 async def add_question(quiz_id: int, body: QuestionIn, db: AsyncSession = Depends(get_db),
@@ -191,7 +191,7 @@ async def refine_quiz(quiz_id: int, body: QuizRefineIn, db: AsyncSession = Depen
         return await refine.refine(db, actor, quiz_id, body)
 
 
-# ── short-answer scores (FR-615) — S45. Graded quizzes only (409) ────
+# ── short-answer scores (FR-615). Graded quizzes only (409) ──────────
 
 @router.get("/{quiz_id}/short-answers", response_model=ShortAnswerListOut)
 async def list_short_answers(quiz_id: int, state: Optional[ShortAnswerState] = None,
@@ -208,7 +208,7 @@ async def change_short_answer_score(quiz_id: int, answer_id: int, body: ScoreIn,
     return await quiz_grading.change_score(db, actor, quiz_id, answer_id, body)
 
 
-# ── results (FR-616, FR-617) — S46. Graded quizzes only (409) ────────────────
+# ── results (FR-616, FR-617). Graded quizzes only (409) ──────────────────────
 
 @router.get("/{quiz_id}/results", response_model=QuizResultsOut)
 async def read_results(quiz_id: int, db: AsyncSession = Depends(get_db), actor: User = Depends(_lecturer)):

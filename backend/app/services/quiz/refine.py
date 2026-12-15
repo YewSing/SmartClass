@@ -1,4 +1,4 @@
-"""Changing a draft with the AI (FR-604) — S42.
+"""Changing a draft with the AI (FR-604).
 
 - `regenerate` writes one new question in place of another, of the same type.
 - `refine` follows a further prompt ("make question 3 harder"): the LLM says what the request is

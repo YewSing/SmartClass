@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons'
 import Topbar from './Topbar'
 import { C } from '../theme'
 
-// Placeholder for areas being rebuilt (live class, quizzes, insights; plan-shino.md S02)
+// Placeholder for areas being rebuilt (live class, quizzes, insights)
 export default function ComingSoon({ title, icon = 'construct-outline', message }) {
   return (
     <View style={styles.flex}>

@@ -1,4 +1,4 @@
-"""Live quick questions with short text answers (FR-510) — S33.
+"""Live quick questions with short text answers (FR-510).
 
 The lecturer asks a quick question (it is open at once) with an answer length limit
 (`max_chars`, default `INTERACTION_QUICK_ANSWER_DEFAULT_CHARS`, at most 500) and closes it when

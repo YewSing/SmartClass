@@ -5,7 +5,7 @@ import * as Sharing from 'expo-sharing'
 import { getSaveFolderLabel, forgetSaveFolder } from './saveCsv'
 import { bytesToBase64 } from './base64'
 
-// The analytics Excel file of several categories (plan-shino.md S66), saved the same way as the CSVs:
+// The analytics Excel file of several categories, saved the same way as the CSVs:
 // Android into the folder the lecturer picked once for CSVs (same remembered folder), iPhone through the share sheet.
 // The browser version is saveXlsx.web.js. M3's saveCsv.js is only read (its folder key and label), not changed.
 const SAF = FileSystem.StorageAccessFramework

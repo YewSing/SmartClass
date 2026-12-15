@@ -146,7 +146,7 @@ async def test_session_csv_export(lecturer_client, classroom, db_session):
 
 
 async def test_occurrence_csv_export_with_date_range(lecturer_client, classroom, db_session, monkeypatch):
-    # S38a (Shino's rule 2026-11-23): inside the class's Mon 08:00-10:00 slot Start now reopens the
+    # One slot = one session: inside the class's Mon 08:00-10:00 slot Start now reopens the
     # ended session, so start outside any slot (23:00 today) to get separate sessions.
     from app.core.timezone import now_myt
     from app.services import session_schedule

@@ -1,4 +1,4 @@
-"""S17: m2_announcements (FR-217), lecturer announcements and their Moodle post status.
+"""m2_announcements (FR-217), lecturer announcements and their Moodle post status.
 
 Revision ID: c1d2e3f4a5b6
 Revises: b0c1d2e3f4a5

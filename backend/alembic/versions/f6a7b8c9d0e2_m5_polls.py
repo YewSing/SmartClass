@@ -1,4 +1,4 @@
-"""S32: m5_polls, m5_poll_options, m5_poll_votes (FR-507–FR-509), live polls.
+"""m5_polls, m5_poll_options, m5_poll_votes (FR-507–FR-509), live polls.
 
 Revision ID: f6a7b8c9d0e2
 Revises: e5f6a7b8c9d1

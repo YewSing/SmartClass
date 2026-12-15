@@ -1,4 +1,4 @@
-"""S45: the short-answer grading cases shared by the live tests (tests/live/test_live_quiz_grading.py),
+"""The short-answer grading cases shared by the live tests (tests/live/test_live_quiz_grading.py),
 which call the real LLM and record its replies, and the replay tests (tests/test_quiz_grading.py).
 
 They check the decision (right, partly right, wrong), never exact scores or wording.

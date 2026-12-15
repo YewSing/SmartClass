@@ -1,4 +1,4 @@
-"""S63: m7_rule_settings — per-course at-risk thresholds and rule on/off (FR-709).
+"""m7_rule_settings — per-course at-risk thresholds and rule on/off (FR-709).
 
 Revision ID: f8a9b0c1d2e4
 Revises: e7f8a9b0c1d3

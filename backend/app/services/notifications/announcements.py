@@ -1,4 +1,4 @@
-"""Lecturer announcements (FR-217, UC: New announcement) — S17.
+"""Lecturer announcements (FR-217, UC: New announcement).
 
 `create` stores the announcement and, after the request's commit, notifies the class's active
 enrolled students through `notify.emit("announcement.posted", ...)` (priority *important*, set by

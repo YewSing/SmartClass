@@ -1,4 +1,4 @@
-"""Reminders before a deadline (FR-215) — S81.
+"""Reminders before a deadline (FR-215).
 
 A background job (started in `app/main.py`) runs every `REMINDER_INTERVAL_SECONDS` (<= 0 turns it off):
 

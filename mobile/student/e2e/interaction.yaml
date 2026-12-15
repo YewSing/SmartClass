@@ -1,9 +1,9 @@
-# Student live class (plan-shino.md S38, S38c one-page layout; FR-501–FR-516): during an
+# Student live class (one-page layout; FR-501–FR-516): during an
 # open class the student joins from Home, sees only the latest quick question and poll (not the
 # earlier closed ones), upvotes a classmate's question, asks one anonymously (tagged Mine), sees it
 # marked answered live, finds the older question in the "See all" sheet, votes in the poll that
 # arrives live, answers the quick question, reacts, presses "I don't understand", sees the class end
-# live, sees it go live again by itself when the lecturer reopens it (S38e) and upvotes a question
+# live, sees it go live again by itself when the lecturer reopens it and upvotes a question
 # that arrives after the reopen, sees it end again, then finds the question in "My questions".
 # Run: bash scripts/e2e-mobile.sh student interaction
 # Needs the local Moodle up (student4 signs in) and student4 already in SmartClass.
@@ -144,7 +144,7 @@ appId: host.exp.exponent
     visible: "Merge sort \\(your vote\\), 100%"
     timeout: 20000
 - assertVisible: "1 voted"
-# S38f: the result sits on the option itself; the vote can still be changed while the poll is open
+# The result sits on the option itself; the vote can still be changed while the poll is open
 - assertVisible:
     id: "live-poll-change"
 - assertNotVisible:
@@ -188,7 +188,7 @@ appId: host.exp.exponent
 - extendedWaitUntil:
     visible: "Sent: Thumbs up"
     timeout: 20000
-# S38g: tap again to take it back, then send it once more
+# Tap again to take it back, then send it once more
 - tapOn:
     id: "live-react-thumbs_up"
     retryTapIfNoChange: false
@@ -238,7 +238,7 @@ appId: host.exp.exponent
     id: "live-ask-input"
 - takeScreenshot: live-ended
 
-# S38e: the lecturer (actor) starts the class again in its slot (same session). Without leaving the
+# The lecturer (actor) starts the class again in its slot (same session). Without leaving the
 # screen it turns Live again within a few seconds and the classmate's new question arrives live
 - extendedWaitUntil:
     visible: "Ask, vote, answer and react."

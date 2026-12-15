@@ -1,8 +1,8 @@
-// Lecturer learning analytics (plan-shino.md S66, reworked 2026-12-11; FR-703, FR-704, FR-707, FR-709, FR-712).
+// Lecturer learning analytics (FR-703, FR-704, FR-707, FR-709, FR-712).
 // backend/scripts/e2e_analytics.py builds the course E2E701 taught by devlecturer: four students, four finished
 // classes 28, 21, 14 and 7 days ago (rates 100%, 75%, 66.7%, 50%; Aina 66.7% attendance; Bala 25% and 3 absences in
 // a row; Chong stopped taking part; Devi fine), one graded quiz taken today (average 75%, topic "Sorting" 75%) and
-// the S64 evaluation, so 3 students / 4 alerts are open and devlecturer has the at-risk notifications.
+// the at-risk evaluation, so 3 students / 4 alerts are open and devlecturer has the at-risk notifications.
 // The lecturer opens a notification → the course's at-risk list, reads the KPI cards and every tab, steps the time
 // range by week, picks a custom range, exports from the one Export sheet (one category as CSV, two and All as one
 // Excel file), drills into a student (range kept), follows up /

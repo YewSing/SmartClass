@@ -1,4 +1,4 @@
-// Building blocks of the live interaction and after-class summary screens (S37, S38b)
+// Building blocks of the live interaction and after-class summary screens
 import { useEffect, useState } from 'react'
 import {
   View, Text, TouchableOpacity, TouchableWithoutFeedback, StyleSheet, ActivityIndicator, Modal, ScrollView,
@@ -38,8 +38,8 @@ export function Avatar({ name }) {
 }
 
 // A pop-up for history lists and compose forms: a bottom sheet on phones, a centred dialog when wide.
-// The page behind never grows (S38b). With the keyboard open the sheet shrinks into the space above it
-// and scrolls inside (S38f).
+// The page behind never grows. With the keyboard open the sheet shrinks into the space above it
+// and scrolls inside.
 export function IxSheet({ visible, title, onClose, children, testID }) {
   const { bottom } = useSafeAreaInsets()
   const wide = useWideLayout()
@@ -190,7 +190,7 @@ export function Segments({ items, value, onChange }) {
   )
 }
 
-// Category pills (S38d summary): one row that scrolls sideways on narrow screens
+// Category pills (interaction summary): one row that scrolls sideways on narrow screens
 export function Pills({ items, value, onChange, testIDPrefix = 'ix-pill' }) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.pillsScroll}

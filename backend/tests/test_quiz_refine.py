@@ -1,4 +1,4 @@
-"""S42: regenerating one question and refining a draft with the AI (FR-604, FR-602, NFR-54).
+"""Regenerating one question and refining a draft with the AI (FR-604, FR-602, NFR-54).
 
 The LLM is scripted here, or replayed from the replies the live tests recorded. Retrieval is faked,
 except in the replay tests, which search the synthetic course. Access and 409s before the LLM is

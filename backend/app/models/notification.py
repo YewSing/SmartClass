@@ -1,4 +1,4 @@
-"""Module 2 in-app notifications (FR-205–FR-207, FR-209, FR-216) — S10.
+"""Module 2 in-app notifications (FR-205–FR-207, FR-209, FR-216).
 
 One row per recipient. Only the rendered title, message and app-relative link are stored, never
 the raw event payload (it can hold names and matric numbers)."""
@@ -19,7 +19,7 @@ class Notification(Base):
         CheckConstraint("priority IN ('urgent','important','general')", name="ck_m2_notifications_priority"),
         Index("ix_m2_notifications_user_created", "user_id", "created_at"),
         Index("ix_m2_notifications_dedup", "user_id", "event", "subject_key", "created_at"),
-        Index("ix_m2_notifications_created", "created_at"),     # retention purge (FR-218, S15)
+        Index("ix_m2_notifications_created", "created_at"),     # retention purge (FR-218)
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)

@@ -8,7 +8,7 @@ import {
   latestPoll, latestQuick, newestQuestions, questionTags, QUESTIONS_ON_PAGE,
 } from './interaction.js'
 
-// ─── one-page layout (S38c) ──────────────────────────────────────────────────
+// ─── one-page layout ─────────────────────────────────────────────────────────
 
 test('the page shows only the latest poll: the newest open one, else the newest', () => {
   const polls = [
@@ -184,7 +184,7 @@ test('quick answers respect the lecturer limit', () => {
   assert.equal(charsLeft('', 140), 140)
 })
 
-// ─── reactions and "I don't understand" are on/off (S38g) ────────────────────
+// ─── reactions and "I don't understand" are on/off ───────────────────────────
 
 test('a reaction: tap to send, tap again to take back, another one replaces it', () => {
   assert.deepEqual(afterReactionTap(null, 'clear'), { reaction: 'clear', confused: false, topic: null })
@@ -294,7 +294,7 @@ test('a pause keeps reconnecting; a 1008 refreshes the token once', async () => 
   assert.equal(f.timers.length, 0)
 })
 
-// ─── S38e: reconnect after a reopen ─────────────────────────────────────────
+// ─── reconnect after a reopen ───────────────────────────────────────────────
 
 test('classRunning reads the class status of GET /interaction/{id}', () => {
   assert.equal(classRunning({ status: 'closed', class_status: 'open' }), true)
@@ -326,7 +326,7 @@ test('after the class ends it re-checks the status slowly and reconnects when th
   await c.timers[1]()           // a failed read keeps watching
   assert.equal(c.made.length, 1)
   assert.equal(c.timers.length, 3)
-  await c.timers[2]()           // reopened (S38a, same session id): the socket comes back
+  await c.timers[2]()           // reopened (same session id): the socket comes back
   assert.equal(reads, 3)
   assert.equal(c.made.length, 2)
   assert.equal(c.made[1].url, 'ws://api.test:8000/interaction/42/ws?token=tok%201')

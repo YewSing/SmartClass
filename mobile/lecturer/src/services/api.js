@@ -190,12 +190,12 @@ export const closeQuickQuestion = (id, qid) => apiCall('POST', `${lx(id)}/quick-
 
 export const getReactionCounts = (id) => apiCall('GET', `${lx(id)}/reactions`)
 export const getConfusion = (id) => apiCall('GET', `${lx(id)}/confusion`)
-// Lower everyone's reactions / "I don't understand" (S38g)
+// Lower everyone's reactions / "I don't understand"
 export const clearReactions = (id) => apiCall('DELETE', `${lx(id)}/reactions`)
 export const clearConfusion = (id) => apiCall('DELETE', `${lx(id)}/confusion`)
 
 export const getInteractionSummary = (id) => apiCall('GET', `${lx(id)}/summary`)
-// The Interaction tab (S38d): class sessions with interaction data, newest first
+// The Interaction tab: class sessions with interaction data, newest first
 export const getInteractionSessions = (offset = 0, limit = 20, { courseId, from, to } = {}) =>
   apiCall('GET', `/lecturer/interaction/sessions?limit=${limit}&offset=${offset}${
     courseId != null ? `&course_id=${encodeURIComponent(courseId)}` : ''}${
@@ -205,7 +205,7 @@ export const exportInteractionCsv = async (id, filename) => {
   return saveCsv(await res.text(), filename)
 }
 
-// ─── Quizzes (Module 6: FR-601–FR-606, S50) ──────────────────────────────────
+// ─── Quizzes (Module 6: FR-601–FR-606) ───────────────────────────────────────
 
 const qz = (id) => `/lecturer/quizzes/${id}`
 
@@ -235,7 +235,7 @@ export const regenerateQuizQuestion = (id, qid, instruction) =>
 export const refineQuiz = (id, prompt, materialIds) =>
   apiCall('POST', `${qz(id)}/refine`, materialIds?.length ? { prompt, material_ids: materialIds } : { prompt })
 
-// Results and short-answer review (S45/S46, shown in S53; graded quizzes only)
+// Results and short-answer review (graded quizzes only)
 export const getQuizResults = (id) => apiCall('GET', `${qz(id)}/results`)
 // state: pending | flagged | graded, or all
 export const getShortAnswers = (id, state) => apiCall('GET', `${qz(id)}/short-answers${state ? `?state=${state}` : ''}`)
@@ -245,7 +245,7 @@ export const scoreShortAnswer = (id, answerId, score, feedback) =>
 export const getQuizAttempt = (id, studentId) => apiCall('GET', `${qz(id)}/attempts/${studentId}`)
 export const setQuizRelease = (id, marks, answers) => apiCall('PUT', `${qz(id)}/release`, { marks, answers })
 
-// Live game (S48/S49, hosted in S52). Every call answers with the lecturer's state of the game.
+// Hosting a live game. Every call answers with the lecturer's state of the game.
 export const startGame = (id) => apiCall('POST', `${qz(id)}/game`)
 export const getGame = (id) => apiCall('GET', `${qz(id)}/game`)
 // action: release | reveal | pause | resume | skip, for question `number` (1-based)
@@ -257,7 +257,7 @@ export const setGameAuto = (id, on) => apiCall('POST', `${qz(id)}/game/auto`, { 
 export const getGameReview = (id) => apiCall('GET', `${qz(id)}/game/review`)
 export const getGameLeaderboard = (id) => apiCall('GET', `${qz(id)}/game/leaderboard`)
 
-// ─── Learning analytics (Module 7: FR-703–FR-716, S66) ───────────────────────
+// ─── Learning analytics (Module 7: FR-703–FR-716) ────────────────────────────
 // Per class, but the figures are the class's whole course. range: { from?, to? } (YYYY-MM-DD)
 
 // A course's announcement (FR-217): sent to all its students and posted to its SPeCTRUM forum
@@ -269,13 +269,13 @@ const an = (occId) => `/lecturer/classes/${occId}/analytics`
 export const getClassAnalytics = (occId, range = {}) => apiCall('GET', `${an(occId)}${rangeQuery(range)}`)
 export const getStudentAnalytics = (occId, studentId, range = {}) =>
   apiCall('GET', `${an(occId)}/students/${studentId}${rangeQuery(range)}`)
-// section (S66): everything | attendance | participation | quizzes | students | at_risk
+// section: everything | attendance | participation | quizzes | students | at_risk
 export const exportAnalyticsCsv = async (occId, filename, range = {}, section = 'everything') => {
   const q = rangeQuery(range)
   const res = await apiCallRaw('GET', `${an(occId)}/export.csv${q}${q ? '&' : '?'}section=${encodeURIComponent(section)}`)
   return saveCsv(await res.text(), filename)
 }
-// Several categories as one Excel file (S66): sections = ['attendance', 'quizzes', …]
+// Several categories as one Excel file: sections = ['attendance', 'quizzes', …]
 export const exportAnalyticsXlsx = async (occId, filename, range = {}, sections = []) => {
   const q = rangeQuery(range)
   const res = await apiCallRaw('GET', `${an(occId)}/export.xlsx${q}${q ? '&' : '?'}sections=${encodeURIComponent(sections.join(','))}`)

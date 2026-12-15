@@ -1,4 +1,4 @@
-// Colours of the live interaction screens (S38f), the same in both apps: the app theme plus one colour
+// Colours of the live interaction screens, the same in both apps: the app theme plus one colour
 // per kind of interaction. Questions teal, quick question purple, poll blue, "I don't understand" orange.
 // Green is only "live / answered", red only "stop / spike".
 import { C as theme } from './theme'

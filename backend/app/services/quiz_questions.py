@@ -1,4 +1,4 @@
-"""Reviewing a draft's questions by hand (FR-604) — S42.
+"""Reviewing a draft's questions by hand (FR-604).
 
 Access and state rules are `quiz_store.editable`'s: the course's lecturers only (403), a draft
 without attempts only (409), and the quiz row is locked, so changes to one quiz run one after the

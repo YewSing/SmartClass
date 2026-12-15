@@ -1,4 +1,4 @@
-"""S40: m6_quizzes, m6_questions, m6_attempts, m6_answers (FR-605, FR-606).
+"""m6_quizzes, m6_questions, m6_attempts, m6_answers (FR-605, FR-606).
 
 Revision ID: d0e1f2a3b4c6
 Revises: c9d0e1f2a3b5

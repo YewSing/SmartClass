@@ -1,4 +1,4 @@
-"""S38a: one class slot = one session (Shino's rule, 2026-11-23).
+"""One class slot = one session.
 
 Start now again inside today's slot reopens the slot's ended session (same id, records kept,
 `SESSION_REOPEN`), recognition can still turn an automatic Absent into Present/Late, overrides

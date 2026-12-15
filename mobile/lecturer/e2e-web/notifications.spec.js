@@ -1,4 +1,4 @@
-// Notification centre in the browser (plan-shino.md S19; FR-208, FR-209, FR-213, FR-214).
+// Notification centre in the browser (FR-208, FR-209, FR-213, FR-214).
 // The bell shows the unread count, the feed loads older pages, opening a notification marks it read
 // and follows its link, a new one arrives live over the websocket, "Mark all as read" clears the
 // count, and the preferences save. At 1280 px and at phone width.

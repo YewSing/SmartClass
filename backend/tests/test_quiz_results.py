@@ -1,4 +1,4 @@
-"""S46: releasing results (FR-616, NFR-41) and the lecturer's results (FR-617, NFR-49)."""
+"""Releasing results (FR-616, NFR-41) and the lecturer's results (FR-617, NFR-49)."""
 import asyncio
 import json
 

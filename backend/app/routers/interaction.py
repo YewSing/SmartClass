@@ -1,8 +1,8 @@
-"""Classroom interaction session (FR-501, FR-502) — S30.
+"""Classroom interaction session (FR-501, FR-502).
 
 `GET /interaction/{attendance_session_id}` joins (teaching lecturer or enrolled student, 403
 otherwise). The lecturer can close the interaction early and reopen it while the class runs; it
-closes by itself when the class session ends. Questions, polls etc. (S31–S33) hang off this.
+closes by itself when the class session ends. Questions, polls etc. hang off this.
 """
 from datetime import date
 from typing import Optional
@@ -148,7 +148,7 @@ async def close_interaction(
     return _out(await sessions.state(db, session), member)
 
 
-# ── live questions (S31, FR-503–FR-506) ─────────────────────────────────────────
+# ── live questions (FR-503–FR-506) ──────────────────────────────────────────────
 
 @router.get("/interaction/{attendance_session_id}/questions", response_model=QuestionListOut)
 async def list_questions(
@@ -202,7 +202,7 @@ async def moderate_question(
     return await questions.moderate(db, actor, member, attendance_session_id, question_id, body)
 
 
-# ── live polls (S32, FR-507–FR-509) ─────────────────────────────────────────────
+# ── live polls (FR-507–FR-509) ──────────────────────────────────────────────────
 
 @router.get("/interaction/{attendance_session_id}/polls", response_model=PollListOut)
 async def list_polls(
@@ -282,7 +282,7 @@ async def vote_poll(
     return await polls.vote(db, member, attendance_session_id, poll_id, body.option_ids)
 
 
-# ── quick questions (S33, FR-510) ───────────────────────────────────────────────
+# ── quick questions (FR-510) ────────────────────────────────────────────────────
 
 @router.get("/interaction/{attendance_session_id}/quick-questions", response_model=QuickQuestionListOut)
 async def list_quick_questions(
@@ -338,7 +338,7 @@ async def answer_quick_question(
     return await quick.answer(db, member, attendance_session_id, quick_question_id, body.text)
 
 
-# ── reactions and "I don't understand" (S33, FR-511, FR-512, FR-514, FR-515) ─────
+# ── reactions and "I don't understand" (FR-511, FR-512, FR-514, FR-515) ──────────
 
 @router.post("/interaction/{attendance_session_id}/reactions", response_model=ReactionAck,
              status_code=status.HTTP_201_CREATED)
@@ -449,7 +449,7 @@ async def clear_confusion(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-# ── the lecturer's Interaction tab (S38d) ────────────────────────────────────────
+# ── the lecturer's Interaction tab ───────────────────────────────────────────────
 
 @router.get("/lecturer/interaction/sessions", response_model=InteractionHistoryOut)
 async def interaction_sessions(
@@ -470,7 +470,7 @@ async def interaction_sessions(
                                        date_from=from_, date_to=to)
 
 
-# ── after class (S36, FR-518, FR-519) ─────────────────────────────────────────────
+# ── after class (FR-518, FR-519) ──────────────────────────────────────────────────
 
 @router.get("/lecturer/interaction/{attendance_session_id}/summary", response_model=InteractionSummaryOut)
 async def interaction_summary(

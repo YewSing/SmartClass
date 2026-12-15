@@ -1,4 +1,4 @@
-"""Reactions and "I don't understand" (FR-511, FR-512, FR-514, FR-515) — S33, on/off since S38g.
+"""Reactions and "I don't understand" (FR-511, FR-512, FR-514, FR-515), which are on until taken back.
 
 They work like the reactions of an online meeting: a signal is *on* until the student takes it back,
 the lecturer clears it, or the class ends. Each row is one stretch of a signal (`created_at` to

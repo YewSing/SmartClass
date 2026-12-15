@@ -1,4 +1,4 @@
-"""S44: graded attempts and the server's timers (FR-607, FR-608, NFR-41, NFR-46, NFR-53)."""
+"""Graded attempts and the server's timers (FR-607, FR-608, NFR-41, NFR-46, NFR-53)."""
 import asyncio
 import json
 import random

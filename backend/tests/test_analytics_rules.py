@@ -1,4 +1,4 @@
-"""S61: at-risk rules (a)-(d) at, below and above their thresholds; "not enough data" is skipped (FR-706, FR-708)."""
+"""At-risk rules (a)-(d) at, below and above their thresholds; "not enough data" is skipped (FR-706, FR-708)."""
 from dataclasses import replace
 from datetime import date
 

@@ -1,4 +1,4 @@
-"""The lecturer dashboard's M5/M6/M7 parts (FR-202) — S80. Read only, the lecturer's own courses only.
+"""The lecturer dashboard's M5/M6/M7 parts (FR-202). Read only, the lecturer's own courses only.
 
 - `participation(db, overview)`: the overview class session's interaction totals (`interaction_read`), no
   student identity, with how many students were expected (the overview's `enrolled`).

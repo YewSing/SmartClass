@@ -1,5 +1,5 @@
 """
-Test data for the student graded quiz E2E flow (plan-shino.md S51, mobile/student/e2e/quiz-graded.yaml).
+Test data for the student graded quiz E2E flow (mobile/student/e2e/quiz-graded.yaml).
 
     python scripts/e2e_student_quiz.py setup    [--student student4@example.com] [--api http://127.0.0.1:8000]
     python scripts/e2e_student_quiz.py actor    [--api http://127.0.0.1:8000]
@@ -12,7 +12,7 @@ UPCOMING_TITLE is published to open tomorrow.
 
 `actor` waits (in the background while the flow runs) until the student's attempt of the timed quiz
 is submitted (the flow lets the time run out), scores the short answer by hand with FEEDBACK (whatever
-the E2E backend's LLM_FAKE grader gave it, S53), closes the quiz and releases marks and answers.
+the E2E backend's LLM_FAKE grader gave it), closes the quiz and releases marks and answers.
 Access tokens are made in memory and never written to disk.
 
 `teardown` (also run first by `setup`) removes the course with its quizzes (questions, attempts and

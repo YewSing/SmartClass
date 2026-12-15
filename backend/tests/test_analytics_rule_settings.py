@@ -1,4 +1,4 @@
-"""S63: at-risk thresholds per course and rules on/off (FR-708, FR-709, FR-715).
+"""At-risk thresholds per course and rules on/off (FR-708, FR-709, FR-715).
 
 Pure part: every rule at, below and above a course's own threshold, turned off, and skipping "not enough data".
 DB part: GET/PUT `/lecturer/classes/{id}/analytics/rules` — defaults, overrides, reset to default, audit, the

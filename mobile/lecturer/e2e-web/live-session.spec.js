@@ -88,7 +88,7 @@ test('lecturer starts a class, excuses a student with a reason and ends it', asy
   await visible(page.getByTestId('home-attendance')).click()
   await expect(visible(page.getByText('Live — updates as students are recognised'))).toBeVisible()
   await expect(visible(page.getByTestId('count-excused'))).toHaveText('1')
-  // The live screen no longer has End class / +15 min: they are on Home's session card (Shino, 2026-11-22)
+  // End class / +15 min are not on the live screen but on Home's session card
   await expect(page.getByTestId('session-end')).toHaveCount(0)
   await expect(page.getByTestId('session-extend')).toHaveCount(0)
 

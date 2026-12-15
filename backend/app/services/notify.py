@@ -1,7 +1,7 @@
-"""Notification hook for Module 2 (Dashboard & Notifications, Shino).
+"""Notification hook for Module 2 (Dashboard & Notifications).
 
 Raise an event about a user (`users.id`) here. Module 2 stores it as an in-app notification
-(`app.services.notifications`, S10); push and email follow in S13/S14. The payload is never
+(`app.services.notifications`); push and email are sent from there too. The payload is never
 logged and never stored as-is: it holds names and matric numbers (NFR-02 / PDPA).
 
 Call it after your transaction commits (from an `after_commit` callback): it opens its own
@@ -28,7 +28,7 @@ log = logging.getLogger(__name__)
 
 
 async def emit(event: str, user_ids: Iterable[int], payload: dict) -> None:
-    """Raise a notification event for `user_ids` (users.id). Module 2 stores it (S10). Never
+    """Raise a notification event for `user_ids` (users.id). Module 2 stores it. Never
     raises: a notification can't fail the request that raised it."""
     try:
         ids = sorted(set(user_ids))

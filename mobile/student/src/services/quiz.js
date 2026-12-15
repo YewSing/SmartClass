@@ -1,4 +1,4 @@
-// Graded quizzes on the student app (plan-shino.md S51; FR-607, FR-608, FR-616). The server owns
+// Graded quizzes on the student app (FR-607, FR-608, FR-616). The server owns
 // every rule: it times the attempt, refuses late answers and submits when time is up. The app only
 // counts down from the server's `remaining_seconds` (phone clocks differ), saves answers one at a
 // time (the server keeps the last save to arrive), and shows what the lecturer has released.
@@ -59,7 +59,7 @@ export function cardBadge(c) {
   }
 }
 
-// What tapping the card does: start, resume, see the result, the live game (S52: open while it can be
+// What tapping the card does: start, resume, see the result, the live game (open while it can be
 // joined or runs, and once played to see the final podium), or nothing
 export function cardAction(c) {
   if (c.type === 'game') return c.state === 'open' || c.state === 'attempted' ? 'game' : null
@@ -169,7 +169,7 @@ export function saveLabel(s) {
   return s.saved ? 'Saved' : ''
 }
 
-// One save at a time, in order: the server keeps the last save to arrive (S44), so two in flight
+// One save at a time, in order: the server keeps the last save to arrive, so two in flight
 // could leave the older one. A new value for a question waiting in the queue replaces it.
 // `flush()` resolves once everything queued so far has been sent.
 export function createAutosaver({ save, onState = () => {}, onTimeUp = () => {} }) {

@@ -1,4 +1,4 @@
-"""S44: graded attempts (FR-607, FR-608): the attempt's own order, its current question and deadline.
+"""Graded attempts (FR-607, FR-608): the attempt's own order, its current question and deadline.
 
 Revision ID: a3b4c5d6e7f9
 Revises: f2a3b4c5d6e8

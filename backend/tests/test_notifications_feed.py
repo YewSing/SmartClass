@@ -1,4 +1,4 @@
-"""S11: notification feed and read state (FR-208, FR-209)."""
+"""Notification feed and read state (FR-208, FR-209)."""
 from datetime import datetime, timedelta
 
 import pytest

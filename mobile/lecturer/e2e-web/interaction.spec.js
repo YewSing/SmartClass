@@ -1,4 +1,4 @@
-// Lecturer live interaction in the browser (plan-shino.md S37, one-page layout S38b; FR-501–FR-519).
+// Lecturer live interaction in the browser (one-page layout; FR-501–FR-519).
 // Real backend data: a WIA0000 lecture three days ahead is started with M3's Start now
 // (backend/scripts/e2e_interaction.py), and enrolled students act through the real API with their own
 // tokens while the lecturer watches the screen update live over WS /interaction/{id}/ws. The screen is
@@ -200,7 +200,7 @@ test.describe('at 1280 px', () => {
     await expect(visible(page.getByTestId('ix-reaction-thumbs_up'))).toHaveText('2')
     await expect(visible(page.getByTestId('ix-reaction-too_fast'))).toHaveText('1')
     await expect(visible(page.getByTestId('ix-reactions-total'))).toHaveText('3 right now')
-    // S38g: a student takes a reaction back, another switches; the counts are what is on now
+    // A student takes a reaction back, another switches; the counts are what is on now
     expect((await as(request, 1, 'DELETE', ix('/reactions'))).status()).toBe(204)
     await expect(visible(page.getByTestId('ix-reaction-thumbs_up'))).toHaveText('1')
     expect((await as(request, 2, 'POST', ix('/reactions'), { kind: 'clear' })).status()).toBe(201)
@@ -235,7 +235,7 @@ test.describe('at 1280 px', () => {
     await expect(visible(page.getByText('Open', { exact: true }))).toBeVisible()
     await expectOnePage(page)
 
-    // ── Home shows the live numbers under attendance; the tab opens a live class's live screen (S38f) ──
+    // ── Home shows the live numbers under attendance; the tab opens a live class's live screen ──
     await visible(page.getByLabel('Back')).click()
     await expect(visible(page.getByTestId('home-interaction-questions'))).toHaveText('2')
     await expect(visible(page.getByTestId('home-interaction-polls'))).toHaveText('1')
@@ -258,7 +258,7 @@ test.describe('at 1280 px', () => {
     const summaryAnon = visible(all(page, 'ix-summary-question').filter({ hasText: 'E2E anonymous' }))
     await expect(summaryAnon).toContainText('Anonymous')
     await expect(summaryAnon).not.toContainText(b.name)
-    // S38d: one category at a time, through the pills
+    // One category at a time, through the pills
     await visible(page.getByTestId('ix-pill-reactions')).click()
     await expect(visible(page.getByTestId('ix-summary-reactions-total'))).toHaveText('3 students reacted')
     await expect(visible(page.getByTestId('ix-summary-reaction-timeline'))).toContainText('Thumbs up 2')
@@ -322,7 +322,7 @@ test.describe('at phone width', () => {
     expect((await as(request, 2, 'POST', ix('/confusion'), {})).status()).toBe(201)
     await expect(visible(page.getByTestId('ix-confusion-total'))).toHaveText('3')
 
-    // "Clear all" lowers everyone's; the class's history stays (S38g)
+    // "Clear all" lowers everyone's; the class's history stays
     await visible(page.getByTestId('ix-confusion-clear')).click()
     await expect(visible(page.getByTestId('ix-confusion-total'))).toHaveText('0')
     await expect(all(page, 'ix-confusion-clear')).toHaveCount(0)

@@ -1,4 +1,4 @@
-"""S49: how students are shown on game leaderboards (FR-613): a nickname, or not at all.
+"""How students are shown on game leaderboards (FR-613): a nickname, or not at all.
 
 Revision ID: d6e7f8a9b0c2
 Revises: c5d6e7f8a9b1

@@ -1,4 +1,4 @@
-"""S35: live interaction updates over `WS /interaction/{attendance_session_id}/ws` (FR-516).
+"""Live interaction updates over `WS /interaction/{attendance_session_id}/ws` (FR-516).
 
 The websocket is driven in-process through a small ASGI client (as in test_notifications_live),
 so it runs on the test's own event loop next to asyncpg. The class is started and ended through
@@ -299,7 +299,7 @@ async def test_reactions_and_confusion_go_to_the_lecturer_only(shino_class):
                    {"topic": "recursion"}, 201)
         assert await lec.drain() == [changed("confusion")]
         assert await stu.drain() == []
-        # taking it back is told the same way; a lecturer's clear also tells the students (S38g)
+        # taking it back is told the same way; a lecturer's clear also tells the students
         await call(c, s1, "student", "DELETE", f"/interaction/{c.session_id}/reactions", expect=204)
         assert await lec.drain() == [changed("reactions")]
         assert await stu.drain() == []

@@ -1,7 +1,7 @@
-// Lecturer live interaction for one class session (Module 5, plan-shino.md S37, one-page layout S38b;
+// Lecturer live interaction for one class session (Module 5, one-page layout;
 // FR-501–FR-516). One scrolling page of section cards: Live status, I don't understand, Student questions,
 // Quick question, Poll. Only the newest items sit on the page; history opens in sheets and compose forms
-// are pop-ups, so the page never grows. Each section has its own colour (TONES, S38f). Kept live by
+// are pop-ups, so the page never grows. Each section has its own colour (TONES). Kept live by
 // WS /interaction/{id}/ws (each `changed` re-reads its topic).
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { View, Text, ScrollView, TextInput, StyleSheet, RefreshControl } from 'react-native'
@@ -516,7 +516,7 @@ export default function LiveInteraction({ route, navigation }) {
         // A lecturer pause is the echo of this screen's own (or another tab's) action: its toast is enough
         if (m.type === 'closed' && m.reason === 'class_ended') showToast('The class has ended', 'info')
       },
-      // S38e: after the end, re-check the class every few seconds; a reopen in the same slot (S38a)
+      // After the end, re-check the class every few seconds; a reopen in the same slot
       // shows Live again here and the socket reconnects (its `connected` re-reads every topic)
       checkStatus: async () => {
         const s = await api.getInteraction(sessionId)

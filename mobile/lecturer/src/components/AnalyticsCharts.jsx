@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, Platform } from 'react-native'
 import Svg, { Circle, G, Line, Polyline, Rect, Text as SvgText } from 'react-native-svg'
 import { C } from '../theme'
 
-// Charts of the lecturer Analytics tab (plan-shino.md S66), drawn with react-native-svg. The data comes from the
+// Charts of the lecturer Analytics tab, drawn with react-native-svg. The data comes from the
 // builders in services/analytics.js; every chart has a legend or labels and an accessibility label with its data.
 
 export const TONE_COLOR = { good: C.green, near: C.orange, bad: C.red, none: C.gray400 }

@@ -1,4 +1,4 @@
-"""S31: live questions (FR-503–FR-506, NFR-04, NFR-06).
+"""Live questions (FR-503–FR-506, NFR-04, NFR-06).
 
 Ask (optionally anonymous), upvote once, list by votes then time, lecturer answers / pins / hides
 (hide audited), and anonymity: an anonymous question's asker shows up in no response shape and no

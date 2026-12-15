@@ -1,5 +1,5 @@
 """
-Demo data in the dev database's own courses, so every screen of Shino's modules has something to show.
+Demo data in the dev database's own courses, so every screen of Modules 2, 5, 6 and 7 has something to show.
 
     python scripts/demo_data.py seed      [--weeks 8]
     python scripts/demo_data.py clean

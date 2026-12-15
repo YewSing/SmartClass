@@ -1,4 +1,4 @@
-"""Test helpers for Shino's modules (M2, M5, M6, M7) — S03.
+"""Test helpers for Modules 2, 5, 6 and 7.
 
 Fixtures (made available to every test through `tests/conftest.py`):
 
@@ -11,7 +11,7 @@ Fixtures (made available to every test through `tests/conftest.py`):
   Any other outgoing HTTP call in the test fails (respx blocks unmatched requests).
 - `fake_smtp` — replaces `smtplib.SMTP` / `smtplib.SMTP_SSL` with an in-memory sink that keeps
   each sent message; can fail the next N sends. Passwords are never kept.
-- `shino_llm` — record/replay for Shino's LLM prompts in `tests/fixtures/llm/m6/<name>.json`.
+- `shino_llm` — record/replay for the Module 6 LLM prompts in `tests/fixtures/llm/m6/<name>.json`.
   Normal tests replay the recording (no network). Live tests (`@pytest.mark.live`) call the real
   LLM; with `--record-llm` their responses are saved, but only when the test passed.
 """
@@ -131,7 +131,7 @@ async def build_shino_class(n_students: int = 4, open_session: bool = True) -> S
 
 
 def second_session_time():
-    """The `now` for starting a *second* SH101 class session on the same day. S38a: Start now inside
+    """The `now` for starting a *second* SH101 class session on the same day. Start now inside
     SH101's Mon 08:00-10:00 slot (or a 120-min session's later end) reopens the slot's ended
     session, so on a Monday morning this moves the start to 23:00 the same day."""
     from app.services import session_schedule
@@ -187,12 +187,12 @@ class FakeExpoPush:
 
 @pytest.fixture(autouse=True)
 async def _drain_push(_db_isolation):
-    """Let background Expo pushes (S13) and emails (S14) finish before `_db_isolation` truncates
+    """Let background Expo pushes and emails finish before `_db_isolation` truncates
     the tables."""
     yield
     from app.services.notifications import announcements, mailer, push
 
-    await announcements.drain()   # S17 Moodle posts (they may notify nothing, but touch the DB)
+    await announcements.drain()   # Moodle posts (they may notify nothing, but touch the DB)
     await push.drain()
     await mailer.drain()
 
@@ -299,7 +299,7 @@ def _fake_smtp_class(sink: FakeSMTPSink, ssl: bool):
 
 @pytest.fixture(autouse=True)
 def _no_real_smtp(monkeypatch):
-    """Email (S14) stays off in tests even if a dev `.env` sets SMTP_HOST; tests that need it turn
+    """Email stays off in tests even if a dev `.env` sets SMTP_HOST; tests that need it turn
     it on themselves together with `fake_smtp`."""
     from app.core.config import settings
 
@@ -314,7 +314,7 @@ def fake_smtp(monkeypatch):
     return sink
 
 
-# ── LLM record / replay for Shino's prompts ─────────────────────────────────────
+# ── LLM record / replay for the Module 6 prompts ─────────────────────────────────────
 
 def prompt_sha(messages: list[dict]) -> str:
     return hashlib.sha256(json.dumps(messages, sort_keys=True, ensure_ascii=False).encode()).hexdigest()

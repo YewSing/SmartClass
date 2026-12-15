@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Test data for quiz-graded.yaml (plan-shino.md S51), run by scripts/e2e-mobile.sh:
+# Test data for quiz-graded.yaml, run by scripts/e2e-mobile.sh:
 #   setup     makes course E2E051 for student4, publishes a 2-minute graded quiz and an upcoming one
 #             through the lecturer API, and starts the actor (once the attempt is submitted it scores
 #             the short answer, closes the quiz and releases marks and answers)

@@ -1,4 +1,4 @@
-"""S42: regenerating a question and refining a draft with the real LLM, on the synthetic test course
+"""Regenerating a question and refining a draft with the real LLM, on the synthetic test course
 (FR-604).
 
 Run and record:  cd backend && python -m pytest -m live -q --record-llm tests/live/test_live_quiz_refine.py

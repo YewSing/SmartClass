@@ -1,4 +1,4 @@
-# Student graded quiz (plan-shino.md S51; FR-607, FR-608, FR-616): quiz cards on Home, a timed attempt
+# Student graded quiz (FR-607, FR-608, FR-616): quiz cards on Home, a timed attempt
 # whose answers are saved as they are given, leaving and resuming it with the saved answers, the server
 # submitting it when the time runs out, and the result once the lecturer releases it.
 # Run: bash scripts/e2e-mobile.sh student quiz-graded

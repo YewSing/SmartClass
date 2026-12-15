@@ -1,4 +1,4 @@
-// Home's interaction card, under the attendance card (S38f): one session's numbers at a glance. A running
+// Home's interaction card, under the attendance card: one session's numbers at a glance. A running
 // class updates live and opens its live screen; an ended one opens its summary. Counts only, no names.
 import { useCallback, useRef, useState } from 'react'
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'

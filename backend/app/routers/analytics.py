@@ -1,5 +1,5 @@
-"""Module 7 analytics: lecturer views (FR-703, FR-704, FR-707, FR-714, FR-716) — S61; a student's own
-insights (FR-705) — S62; at-risk thresholds (S63) and the alert list with follow-up (FR-712) — S65.
+"""Module 7 analytics: lecturer views (FR-703, FR-704, FR-707, FR-714, FR-716); a student's own
+insights (FR-705); at-risk thresholds and the alert list with follow-up (FR-712).
 
 A student reaches only their own insights in a course they're enrolled in. A lecturer reaches a class's analytics only if they teach it (`ensure_teaches_occurrence`, 403 also for an
 unknown class); an administrator may open any class (404 if it doesn't exist) but changes nothing.
@@ -64,7 +64,7 @@ CsvSection = Literal["everything", "attendance", "participation", "quizzes", "st
 async def class_analytics_csv(occurrence_id: int, from_: date | None = Query(None, alias="from"),
                               to: date | None = Query(None), section: CsvSection = Query("everything"),
                               db: AsyncSession = Depends(get_db), actor: User = Depends(_staff)):
-    """The course analytics report as CSV (FR-707). `section` picks one tab of the lecturer app (S66); the default
+    """The course analytics report as CSV (FR-707). `section` picks one tab of the lecturer app; the default
     `everything` is one row per student."""
     d = await _dashboard(db, actor, occurrence_id, from_, to)
     alert_list = (await alert_followup.list_for_course(db, d.course_id, "active", False)
@@ -78,7 +78,7 @@ async def class_analytics_csv(occurrence_id: int, from_: date | None = Query(Non
 async def class_analytics_xlsx(occurrence_id: int, sections: str = Query(...),
                                from_: date | None = Query(None, alias="from"), to: date | None = Query(None),
                                db: AsyncSession = Depends(get_db), actor: User = Depends(_staff)):
-    """Several analytics categories as one Excel workbook (FR-707, S66): an "About" sheet, then one sheet per
+    """Several analytics categories as one Excel workbook (FR-707): an "About" sheet, then one sheet per
     category in `sections` (comma list of students, attendance, participation, quizzes, at_risk), each with the same
     rows as that section's CSV. 422 for an empty list or an unknown category."""
     await _class(db, actor, occurrence_id)          # access first: 403/404 before any 422

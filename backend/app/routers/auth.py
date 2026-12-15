@@ -76,7 +76,7 @@ async def moodle_login(body: MoodleLoginRequest, db: AsyncSession = Depends(get_
         raise _INVALID_CREDS
     await moodle_sync.sync_user(db, user, profile.courses)  # FR-104, UC step 5
     await db.commit()
-    await moodle_snapshot.refresh_on_login(user.id, profile)  # M2 FR-203 (S16); never fails the login
+    await moodle_snapshot.refresh_on_login(user.id, profile)  # M2 FR-203; never fails the login
 
     result = await db.execute(
         select(User)

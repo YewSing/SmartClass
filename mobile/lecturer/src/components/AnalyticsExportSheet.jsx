@@ -7,7 +7,7 @@ import { EXPORT_CATEGORIES, defaultCategories, toggleCategory, toggleAll, allPic
 import { IxSheet, Btn } from './InteractionParts'
 import { C } from '../theme'
 
-// The Analytics top bar's one Export (plan-shino.md S66, Shino 2026-12-11 and 2026-12-13): a sheet with two parts.
+// The Analytics top bar's one Export: a sheet with two parts.
 // 1. "Export Attendance": M3's per-student, per-class attendance report (FR-310), its title, summary and
 //    "Export CSV" button as before; it only calls the context's exportCsv, M3's own export code is unchanged.
 // 2. "Analytics": categories with checkboxes (FR-707), the tab being viewed ticked on opening (Overview = All).

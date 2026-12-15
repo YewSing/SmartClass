@@ -1,4 +1,4 @@
-"""S33: m5_quick_questions, m5_quick_answers, m5_reactions, m5_confusion_presses, m5_confusion_spikes
+"""m5_quick_questions, m5_quick_answers, m5_reactions, m5_confusion_presses, m5_confusion_spikes
 (FR-510–FR-512, FR-514, FR-515).
 
 Revision ID: a7b8c9d0e1f3

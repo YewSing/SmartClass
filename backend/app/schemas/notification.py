@@ -1,4 +1,4 @@
-"""Module 2 notification feed and push-token shapes (FR-208, FR-209, FR-212) — S11, S13."""
+"""Module 2 notification feed and push-token shapes (FR-208, FR-209, FR-212)."""
 from datetime import datetime
 from typing import Literal, Optional
 
@@ -34,7 +34,7 @@ class ReadOut(BaseModel):
 
 
 class PushTokenIn(BaseModel):
-    """S13 (FR-212). `token` is an Expo push token, `ExponentPushToken[...]` or `ExpoPushToken[...]`."""
+    """A device's push token (FR-212). `token` is an Expo push token, `ExponentPushToken[...]` or `ExpoPushToken[...]`."""
     token: str = Field(min_length=1, max_length=200)
     platform: Literal["android", "ios"]
 
@@ -63,7 +63,7 @@ class ChannelPrefs(BaseModel):
 
 
 class NotificationPrefsOut(BaseModel):
-    """S15 (FR-214). urgent/important are always true."""
+    """Notification preferences (FR-214). urgent/important are always true."""
     push: ChannelPrefs
     email: ChannelPrefs
 

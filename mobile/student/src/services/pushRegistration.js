@@ -1,4 +1,4 @@
-// Expo push token registration (FR-210, FR-212; plan-shino.md S19). Every device call is passed in,
+// Expo push token registration (FR-210, FR-212). Every device call is passed in,
 // so this runs under `npm test`; pushDevice.js supplies the real ones. The same file is in the
 // lecturer app.
 //

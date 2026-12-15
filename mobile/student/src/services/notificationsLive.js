@@ -1,4 +1,4 @@
-// Live notifications: WS /notifications/ws (FR-213, S12). No React here, so it runs under `npm test`.
+// Live notifications: WS /notifications/ws (FR-213). No React here, so it runs under `npm test`.
 // Messages: {type:"connected", unread_count}, {type:"notification", notification, unread_count},
 // {type:"unread_count", unread_count}. Nothing is replayed, so the caller re-reads the feed on
 // every "connected".

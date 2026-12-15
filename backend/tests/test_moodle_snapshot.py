@@ -1,4 +1,4 @@
-"""S16: Moodle announcements and deadlines on login (FR-203, NFR-05).
+"""Moodle announcements and deadlines on login (FR-203, NFR-05).
 
 Moodle is mocked with respx; the `moodle` test at the bottom uses the local SPeCTRUM simulation.
 """

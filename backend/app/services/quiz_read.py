@@ -1,4 +1,4 @@
-"""Read interfaces over Module 6's quizzes for Module 8 (FR-609, FR-618) and Module 7 (FR-619) — S47.
+"""Read interfaces over Module 6's quizzes for Module 8 (FR-609, FR-618) and Module 7 (FR-619).
 Documented in docs/interfaces.md ("Quiz read interface for Modules 7 and 8").
 
 Rules:

@@ -1,4 +1,4 @@
-"""S66 (Shino 2026-12-13): several analytics categories as one Excel workbook (`export.xlsx?sections=`), FR-707.
+"""Several analytics categories as one Excel workbook (`export.xlsx?sections=`), FR-707.
 
 The Export sheet downloads one ticked category as its CSV and two or more as this workbook: an "About" sheet, then
 one sheet per category with the same rows as that category's CSV; same access checks as the CSVs."""

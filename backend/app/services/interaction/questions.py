@@ -1,4 +1,4 @@
-"""Live questions (FR-503–FR-506) — S31.
+"""Live questions (FR-503–FR-506).
 
 Students ask (optionally anonymously) and upvote once each; the lecturer marks a question answered,
 pins it or hides it (each hide/unhide audited, NFR-06). Every write goes through

@@ -1,4 +1,4 @@
-"""S19: "Send a test notification" from the apps' preferences screen.
+"""The "Send a test notification" action on the apps' preferences screen.
 
 The test notification is an ordinary important one (feed, push), at most one per minute per user.
 Expo push goes to the respx fake only."""

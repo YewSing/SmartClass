@@ -39,9 +39,9 @@ module.exports = defineConfig({
         MOODLE_ATTENDANCE_CHECK_INTERVAL_SECONDS: '0',
         MOODLE_SNAPSHOT_REFRESH_INTERVAL_SECONDS: '0',
         REMINDER_INTERVAL_SECONDS: '0',
-        SMTP_HOST: '',              // notifications are never emailed or pushed from E2E (S19)
+        SMTP_HOST: '',              // notifications are never emailed or pushed from E2E
         PUSH_ENABLED: '0',
-        ANALYTICS_EVAL_SECONDS: '0',  // no background at-risk evaluation (S64); e2e_analytics.py evaluates itself
+        ANALYTICS_EVAL_SECONDS: '0',  // no background at-risk evaluation; e2e_analytics.py evaluates itself
       },
     },
     {

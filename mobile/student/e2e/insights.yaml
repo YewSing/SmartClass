@@ -1,4 +1,4 @@
-# Student insights (plan-shino.md S67; FR-705, FR-706): the Insights tab shows the student's own
+# Student insights (FR-705, FR-706): the Insights tab shows the student's own
 # attendance, engagement, graded quiz results, class games and topic mastery per course, and "Not enough
 # data yet" where there are too few classes or quizzes to judge.
 # Run: bash scripts/e2e-mobile.sh student insights

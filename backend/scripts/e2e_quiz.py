@@ -1,4 +1,4 @@
-"""Test data for the lecturer quiz E2E flows (plan-shino.md S50): one indexed, synthetic material.
+"""Test data for the lecturer quiz E2E flows: one indexed, synthetic material.
 
     python scripts/e2e_quiz.py seed     --course WIA0000
     python scripts/e2e_quiz.py teardown --course WIA0000

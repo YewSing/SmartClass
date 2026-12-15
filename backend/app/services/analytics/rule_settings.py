@@ -1,4 +1,4 @@
-"""Per-course at-risk thresholds and rule on/off (FR-709, FR-715) — S63.
+"""Per-course at-risk thresholds and rule on/off (FR-709, FR-715).
 
 `for_course` gives the rules' settings for one course: the config defaults (`ANALYTICS_RISK_*`) with the course's
 own values from `m7_rule_settings` on top. `update` changes them for a lecturer who teaches the course (the router

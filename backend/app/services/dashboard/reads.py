@@ -1,4 +1,4 @@
-"""Student and lecturer dashboard reads (FR-201, FR-202) — S18.
+"""Student and lecturer dashboard reads (FR-201, FR-202).
 
 Read only; never commits. Callers pass the signed-in user (NFR-04): a student only ever sees
 their own classes, status, rates, snapshot and notifications; a lecturer only the classes they
@@ -10,7 +10,7 @@ Where the data comes from:
   (what `/student/me/attendance/courses` shows; `attendance_read` leaves open sessions out);
 - the current open session's counts: M3's `session_service.get_session_counts` (the counts the
   lecturer's live roster shows);
-- Moodle announcements/deadlines: the S16 snapshot (`moodle_view`); notifications: the S11 feed.
+- Moodle announcements/deadlines: the snapshot (`moodle_view`); notifications: the feed.
 "today" is the MYT date of `clock()`.
 """
 from __future__ import annotations

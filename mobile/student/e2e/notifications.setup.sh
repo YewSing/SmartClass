@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Test data for notifications.yaml (plan-shino.md S19), run by scripts/e2e-mobile.sh:
+# Test data for notifications.yaml, run by scripts/e2e-mobile.sh:
 #   setup     seeds three unread notifications for student4 (urgent, important with a link, general)
 #             and starts the actor that sends a test notification once they are all read
 #   teardown  removes them and restores student4's own notifications and preferences

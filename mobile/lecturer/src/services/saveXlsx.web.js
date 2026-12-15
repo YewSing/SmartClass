@@ -1,4 +1,4 @@
-// Browser: downloads the analytics Excel file (S66) through a temporary link, like saveCsv.web.js does for CSVs.
+// Browser: downloads the analytics Excel file through a temporary link, like saveCsv.web.js does for CSVs.
 export async function saveXlsx(bytes, filename) {
   const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
   const url = URL.createObjectURL(blob)

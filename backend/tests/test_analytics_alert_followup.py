@@ -1,6 +1,6 @@
-"""S65: per-course at-risk list and the lecturer's follow-up on alerts (FR-712, FR-715).
+"""Per-course at-risk list and the lecturer's follow-up on alerts (FR-712, FR-715).
 
-Alerts come from S64's evaluation (`alerts.run_due`) over data put in through M3, as in test_analytics_alerts."""
+Alerts come from the evaluation job (`alerts.run_due`) over data put in through M3, as in test_analytics_alerts."""
 import json
 
 import pytest

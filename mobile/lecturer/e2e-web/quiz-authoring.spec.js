@@ -1,4 +1,4 @@
-// Lecturer quiz authoring in the browser (plan-shino.md S50, FR-601–FR-606), on the one-page Create quiz
+// Lecturer quiz authoring in the browser (FR-601–FR-606), on the one-page Create quiz
 // page: the lecturer opens "Draft with AI", picks the class, writes a
 // message, sees the details read from it and the draft questions with their topic, source and
 // "From material" / "Extended" labels, edits, reorders, regenerates, changes the draft with AI, adds and

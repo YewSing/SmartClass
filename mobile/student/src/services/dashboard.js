@@ -1,4 +1,4 @@
-// Dashboard helpers (FR-201, FR-202, FR-208; plan-shino.md S20). No React here, so it runs under
+// Dashboard helpers (FR-201, FR-202, FR-208). No React here, so it runs under
 // `npm test`. The same file is in the lecturer app.
 import { parseTime, timeLabel } from './notifications.js'
 
@@ -95,7 +95,7 @@ export function rateVariant(rate) {
   return rate >= 80 ? 'green' : 'orange'
 }
 
-// The five numbers of AttendanceCounts from the S18 overview (closed sessions have no "not yet")
+// The five numbers of AttendanceCounts from the dashboard overview (closed sessions have no "not yet")
 export function overviewCounts(o) {
   return {
     present: o?.present ?? 0,
@@ -208,7 +208,7 @@ export function liveActivityBySession(list) {
   return out
 }
 
-// ─── Lecturer Home: quizzes, at risk, participation (S80) ────────────────────
+// ─── Lecturer Home: quizzes, at risk, participation ──────────────────────────
 
 const pctText = (v) => (v == null ? '—' : `${Number(v).toFixed(v % 1 === 0 ? 0 : 1)}%`)
 

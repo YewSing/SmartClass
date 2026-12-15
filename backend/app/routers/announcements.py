@@ -1,4 +1,4 @@
-"""Lecturer announcements to a class (FR-217) — S17.
+"""Lecturer announcements to a class (FR-217).
 
 Only the lecturer assigned to the class may send or list them (NFR-04: 403 otherwise, also for
 an unknown class, so class ids can't be probed). `POST /lecturer/courses/{id}/announcements` sends to

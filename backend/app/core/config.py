@@ -99,7 +99,7 @@ class Settings(BaseSettings):
     MOODLE_ATTENDANCE_RETRY_MAX_SECONDS: int = 3600    # backoff cap; retries never stop
     MOODLE_ATTENDANCE_CHECK_INTERVAL_SECONDS: int = 10800  # re-read synced sessions in Moodle this often (FR-320)
     MOODLE_ATTENDANCE_CHECK_DAYS: int = 30             # ...for sessions closed within this many days
-    # M2 Moodle snapshot (FR-203, S16): announcements + deadlines, at login with the user's token
+    # M2 Moodle snapshot (FR-203): announcements + deadlines, at login with the user's token
     MOODLE_SNAPSHOT_TIMEOUT_SECONDS: float = 8.0       # whole refresh; past it login goes on, old snapshot kept
     MOODLE_SNAPSHOT_DEADLINE_DAYS: int = 30            # deadlines from now to this many days ahead
     MOODLE_SNAPSHOT_MAX_ITEMS: int = 30                # per list (announcements, deadlines)
@@ -146,7 +146,7 @@ class Settings(BaseSettings):
 
     # ── Module 5: classroom interaction (FR-501) ─────────────────────────────
     INTERACTION_SWEEP_SECONDS: int = 10   # closes interactions of ended classes; <= 0 disables it
-    # S33 (FR-510–FR-514)
+    # quick questions, reactions and confusion (FR-510–FR-514)
     INTERACTION_QUICK_ANSWER_DEFAULT_CHARS: int = 140     # a quick question's answer limit unless set
     INTERACTION_REACTION_COOLDOWN_SECONDS: int = 5        # one reaction per student per this many s
     INTERACTION_CONFUSION_COOLDOWN_SECONDS: int = 120     # one "I don't understand" per student (FR-512)
@@ -159,19 +159,19 @@ class Settings(BaseSettings):
     QUIZ_DEFAULT_QUIZ_SECONDS: int = 1800      # ...or for the whole quiz (60-14400)
     QUIZ_MAX_QUESTIONS: int = 50               # in one quiz
     QUIZ_SWEEP_SECONDS: float = 1.0            # submits attempts whose time is up (NFR-46: within 2 s); <= 0 = off
-    # live game (S48, FR-610-FR-612): a right answer earns the base points, plus the speed points x the share
+    # live game (FR-610-FR-612): a right answer earns the base points, plus the speed points x the share
     # of the question's time that was left (rounded down) when the quiz has the speed bonus on
     QUIZ_GAME_BASE_POINTS: int = 100
     QUIZ_GAME_SPEED_POINTS: int = 100
     QUIZ_GAME_REVEAL_SECONDS: int = 8          # auto-advance: how long a revealed question stays on screen
     QUIZ_GAME_IDLE_SECONDS: int = 7200         # a game left alone this long is ended; <= 0 = never
-    # AI draft (S41, FR-601-FR-603)
+    # AI draft (FR-601-FR-603)
     QUIZ_DRAFT_DEFAULT_QUESTIONS: int = 10     # multiple-choice questions when the prompt gives no number
     QUIZ_DRAFT_MAX_QUESTIONS: int = 20         # per draft
     QUIZ_DRAFT_MAX_PASSAGES: int = 16          # course passages sent to the LLM
     QUIZ_DRAFT_PLAN_TOKENS: int = 2000         # output budgets (thinking models reason inside them)
     QUIZ_DRAFT_OUTPUT_TOKENS: int = 9000
-    # AI grading of short answers (S45, FR-615, NFR-44)
+    # AI grading of short answers (FR-615, NFR-44)
     QUIZ_GRADE_SECONDS: float = 2.0            # looks for answers to grade; <= 0 = off
     QUIZ_GRADE_RETRY_SECONDS: int = 60         # ...again after the provider failed (NFR-54)
     QUIZ_GRADE_RETRY_MAX_SECONDS: int = 3600   # longest wait for an answer whose grades keep coming back unusable
@@ -180,16 +180,16 @@ class Settings(BaseSettings):
     QUIZ_GRADE_OUTPUT_TOKENS: int = 3000
     QUIZ_GRADE_CONFIDENT: float = 0.7          # a score the AI is less sure of is flagged for the lecturer
     QUIZ_RELEASE_SECONDS: float = 5.0          # looks for quizzes whose results come out by themselves; <= 0 = off
-    QUIZ_MOST_MISSED: int = 5                  # questions in the lecturer's most-missed list (S46, FR-617)
+    QUIZ_MOST_MISSED: int = 5                  # questions in the lecturer's most-missed list (FR-617)
 
-    # ── Module 7: learning analytics (S60, FR-702, FR-706) ───────────────────
+    # ── Module 7: learning analytics (FR-702, FR-706) ────────────────────────
     # Below these an indicator is "not enough data" (shown as such, never alerted on).
     ANALYTICS_MIN_SESSIONS: int = 3            # counted class sessions (attendance, participation)
     ANALYTICS_MIN_GRADED_QUIZZES: int = 3      # complete graded scores (average, trend)
     ANALYTICS_MIN_GAMES: int = 2               # games held in the course (game participation)
     ANALYTICS_MIN_TOPIC_QUESTIONS: int = 3     # graded answers on one topic (topic mastery)
     ANALYTICS_TREND_FLAT_POINTS: float = 2.0   # a score trend under this many points per quiz is "flat"
-    # At-risk rule defaults (S61, FR-708); per-course overrides come in S63.
+    # At-risk rule defaults (FR-708); per-course overrides are in `m7_rule_settings`.
     ANALYTICS_RISK_MIN_ATTENDANCE: float = 80.0     # (a) attendance rate below this percent
     ANALYTICS_RISK_CONSECUTIVE_ABSENCES: int = 3    # (b) this many absences in a row
     ANALYTICS_RISK_DECLINING_QUIZZES: int = 3       # (c) this many graded scores in a row, each lower
@@ -197,7 +197,7 @@ class Settings(BaseSettings):
     ANALYTICS_RISK_RECENT_SESSIONS: int = 2         # (d) "recent" = the last this-many counted sessions
     ANALYTICS_LOWEST_SESSIONS: int = 3              # lowest-engagement sessions on the class dashboard (FR-716)
     ANALYTICS_MOST_MISSED_TOPICS: int = 5           # most-missed topics on the class dashboard (FR-716)
-    # Rule evaluation and alerts (S64, FR-710, FR-711): the job looks every ANALYTICS_EVAL_SECONDS for courses
+    # Rule evaluation and alerts (FR-710, FR-711): the job looks every ANALYTICS_EVAL_SECONDS for courses
     # with a newly closed class session or newly graded quiz answers, and evaluates every course at least every
     # ANALYTICS_EVAL_DAILY_HOURS. ANALYTICS_EVAL_SECONDS <= 0 turns the job off.
     ANALYTICS_EVAL_SECONDS: float = 60.0

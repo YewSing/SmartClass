@@ -1,5 +1,5 @@
-// Hosting a live game quiz in the browser (plan-shino.md S52; FR-610–FR-614). The server owns every
-// rule (S48): it times each question, reveals it when the time is up and never sends the correct
+// Hosting a live game quiz in the browser (FR-610–FR-614). The server owns every
+// rule: it times each question, reveals it when the time is up and never sends the correct
 // answer before the reveal. This file only reads its state: which controls to show, the countdown
 // (from `remaining_seconds`, never the browser clock), the reveal and the leaderboard. No React here,
 // so it runs under `npm test` (game.test.js).
@@ -54,7 +54,7 @@ export function answeredLabel(s) {
 }
 
 // ─── controls ────────────────────────────────────────────────────────────────
-// Every action names the question it is meant for, so a double click changes nothing (S48).
+// Every action names the question it is meant for, so a double click changes nothing.
 
 // While the game goes on by itself: "Next question in 5 s" / "The game ends in 5 s"; null otherwise
 export function advanceLabel(s, seconds) {
@@ -132,8 +132,8 @@ export function revealSummary(r) {
 }
 
 // ─── the leaderboard ─────────────────────────────────────────────────────────
-// It isn't pushed (S49): it is read when the phase becomes revealed, skipped or ended, and again
-// when a short answer's AI grade changes the counts (S48 review).
+// It isn't pushed: it is read when the phase becomes revealed, skipped or ended, and again
+// when a short answer's AI grade changes the counts.
 
 export function boardKey(s) {
   if (!s || !['revealed', 'skipped', 'ended'].includes(s.phase)) return null
@@ -152,7 +152,7 @@ export function boardTitle(board) {
 
 // ─── live ────────────────────────────────────────────────────────────────────
 // WS /quizzes/{id}/game/ws: every message is the viewer's whole state. Reconnects on any close; 1011
-// means a send stalled (S48). A 1008 (bad or expired token) refreshes the token once; a second 1008
+// means a send stalled. A 1008 (bad or expired token) refreshes the token once; a second 1008
 // stops (`onGone`).
 
 export function connectGameLive({

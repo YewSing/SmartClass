@@ -1,11 +1,11 @@
-// Live results of a graded quiz (Module 6, plan-shino.md S53; FR-616, FR-617).
+// Live results of a graded quiz (Module 6; FR-616, FR-617).
 // The "Live results" card comes first (in progress, submitted, average
 // score; highest/lowest, the quiz's status and Release results / Close now / Back to draft), then the two
 // tabs under it:
 //   Student attempts — every student's attempt; tapping one opens QuizAttempt (every question of it).
 //   Questions        — the score distribution, the most missed, and each question with its options (the
 //                      right one green, how many chose each) and correct rate.
-// The server (S45/S46) works it all out; the page re-reads it every few seconds while the quiz is open
+// The server works it all out; the page re-reads it every few seconds while the quiz is open
 // or short answers are being marked, and after each change.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { View, Text, TextInput, ScrollView, StyleSheet, TouchableOpacity } from 'react-native'

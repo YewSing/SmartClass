@@ -1,5 +1,5 @@
-"""Quiz settings and questions (FR-603–FR-606) — S40; draft review (FR-604) — S42; short-answer
-scores (FR-615) — S45; results (FR-616, FR-617) — S46."""
+"""Quiz settings and questions (FR-603–FR-606); draft review (FR-604); short-answer
+scores (FR-615); results (FR-616, FR-617)."""
 import unicodedata
 from datetime import datetime
 from typing import Annotated, Literal, Optional
@@ -129,7 +129,7 @@ class AiScope(BaseModel):
 
 
 class QuestionIn(BaseModel):
-    """A whole question, from the AI draft (S41) or the lecturer (S42). Approval is a separate
+    """A whole question, from the AI draft or the lecturer. Approval is a separate
     step, never part of the content."""
     model_config = ConfigDict(extra="forbid")
     type: Literal["mcq", "short"]
@@ -277,7 +277,7 @@ class QuizCardListOut(BaseModel):
     quizzes: list[QuizCardOut]
 
 
-# ── graded attempts (FR-607, FR-608) — S44 ───────────────────────────────────
+# ── graded attempts (FR-607, FR-608) ─────────────────────────────────────────
 
 class AnswerIn(BaseModel):
     """`option_index` (the option's own `index`) for a multiple-choice question, `text` for a short
@@ -334,7 +334,7 @@ class AttemptOut(BaseModel):
     questions: list[AttemptQuestionOut]
 
 
-# ── live games (FR-610–FR-612) — S48 ─────────────────────────────────────────
+# ── live games (FR-610–FR-612) ───────────────────────────────────────────────
 
 GamePhase = Literal["lobby", "question", "paused", "revealed", "skipped", "ended"]
 
@@ -455,7 +455,7 @@ class GameStudentOut(GameOut):
     answer: Optional[GameAnswerOut]
 
 
-# ── leaderboards (FR-613) — S49 ──────────────────────────────────────
+# ── leaderboards (FR-613) ────────────────────────────────────────────
 
 def _nickname(v: Optional[str]) -> Optional[str]:
     """Spaces collapsed; empty = none. No control or invisible characters (they'd fake an empty name)."""
@@ -524,7 +524,7 @@ class CourseLeaderboardOut(BaseModel):
     mine: Optional[CourseLeaderboardEntryOut]
 
 
-# ── short-answer scores, for the lecturer (FR-615) — S45 ─────────────
+# ── short-answer scores, for the lecturer (FR-615) ───────────────────
 
 ShortAnswerState = Literal["pending", "flagged", "graded"]
 
@@ -563,7 +563,7 @@ class ShortAnswerListOut(BaseModel):
     answers: list[ShortAnswerOut]
 
 
-# ── results (FR-616, FR-617) — S46 ───────────────────────────────────────────
+# ── results (FR-616, FR-617) ─────────────────────────────────────────────────
 
 class QuizReleaseIn(BaseModel):
     """What students see from now on. Both false takes the results back."""

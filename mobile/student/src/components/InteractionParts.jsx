@@ -1,4 +1,4 @@
-// Building blocks of the student live class and "My questions" screens (S38). Same look as the
+// Building blocks of the student live class and "My questions" screens. Same look as the
 // lecturer app's interaction parts: white section cards, one colour per kind of interaction.
 import {
   View, Text, TouchableOpacity, TouchableWithoutFeedback, StyleSheet, ActivityIndicator, Modal, ScrollView,
@@ -34,7 +34,7 @@ export function Avatar({ name }) {
   )
 }
 
-// A bottom sheet with a title and a close button (S38c: the full question list lives here, so the
+// A bottom sheet with a title and a close button (the full question list lives here, so the
 // page doesn't grow)
 export function IxSheet({ visible, title, onClose, children, testID }) {
   const { bottom } = useSafeAreaInsets()

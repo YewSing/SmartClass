@@ -1,11 +1,11 @@
-"""At-risk alert list and the lecturer's follow-up (FR-712, FR-715) — S65. Documented in docs/interfaces.md.
+"""At-risk alert list and the lecturer's follow-up (FR-712, FR-715). Documented in docs/interfaces.md.
 
 `list_for_course` gives a course's at-risk students with their alerts (rule, the numbers behind it, plain-language
-evidence) from `m7_alerts` (kept by S64's evaluation). `follow_up` lets a teaching lecturer mark one alert
+evidence) from `m7_alerts` (kept by the evaluation in `alerts`). `follow_up` lets a teaching lecturer mark one alert
 acknowledged, followed up or dismissed, with an optional note; each real change is audited. The router checks who
 may call these.
 
-The follow-up is a mark on the alert row only: it never changes whether the rule holds (S64 keeps doing that), and
+The follow-up is a mark on the alert row only: it never changes whether the rule holds (the evaluation keeps doing that), and
 a dismissed alert that clears and recurs is a new alert with no follow-up.
 """
 from __future__ import annotations

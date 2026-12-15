@@ -1,5 +1,5 @@
 """
-Test data for the live game E2E flows (plan-shino.md S52).
+Test data for the live game E2E flows.
 
     python scripts/e2e_game.py seed      --course WIA0000 [--students 3] --api http://127.0.0.1:8001
     python scripts/e2e_game.py teardown  --course WIA0000
@@ -249,7 +249,7 @@ async def _run(coro):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Test data for the live game E2E flows (S52).")
+    parser = argparse.ArgumentParser(description="Test data for the live game E2E flows.")
     parser.add_argument("action", choices=["seed", "teardown", "setup-student", "actor", "teardown-student"])
     parser.add_argument("--course", default="WIA0000")
     parser.add_argument("--students", type=int, default=3)

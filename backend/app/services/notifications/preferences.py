@@ -1,4 +1,4 @@
-"""Notification preferences (FR-214) — S15.
+"""Notification preferences (FR-214).
 
 A user can choose whether **general** notifications are also pushed and emailed. Urgent and
 important ones are always pushed (Android) and emailed and can't be turned off. General push and
