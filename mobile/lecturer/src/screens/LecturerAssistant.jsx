@@ -162,7 +162,6 @@ export default function LecturerAssistant({ navigation }) {
     <View style={styles.flex}>
       <Topbar
         title="AI Assistant"
-        sub="Ask your course materials and prepare for class"
         right={
           <TouchableOpacity
             style={[styles.syncBtn, (!courseId || syncing) && styles.btnDisabled]}

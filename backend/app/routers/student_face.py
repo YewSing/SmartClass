@@ -20,7 +20,6 @@ from app.services import face_enrolment_service as enrolment_service
 from app.services import face_verification
 from app.services.audit_service import write_log
 from app.services.consent_service import active_consent, require_current_consent
-from app.services.notifications import hooks as notification_hooks
 
 router = APIRouter(prefix="/student/me", tags=["student-face"])
 
@@ -235,6 +234,5 @@ async def submit_face_enrolment(
                                       content_type=_image_content_type(data), data=data))
         await write_log(db, user.id, "FACE_ENROL_SUBMIT", "student", user.id,
                         new_val={"enrolment_id": enrolment.id, "reasons": enrolment.check_reasons})
-        await notification_hooks.face_enrolment_pending(db, student.id, enrolment.id)   # M2 (FR-206)
     await db.flush()
     return await enrolment_service.enrolment_status(db, student.id)

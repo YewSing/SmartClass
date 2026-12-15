@@ -1,12 +1,10 @@
-import {
-  apiCall, apiCallRaw, getToken, getRefreshToken, setToken, clearToken, setRefreshToken, clearRefreshToken, BASE,
-} from './client'
-import { registerPush, unregisterPush } from './pushRegistration'
-import { pushEnv } from './pushDevice'
+import { apiCall, apiCallRaw, getToken, setToken, clearToken, setRefreshToken, clearRefreshToken, BASE } from './client'
 import { saveCsv } from './saveCsv'
-import { saveXlsx } from './saveXlsx'
 import { dayMonth, hhmm, minutesBetween, rosterStatus, cleanReason } from './attendance'
-import { rangeQuery } from './analytics'
+import {
+  QUIZZES, BREAKDOWN_ROWS,
+  ANALYTICS_PAR_BARS, ANALYTICS_PAR_LABELS,
+} from '../data/mockData'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -127,166 +125,7 @@ export const changePassword = async (current, next) => {
   return apiCall('PUT', '/auth/me/password', { current_password: current, new_password: next })
 }
 
-// The phone's push token is removed first, while the request can still sign in (FR-212). After an
-// expired session there is no token left: the DELETE is skipped (its 401 would sign out again) and
-// the phone keeps the push token, so the next sign-in here registers it for whoever signs in.
-export const logout = async () => {
-  if (getToken() || getRefreshToken()) {
-    await unregisterPush({ store: pushEnv.store, deleteToken: deletePushToken })
-  }
-  clearToken(); clearRefreshToken()
-}
-
-// ─── Dashboard (Module 2: FR-202) ─────────────────────────────────────────────
-
-export const getDashboard = () => apiCall('GET', '/lecturer/dashboard')
-
-// ─── Notifications (Module 2: FR-208–FR-214) ──────────────────────────────────
-
-export const getNotifications = (cursor = null, limit = 20) =>
-  apiCall('GET', `/notifications?limit=${limit}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`)
-
-export const markNotificationRead = (id) => apiCall('POST', `/notifications/${id}/read`)
-
-export const markAllNotificationsRead = () => apiCall('POST', '/notifications/read-all')
-
-export const sendTestNotification = () => apiCall('POST', '/notifications/test')
-
-export const getNotificationPrefs = () => apiCall('GET', '/me/notification-preferences')
-
-export const updateNotificationPrefs = (body) => apiCall('PUT', '/me/notification-preferences', body)
-
-export const registerPushToken = (token, platform) => apiCall('POST', '/me/push-tokens', { token, platform })
-
-export const deletePushToken = (token) => apiCall('DELETE', `/me/push-tokens/${encodeURIComponent(token)}`)
-
-// After sign-in on a phone: register it for push (never throws; skipped in the browser and where
-// push can't work)
-export const registerForPush = () => registerPush({ ...pushEnv, sendToken: registerPushToken })
-
-// ─── Classroom interaction (Module 5: FR-501–FR-519) ──────────────────────────
-
-const ix = (id) => `/interaction/${id}`
-const lx = (id) => `/lecturer/interaction/${id}`
-
-export const getInteraction = (id) => apiCall('GET', ix(id))
-export const pauseInteraction = (id) => apiCall('POST', `${lx(id)}/close`)
-export const resumeInteraction = (id) => apiCall('POST', `${lx(id)}/open`)
-
-export const getInteractionQuestions = (id) => apiCall('GET', `${ix(id)}/questions`)
-// changes: { answered?, pinned?, hidden? }
-export const moderateQuestion = (id, qid, changes) => apiCall('PATCH', `${lx(id)}/questions/${qid}`, changes)
-
-export const getInteractionPolls = (id) => apiCall('GET', `${ix(id)}/polls`)
-export const createPoll = (id, body) => apiCall('POST', `${lx(id)}/polls`, body)
-export const startPoll = (id, pid) => apiCall('POST', `${lx(id)}/polls/${pid}/start`)
-export const closePoll = (id, pid) => apiCall('POST', `${lx(id)}/polls/${pid}/close`)
-export const setPollShowResults = (id, pid, show) =>
-  apiCall('PATCH', `${lx(id)}/polls/${pid}`, { show_results: Boolean(show) })
-
-export const getQuickQuestions = (id) => apiCall('GET', `${ix(id)}/quick-questions`)
-export const createQuickQuestion = (id, body) => apiCall('POST', `${lx(id)}/quick-questions`, body)
-export const closeQuickQuestion = (id, qid) => apiCall('POST', `${lx(id)}/quick-questions/${qid}/close`)
-
-export const getReactionCounts = (id) => apiCall('GET', `${lx(id)}/reactions`)
-export const getConfusion = (id) => apiCall('GET', `${lx(id)}/confusion`)
-// Lower everyone's reactions / "I don't understand" (S38g)
-export const clearReactions = (id) => apiCall('DELETE', `${lx(id)}/reactions`)
-export const clearConfusion = (id) => apiCall('DELETE', `${lx(id)}/confusion`)
-
-export const getInteractionSummary = (id) => apiCall('GET', `${lx(id)}/summary`)
-// The Interaction tab (S38d): class sessions with interaction data, newest first
-export const getInteractionSessions = (offset = 0, limit = 20, { courseId, from, to } = {}) =>
-  apiCall('GET', `/lecturer/interaction/sessions?limit=${limit}&offset=${offset}${
-    courseId != null ? `&course_id=${encodeURIComponent(courseId)}` : ''}${
-    from && to ? `&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}` : ''}`)
-export const exportInteractionCsv = async (id, filename) => {
-  const res = await apiCallRaw('GET', `${lx(id)}/summary.csv`)
-  return saveCsv(await res.text(), filename)
-}
-
-// ─── Quizzes (Module 6: FR-601–FR-606, S50) ──────────────────────────────────
-
-const qz = (id) => `/lecturer/quizzes/${id}`
-
-// courseId null: the quizzes of every course the lecturer teaches
-export const getQuizzes = (courseId) =>
-  apiCall('GET', courseId == null ? '/lecturer/quizzes' : `/lecturer/quizzes?course_id=${courseId}`)
-export const getQuiz = (id) => apiCall('GET', qz(id))
-export const createQuiz = (body) => apiCall('POST', '/lecturer/quizzes', body)
-export const draftQuiz = (courseId, prompt, materialIds) =>
-  apiCall('POST', '/lecturer/quizzes/draft', { course_id: courseId, prompt, material_ids: materialIds?.length ? materialIds : null })
-export const updateQuiz = (id, changes) => apiCall('PATCH', qz(id), changes)
-export const deleteQuiz = (id) => apiCall('DELETE', qz(id))
-// A draft copy in another course the lecturer teaches (to publish one quiz to several courses)
-export const copyQuiz = (id, courseId) => apiCall('POST', `${qz(id)}/copy`, { course_id: courseId })
-export const publishQuiz = (id) => apiCall('POST', `${qz(id)}/publish`)
-export const unpublishQuiz = (id) => apiCall('POST', `${qz(id)}/unpublish`)
-export const closeQuiz = (id) => apiCall('POST', `${qz(id)}/close`)
-export const addQuizQuestion = (id, body) => apiCall('POST', `${qz(id)}/questions`, body)
-export const editQuizQuestion = (id, qid, body) => apiCall('PUT', `${qz(id)}/questions/${qid}`, body)
-export const deleteQuizQuestion = (id, qid) => apiCall('DELETE', `${qz(id)}/questions/${qid}`)
-export const reorderQuizQuestions = (id, ids) => apiCall('PUT', `${qz(id)}/questions/order`, { question_ids: ids })
-export const approveQuizQuestions = (id, ids, approved) =>
-  apiCall('PUT', `${qz(id)}/questions/approval`, { question_ids: ids, approved })
-export const regenerateQuizQuestion = (id, qid, instruction) =>
-  apiCall('POST', `${qz(id)}/questions/${qid}/regenerate`, { instruction: instruction?.trim() || null })
-// materialIds: the materials the AI may use from now on (left out: keep the draft's choice)
-export const refineQuiz = (id, prompt, materialIds) =>
-  apiCall('POST', `${qz(id)}/refine`, materialIds?.length ? { prompt, material_ids: materialIds } : { prompt })
-
-// Results and short-answer review (S45/S46, shown in S53; graded quizzes only)
-export const getQuizResults = (id) => apiCall('GET', `${qz(id)}/results`)
-// state: pending | flagged | graded, or all
-export const getShortAnswers = (id, state) => apiCall('GET', `${qz(id)}/short-answers${state ? `?state=${state}` : ''}`)
-export const scoreShortAnswer = (id, answerId, score, feedback) =>
-  apiCall('PUT', `${qz(id)}/short-answers/${answerId}/score`, { score, feedback })
-// One student's attempt: every question with their answer, the right one and the score
-export const getQuizAttempt = (id, studentId) => apiCall('GET', `${qz(id)}/attempts/${studentId}`)
-export const setQuizRelease = (id, marks, answers) => apiCall('PUT', `${qz(id)}/release`, { marks, answers })
-
-// Live game (S48/S49, hosted in S52). Every call answers with the lecturer's state of the game.
-export const startGame = (id) => apiCall('POST', `${qz(id)}/game`)
-export const getGame = (id) => apiCall('GET', `${qz(id)}/game`)
-// action: release | reveal | pause | resume | skip, for question `number` (1-based)
-export const gameAction = (id, action, number) => apiCall('POST', `${qz(id)}/game/${action}`, { number })
-export const endGame = (id) => apiCall('POST', `${qz(id)}/game/end`)
-// Go on by itself a few seconds after each reveal (the next question, or the end after the last one)
-export const setGameAuto = (id, on) => apiCall('POST', `${qz(id)}/game/auto`, { on })
-// Every question of a finished game with its answer and how the class answered
-export const getGameReview = (id) => apiCall('GET', `${qz(id)}/game/review`)
-export const getGameLeaderboard = (id) => apiCall('GET', `${qz(id)}/game/leaderboard`)
-
-// ─── Learning analytics (Module 7: FR-703–FR-716, S66) ───────────────────────
-// Per class, but the figures are the class's whole course. range: { from?, to? } (YYYY-MM-DD)
-
-// A course's announcement (FR-217): sent to all its students and posted to its SPeCTRUM forum
-export const postCourseAnnouncement = (courseId, body) =>
-  apiCall('POST', `/lecturer/courses/${encodeURIComponent(courseId)}/announcements`, body)
-
-const an = (occId) => `/lecturer/classes/${occId}/analytics`
-
-export const getClassAnalytics = (occId, range = {}) => apiCall('GET', `${an(occId)}${rangeQuery(range)}`)
-export const getStudentAnalytics = (occId, studentId, range = {}) =>
-  apiCall('GET', `${an(occId)}/students/${studentId}${rangeQuery(range)}`)
-// section (S66): everything | attendance | participation | quizzes | students | at_risk
-export const exportAnalyticsCsv = async (occId, filename, range = {}, section = 'everything') => {
-  const q = rangeQuery(range)
-  const res = await apiCallRaw('GET', `${an(occId)}/export.csv${q}${q ? '&' : '?'}section=${encodeURIComponent(section)}`)
-  return saveCsv(await res.text(), filename)
-}
-// Several categories as one Excel file (S66): sections = ['attendance', 'quizzes', …]
-export const exportAnalyticsXlsx = async (occId, filename, range = {}, sections = []) => {
-  const q = rangeQuery(range)
-  const res = await apiCallRaw('GET', `${an(occId)}/export.xlsx${q}${q ? '&' : '?'}sections=${encodeURIComponent(sections.join(','))}`)
-  return saveXlsx(await res.arrayBuffer(), filename)
-}
-export const getRiskRules = (occId) => apiCall('GET', `${an(occId)}/rules`)
-export const saveRiskRules = (occId, body) => apiCall('PUT', `${an(occId)}/rules`, body)
-// state: active | cleared | all
-export const getRiskAlerts = (occId, { state = 'active', includeDismissed = false } = {}) =>
-  apiCall('GET', `${an(occId)}/alerts?state=${state}&include_dismissed=${includeDismissed}`)
-export const followUpAlert = (occId, alertId, body) => apiCall('POST', `${an(occId)}/alerts/${alertId}/follow-up`, body)
+export const logout = async () => { clearToken(); clearRefreshToken() }
 
 // ─── Classes ──────────────────────────────────────────────────────────────────
 
@@ -313,7 +152,6 @@ export const getLecturerAllClasses = async () => {
   const list = await apiCall('GET', '/classes?full=1')
   return list.map(c => ({
     id: c.id,
-    course_id: c.course_id,
     code: c.course_code,
     name: courseName(c.course_code, c.course_name),
     type: c.type,
@@ -430,10 +268,13 @@ export const exportOccurrenceCsv = async (occId, filename, dateParams = {}) => {
   return saveCsv(csvText, filename)
 }
 
-// Students × closed sessions of one class over an optional { from, to } range (FR-310)
-export const getClassAttendanceReport = async (occId, { from, to } = {}) => {
-  const qs = [from && `from=${encodeURIComponent(from)}`, to && `to=${encodeURIComponent(to)}`].filter(Boolean).join('&')
-  return apiCall('GET', `/lecturer/classes/${occId}/attendance/report${qs ? `?${qs}` : ''}`)
+// ─── Analytics ────────────────────────────────────────────────────────────────
+
+export const getAnalytics = async (occurrenceId, dateParams = {}) => {
+  const qs = Object.keys(dateParams).length
+    ? '&' + Object.entries(dateParams).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')
+    : ''
+  return apiCall('GET', `/lecturer/analytics?occurrence_id=${occurrenceId}${qs}`)
 }
 
 // ─── Face verification queue (FR-113) ────────────────────────────────────────
@@ -555,24 +396,14 @@ export const sendLecturerMessage = async (sessionId, content) =>
 export const getBeforeClass = async (courseId) =>
   apiCall('GET', `/lecturer/assistant/before-class/${courseId}`)
 
-// The Quiz tab's courses: the courses taught (with indexed materials), each with its classes' times,
-// rooms and student count from /classes when that can be read
-export const getQuizCourses = async () => {
-  const [courses, classes] = await Promise.all([
-    getAssistantCourses(),
-    apiCall('GET', '/classes?full=true').catch(() => []),
-  ])
-  return courses.map(c => {
-    const mine = classes.filter(k => k.course_id === c.id)
-    const lecture = mine.find(k => k.type === 'LECTURE') ?? mine[0]
-    return {
-      ...c,
-      classType: lecture?.type ?? null,
-      day_of_week: lecture?.day_of_week ?? null,
-      start_time: lecture?.start_time ?? null,
-      end_time: lecture?.end_time ?? null,
-      room: lecture?.room ?? null,
-      enrolled: mine.length ? Math.max(...mine.map(k => k.enrolled_count ?? 0)) : null,
-    }
-  })
-}
+// ─── Mocked (Module 3/4 — quiz) ────────────────────────
+
+const delay = (ms) => new Promise(res => setTimeout(res, ms))
+
+export const getQuizzes        = async (_id)  => { await delay(300); return QUIZZES }
+export const createQuiz        = async (data) => { await delay(400); return { id: `q${Date.now()}`, ...data, status: 'draft' } }
+export const pushQuiz          = async (_id)  => { await delay(300); return { success: true } }
+export const closeQuiz         = async (_id)  => { await delay(300); return { success: true } }
+export const getBreakdown      = async (_id)  => { await delay(300); return BREAKDOWN_ROWS }
+export const resetConfusion    = async ()     => { await delay(300); return { success: true } }
+export const getAnalyticsPar   = async ()     => ({ bars: ANALYTICS_PAR_BARS, labels: ANALYTICS_PAR_LABELS })

@@ -6,7 +6,7 @@
 appId: host.exp.exponent
 ---
 - extendedWaitUntil:
-    visible: "Welcome back|Continue|.*(Start now|End class)"
+    visible: "Welcome back|Continue|.*(Start now|Live session)"
     timeout: 180000
 - runFlow:
     when:
@@ -26,7 +26,7 @@ appId: host.exp.exponent
       - hideKeyboard
       - tapOn: "Sign In"
 - extendedWaitUntil:
-    visible: ".*(Start now|End class)"
+    visible: ".*(Start now|Live session)"
     timeout: 60000
 
 # Open the AI Assistant tab

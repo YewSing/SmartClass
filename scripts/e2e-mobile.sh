@@ -159,9 +159,9 @@ echo "== starting backend on :$API_PORT (LLM_FAKE=${E2E_LLM_FAKE:-1})"
 (cd "$root/backend" && docker compose up -d >/dev/null 2>&1) || echo "   (docker compose up failed; continuing)"
 # The schedule job and the Moodle Attendance sync are off: flows start classes themselves, and test
 # sessions must never be written into Moodle. YouTube is off too (no key), so "Find related videos"
-# shows search keywords instead of calling the real API. Notifications are never emailed or pushed.
-(cd "$root/backend" && LLM_FAKE="${E2E_LLM_FAKE:-1}" YOUTUBE_API_KEY="" SMTP_HOST="" PUSH_ENABLED=0 SESSION_SCHEDULER_INTERVAL_SECONDS=0 \
-  MOODLE_ATTENDANCE_SYNC_INTERVAL_SECONDS=0 MOODLE_ATTENDANCE_CHECK_INTERVAL_SECONDS=0 MOODLE_SNAPSHOT_REFRESH_INTERVAL_SECONDS=0 REMINDER_INTERVAL_SECONDS=0 exec python -m uvicorn app.main:app --host 0.0.0.0 --port "$API_PORT") \
+# shows search keywords instead of calling the real API.
+(cd "$root/backend" && LLM_FAKE="${E2E_LLM_FAKE:-1}" YOUTUBE_API_KEY="" SESSION_SCHEDULER_INTERVAL_SECONDS=0 \
+  MOODLE_ATTENDANCE_SYNC_INTERVAL_SECONDS=0 MOODLE_ATTENDANCE_CHECK_INTERVAL_SECONDS=0 exec python -m uvicorn app.main:app --host 0.0.0.0 --port "$API_PORT") \
   > "$logdir/e2e-backend-$stamp.log" 2>&1 &
 started_pids+=($!)
 wait_for 60 "backend /health" curl -sf "http://127.0.0.1:$API_PORT/health" || { tail -20 "$logdir/e2e-backend-$stamp.log"; exit 1; }
@@ -176,7 +176,7 @@ if port_busy "$EXPO_PORT"; then
 fi
 [ -d "$app_dir/node_modules" ] || (cd "$app_dir" && npm install --legacy-peer-deps --no-audit --no-fund) || exit 1
 
-expo_args=(start --go --port "$EXPO_PORT")   # --go: the apps also have expo-dev-client
+expo_args=(start --port "$EXPO_PORT")
 if ! adb shell pm list packages "$EXPO_GO" | grep -q "$EXPO_GO"; then
   echo "== Expo Go not installed; expo start --android will install it"
   expo_args+=(--android)
@@ -191,7 +191,7 @@ wait_for 300 "Expo Go install" sh -c "adb shell pm list packages $EXPO_GO | grep
 # --- open the app in Expo Go and run the flow --------------------------------
 echo "== opening $APP in Expo Go"
 adb reverse "tcp:$EXPO_PORT" "tcp:$EXPO_PORT" >/dev/null 2>&1 || true
-adb shell pm clear "$EXPO_GO" >/dev/null 2>&1 || true   # the apps remember the sign-in; flows start signed out
+adb shell am force-stop "$EXPO_GO" >/dev/null 2>&1 || true
 adb shell am start -a android.intent.action.VIEW -d "exp://127.0.0.1:$EXPO_PORT" "$EXPO_GO" >/dev/null
 
 if [ -f "$flow_setup" ]; then
