@@ -1,0 +1,9 @@
+{
+  "name": "regenerate_question",
+  "calls": [
+    {
+      "prompt_sha256": "c55f2dd34c22f79b8a132f3f8f0e808c52e28e23107e0defa730017b26597379",
+      "raw": "{\"questions\": [ {\"type\": \"mcq\", \"text\": \"Which statement best describes a boundary value in black‑box testing?\", \"options\": [\"A value that lies just inside the valid range, such as the minimum or maximum\", \"A value that is randomly selected from the input domain\", \"A value that is far from any limits of the domain\", \"A value that is always invalid\"], \"answer\": 0, \"answer_text\": \"A value that lies just inside the valid range, such as the minimum or maximum\", \"topic\": \"Boundary value analysis\", \"origin\": \"from_material\", \"source\": 1, \"explanation\": \"Boundary values are the edge values of an input range (e.g., the minimum, maximum, and the values immediately adjacent), where off‑by‑one errors are most likely.\" } ]}"
+    }
+  ]
+}

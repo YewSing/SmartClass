@@ -243,7 +243,10 @@ async def test_confirmed_flag_tells_the_student_twice(student_client, lecturer_c
     assert resolved["event"] == "attendance_flag_resolved"
     assert resolved["flag"]["status"] == "confirmed"
 
-    assert [(event, ids) for event, ids, _ in channels.emitted] == [
+    # the flag notified the lecturer (Module 2, attendance.flagged); the confirmation, the student
+    flagged = [ids for event, ids, _ in channels.emitted if event == "attendance.flagged"]
+    assert len(flagged) == 1 and student_user_id not in flagged[0]
+    assert [(event, ids) for event, ids, _ in channels.emitted if event != "attendance.flagged"] == [
         ("attendance.recorded", [student_user_id])]
 
 
@@ -264,7 +267,9 @@ async def test_rejected_flag_tells_the_student(student_client, lecturer_client, 
     assert event["event"] == "attendance_flag_resolved"
     assert event["flag"]["status"] == "rejected"
     assert event["flag"]["reject_reason"] == "Not seen in class"
-    assert channels.emitted == []
+    # only the flag's notification to the lecturer (Module 2); nothing for the rejection
+    assert [e for e, _, _ in channels.emitted] == ["attendance.flagged"]
+    assert user_id not in channels.emitted[0][1]
 
 
 # ── The student's channel ────────────────────────────────────────────────────

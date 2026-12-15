@@ -9,24 +9,24 @@ stands in for UM SPeCTRUM.
 
 | App | Type | Description | Directory |
 |-----|------|-------------|-----------|
-| Student App | Mobile (React Native + Expo) | Attendance, face enrolment, participation, AI Assistant (chat, summaries, flashcards, practice). Runs on a real phone | `mobile/student/` |
+| Student App | Mobile (React Native + Expo) | Dashboard, attendance, live class, quizzes, insights, face enrolment, AI Assistant (chat, summaries, flashcards, practice). Runs on a real phone | `mobile/student/` |
 | Lecturer App | Mobile + web (React Native + Expo) | Classes, attendance, quizzes, analytics, AI Assistant (materials, most-asked topics, ask my materials, before next class). Also runs in a browser, where administrators get the admin area (accounts, Moodle sync, devices, audit log) | `mobile/lecturer/` |
 | Camera device client | Python | Runs on a Raspberry Pi or a laptop webcam at the door: detects faces and sends crops to the server | `backend/device_client/` |
 
 ## Modules and owners
 
 Each person builds and is graded on their own modules. Requests between the two are in
-`docs/requests-for-shino.md`, and the interfaces Yew Sing's modules offer are in `docs/interfaces.md`.
+`docs/requests-for-shino.md`, and the interfaces between the modules are in `docs/interfaces.md`.
 
 | Module | Owner | State |
 |---|---|---|
 | 1 User management (Moodle sign-in, face enrolment, admin) | Yew Sing | Built |
-| 2 Dashboard and notifications | Shino | Notification hook `emit()` ready for M2 (`docs/interfaces.md`) |
+| 2 Dashboard and notifications | Shino | Built; needs SMTP settings for email and a development build for phone push |
 | 3 Attendance management (sessions, statuses, Moodle sync) | Yew Sing | Built |
 | 4 Face recognition (door camera) | Yew Sing | Built; Raspberry Pi hardware test still to do |
-| 5 Classroom interaction | Shino | |
-| 6 AI quiz | Shino | Lecturer quiz screens are UI mock-ups only; M8 offers a materials retrieval interface |
-| 7 Learning analytics | Shino | Attendance read interface ready (`docs/interfaces.md`) |
+| 5 Classroom interaction | Shino | Built |
+| 6 AI quiz | Shino | Built; AI question quality and short-answer grading still to be rated by a lecturer |
+| 7 Learning analytics | Shino | Built |
 | 8 AI learning assistant | Yew Sing | Built; answer-quality review (T83) still to do |
 
 ## Tech Stack
@@ -94,6 +94,7 @@ Then edit `backend/.env`:
 | `MOODLE_URL`, `MOODLE_TOKEN` | Copy both from `backend/moodle/.env.moodle` | No Moodle sign-in, sync or materials |
 | `LLM_API_KEY` (+ `LLM_BASE_URL`, `LLM_MODEL`) | A DeepSeek or Gemini key, see the comments in the file | The AI assistant answers "unavailable" (503) |
 | `YOUTUBE_API_KEY` | Optional YouTube Data API key | "Find related videos" shows search keywords only |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` | Your mail server | Urgent and important notifications are not emailed |
 
 The backend starts without any of these. Never commit `.env`.
 
@@ -150,6 +151,31 @@ ones are off while `MOODLE_TOKEN` is empty):
 
 A lecturer can also sync a course's materials straight away (a course's AI Assistant → Sync
 materials), and an admin can run the Moodle sync from the admin area.
+
+#### Dashboard, interaction, quizzes and analytics (Modules 2, 5, 6, 7)
+
+- **Email:** set the `SMTP_*` lines above. `EMAIL_LINK_BASE_URL` adds a link to each email.
+- **Phone push (Android):** Expo Go cannot receive push, so install a development build from the app's folder
+  (`eas build --profile development --platform android`). `google-services.json` is not in git: download it from
+  Firebase into the app's folder and add it once as the EAS file variable `GOOGLE_SERVICES_JSON`. The server key is uploaded once with
+  `eas credentials`. Without it, notifications still show in the app.
+- **Announcements in Moodle, deadlines:** run `backend/moodle/scripts/setup.sh` again after pulling, so
+  the Moodle service allows the forum and calendar functions.
+- **AI quizzes:** use the same `LLM_*` settings and indexed course materials as the AI assistant.
+- **Demo data:** `python scripts/demo_data.py seed` in `backend/` adds 8 weeks of classes, quizzes and
+  interaction to the dev database's own courses; `clean` removes exactly what it added.
+
+Background jobs of these modules (intervals are settings; `<= 0` turns a job off):
+
+| Job | Every | Setting |
+|---|---|---|
+| Moodle announcements and deadlines for each student | 5 min | `MOODLE_SNAPSHOT_REFRESH_INTERVAL_SECONDS` |
+| Reminders before deadlines and closing quizzes | 5 min | `REMINDER_INTERVAL_SECONDS` |
+| Retry announcements not yet posted to Moodle | 30 s | `ANNOUNCEMENT_MOODLE_INTERVAL_SECONDS` |
+| Submit quiz attempts whose time is up | 1 s | `QUIZ_SWEEP_SECONDS` |
+| Grade short answers with AI | 2 s | `QUIZ_GRADE_SECONDS` |
+| Check the at-risk rules | 1 min (each course when due, and daily) | `ANALYTICS_EVAL_SECONDS` |
+| Delete old notifications (90 days) | 1 day | `NOTIFICATION_RETENTION_INTERVAL_SECONDS` |
 
 ---
 
@@ -234,7 +260,7 @@ SmartClass/
 └── docs/
     ├── requirements/       # functional and non-functional requirements
     ├── use-cases/
-    ├── interfaces.md       # what Yew Sing's modules offer Shino's
+    ├── interfaces.md       # interfaces between the modules
     ├── requests-for-shino.md
     └── product-walkthrough.md
 ```
@@ -245,5 +271,8 @@ SmartClass/
 - **Face enrolment:** students enrol their face in the app; an admin or lecturer reviews unclear ones.
 - **Attendance:** the door camera records Present or Late, students can flag "I'm here" when not recognised, lecturers confirm, excuse or edit, and attendance syncs to Moodle.
 - **AI Assistant:** students ask about their course materials with cited answers that open the source file, and generate summaries, flashcards and practice questions. Lecturers see their materials' status and the most-asked topics, ask their own materials, and get a "before next class" note.
-- **Quizzes and analytics:** Shino's modules (5, 6, 7).
+- **Dashboard and notifications:** today's classes, SPeCTRUM deadlines and announcements, and in-app, push and email notifications.
+- **Live class:** questions (named or anonymous), polls, quick questions, reactions and an "I Don't Understand" button.
+- **Quizzes:** AI drafts questions from the course materials; lecturers publish graded quizzes or run live games.
+- **Analytics:** attendance, participation and quiz trends, at-risk alerts, CSV/Excel export, and students' own insights.
 - **Admin (browser):** accounts, Moodle sync, door cameras, audit log.

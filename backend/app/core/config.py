@@ -99,6 +99,109 @@ class Settings(BaseSettings):
     MOODLE_ATTENDANCE_RETRY_MAX_SECONDS: int = 3600    # backoff cap; retries never stop
     MOODLE_ATTENDANCE_CHECK_INTERVAL_SECONDS: int = 10800  # re-read synced sessions in Moodle this often (FR-320)
     MOODLE_ATTENDANCE_CHECK_DAYS: int = 30             # ...for sessions closed within this many days
+    # M2 Moodle snapshot (FR-203, S16): announcements + deadlines, at login with the user's token
+    MOODLE_SNAPSHOT_TIMEOUT_SECONDS: float = 8.0       # whole refresh; past it login goes on, old snapshot kept
+    MOODLE_SNAPSHOT_DEADLINE_DAYS: int = 30            # deadlines from now to this many days ahead
+    MOODLE_SNAPSHOT_MAX_ITEMS: int = 30                # per list (announcements, deadlines)
+    MOODLE_PUBLIC_URL: str = ""                        # base for links shown to users; empty = MOODLE_URL
+    REMINDER_HOURS: str = "24,1"                     # FR-215: reminders this many hours before a quiz closes / a deadline
+    REMINDER_INTERVAL_SECONDS: int = 300               # reminder job; <= 0 turns it off (the E2E backends do)
+    DASHBOARD_ATTENTION_DAYS: int = 7                  # unread urgent/important older than this stay in the feed only
+    DASHBOARD_ANNOUNCEMENTS: int = 3                   # newest SPeCTRUM announcements on the student dashboard
+    DASHBOARD_DEADLINES: int = 5                       # soonest upcoming SPeCTRUM deadlines on it
+    # Scheduled refresh of every student's snapshot with the service token; <= 0 or no MOODLE_TOKEN disables it
+    MOODLE_SNAPSHOT_REFRESH_INTERVAL_SECONDS: int = 300
+    MOODLE_SNAPSHOT_REFRESH_TIMEOUT_SECONDS: float = 240.0   # whole run, under the interval
+
+    # ── Module 2: push notifications (FR-210) ───────────────────────────────
+    EXPO_PUSH_URL: str = "https://exp.host/--/api/v2/push/send"
+    EXPO_ACCESS_TOKEN: str = ""        # optional (Expo "enhanced push security"); never logged
+    EXPO_PUSH_TIMEOUT_SECONDS: float = 10.0
+    PUSH_ENABLED: bool = True
+    # FR-210: urgent/important are pushed on Android; iOS gets them in-app and by email
+    PUSH_PLATFORMS: str = "android"
+
+    # ── Module 2: email for urgent/important notifications (FR-211) ─────────
+    SMTP_HOST: str = ""                # empty disables email
+    SMTP_PORT: int = 587
+    SMTP_SECURITY: str = "starttls"    # starttls | ssl | none
+    SMTP_USERNAME: str = ""            # empty = no login
+    SMTP_PASSWORD: str = ""            # never logged
+    SMTP_FROM: str = "SmartClass <no-reply@smartclass.local>"
+    SMTP_TIMEOUT_SECONDS: float = 15.0
+    EMAIL_MAX_RETRIES: int = 3         # retries after the first try, per background send
+    EMAIL_RETRY_DELAY_SECONDS: float = 5.0   # doubles after each retry
+    EMAIL_LINK_BASE_URL: str = ""      # e.g. https://smartclass.example; empty = no link in the email
+
+    # ── Module 2: notification retention (FR-218) ───────────────────────────
+    NOTIFICATION_RETENTION_DAYS: int = 90                   # older notifications are deleted
+    NOTIFICATION_RETENTION_INTERVAL_SECONDS: int = 86400    # daily job; <= 0 disables it
+
+    # ── Module 2: lecturer announcements posted to the Moodle news forum (FR-217) ──
+    ANNOUNCEMENT_MOODLE_MAX_ATTEMPTS: int = 5          # then the post is "failed" for good
+    ANNOUNCEMENT_MOODLE_RETRY_BASE_SECONDS: int = 30   # first retry after a failure; doubles each time
+    ANNOUNCEMENT_MOODLE_RETRY_MAX_SECONDS: int = 1800  # backoff cap
+    ANNOUNCEMENT_MOODLE_INTERVAL_SECONDS: int = 30     # retry loop; <= 0 disables it
+    ANNOUNCEMENT_MOODLE_TIMEOUT_SECONDS: float = 15.0
+
+    # ── Module 5: classroom interaction (FR-501) ─────────────────────────────
+    INTERACTION_SWEEP_SECONDS: int = 10   # closes interactions of ended classes; <= 0 disables it
+    # S33 (FR-510–FR-514)
+    INTERACTION_QUICK_ANSWER_DEFAULT_CHARS: int = 140     # a quick question's answer limit unless set
+    INTERACTION_REACTION_COOLDOWN_SECONDS: int = 5        # one reaction per student per this many s
+    INTERACTION_CONFUSION_COOLDOWN_SECONDS: int = 120     # one "I don't understand" per student (FR-512)
+    INTERACTION_CONFUSION_WINDOW_SECONDS: int = 120       # spike window (FR-514)
+    INTERACTION_CONFUSION_SPIKE_SHARE: float = 0.25       # share of the class pressing in the window
+    INTERACTION_CONFUSION_BUCKET_SECONDS: int = 60        # timeline bucket for the lecturer
+
+    # ── Module 6: quizzes (FR-606) ───────────────────────────────────────────
+    QUIZ_DEFAULT_QUESTION_SECONDS: int = 30    # timer of a new quiz, per question (5-600)
+    QUIZ_DEFAULT_QUIZ_SECONDS: int = 1800      # ...or for the whole quiz (60-14400)
+    QUIZ_MAX_QUESTIONS: int = 50               # in one quiz
+    QUIZ_SWEEP_SECONDS: float = 1.0            # submits attempts whose time is up (NFR-46: within 2 s); <= 0 = off
+    # live game (S48, FR-610-FR-612): a right answer earns the base points, plus the speed points x the share
+    # of the question's time that was left (rounded down) when the quiz has the speed bonus on
+    QUIZ_GAME_BASE_POINTS: int = 100
+    QUIZ_GAME_SPEED_POINTS: int = 100
+    QUIZ_GAME_REVEAL_SECONDS: int = 8          # auto-advance: how long a revealed question stays on screen
+    QUIZ_GAME_IDLE_SECONDS: int = 7200         # a game left alone this long is ended; <= 0 = never
+    # AI draft (S41, FR-601-FR-603)
+    QUIZ_DRAFT_DEFAULT_QUESTIONS: int = 10     # multiple-choice questions when the prompt gives no number
+    QUIZ_DRAFT_MAX_QUESTIONS: int = 20         # per draft
+    QUIZ_DRAFT_MAX_PASSAGES: int = 16          # course passages sent to the LLM
+    QUIZ_DRAFT_PLAN_TOKENS: int = 2000         # output budgets (thinking models reason inside them)
+    QUIZ_DRAFT_OUTPUT_TOKENS: int = 9000
+    # AI grading of short answers (S45, FR-615, NFR-44)
+    QUIZ_GRADE_SECONDS: float = 2.0            # looks for answers to grade; <= 0 = off
+    QUIZ_GRADE_RETRY_SECONDS: int = 60         # ...again after the provider failed (NFR-54)
+    QUIZ_GRADE_RETRY_MAX_SECONDS: int = 3600   # longest wait for an answer whose grades keep coming back unusable
+    QUIZ_GRADE_CONCURRENCY: int = 4            # LLM calls at a time
+    QUIZ_GRADE_BATCH: int = 10                 # answers of one student per call
+    QUIZ_GRADE_OUTPUT_TOKENS: int = 3000
+    QUIZ_GRADE_CONFIDENT: float = 0.7          # a score the AI is less sure of is flagged for the lecturer
+    QUIZ_RELEASE_SECONDS: float = 5.0          # looks for quizzes whose results come out by themselves; <= 0 = off
+    QUIZ_MOST_MISSED: int = 5                  # questions in the lecturer's most-missed list (S46, FR-617)
+
+    # ── Module 7: learning analytics (S60, FR-702, FR-706) ───────────────────
+    # Below these an indicator is "not enough data" (shown as such, never alerted on).
+    ANALYTICS_MIN_SESSIONS: int = 3            # counted class sessions (attendance, participation)
+    ANALYTICS_MIN_GRADED_QUIZZES: int = 3      # complete graded scores (average, trend)
+    ANALYTICS_MIN_GAMES: int = 2               # games held in the course (game participation)
+    ANALYTICS_MIN_TOPIC_QUESTIONS: int = 3     # graded answers on one topic (topic mastery)
+    ANALYTICS_TREND_FLAT_POINTS: float = 2.0   # a score trend under this many points per quiz is "flat"
+    # At-risk rule defaults (S61, FR-708); per-course overrides come in S63.
+    ANALYTICS_RISK_MIN_ATTENDANCE: float = 80.0     # (a) attendance rate below this percent
+    ANALYTICS_RISK_CONSECUTIVE_ABSENCES: int = 3    # (b) this many absences in a row
+    ANALYTICS_RISK_DECLINING_QUIZZES: int = 3       # (c) this many graded scores in a row, each lower
+    ANALYTICS_RISK_PARTICIPATION_DROP: float = 0.5  # (d) recent participation below earlier average by more than this share
+    ANALYTICS_RISK_RECENT_SESSIONS: int = 2         # (d) "recent" = the last this-many counted sessions
+    ANALYTICS_LOWEST_SESSIONS: int = 3              # lowest-engagement sessions on the class dashboard (FR-716)
+    ANALYTICS_MOST_MISSED_TOPICS: int = 5           # most-missed topics on the class dashboard (FR-716)
+    # Rule evaluation and alerts (S64, FR-710, FR-711): the job looks every ANALYTICS_EVAL_SECONDS for courses
+    # with a newly closed class session or newly graded quiz answers, and evaluates every course at least every
+    # ANALYTICS_EVAL_DAILY_HOURS. ANALYTICS_EVAL_SECONDS <= 0 turns the job off.
+    ANALYTICS_EVAL_SECONDS: float = 60.0
+    ANALYTICS_EVAL_DAILY_HOURS: float = 24.0
 
 
 settings = Settings()

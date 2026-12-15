@@ -75,14 +75,14 @@ Both phone and laptop must be on the same WiFi network.
 
 ### Student (`mobile/student/`)
 - React Native app (Expo SDK 54), runs on physical Android/iOS via Expo Go
-- Screens: Login, Home, Attendance, AttSessionDetail, AttReportStatus, Participation, PartSessionPerf, Profile, FaceConsent, FaceEnrolment, FaceCapture, Assistant (one-screen AI chat with study tools), AssistantPdf, Flashcards, Practice
+- Screens: Login, Home, CoursePage, Notifications, NotificationPrefs, LiveClass, MyQuestions, Attendance, AttSessionDetail, AttReportStatus, Quizzes, CourseQuizzes, QuizAttempt, QuizResult, QuizGame, Insights, Profile, FaceConsent, FaceEnrolment, FaceCapture, Assistant (one-screen AI chat with study tools), AssistantPdf, Flashcards, Practice
 - Navigation: React Navigation 6 — bottom tabs + native stack per tab
 - API base URL set via `EXPO_PUBLIC_API_URL` in `.env`
 
 ### Lecturer (`mobile/lecturer/`)
 - React Native app (Expo SDK 54), runs on physical Android/iOS via Expo Go, and in a browser via Expo web
 - Admin area (browser only, role `admin`): `AdminAccounts`, `AdminMoodleSync`, `AdminDevices`, `AdminAudit` screens; face-verification queue as the admin fallback
-- Screens: Dashboard, ClassDetail, AttendanceSessions, AttendanceDetail, LecturerAssistant, LecturerAsk, BeforeClass, FaceVerification, QuizList, CreateQuiz, LiveResults, ResultsClosed, Breakdown, Analytics, Profile, Login (quiz screens are UI mock only — Module 6 belongs to Shino)
+- Screens: Dashboard, ClassDetail, AttendanceSessions, AttendanceDetail, LecturerAssistant, LecturerAsk, BeforeClass, FaceVerification, Notifications, NotificationPrefs, LiveInteraction, InteractionSessions, InteractionSummary, QuizList, CourseQuizzes, CreateQuiz, QuizHost, QuizResults, QuizAttemptDetail, AnalyticsHome, AnalyticsStudent, Profile, Login
 - Navigation: React Navigation 6 — bottom tabs + native stack per tab
 - State in `src/context/LecturerContext.jsx`
 - API base URL set via `EXPO_PUBLIC_API_URL` in `.env`
@@ -99,11 +99,12 @@ All requirements and use case specs live in `docs/`. Read the relevant FRs/UCs b
 ```
 docs/
 ├── requirements/
-│   ├── functional-requirements.md      # FR-1xx (M1), FR-3xx (M3), FR-4xx (M4), FR-8xx (M8); M2/5/6/7 placeholders
-│   └── non-functional-requirements.md  # NFR-01–NFR-30 (M1/3/4/8 + system-wide)
+│   ├── functional-requirements.md      # FR-1xx (M1), FR-2xx (M2), FR-3xx (M3), FR-4xx (M4), FR-5xx (M5), FR-6xx (M6), FR-7xx (M7), FR-8xx (M8)
+│   └── non-functional-requirements.md  # NFR-01–NFR-30, NFR-40–NFR-60 (all modules + system-wide, grouped by category)
 ├── product-walkthrough.md              # plain-language picture of the finished plan; Yew Sing's expectations
 ├── use-cases/
 │   ├── UC-M1-user-management.md
+│   ├── UC-M2-M5-M6-M7.md
 │   ├── UC-M3-M4-attendance-face-recognition.md
 │   └── UC-M8-ai-learning-assistant.md
 └── archive/use-cases-fyp1/             # old FYP1 use cases (IoT, projection) — outdated, do not implement
@@ -140,6 +141,12 @@ Long jobs run as one task per fresh session. Start everything with `/run-plan [r
 - Never read or print `backend/.env` or any secret. Never commit secrets.
 - On Windows use the Bash tool (Git Bash) for commands, not PowerShell.
 - Stay inside the task's scope; note follow-up ideas in PROGRESS.md under "Next" instead of doing them.
+
+## Shino's Task Loop (plan-shino.md / progress-shino.md)
+Shino's modules (M2, M5, M6, M7) have their own loop with the same rules as above, on files that never touch Yew Sing's:
+- Task list `plan-shino.md` (tasks `Sxx`, read its Guardrails first), log `progress-shino.md` (`TEST-CHANGE:` lines go here).
+- Start with `/shino-run-plan [rounds] [hybrid]` (5 rounds at most unless Shino asks for more). It runs `bash scripts/shino/run-tasks.sh` (one fresh Opus session per task running `/shino-next-task`; hybrid: `/shino-plan-task` + OpenCode with `scripts/shino/opencode/`). The reviewer is the `shino-reviewer` agent.
+- Both loops share `.claude/.loop.lock` and the test DB, so only one runs at a time on a machine. `scripts/check.sh`, the Stop hook and `scripts/test_guard.py` are shared.
 
 ## Merging to main
 Shino builds on `main` or her own branches, so only finished, checked work goes there.
