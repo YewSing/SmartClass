@@ -108,8 +108,8 @@ Run the loop with `/shino-run-plan [rounds]` (or `bash scripts/shino/run-tasks.s
   Done when: publish needs ≥1 approved question and only approved ones are published; unpublish/close; `quiz.published` to enrolled students; `GET /student/me/quizzes` lists cards for enrolled courses with state (upcoming, open, attempted, closed) and never includes answers. Tests.
 - [x] **S44 [OPUS] [API] Graded attempts and server timers (FR-607, FR-608).** Depends on: S43.
   Done when: one graded attempt per student; answers autosave; whole-quiz or per-question timers are enforced on the server (late answers rejected, expired attempts auto-submitted on next touch and by a background sweep); resuming after a disconnect never extends time; shuffle is stable per attempt. Tests with the clock monkeypatched, including concurrent submits.
-- [x] **S45 [API] Grading (FR-616, FR-617).** Depends on: S44.
-  Done when: MCQ graded on submit; short answers graded by the LLM against the suggested answer with score, reason and confidence (validated JSON, fixtures + live cases); low-confidence scores are flagged; the lecturer can change a short-answer score with feedback, audited with old/new score; `quiz.graded` sent when results are released. Tests.
+- [x] **S45 [API] Grading (FR-616).** Depends on: S44.
+  Done when: MCQ graded on submit; short answers graded by the LLM against the suggested answer with score, reason and confidence (validated JSON, fixtures + live cases); the lecturer can change a short-answer score with feedback, audited with old/new score; `quiz.graded` sent when results are released. Tests.
 - [x] **S46 [API] Results release and lecturer results (FR-618, FR-619).** Depends on: S45.
   Done when: the lecturer releases marks, answers, both or neither; students see only released parts, and released answers name their course material (title, page or slide, and what opens it); lecturer results show submissions, score distribution, average, per-question correct rate and most-missed questions. Tests including hidden parts never leaking.
 - [x] **S47 [API] Read interfaces for M7 and M8 (FR-609, FR-620, FR-621).** Depends on: S46.
@@ -125,7 +125,7 @@ Run the loop with `/shino-run-plan [rounds]` (or `bash scripts/shino/run-tasks.s
 - [x] **S52 [UI] Live game (lecturer host and student play, FR-615).** Depends on: S48, S49, S50.
   Done when: the lecturer hosts from the browser (question, live answer counts, pause/skip/end, reveal, leaderboard); students play on the phone with countdown, correct/wrong feedback, streak indicator and a final podium. Playwright `quiz-game.spec.js` and Maestro `quiz-game.yaml` pass.
 - [x] **S53 [UI] Lecturer results and short-answer review.** Depends on: S46, S50.
-  Done when: results screen (distribution, averages, per-question correct rate, most-missed) and flagged short answers the lecturer can re-score with feedback; release controls. Playwright `quiz-results.spec.js` passes.
+  Done when: results screen (distribution, averages, per-question correct rate, most-missed) and short answers the lecturer can re-score with feedback; release controls. Playwright `quiz-results.spec.js` passes.
 - [x] **S54 [HUMAN] Checkpoint: quizzes in class.** Shino runs a game quiz and a graded quiz with a few phones, then ticks `[x]`.
 
 ## 4. Module 7 — Learning Analytics and Early Warning

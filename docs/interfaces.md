@@ -844,7 +844,7 @@ and unknown ids); a game is 409; all but the first are 404 before the start. Eve
   that refer to each other ("All of the above", "Both A and B") keep their order. `m6_answers.option_index` is
   always the question's own option index.
 
-### Grading and release (S45, FR-616, FR-617)
+### Grading and release (S45, FR-616)
 
 `app/services/quiz_grading.py` (rules, queue, lecturer), `app/services/quiz/grading.py` (the LLM call),
 `app/services/quiz_release.py`. Graded quizzes only.
@@ -948,7 +948,7 @@ Replaces the S50 `QuizCompose` + `QuizEditor` pages and the S53 two-column resul
   per question (`attempt-question-verdict`, `attempt-question-score`, `attempt-option-mine`, `attempt-answer-text`,
   `attempt-answer-reason`, `attempt-answer-feedback`, `attempt-rescore` → `results-score-sheet`).
 
-### Lecturer results screen (S53, FR-617–FR-619)
+### Lecturer results screen (S53, FR-618, FR-619)
 
 No API change; the lecturer app (QuizStack) uses the S45/S46 endpoints above. `LLM_FAKE=1` now also grades short
 answers (`quiz/fake.py::grades`: every key word of the suggested answer → 1, some → 0.5 with confidence 0.4, so

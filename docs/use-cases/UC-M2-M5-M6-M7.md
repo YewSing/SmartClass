@@ -1,7 +1,7 @@
 # Use Cases: Modules 2, 5, 6, 7 — Dashboard and Notifications, Classroom Interaction, AI Quiz, Learning Analytics
 
 **Modules:** 2 (Dashboard and Notifications), 5 (Classroom Interaction), 6 (AI-Powered Quiz and Assessment), 7 (Learning Analytics and Early Warning) | **Owner:** Shino
-**Requirements:** FR-201–FR-203, FR-205–FR-219, FR-501–FR-519, FR-601–FR-613, FR-615–FR-621, FR-701–FR-716, NFR-04, NFR-06, NFR-40–NFR-42, NFR-44–NFR-61
+**Requirements:** FR-201–FR-203, FR-205–FR-219, FR-501–FR-519, FR-601–FR-613, FR-615, FR-616, FR-618–FR-621, FR-701–FR-716, NFR-04, NFR-06, NFR-40–NFR-42, NFR-44–NFR-61
 
 Use case IDs follow the module: UC-2xx = Module 2, UC-5xx = Module 5, and so on.
 
@@ -346,9 +346,8 @@ Use case IDs follow the module: UC-2xx = Module 2, UC-5xx = Module 5, and so on.
 **Main Flow:**
 1. System sends each short answer to the AI with the suggested answer (FR-616, NFR-45).
 2. AI returns a score and a short reason. The score is final without lecturer approval (FR-616).
-3. System flags answers the AI is not confident about (FR-617).
-4. Lecturer opens a student's attempt from the quiz results, reads the answer, score, reason and how sure the AI is, and optionally changes the score and adds feedback (FR-617).
-5. System logs the change with actor, old score, new score and time (FR-617).
+3. Lecturer opens a student's attempt from the quiz results, reads the answer, score, reason and how sure the AI is, and optionally changes the score and adds feedback.
+4. System logs the change with actor, old score, new score and time.
 
 **Exception Flows:**
 - *LLM fails:* the short answers stay "pending" and are graded when the provider recovers. Multiple-choice grading is not affected (NFR-55).

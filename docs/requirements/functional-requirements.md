@@ -201,7 +201,6 @@ Lecturers generate draft questions from the course materials with a natural-lang
 | ID | Description | Priority | Actor |
 |----|-------------|----------|-------|
 | FR-616 | The system shall grade multiple-choice answers automatically, and grade short answers automatically with the AI by comparing them with the suggested answer, giving a score and a short reason. The scores are final without lecturer approval. | Must Have | System |
-| FR-617 | The system shall flag short-answer scores the AI is not confident about, and let the lecturer change any short-answer score with feedback. Each change is logged with actor, old score, new score and timestamp. | Should Have | Lecturer |
 | FR-618 | The system shall show a student their result once the lecturer releases it: their marks, and for each question their answer, the correct answer and the explanation. The lecturer chooses whether to release marks, answers, both or neither, and unreleased parts stay hidden. | Must Have | Student |
 | FR-619 | The system shall show the lecturer quiz results: submissions, score distribution, average, and per-question correct rate, including the questions most often answered incorrectly. | Must Have | Lecturer |
 | FR-620 | The system shall give Module 8 each student's answers per question, with the question's topic and source tag (FR-603) and the quiz type (graded or game), to support FR-821 to FR-824. Module 8 may weigh game answers lower than graded ones. | Must Have | System |
@@ -301,4 +300,4 @@ Module 8 turns each course's lecturer materials into a course knowledge base. St
 - **iOS push:** per proposal §4.9, iOS gets in-app and email notifications only.
 - **Quizzes are not synced to Moodle.** Proposal §4.6 says the quiz set syncs back to Moodle. This is dropped by decision (2026-11-20), because students play and are graded in SmartClass. Record it as a scope change.
 - **Game vs graded quizzes (M6):** only graded quizzes count toward M7 score trends and trigger M8's FR-820 restriction. Game quiz answers feed M7 topic mastery and participation, and M8 as a lower-weight signal, but never the at-risk score-decline rule.
-- **AI grading** of short answers is automatic and final (FR-616); the lecturer can override flagged scores (FR-617).
+- **AI grading** of short answers is automatic and final (FR-616).
