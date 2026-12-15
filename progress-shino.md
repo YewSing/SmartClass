@@ -667,3 +667,7 @@ Tests: lecturer unit 95/95; Playwright dashboard, live-session, desktop pass. NO
 - TEST-CHANGE: mobile/student/e2e/quiz-game.yaml - answer taps don't wait for the ticking clock to settle; same checks. `e2e_game.py` waits longer before each reveal and next question.
 - TEST-CHANGE: backend/tests/test_docs_report.py test_e2e_counts_match_the_flow_files - the report counts only Yew Sing's flows and specs, so Shino's are named, must exist, and are left out of the count.
 - TEST-CHANGE: mobile/lecturer/e2e-web/notifications.spec.js (bell, feed ...) - counts the 25 seeded notifications only, so the lecturer's own ones in the dev database don't fail it.
+
+### Shino's loop files are local only — 2026-12-16
+- Changed: the `shino-*` Claude commands and reviewer, `scripts/shino/` and their section in `CLAUDE.md` are no longer in git; Shino keeps them on her computer.
+- TEST-CHANGE: backend/tests/test_shino_loop_script.py (whole file) - it tests `scripts/shino/run-tasks.sh`, which is no longer in git.
