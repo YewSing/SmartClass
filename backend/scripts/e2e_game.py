@@ -62,8 +62,8 @@ QUESTIONS = [
      "topic": "Test levels", "explanation": "Unit testing checks one unit in isolation."},
 ]
 ACTOR_TIMEOUT_SECONDS = 15 * 60
-REVEAL_PAUSE_SECONDS = 6       # the reveal stays on the phone this long before the next question
-ANSWER_PAUSE_SECONDS = 8       # the sent answer stays on the phone this long before the reveal (a slow
+REVEAL_PAUSE_SECONDS = 15      # the reveal stays on the phone this long before the next question
+ANSWER_PAUSE_SECONDS = 20      # the sent answer stays on the phone this long before the reveal (a slow
                                # emulator needs a few seconds to check it before it turns into right/wrong)
 
 

@@ -62,7 +62,11 @@ appId: host.exp.exponent
       id: "game-clock"
     timeout: 60000
 - assertVisible: "Question 1 of 3"
-- tapOn: "Boundary value analysis"
+# The countdown never lets the screen settle, so the answer taps wait only briefly
+- tapOn:
+    text: "Boundary value analysis"
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
     visible: "Boundary value analysis, your answer"
     timeout: 10000
@@ -81,7 +85,10 @@ appId: host.exp.exponent
 - extendedWaitUntil:
     visible: "Question 2 of 3 · Choose one"
     timeout: 60000
-- tapOn: "Equivalence partitioning"
+- tapOn:
+    text: "Equivalence partitioning"
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
     visible: "Correct!"
     timeout: 60000
@@ -94,7 +101,10 @@ appId: host.exp.exponent
 - extendedWaitUntil:
     visible: "Question 3 of 3 · Choose one"
     timeout: 60000
-- tapOn: "System testing"
+- tapOn:
+    text: "System testing"
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
     visible: "Not quite"
     timeout: 60000

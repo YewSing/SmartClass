@@ -176,7 +176,7 @@ if port_busy "$EXPO_PORT"; then
 fi
 [ -d "$app_dir/node_modules" ] || (cd "$app_dir" && npm install --legacy-peer-deps --no-audit --no-fund) || exit 1
 
-expo_args=(start --port "$EXPO_PORT")
+expo_args=(start --go --port "$EXPO_PORT")   # --go: the apps also have expo-dev-client
 if ! adb shell pm list packages "$EXPO_GO" | grep -q "$EXPO_GO"; then
   echo "== Expo Go not installed; expo start --android will install it"
   expo_args+=(--android)
@@ -191,7 +191,7 @@ wait_for 300 "Expo Go install" sh -c "adb shell pm list packages $EXPO_GO | grep
 # --- open the app in Expo Go and run the flow --------------------------------
 echo "== opening $APP in Expo Go"
 adb reverse "tcp:$EXPO_PORT" "tcp:$EXPO_PORT" >/dev/null 2>&1 || true
-adb shell am force-stop "$EXPO_GO" >/dev/null 2>&1 || true
+adb shell pm clear "$EXPO_GO" >/dev/null 2>&1 || true   # the apps remember the sign-in; flows start signed out
 adb shell am start -a android.intent.action.VIEW -d "exp://127.0.0.1:$EXPO_PORT" "$EXPO_GO" >/dev/null
 
 if [ -f "$flow_setup" ]; then

@@ -52,11 +52,17 @@ appId: host.exp.exponent
     element:
       id: "dash-moodle"
     direction: DOWN
-    timeout: 20000
+    timeout: 90000
 - assertVisible: "Upcoming deadlines"
-- assertVisible: "Latest announcements"
-- assertVisible:
-    id: "dash-moodle-refreshed"
+- scrollUntilVisible:
+    element: "Latest announcements"
+    direction: DOWN
+    timeout: 90000
+- scrollUntilVisible:
+    element:
+      id: "dash-moodle-refreshed"
+    direction: DOWN
+    timeout: 90000
 - assertVisible:
     text: "Updated.*"
 - takeScreenshot: dash-moodle
@@ -65,7 +71,7 @@ appId: host.exp.exponent
 - scrollUntilVisible:
     element: "E2E room change"
     direction: UP
-    timeout: 20000
+    timeout: 90000
 - tapOn: "E2E room change"
 - extendedWaitUntil:
     visible: "Face enrolment"
@@ -81,7 +87,7 @@ appId: host.exp.exponent
     element:
       id: "home-course-card"
     direction: DOWN
-    timeout: 20000
+    timeout: 90000
 - assertVisible:
     id: "home-course-slot"
 - tapOn:

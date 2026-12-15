@@ -52,7 +52,7 @@ test.describe('at 1280 px', () => {
     await titles.last().scrollIntoViewIfNeeded()
     await page.mouse.wheel(0, 4000)
     await expect(item(page, 'E2E old 0')).toBeVisible()
-    await expect(titles).toHaveCount(25)
+    await expect(titles.filter({ hasText: 'E2E' })).toHaveCount(25)   // the lecturer may have notifications of their own
 
     // Opening one without a link marks it read and stays here
     await item(page, 'E2E general update').click()

@@ -8,6 +8,7 @@
 # Run: bash scripts/e2e-mobile.sh student interaction
 # Needs the local Moodle up (student4 signs in) and student4 already in SmartClass.
 # interaction.setup.sh starts course E2E038's class and the actor (lecturer + classmate via the API).
+# Taps that show a short message wait only briefly for the screen to settle, or the message is gone.
 appId: host.exp.exponent
 ---
 - extendedWaitUntil:
@@ -37,8 +38,12 @@ appId: host.exp.exponent
       id: "dash-live-join"
     timeout: 60000
 - takeScreenshot: live-home-join
-- tapOn:
-    id: "dash-live-join"
+# The always-open test class can be live too, so pick this flow's own class
+- scrollUntilVisible:
+    element: "Join the live class, E2E038"
+    direction: DOWN
+    timeout: 90000
+- tapOn: "Join the live class, E2E038"
 - extendedWaitUntil:
     visible: "Live class"
     timeout: 30000
@@ -58,9 +63,11 @@ appId: host.exp.exponent
 # Upvote the classmate's oldest question (once only). Questions is the last card, so the only
 # upvote button below that question's text is its own.
 - scrollUntilVisible:
-    element: "E2E: Is a heap always a complete tree\\?"
+    element:
+      text: "Upvote, 0 so far"
+      below: "E2E: Is a heap always a complete tree\\?"
     direction: DOWN
-    timeout: 30000
+    timeout: 90000
 - tapOn:
     text: "Upvote, 0 so far"
     below: "E2E: Is a heap always a complete tree\\?"
@@ -73,6 +80,7 @@ appId: host.exp.exponent
     element:
       id: "live-ask-input"
     direction: UP
+    timeout: 90000
 - tapOn:
     id: "live-ask-input"
 - inputText: "E2E student question about heaps"
@@ -81,13 +89,15 @@ appId: host.exp.exponent
     id: "live-ask-anon"
 - tapOn:
     id: "live-ask-send"
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
     visible: "Question sent anonymously"
     timeout: 20000
 - scrollUntilVisible:
     element: "You \\(anonymous\\).*"
     direction: DOWN
-    timeout: 20000
+    timeout: 90000
 - assertVisible: "Mine"
 # The lecturer (actor) marks it answered: the badge arrives live, no refresh
 - extendedWaitUntil:
@@ -118,13 +128,15 @@ appId: host.exp.exponent
 - scrollUntilVisible:
     element: "E2E: Which sort is stable\\?"
     direction: UP
-    timeout: 60000
+    timeout: 90000
 - assertNotVisible: "E2E: Earlier poll"
 # "Merge sort" is option 0 (by id: results bars show the same text while results are visible)
 - tapOn:
     id: "live-poll-option-0"
 - tapOn:
     id: "live-poll-vote"
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
     visible: "Vote sent"
     timeout: 20000
@@ -144,12 +156,15 @@ appId: host.exp.exponent
     element:
       id: "live-quick-input"
     direction: UP
+    timeout: 90000
 - tapOn:
     id: "live-quick-input"
 - inputText: "selfreference"
 - hideKeyboard
 - tapOn:
     id: "live-quick-send"
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
     visible: "Answer sent"
     timeout: 20000
@@ -165,24 +180,36 @@ appId: host.exp.exponent
     element:
       id: "live-react-thumbs_up"
     direction: DOWN
+    timeout: 90000
 - tapOn:
     id: "live-react-thumbs_up"
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
     visible: "Sent: Thumbs up"
     timeout: 20000
 # S38g: tap again to take it back, then send it once more
 - tapOn:
     id: "live-react-thumbs_up"
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
     visible: "Reaction taken back"
     timeout: 20000
 - tapOn:
     id: "live-react-thumbs_up"
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
     visible: "Thumbs up, on"
     timeout: 20000
 
 # "I don't understand" with a topic; the actor then ends the class
+- scrollUntilVisible:
+    element:
+      id: "live-confused-add-topic"
+    direction: DOWN
+    timeout: 90000
 - tapOn:
     id: "live-confused-add-topic"
 - tapOn:
@@ -191,6 +218,8 @@ appId: host.exp.exponent
 - hideKeyboard
 - tapOn:
     id: "live-confused"
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
     visible: "The lecturer can see the class is unsure.*"
     timeout: 20000
@@ -217,9 +246,11 @@ appId: host.exp.exponent
 - assertNotVisible:
     id: "live-ended"
 - scrollUntilVisible:
-    element: "E2E: Question after the reopen"
+    element:
+      text: "Upvote, 0 so far"
+      below: "E2E: Question after the reopen"
     direction: DOWN
-    timeout: 30000
+    timeout: 90000
 # Newest first, so its own button is the nearest one below its text (Maestro picks the closest);
 # the actor only ends the class once this exact question has the upvote
 - tapOn:

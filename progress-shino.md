@@ -7,10 +7,19 @@ Yew Sing's log is [PROGRESS.md](PROGRESS.md); never edit it. Test removals need 
 ## Blocked
 <!-- Format: - Sxx: <problem>, what was tried, what is needed. Remove the line when it's resolved. -->
 
+## Known limitations
+
+- The student Maestro flow `interaction` has not passed from start to finish (S90 entry).
+- Not measured: the speed targets NFR-43 to NFR-45, and the AI accuracy targets NFR-47 and NFR-48.
+- Phone push needs an Android development build (Expo Go can't receive it) and has no iOS setup. A push tapped while the app is closed opens the app, not the linked screen.
+- Moodle login waits for the announcements and deadlines snapshot, up to `MOODLE_SNAPSHOT_TIMEOUT_SECONDS` (8 s) when Moodle is slow.
+- A crash between the final failed SPeCTRUM post and its notification loses that notice.
+- Short-answer scores come from the AI; the lecturer can change them.
+- The administrator analytics, nickname, course leaderboard and past-question code is still in the API but not in the requirements.
+- The ERD image exports in `docs/diagrams/` are older than the diagram source, which has the M2, M5, M6 and M7 tables.
+
 ## Next
 <!-- Follow-up ideas found during tasks that are out of the current task's scope. -->
-
-- S20 (2026-12-13): Playwright `notifications.spec.js` "bell, feed, ..." fails on the dev DB because devlecturer has 16 real `at_risk.alert` notifications that `e2e_notifications.py seed` doesn't hide (expects 25 items, gets 41). Not caused by S20; make seed/clean set aside the user's existing notifications.
 
 - S66 `[~]` (2026-12-11): a native Windows PostgreSQL 18 service listens on port 5433 (every address), shadowing docker's `backend-db-1` (`5432→5433`), so the backend reaches a server where `smartclass` can't create databases: `check.sh`'s pytest step errors (1513 "permission denied to create database") and the web E2E backend can't start. Stop that service (or move one of them to another port), then run `cd mobile/lecturer && npm run e2e:web -- analytics.spec.js export.spec.js desktop.spec.js` and `bash scripts/check.sh`; tick S66 `[x]` if they pass. Maestro `export.yaml` is also worth one run on a phone.
 
@@ -647,3 +656,14 @@ Tests: lecturer unit 95/95; Playwright dashboard, live-session, desktop pass. NO
 
 ### S90 (part) — Shorter requirements — 2026-12-15
 - Changed (docs only): every FR of M2, M5, M6, M7 and NFR-40–60 is one short sentence (Shino's request). The details are in the use cases, `plan-shino.md` and `docs/interfaces.md`; S10 and S60 now list what they used to look up in FR-206 and FR-702. No numbers changed.
+
+### S90 — Docs refresh, and phone flows for S20, S67, S80 — 2026-12-16
+- Changed: `main` merged in; README (setup, background jobs, push), CLAUDE.md, `docs/interfaces.md`, `docs/requests-for-shino.md` and the ERD source cover M2, M5, M6 and M7; known limitations listed above. `google-services.json` and `.expo/` are out of git (EAS builds read the file variable `GOOGLE_SERVICES_JSON`, see README).
+- Tests: student Maestro `smoke`, `login`, `dashboard`, `notifications`, `quiz-graded`, `quiz-game`, `insights` pass, so S20, S67 and S80 are done. `interaction` has not passed from start to finish: on a slow emulator it misses 3-second messages or runs out of time at different steps. Every step up to "I don't understand" passed; the checks after the class ends did not run. S38, S38c, S38e, S38f and S38g stay `[~]`.
+- Other checks: check.sh 2088 passed; Moodle tests for announcements and the snapshot 2 passed; Android builds of both apps and the lecturer web build work. Lecturer Playwright: 51 passed, 2 failed in the full run; after the notifications fix both specs pass (5 of 5). The `analytics` failure (the range sheet stayed open) did not come back.
+- `scripts/e2e-mobile.sh`: opens Expo Go although the apps have `expo-dev-client`, and clears Expo Go's data first because the app remembers the sign-in.
+- TEST-CHANGE: mobile/student/e2e/dashboard.yaml - scrolls to "Latest announcements" and the "Updated" line before checking them (Home is longer now); same checks.
+- TEST-CHANGE: mobile/student/e2e/interaction.yaml - joins its own class E2E038 instead of the first live one, scrolls to the buttons it taps, waits longer for scrolling and less after taps that show a short message; same checks. `e2e_student_interaction.py` keeps the class ended for 60 s.
+- TEST-CHANGE: mobile/student/e2e/quiz-game.yaml - answer taps don't wait for the ticking clock to settle; same checks. `e2e_game.py` waits longer before each reveal and next question.
+- TEST-CHANGE: backend/tests/test_docs_report.py test_e2e_counts_match_the_flow_files - the report counts only Yew Sing's flows and specs, so Shino's are named, must exist, and are left out of the count.
+- TEST-CHANGE: mobile/lecturer/e2e-web/notifications.spec.js (bell, feed ...) - counts the 25 seeded notifications only, so the lecturer's own ones in the dev database don't fail it.

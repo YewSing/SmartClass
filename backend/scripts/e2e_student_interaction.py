@@ -68,7 +68,7 @@ POLL_OPTIONS = ["Merge sort", "Quick sort", "Heap sort"]
 ACTOR_TIMEOUT_SECONDS = 15 * 60
 # S38e: after the end the actor waits, reopens the class in its slot (same session id), the classmate
 # asks this, and once the student upvotes it the class ends again
-ENDED_PAUSE_SECONDS = 20
+ENDED_PAUSE_SECONDS = 60
 REOPEN_QUESTION = "E2E: Question after the reopen"
 
 
