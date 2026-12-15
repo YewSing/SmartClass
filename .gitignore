@@ -54,8 +54,6 @@ backend/eval/*
 .claude/logs/
 .claude/.stop-blocks
 .claude/.live-pass
-.claude/.live-pass-quiz
-.claude/.check-pass
 .claude/.loop.lock
 
 # Personal Moodle test accounts (real name + matric number) — never committed
@@ -64,19 +62,7 @@ backend/moodle/seed_config.local.json
 # Private documents (proposal, rubrics, FYP reports): names and matric numbers, never committed
 docs/private/
 
-# Firebase service-account private keys (FCM push); upload with `eas credentials`, never commit
-*firebase-adminsdk*.json
-
-# Firebase app config; EAS builds read it from the file variable GOOGLE_SERVICES_JSON
-google-services.json
-
-# Demo data manifest (backend/scripts/demo_data.py)
-backend/scripts/.demo_data.json
-
 # Codex backup tooling (local only)
 .codex/
 .agents/
 AGENTS.md
-
-# Expo local state (device ids, caches)
-.expo/

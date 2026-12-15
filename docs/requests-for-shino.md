@@ -51,9 +51,7 @@ Built in T44 (2026-11-13): `emit` exists, logs only, and raises `attendance.reco
 prefer a different one (e.g. with a priority level: urgent / important / general), say so here
 before T44 is built.
 
-**Status / reply:** done (Shino, 2026-12-15). `emit(event, user_ids, payload)` works as it is; the priority comes from
-the event type. All four events are delivered in the app, and the important ones also by push and email. Details are in
-`docs/interfaces.md` ("Module 2 notification events").
+**Status / reply:** open
 
 ---
 
@@ -69,114 +67,11 @@ student, rates, and consecutive absences, described in `docs/interfaces.md`.
 **Needed from M7:** read attendance through those functions instead of counting `AttendanceRecord`
 rows directly. Tell Yew Sing if M7 needs anything the interface doesn't give.
 
-**Status / reply:** accepted (Shino, 2026-11-21). The old `routers/analytics.py` was removed in
-plan-shino.md S02; the rebuilt M7 (S60) reads attendance only through `attendance_read`.
-
----
-
-## Note for Yew Sing — M2 hook in Moodle login (FR-203) — 2026-11-22
-
-Shino's S16 adds two small, additive changes to M1 so the dashboard can show Moodle announcements
-and deadlines (FR-203): `MoodleProfile.moodle_token` (the user's own token, hidden from `repr`, set
-in `moodle_auth.authenticate`) and one call in `POST /auth/moodle-login` after its commit,
-`moodle_snapshot.refresh_on_login(user.id, profile)`, which clears the token and never raises. Login
-behaviour is unchanged (your `test_moodle_login.py` passes unchanged). `configure_moodle.php` also
-allows `mod_forum_get_forums_by_courses`, `mod_forum_get_forum_discussions`,
-`core_calendar_get_calendar_events` and `mod_forum_add_discussion` in the `smartclass` service. Details in `docs/interfaces.md`.
-
-**Status / reply:** open (for information)
-
----
-
-## Note for Yew Sing — End class / +15 min moved to the lecturer Dashboard — 2026-11-22
-
-On Shino's instruction, the live session screen (`AttendanceDetail.jsx`, your T38) no longer has End class / +15 min: they are on the lecturer Dashboard's session card (`home-session-end`, `home-session-end-confirm`, `home-session-extend`), calling the same `doCloseSession` / `doExtendSession`. The card also drops its Live session button once a class is open; the Attendance card on Home opens the live screen. Your `e2e-web/live-session.spec.js`, `e2e/live-session.yaml` and `e2e/flag-alert.yaml` now press the Home buttons with the same checks (details in progress-shino.md TEST-CHANGE lines). FR-315 behaviour is unchanged.
-
-**Status / reply:** open (for information)
-
----
-
-## Note for Yew Sing — one class slot = one session (M3 change) — 2026-11-23
-
-On Shino's instruction (plan-shino.md S38a), M3 now treats one timetable slot as one class session:
-
-- `session_schedule.start_now`: inside today's slot (from the early-open time until the scheduled end, or the session's `ends_at` if later), Start now on an ended session of that slot (`closed` / `needs_confirmation`; the `schedule` row first, else the newest `manual` row started in the slot) **reopens it** instead of adding a `manual` row: same id, `closed_at` cleared, records kept, `starts_at` kept (Late still counts from the class start), `ends_at` = the later of its current value and the scheduled end (or now + duration), audit `SESSION_REOPEN`. The Moodle sync state is cleared while it runs (`moodle_session_id` kept); the next close marks Absent again and queues the sync once, so Moodle gets the changed marks in the same Moodle session. Outside the slot, on another day, or for a class without a schedule nothing changes.
-- `attendance_service.mark_present`: in an open session, the Absent a close wrote (no detection, no override, no flag, same test as `attendance_flags._absent_from_close`) becomes Present/Late on recognition and returns `was_new=True` (so the usual broadcasts fire). Overrides and flags are never changed. `recognition_service.recognise_frame` no longer counts such an Absent as "already recorded", and `attendance_flags.create_flag` lets that student flag (`confirm_flag` already accepted it).
-- `start_now` checks again for an open session after locking the slot's rows, so two Start now calls at once can't open two sessions.
-- Tests: new `tests/test_session_reopen.py`. Three of your tests needed a *second* session the same day (`test_char_sessions::test_closed_occurrence_can_be_reopened`, `test_char_attendance::test_occurrence_csv_export_with_date_range`, `test_attendance_statuses::test_occurrence_export_letters_and_rate`); on a Monday 07:45–10:00 they would now get the reopened one, so they pin Start now to 23:00 today. Expectations are unchanged (TEST-CHANGE lines in progress-shino.md).
-
-**Status / reply:** open (for information)
-
----
-
-## Note for Yew Sing — quiz read interface for Module 8 (FR-820–FR-824) — 2026-11-26
-
-**FR-820–FR-824 can now use Module 6:** `app/services/quiz_read.py` (S47; `docs/interfaces.md` "Quiz read interface for Modules 7 and 8"). M8 is unchanged; the stub `kb/integrations.get_active_attempt` is yours to replace.
-
-- FR-820: `await quiz_read.has_active_graded_attempt(db, student_id, course_id)` → bool. Your stub has no `db` parameter, but both its callers (`assistant.py`, `chat_tools.py`) only test it for None. It is false from the deadline on; game quizzes never count.
-- FR-821–FR-823: `quiz_read.student_answers(db, student_id, course_id, audience="student")`: the student's answers with topic, source (file + page/slide), quiz type, the correct answer and the explanation. `audience="student"` leaves out what the lecturer hasn't released (FR-616, NFR-41), so anything a student will see must use it.
-- FR-824: `quiz_read.course_answers(db, course_id)`: the whole class, for lecturers only.
-- They check no permissions (NFR-04): check the caller first, as with `attendance_read`.
-
 **Status / reply:** open
 
 ---
 
-## Note for Yew Sing — the Analytics Export sheet also offers analytics categories — 2026-12-11, updated 2026-12-13
-
-FYI, no request. On Shino's instruction (plan-shino.md S66), the Analytics top bar's Export now opens one sheet (`components/AnalyticsExportSheet.jsx`) with two parts: your attendance report first, with the same "Export Attendance" title, summary, Android save-folder row and "Export CSV" button, calling the context's `exportCsv` exactly as `ExportModal` does (now with one line under the title: "The per-student, per-class attendance report"); and "Analytics", M7 categories with checkboxes (All, Students summary, Attendance, Participation, Quizzes, At risk). One ticked category downloads its CSV; two or more download one Excel file (`.xlsx`, new endpoint `analytics/export.xlsx`, `openpyxl` added to `backend/requirements.txt`). The per-tab "<Tab> CSV" buttons are gone. Your export code (`exportCsv`, `exportOccurrenceCsv`, `saveCsv`, `ExportModal`) is unchanged; the Excel file is saved by a new `services/saveXlsx.js`, which reuses the save folder your `saveCsv.js` remembers (its `csv_save_folder` key, read only). `e2e-web/export.spec.js` / `e2e/export.yaml` are unchanged.
-
-**Status / reply:** open (for information)
-
----
-
-## Note for Yew Sing — shared layout changes in both apps — 2026-12-14
-
-FYI, no request. On Shino's instruction (plan-shino.md S20), some shared pieces changed, which also shows on your screens:
-- `components/Topbar.jsx` (both apps): no empty space where the back button would be when a page has none, and no empty space on the right without a right-hand item; title 17 px like the Profile/Attendance headers. Props are unchanged.
-- Lecturer browser layout: pages now fill the width beside the side navigation (`useStackOptions` no longer sets a 960 px centred column; `CONTENT_MAX_WIDTH` is gone from `hooks/useWideLayout.js`).
-- Bottom tab bars (both apps) always show the label under the icon (`tabBarLabelPosition: 'below-icon'`).
-- `LecturerAssistant.jsx`: the top bar has a subtitle ("Ask your course materials and prepare for class"); nothing else changed there.
-- `scripts/e2e-mobile.sh` and the Playwright backend set `MOODLE_SNAPSHOT_REFRESH_INTERVAL_SECONDS=0` (M2's scheduled SPeCTRUM refresh stays off in E2E runs).
-
-## Note for Yew Sing — notification calls added to three of your routes — 2026-12-14
-
-FYI, no request. On Shino's instruction (plan-shino.md S10), the R1 events are now raised: one line each, right after your existing `write_log`/`announce` call, calls `app/services/notifications/hooks.py`, which sends the notification only after the request commits (nothing changes on a rollback, and a notification failure never fails the request):
-- `routers/attendance_flags.py` `flag_not_recognised` → `attendance.flagged` to the class's lecturer;
-- `routers/student_face.py` (the submission that goes to `pending_review`) → `face_enrolment.pending_review` to the lecturers who teach the student;
-- `routers/face_verification.py` `approve` / `reject` → `face_enrolment.result` to the student.
-Your logic, responses and tests are unchanged.
-
-## Note for Yew Sing — the student app stays signed in after a reload — 2026-12-14
-
-FYI, no request. On Shino's instruction, the student app now restores a stored session at start-up the same way your lecturer app does (`src/services/session.js` + a `restoring` spinner in `StudentContext`/`AppNavigator`, `getStudent()` now also returns `roleKey`). Before, a web reload or a phone restart always showed Login although the tokens were kept. Login/logout themselves are unchanged.
-
-## Note for Yew Sing — 48 dp touch areas in shared components — 2026-12-15
-
-FYI, no request. On Shino's instruction (NFR-27), tappable parts shared by both apps now have a touch area of at least 48 x 48 dp: the `Topbar` back button, `NotificationBell`, and the Home profile button and "+15 min" / "End class" buttons in the lecturer app. Props and behaviour are unchanged; your own screens were not resized. Also, the student quiz result opens a question's source with your `openCitation` and `AssistantPdf` screen, which is now registered in the Home and Quiz stacks too; neither was changed.
-
 ## Open issue already raised
 
-- `GET /lecturer/analytics` (M7) lets any lecturer read any class's analytics (NFR-04, FR-714).
-  Reply (Shino, 2026-11-21): the endpoint was removed in plan-shino.md S02; the rebuilt class
-  views (S61) check `ensure_teaches_occurrence` (FR-714).
-
-## Note for Yew Sing — requirement numbers of Modules 2 and 6 changed — 2026-12-15
-
-FYI, no request. Removed requirements left gaps, so the numbers were closed up: FR-615 → 614, 616 → 615, 618 → 616, 619 → 617, 620 → 618 (the answers interface for your Module 8), 621 → 619, and NFR-44–61 → NFR-43–60. FR-204 is now a course's Moodle page in the app. FR-609 and your own FRs and NFRs are unchanged.
-
-## Note for Yew Sing — merge of Modules 2, 5, 6 and 7 — 2026-12-15
-
-After pulling `main`:
-
-1. `cd backend && pip install -r requirements.txt` (new: `openpyxl`), then `alembic upgrade head`.
-2. Run `npm install --legacy-peer-deps` in `mobile/student` and `mobile/lecturer`.
-3. Run `backend/moodle/scripts/setup.sh` again, so the Moodle service allows the forum and calendar functions.
-4. Optional: the `SMTP_*` settings for email (README step 3). Everything starts without them.
-
-Two things in your AP2 files:
-- `docs/diagrams/build_lucid.py` now places the 26 new tables on the ERD, and the import file is rebuilt. The PNG
-  exports are still the old ones: export the ERD and architecture pages from Lucidchart again if you need current pictures.
-- `test_docs_report.py` counts only your flows and specs (your report's 16 and 11 are unchanged); Shino's are listed in the test.
-
-**Status / reply:** open (for information)
+- `GET /lecturer/analytics` (M7) lets any lecturer read any class's analytics (NFR-04). Details
+  and the suggested fix are under Module 7 in `docs/requirements/functional-requirements.md`.

@@ -1,11 +1,7 @@
-import {
-  apiCall, apiUpload, setToken, clearToken, setRefreshToken, clearRefreshToken, getToken, getRefreshToken,
-} from './client'
+import { apiCall, apiUpload, setToken, clearToken, setRefreshToken, clearRefreshToken } from './client'
 import { enrolmentParts } from './faceEnrolment'
 import { toCourseView } from './attendance'
-import { coursesFromClasses } from './insights'
-import { registerPush, unregisterPush } from './pushRegistration'
-import { pushEnv } from './pushDevice'
+import { PART_SUMMARY, PARTICIPATION_GROUPS, SESSION_PERFS } from '../data/mockData'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -42,7 +38,6 @@ export const login = async (username, password) => {
 export const getStudent = async () => {
   const u = await apiCall('GET', '/auth/me')
   return {
-    roleKey: u.role,
     name: u.name,
     email: u.email,
     initials: initials(u.name),
@@ -54,126 +49,7 @@ export const getStudent = async () => {
 }
 
 
-// The phone's push token is removed first, while the request can still sign in (FR-212). After an
-// expired session there is no token left: the DELETE is skipped (its 401 would sign out again) and
-// the phone keeps the push token, so the next sign-in here registers it for whoever signs in.
-export const logout = async () => {
-  if (getToken() || getRefreshToken()) {
-    await unregisterPush({ store: pushEnv.store, deleteToken: deletePushToken })
-  }
-  clearToken(); clearRefreshToken()
-}
-
-// ─── Dashboard (Module 2: FR-201, FR-203) ─────────────────────────────────────
-
-export const getDashboard = () => apiCall('GET', '/student/me/dashboard')
-// A course's SPeCTRUM main page: visible sections and modules
-export const getMoodleCourse = (courseId) => apiCall('GET', `/student/me/courses/${encodeURIComponent(courseId)}/moodle`)
-export const moodleFilePath = (courseId, moduleId) =>
-  `/student/me/courses/${encodeURIComponent(courseId)}/moodle/files/${encodeURIComponent(moduleId)}`
-
-// ─── Notifications (Module 2: FR-208–FR-214) ──────────────────────────────────
-
-export const getNotifications = (cursor = null, limit = 20) =>
-  apiCall('GET', `/notifications?limit=${limit}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`)
-
-export const markNotificationRead = (id) => apiCall('POST', `/notifications/${id}/read`)
-
-export const markAllNotificationsRead = () => apiCall('POST', '/notifications/read-all')
-
-export const sendTestNotification = () => apiCall('POST', '/notifications/test')
-
-export const getNotificationPrefs = () => apiCall('GET', '/me/notification-preferences')
-
-export const updateNotificationPrefs = (body) => apiCall('PUT', '/me/notification-preferences', body)
-
-export const registerPushToken = (token, platform) => apiCall('POST', '/me/push-tokens', { token, platform })
-
-export const deletePushToken = (token) => apiCall('DELETE', `/me/push-tokens/${encodeURIComponent(token)}`)
-
-// After sign-in: register this phone for push (never throws; skipped where push can't work)
-export const registerForPush = () => registerPush({ ...pushEnv, sendToken: registerPushToken })
-
-// ─── Live class interaction (Module 5: FR-501–FR-519) ─────────────────────────
-// Keyed to the attendance (class) session id; every write is refused (409) once the class ends.
-
-export const getInteraction = (sessionId) => apiCall('GET', `/interaction/${sessionId}`)
-
-export const getInteractionQuestions = (sessionId) => apiCall('GET', `/interaction/${sessionId}/questions`)
-
-export const askQuestion = (sessionId, text, anonymous) =>
-  apiCall('POST', `/interaction/${sessionId}/questions`, { text, anonymous: !!anonymous })
-
-export const upvoteQuestion = (sessionId, questionId) =>
-  apiCall('POST', `/interaction/${sessionId}/questions/${questionId}/upvote`)
-
-export const getInteractionPolls = (sessionId) => apiCall('GET', `/interaction/${sessionId}/polls`)
-
-export const votePoll = (sessionId, pollId, optionIds) =>
-  apiCall('POST', `/interaction/${sessionId}/polls/${pollId}/vote`, { option_ids: optionIds })
-
-export const getQuickQuestions = (sessionId) => apiCall('GET', `/interaction/${sessionId}/quick-questions`)
-
-export const answerQuickQuestion = (sessionId, quickId, text) =>
-  apiCall('POST', `/interaction/${sessionId}/quick-questions/${quickId}/answer`, { text })
-
-export const sendReaction = (sessionId, kind) =>
-  apiCall('POST', `/interaction/${sessionId}/reactions`, { kind })
-
-export const cancelReaction = (sessionId) => apiCall('DELETE', `/interaction/${sessionId}/reactions`)
-
-export const pressConfusion = (sessionId, topic) =>
-  apiCall('POST', `/interaction/${sessionId}/confusion`, topic ? { topic } : {})
-
-export const cancelConfusion = (sessionId) => apiCall('DELETE', `/interaction/${sessionId}/confusion`)
-
-// What this student has on right now: { reaction, confused, topic }
-export const getMySignals = (sessionId) => apiCall('GET', `/interaction/${sessionId}/my-signals`)
-
-// The student's own questions across classes, newest first (S36)
-export const getMyQuestions = (before = null, limit = 50) =>
-  apiCall('GET', `/student/me/questions?limit=${limit}${before != null ? `&before=${before}` : ''}`)
-
-// ─── Quizzes (Module 6: FR-607, FR-608, FR-616) ───────────────────────────────
-// The server times every attempt; a 409 means time is up (or the quiz isn't open).
-
-export const getMyQuizzes = () => apiCall('GET', '/student/me/quizzes')
-
-// Start (201) or resume (200) the one graded attempt
-export const startQuizAttempt = (quizId) => apiCall('POST', `/student/me/quizzes/${quizId}/attempt`)
-
-export const getQuizAttempt = (quizId) => apiCall('GET', `/student/me/quizzes/${quizId}/attempt`)
-
-// body: { option_index } or { text }; null clears
-export const saveQuizAnswer = (quizId, questionId, body) =>
-  apiCall('PUT', `/student/me/quizzes/${quizId}/attempt/answers/${questionId}`, body)
-
-// Per-question timer: done with this question (after the last one the attempt is submitted)
-export const nextQuizQuestion = (quizId, questionId) =>
-  apiCall('POST', `/student/me/quizzes/${quizId}/attempt/next`, { question_id: questionId })
-
-export const submitQuizAttempt = (quizId) => apiCall('POST', `/student/me/quizzes/${quizId}/attempt/submit`)
-
-export const getQuizResult = (quizId) => apiCall('GET', `/student/me/quizzes/${quizId}/result`)
-
-// Live game (S48/S49, played in S52). Every call answers with the student's own state of the game;
-// 404 before the lecturer starts it.
-export const getMyGame = (quizId) => apiCall('GET', `/student/me/quizzes/${quizId}/game`)
-export const joinGame = (quizId) => apiCall('POST', `/student/me/quizzes/${quizId}/game/join`)
-// body: { option_index } or { text }; the first answer stands
-export const answerGame = (quizId, questionId, body) =>
-  apiCall('PUT', `/student/me/quizzes/${quizId}/game/answers/${questionId}`, body)
-export const getMyGameLeaderboard = (quizId) => apiCall('GET', `/student/me/quizzes/${quizId}/game/leaderboard`)
-// Every question of the finished game with the right answer and the student's own
-export const getMyGameReview = (quizId) => apiCall('GET', `/student/me/quizzes/${quizId}/game/review`)
-
-// ─── Insights (Module 7, S67) ────────────────────────────────────────────────
-
-// The student's own courses (one per course, from their classes) and their own insights in one (FR-705)
-export const getInsightCourses = async () => coursesFromClasses(await apiCall('GET', '/classes'))
-export const getMyInsights = (courseId, { from, to } = {}) =>
-  apiCall('GET', `/student/me/insights?course_id=${encodeURIComponent(courseId)}${
-    from && to ? `&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}` : ''}`)
+export const logout = async () => { clearToken(); clearRefreshToken() }
 
 // ─── Classes ──────────────────────────────────────────────────────────────────
 
@@ -182,7 +58,6 @@ export const getEnrolledClasses = async () => {
   const ACCENT_COLORS = ['#0E6FBF', '#7C3AED', '#E03A3A', '#12A564']
   return list.map((c, i) => ({
     id: c.id,
-    courseId: c.course_id,
     code: c.course_code,
     name: c.course_name,
     type: c.type,
@@ -275,3 +150,12 @@ export const submitFaceEnrolment = (selfies, card, submitAnyway = false) =>
     for (const [name, value] of enrolmentParts(selfies, card, submitAnyway)) form.append(name, value)
     return form
   })
+
+// ─── Mocked (Module 3/4 — participation/quiz)─────────────────────────────────
+
+const delay = (ms) => new Promise(res => setTimeout(res, ms))
+
+export const getParticipationSummary = async () => { await delay(200); return PART_SUMMARY }
+export const getParticipationGroups  = async () => { await delay(300); return PARTICIPATION_GROUPS }
+export const getSessionPerf = async (perfKey) => { await delay(200); return SESSION_PERFS[perfKey] ?? null }
+export const sendPasswordReset = async () => { await delay(400); return { success: true } }
