@@ -644,3 +644,6 @@ Tests: lecturer unit 95/95; Playwright dashboard, live-session, desktop pass. NO
 ### S90 (part) — Requirement numbers closed up — 2026-12-15
 - Changed: the gaps left by removed requirements are closed. FR-219 → 204, FR-615 → 614, 616 → 615, 618 → 616, 619 → 617, 620 → 618, 621 → 619; NFR-44–61 → NFR-43–60. Every reference in the docs, plan, code comments and this log follows the new numbers, except the 2026-12-15 entries above about the removals. Comments only in code; no behaviour change.
 - Tests: check.sh 2051 passed; one live M6 test (`test_refine_with_only_the_material`) hit the AI provider's per-minute limit (429) and passed when run again on its own.
+
+### S90 (part) — Shorter requirements — 2026-12-15
+- Changed (docs only): every FR of M2, M5, M6, M7 and NFR-40–60 is one short sentence (Shino's request). The details are in the use cases, `plan-shino.md` and `docs/interfaces.md`; S10 and S60 now list what they used to look up in FR-206 and FR-702. No numbers changed.

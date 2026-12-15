@@ -246,7 +246,7 @@ Use case IDs follow the module: UC-2xx = Module 2, UC-5xx = Module 5, and so on.
 - **Postconditions:** A saved draft quiz with draft questions exists.
 
 **Main Flow:**
-1. Lecturer taps Create quiz, then Draft with AI. The lecturer picks the class, level and materials and types a prompt, for example "game quiz, 10 MCQ and 2 short-answer on week 5 slides, 20 seconds per question". (FR-601).
+1. Lecturer taps Create quiz, then Draft with AI. The lecturer picks the class, level and materials and types a prompt, for example "game quiz, 10 MCQ and 2 short-answer on week 5 slides, 20 seconds per question" (FR-601).
 2. System reads the quiz details from the prompt and fills the settings (FR-601).
 3. System drafts the questions from the materials through Module 8's retrieval (FR-602, FR-814). It may add extended questions, unless the lecturer said to use only the material.
 4. System labels each question "from material" or "extended", tags it with topic and source page or slide, and writes an explanation of the correct answer (FR-602, FR-603).
