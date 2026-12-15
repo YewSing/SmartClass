@@ -67,6 +67,9 @@ docs/private/
 # Firebase service-account private keys (FCM push); upload with `eas credentials`, never commit
 *firebase-adminsdk*.json
 
+# Firebase app config; EAS builds read it from the file variable GOOGLE_SERVICES_JSON
+google-services.json
+
 # Demo data manifest (backend/scripts/demo_data.py)
 backend/scripts/.demo_data.json
 

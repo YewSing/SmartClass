@@ -156,8 +156,9 @@ materials), and an admin can run the Moodle sync from the admin area.
 
 - **Email:** set the `SMTP_*` lines above. `EMAIL_LINK_BASE_URL` adds a link to each email.
 - **Phone push (Android):** Expo Go cannot receive push, so install a development build from the app's folder
-  (`eas build --profile development --platform android`; the Firebase key is uploaded once with
-  `eas credentials`). Without it, notifications still show in the app.
+  (`eas build --profile development --platform android`). `google-services.json` is not in git: download it from
+  Firebase into the app's folder and add it once as the EAS file variable `GOOGLE_SERVICES_JSON`. The server key is uploaded once with
+  `eas credentials`. Without it, notifications still show in the app.
 - **Announcements in Moodle, deadlines:** run `backend/moodle/scripts/setup.sh` again after pulling, so
   the Moodle service allows the forum and calendar functions.
 - **AI quizzes:** use the same `LLM_*` settings and indexed course materials as the AI assistant.
