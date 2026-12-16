@@ -1,7 +1,7 @@
 # Use Cases: Module 8 — Personalized Learning (AI Learning Assistant)
 
 **Module:** 8 | **Owner:** Yew Sing
-**Requirements:** FR-801–FR-816 (FR-820–FR-824 deferred until Module 6 exists), NFR-08, NFR-09, NFR-14, NFR-15, NFR-18, NFR-19, NFR-21, NFR-28
+**Requirements:** FR-801–FR-816, FR-820–FR-824 (over Module 6's `quiz_read`), NFR-08, NFR-09, NFR-14, NFR-15, NFR-18, NFR-19, NFR-21, NFR-28
 
 ---
 
@@ -41,7 +41,7 @@
 
 **Alternative Flows:**
 - *Not covered by the materials:* the answer comes from general knowledge and is labelled "Not from your course materials" (FR-806, NFR-19).
-- *Student has an active graded quiz in this course:* refuse (FR-820, deferred until M6).
+- *Student has an active graded quiz in this course:* refuse (FR-820). Weak topics come back empty and "explain" is refused (423) too.
 
 **Exception Flows:**
 - *LLM error or timeout:* show "The assistant is unavailable, try again"; the question is not lost (NFR-21).
@@ -114,10 +114,10 @@
 
 ---
 
-## Deferred — after Module 6 (quiz) is available
+## Quiz-based help (FR-820–FR-824; backend T109, screens T110/T111)
 
 - **UC-807 Weak-area recommendations** (FR-821, FR-822): after a quiz, the system works out each student's weak topics from their wrong answers and recommends material sections (and external resources).
 - **UC-808 Explain a wrong answer** (FR-823).
 - **UC-809 Class-level most-missed topics for the lecturer** (FR-824).
 
-These need M6 quiz results tagged with topic or source material. The interface will be agreed with the M6 owner when M6 exists.
+They read Module 6 through `app/services/quiz_read.py` (docs/interfaces.md): a student only ever sees quizzes whose marks and answers the lecturer has released. Weak topics: under 70% right (a game answer weighs half) with at least one graded or two game questions missed; sections come from the course search. FR-824 lists only what at least two students missed, with counts and no names.

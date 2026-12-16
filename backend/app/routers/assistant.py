@@ -14,7 +14,8 @@ from app.models.class_ import ClassOccurrence, Course, Enrollment
 from app.models.knowledge import MAT_INDEXED, KbMaterial
 from app.models.user import Lecturer, Student, User
 from app.schemas.assistant import (
-    AssistantCourseOut, BeforeClassOut, ChatToolCreate, MaterialOut, MessageCreate, MessageOut,
+    AssistantCourseOut, BeforeClassOut, ChatToolCreate, ClassMissedOut, ExplainAnswerOut, MaterialOut,
+    MessageCreate, MessageOut, WeakTopicsOut,
     PracticeScore, SessionCreate,
     SessionOut, SessionRename,
     SyncOut, TrendsOut, YoutubeCreate, YoutubeOut,
@@ -23,6 +24,9 @@ from app.services.kb import trends
 from app.services.kb.assistant import answer_question
 from app.services.kb.before_class import before_class_summary
 from app.services.kb.chat_tools import run_chat_tool
+from app.services.kb.assistant import QUIZ_LOCK_MESSAGE
+from app.services.kb.integrations import quiz_locked
+from app.services.kb.quiz_feedback import AnswerNotFound, class_missed, explain_answer, weak_topics
 from app.services.kb.llm import LLMMalformedOutput, LLMUnavailable
 from app.services.kb.moodle_client import MoodleClient, MoodleError
 from app.services.kb.sync import sync_course
@@ -417,3 +421,43 @@ async def before_class(course_id: int, db: AsyncSession = Depends(get_db),
         return await before_class_summary(db, course)
     except LLMUnavailable as exc:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc))
+
+
+# ── learning help from quiz results (FR-820 to FR-824) ────────────────────────
+
+@router.get("/student/assistant/courses/{course_id}/weak-topics", response_model=WeakTopicsOut)
+async def my_weak_topics(course_id: int, db: AsyncSession = Depends(get_db), user: User = Depends(_student_only)):
+    """The student's weak topics from their released quiz answers, each with the material sections to study
+    (FR-821, FR-822). Empty while a graded quiz of the course runs (FR-820)."""
+    student = await _student(db, user)
+    course = await _enrolled_course(db, student.id, course_id)
+    if await quiz_locked(db, student.id, course.id):
+        return WeakTopicsOut(course_id=course.id, topics=[])
+    return WeakTopicsOut(course_id=course.id, topics=[asdict(t) for t in await weak_topics(db, student.id, course.id)])
+
+
+@router.post("/student/assistant/courses/{course_id}/quizzes/{quiz_id}/questions/{question_id}/explain",
+             response_model=ExplainAnswerOut)
+async def explain_my_answer(course_id: int, quiz_id: int, question_id: int, db: AsyncSession = Depends(get_db),
+                            user: User = Depends(_student_only)):
+    """Why the student's answer to a released quiz question was wrong, cited from the materials (FR-823)."""
+    student = await _student(db, user)
+    course = await _enrolled_course(db, student.id, course_id)
+    if await quiz_locked(db, student.id, course.id):
+        raise HTTPException(status.HTTP_423_LOCKED, QUIZ_LOCK_MESSAGE)
+    try:
+        return await explain_answer(db, student.id, course, quiz_id, question_id)
+    except AnswerNotFound:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No wrong answer of yours to this question can be shown")
+    except LLMUnavailable as exc:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc))
+
+
+@router.get("/lecturer/assistant/courses/{course_id}/most-missed", response_model=ClassMissedOut)
+async def most_missed(course_id: int, db: AsyncSession = Depends(get_db), user: User = Depends(_lecturer_or_admin)):
+    """The topics and questions the class most often gets wrong, with the sections to revisit (FR-824).
+    Counts only, no names."""
+    course = await _course_for_staff(db, user, course_id)
+    data = await class_missed(db, course.id)
+    return ClassMissedOut(course_id=course.id, topics=[asdict(t) for t in data["topics"]],
+                          questions=[asdict(q) for q in data["questions"]])

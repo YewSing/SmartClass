@@ -1,29 +1,23 @@
 """Interfaces shared with other modules (see the FYP2 plan doc, "Shared interfaces").
 
 Functions provided BY Module 8 to others live in search.py (search_materials) and here
-(list_course_topics, get_confusion_topics). Functions Module 8 needs FROM Module 6
-(quiz, owned by Shino) are stubs here until the quiz backend exists.
+(list_course_topics, get_confusion_topics). Module 8 reads Module 6
+(quiz, owned by Shino) through `app.services.quiz_read` (docs/interfaces.md).
 """
 from dataclasses import dataclass
 from datetime import datetime
 
+from sqlalchemy.ext.asyncio import AsyncSession
 
-# ── Needed from Module 6 (Quiz) ── STUB until the quiz backend exists ─────────
-
-@dataclass
-class ActiveAttempt:
-    attempt_id: int
-    quiz_id: int
-    question_texts: list[str]
+from app.services import quiz_read
 
 
-async def get_active_attempt(student_id: int, course_id: int) -> ActiveAttempt | None:
-    """The student's open graded quiz attempt in this course, if any.
+# ── Needed from Module 6 (Quiz) ──────────────────────────────────────────────
 
-    While one exists, the assistant refuses to answer for that course (quiz lock).
-    TODO(M6): replace with a query on quiz_attempts once Shino's tables exist.
-    """
-    return None
+async def quiz_locked(db: AsyncSession, student_id: int | None, course_id: int) -> bool:
+    """FR-820: the student is taking a graded quiz of this course right now, so the assistant refuses
+    course help for it. Lecturers' chats (no student id) are never locked. Game quizzes never lock."""
+    return student_id is not None and await quiz_read.has_active_graded_attempt(db, student_id, course_id)
 
 
 # ── Provided to Module 6 / Module 7 ── sample data until implemented ─────────

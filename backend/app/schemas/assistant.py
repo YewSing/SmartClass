@@ -188,3 +188,74 @@ class YoutubeOut(BaseModel):
     enabled: bool                 # False when YOUTUBE_API_KEY is not configured
     videos: list[YoutubeVideo] = []
     keywords: list[str] = []
+
+
+# ── Learning help from quiz results (FR-821 to FR-824) ───────────────────────
+
+class MaterialSection(BaseModel):
+    """A course material section to study; the same fields as a Citation, so the apps open it alike."""
+    n: int
+    material_id: int
+    title: str
+    section: Optional[str] = None
+    location: str
+    location_type: str
+    location_start: int
+    location_end: int
+    snippet: str
+
+    @computed_field
+    @property
+    def file_url(self) -> str:
+        return f"/student/assistant/materials/{self.material_id}/file"
+
+
+class WeakTopicOut(BaseModel):
+    topic: str
+    missed: int
+    answered: int
+    correct_rate: float
+    missed_questions: list[str] = []
+    sections: list[MaterialSection] = []
+
+
+class WeakTopicsOut(BaseModel):
+    course_id: int
+    topics: list[WeakTopicOut] = []
+
+
+class ExplainAnswerOut(BaseModel):
+    quiz_id: int
+    question_id: int
+    question_text: str
+    your_answer: Optional[str] = None
+    correct_answer: Optional[str] = None
+    content: str
+    citations: list[Citation] = []
+    source_type: str
+
+
+class MissedTopicOut(BaseModel):
+    topic: str
+    students_missed: int
+    students_answered: int
+    wrong_rate: float
+    sections: list[MaterialSection] = []
+
+
+class MissedQuestionOut(BaseModel):
+    quiz_id: int
+    quiz_title: str
+    question_number: int
+    question_text: str
+    topic: Optional[str] = None
+    correct_answer: Optional[str] = None
+    wrong: int
+    answered: int
+    wrong_rate: float
+
+
+class ClassMissedOut(BaseModel):
+    course_id: int
+    topics: list[MissedTopicOut] = []
+    questions: list[MissedQuestionOut] = []

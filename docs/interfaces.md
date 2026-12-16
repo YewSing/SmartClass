@@ -1316,4 +1316,16 @@ No matric no, name or student id in the reply. Every indicator carries `enough_d
 | a student's answers per question, with the topic, source and whether they were right (FR-821–FR-823) | `student_answers` |
 | the whole class's answers, for lecturers (FR-824) | `course_answers` |
 
-They are described under "Quiz read interface for Modules 7 and 8" above. Module 8 does not call them yet.
+They are described under "Quiz read interface for Modules 7 and 8" above. Module 8 calls them since T109
+(`app/services/kb/integrations.quiz_locked`, `app/services/kb/quiz_feedback.py`), always with `audience="student"`
+for what a student sees, after checking enrolment / teaching (NFR-04):
+
+| Endpoint | Who | Returns |
+|---|---|---|
+| `GET /student/assistant/courses/{course_id}/weak-topics` (FR-821, FR-822) | enrolled student | `{course_id, topics: [{topic, missed, answered, correct_rate, missed_questions, sections}]}`; `[]` while a graded quiz of the course runs |
+| `POST /student/assistant/courses/{course_id}/quizzes/{quiz_id}/questions/{question_id}/explain` (FR-823) | enrolled student | `{quiz_id, question_id, question_text, your_answer, correct_answer, content, citations, source_type}`; 404 unless it is the student's own released wrong answer; 423 during a graded quiz; 503 LLM down |
+| `GET /lecturer/assistant/courses/{course_id}/most-missed` (FR-824) | the course's lecturer, admin | `{course_id, topics: [{topic, students_missed, students_answered, wrong_rate, sections}], questions: [{quiz_id, quiz_title, question_number, question_text, topic, correct_answer, wrong, answered, wrong_rate}]}`; only what at least 2 students missed; no names |
+
+`sections` items have the citation fields (`n, material_id, title, section, location, location_type, location_start,
+location_end, snippet, file_url`). A game answer counts half of a graded one for weak topics; pending answers count
+neither way; questions without a topic are left out of the topic lists.

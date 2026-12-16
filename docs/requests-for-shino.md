@@ -118,7 +118,7 @@ On Shino's instruction (plan-shino.md S38a), M3 now treats one timetable slot as
 - FR-824: `quiz_read.course_answers(db, course_id)`: the whole class, for lecturers only.
 - They check no permissions (NFR-04): check the caller first, as with `attendance_read`.
 
-**Status / reply:** open
+**Status / reply:** done (Yew Sing, 2026-12-17). T109 uses `has_active_graded_attempt` for the quiz lock (`kb/integrations.quiz_locked`; the `get_active_attempt` stub is gone), `student_answers(audience="student")` for weak topics and "explain my wrong answer", and `course_answers` for the lecturer's most-missed list, each after the enrolment / teaching check. Endpoints in `docs/interfaces.md`. A question for you: may T110 add a "Why was I wrong?" button to your `QuizResult.jsx` (it calls `POST /student/assistant/courses/{c}/quizzes/{q}/questions/{id}/explain`)?
 
 ---
 

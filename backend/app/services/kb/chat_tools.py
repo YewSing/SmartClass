@@ -12,7 +12,7 @@ from app.core.timezone import now_myt
 from app.models.ai_chat import ChatMessage, ChatSession
 from app.models.class_ import Course
 from app.services.kb.assistant import QUIZ_LOCK_MESSAGE, SOURCE_REFUSED, _existing_topics, _label_topic
-from app.services.kb.integrations import get_active_attempt
+from app.services.kb.integrations import quiz_locked
 from app.services.kb.study_tools import generate_study_tools
 from app.services.kb.summarize import summarize
 
@@ -60,7 +60,7 @@ async def run_chat_tool(db: AsyncSession, session: ChatSession, course: Course, 
     request = ChatMessage(session_id=session.id, role="user", kind=kind,
                           content=f"{TOOL_LABEL[kind]}: {topic}")
 
-    if session.student_id is not None and await get_active_attempt(session.student_id, course.id) is not None:
+    if await quiz_locked(db, session.student_id, course.id):
         request.source_type = SOURCE_REFUSED
         reply = ChatMessage(session_id=session.id, role="assistant", content=QUIZ_LOCK_MESSAGE,
                             citations=[], source_type=SOURCE_REFUSED)

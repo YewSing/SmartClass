@@ -638,3 +638,9 @@ TEST-CHANGE: tests/test_seed_courses.py (test_materials_course_exists_in_the_see
 - Interface/schema changes: none. Tests: new `tests/test_docs_slides.py` (9): six brief sections in order with slides, notes with Q/A on every slide, both students + 8 modules, FR and test counts equal the report (incl. chart series), exactly the 11 diagram PNGs embedded, no secrets, shapes inside the slide; check.sh 734 passed; reviewer: facts verified against the report, only the PLAN/PROGRESS note was missing (added).
 
 - TEST-CHANGE: test_all_t103_diagrams_are_in_the_deck_and_nothing_else - replaced by test_only_the_architecture_and_module_diagrams_are_in_the_deck: the finished AP2 deck now carries only the architecture and module diagrams; the other diagrams stay in docs/diagrams/ for the report. FR-401 is now "In progress" (Pi field run T47 pending), so the report tests count that status too.
+
+### T109 — M8 learning help from quiz results (FR-820–FR-824) — 2026-12-17
+Changed: merged Shino's main (Modules 2, 5, 6, 7) into fyp2-loop; new `kb/quiz_feedback.py` (weak topics, explain a wrong answer, class most-missed) over `quiz_read`; quiz lock now `kb/integrations.quiz_locked` (stub `get_active_attempt` removed).
+Decisions: weak = under 70% right, game answers weigh 0.5, at least 1 graded / 2 game misses; FR-824 only what 2+ students missed, no names; no LLM except FR-823.
+Interface: 3 new endpoints (docs/interfaces.md, after the quiz read interface); no schema change.
+Tests: 21 logic tests pass, check.sh non-db part passes (536). NOT RUN: `tests/test_quiz_feedback_api.py` (db) and `tests/live/test_live_quiz_feedback.py`, because Docker Desktop failed to start (stale `AppData/Local/Docker/run/dockerInference` socket). Reviewer: pass. Next: T110/T111 screens.

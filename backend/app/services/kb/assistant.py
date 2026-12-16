@@ -22,7 +22,7 @@ from app.models.ai_chat import ChatMessage, ChatSession
 from app.models.class_ import Course
 from app.services.kb import llm
 from app.services.kb.answer_format import clean_latex
-from app.services.kb.integrations import get_active_attempt
+from app.services.kb.integrations import quiz_locked
 from app.services.kb.search import Passage, search_materials
 
 SOURCE_COURSE, SOURCE_GENERAL, SOURCE_REFUSED = "course", "general", "refused"
@@ -186,7 +186,7 @@ async def answer_question(db: AsyncSession, session: ChatSession, course: Course
     user_msg = ChatMessage(session_id=session.id, role="user", content=question)
     db.add(user_msg)
 
-    if session.student_id is not None and await get_active_attempt(session.student_id, course.id) is not None:
+    if await quiz_locked(db, session.student_id, course.id):
         user_msg.source_type = SOURCE_REFUSED
         reply = ChatMessage(session_id=session.id, role="assistant", content=QUIZ_LOCK_MESSAGE,
                                  citations=[], source_type=SOURCE_REFUSED)

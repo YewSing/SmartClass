@@ -187,4 +187,13 @@ Goal: be ready for the AP2 monitoring session. Scored by `docs/private/Superviso
 - [x] **T108 [HUMAN] Demo rehearsal and backup.** Depends on: T48, T105.
   Done when: Moodle, backend, lecturer web and student app start cleanly from a cold boot; one full demo run is timed; a screen recording of it exists as a fallback; the Pi/webcam run and the AI assistant answer are in it.
 
-**Deferred (not in this plan, waiting on M6):** FR-820–FR-824.
+## Phase 6 — Learning help from quiz results (FR-820–FR-824)
+
+Module 6 is on `main` (merge of 2026-12-15) with `app/services/quiz_read.py` for Module 8. Added 2026-12-17.
+
+- [~] **T109 [API] M8 learning help from quiz results (FR-820–FR-824).** Quiz lock through `quiz_read.has_active_graded_attempt`; weak topics with material sections (`GET /student/assistant/courses/{id}/weak-topics`); explain a wrong answer (`POST .../quizzes/{quiz}/questions/{question}/explain`); the class's most-missed topics and questions (`GET /lecturer/assistant/courses/{id}/most-missed`). Service `app/services/kb/quiz_feedback.py`.
+  Done when: `tests/test_quiz_feedback.py` and the db tests in `tests/test_quiz_feedback_api.py` pass, the live case `tests/live/test_live_quiz_feedback.py` passes once, and the reviewer finds no real problem.
+- [ ] **T110 [UI] Student app: weak topics and "Why was I wrong?".** Depends on: T109. In the Assistant screen, a "From your quizzes" entry per course lists the weak topics with their sections (tap opens `AssistantPdf` via `openCitation`) and a "Find videos" link (FR-812). The explain button on Shino's `QuizResult.jsx` needs her OK first (ask in `docs/requests-for-shino.md`); until then explain from the weak-topic list's missed questions is not possible, so offer it only where the app has the quiz and question ids.
+  Done when: a Maestro flow `mobile/student/e2e/quiz-feedback.yaml` passes.
+- [ ] **T111 [UI] Lecturer app: most-missed topics and questions.** Depends on: T109. A card on `BeforeClass` (or the assistant's course page) with the top topics (students missed / answered, sections to revisit) and questions (wrong / answered, correct answer). Counts only.
+  Done when: a Playwright spec `e2e-web/most-missed.spec.js` passes.
