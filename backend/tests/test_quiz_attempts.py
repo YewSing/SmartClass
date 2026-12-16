@@ -1,4 +1,4 @@
-"""Graded attempts and the server's timers (FR-607, FR-608, NFR-41, NFR-46, NFR-53)."""
+"""Graded attempts and the server's timers (FR-607, FR-608, NFR-11, NFR-22, NFR-38)."""
 import asyncio
 import json
 import random
@@ -245,7 +245,7 @@ async def test_leaving_the_course_ends_access(shino_class):
     await choose(c, quiz["id"], question, 0, expect=403)
 
 
-# ── nothing hidden reaches a student (NFR-41) ────────────────────────────────
+# ── nothing hidden reaches a student (NFR-11) ────────────────────────────────
 
 @pytest.mark.parametrize("mode", ["quiz", "question"])
 async def test_no_response_carries_answers_or_sources(shino_class, clock, mode):     # noqa: F811
@@ -790,7 +790,7 @@ async def test_the_sweep_loop_is_off_when_the_interval_is_not_positive(monkeypat
 
 
 def test_the_sweep_runs_often_enough():
-    assert 0 < settings.QUIZ_SWEEP_SECONDS < 2      # NFR-46
+    assert 0 < settings.QUIZ_SWEEP_SECONDS < 2      # NFR-22
 
 
 # ── the timer rules (pure) ───────────────────────────────────────────────────

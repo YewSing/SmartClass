@@ -3,7 +3,7 @@
 // question with its countdown (from the server's `remaining_seconds`), one answer per question, then
 // the reveal with right/wrong feedback, points and a streak of right answers, and at the end a podium
 // with the student's own place. Nothing says which answer is right before the reveal (the server sends
-// nothing of it, NFR-41). Before the lecturer starts the game, the screen checks again every few seconds.
+// nothing of it, NFR-11). Before the lecturer starts the game, the screen checks again every few seconds.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   View, Text, ScrollView, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, AppState,

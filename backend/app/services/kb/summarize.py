@@ -3,7 +3,7 @@
 Same pipeline as answering a question: retrieve passages (a whole material, or the
 top-k for a topic), prompt the LLM for structured Markdown with [n] citations, then
 map the citations back through `parse_answer`. A topic the materials don't cover is
-labelled general knowledge, exactly like a question (NFR-19).
+labelled general knowledge, exactly like a question (NFR-26).
 """
 from app.core.config import settings
 from app.services.kb import llm

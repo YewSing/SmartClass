@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
 
     INTERNAL_API_KEY: str = "worker-shared-secret"   # unused since T40 (devices have their own keys); kept so old .env files load
-    DEVICE_ONLINE_SECONDS: int = 60   # FR-408/NFR-23: a device is online if it sent a heartbeat this recently
+    DEVICE_ONLINE_SECONDS: int = 60   # FR-408/NFR-35: a device is online if it sent a heartbeat this recently
 
     FACE_MATCH_THRESHOLD: float = 0.40
     INSIGHTFACE_MODEL: str = "buffalo_sc"
@@ -65,7 +65,7 @@ class Settings(BaseSettings):
     LLM_REASONING_EFFORT: str = ""   # e.g. "low" for Gemini thinking models; empty = not sent
     LLM_FAKE: bool = False           # E2E only: canned answers, no provider call (see llm.fake_chat)
     LLM_RPM: int = 10                # client-side requests-per-minute cap (provider free tier)
-    LLM_MAX_RETRIES: int = 3         # retries on 429/5xx before giving up (NFR-21)
+    LLM_MAX_RETRIES: int = 3         # retries on 429/5xx before giving up (NFR-33)
     LLM_RETRY_BASE_SECONDS: float = 1.0   # backoff base; doubles each retry
     ASSISTANT_HISTORY_TURNS: int = 3          # previous Q/A pairs sent for follow-ups
     ASSISTANT_REWRITE_FOLLOWUPS: bool = True  # rewrite follow-ups into standalone retrieval queries
@@ -93,7 +93,7 @@ class Settings(BaseSettings):
     MOODLE_TOKEN: str = ""
     KB_SYNC_INTERVAL_SECONDS: int = 300       # 0 disables; also disabled when MOODLE_TOKEN is empty
     MOODLE_SYNC_INTERVAL_SECONDS: int = 900   # courses + enrolments (FR-104); same rules as above
-    # Closed sessions -> Moodle Attendance (FR-311, NFR-20); same rules as above
+    # Closed sessions -> Moodle Attendance (FR-311, NFR-32); same rules as above
     MOODLE_ATTENDANCE_SYNC_INTERVAL_SECONDS: int = 30
     MOODLE_ATTENDANCE_RETRY_BASE_SECONDS: int = 60     # first retry after a failure; doubles each time
     MOODLE_ATTENDANCE_RETRY_MAX_SECONDS: int = 3600    # backoff cap; retries never stop
@@ -158,7 +158,7 @@ class Settings(BaseSettings):
     QUIZ_DEFAULT_QUESTION_SECONDS: int = 30    # timer of a new quiz, per question (5-600)
     QUIZ_DEFAULT_QUIZ_SECONDS: int = 1800      # ...or for the whole quiz (60-14400)
     QUIZ_MAX_QUESTIONS: int = 50               # in one quiz
-    QUIZ_SWEEP_SECONDS: float = 1.0            # submits attempts whose time is up (NFR-46: within 2 s); <= 0 = off
+    QUIZ_SWEEP_SECONDS: float = 1.0            # submits attempts whose time is up (NFR-22: within 2 s); <= 0 = off
     # live game (FR-610-FR-612): a right answer earns the base points, plus the speed points x the share
     # of the question's time that was left (rounded down) when the quiz has the speed bonus on
     QUIZ_GAME_BASE_POINTS: int = 100
@@ -171,9 +171,9 @@ class Settings(BaseSettings):
     QUIZ_DRAFT_MAX_PASSAGES: int = 16          # course passages sent to the LLM
     QUIZ_DRAFT_PLAN_TOKENS: int = 2000         # output budgets (thinking models reason inside them)
     QUIZ_DRAFT_OUTPUT_TOKENS: int = 9000
-    # AI grading of short answers (FR-615, NFR-44)
+    # AI grading of short answers (FR-615, NFR-20)
     QUIZ_GRADE_SECONDS: float = 2.0            # looks for answers to grade; <= 0 = off
-    QUIZ_GRADE_RETRY_SECONDS: int = 60         # ...again after the provider failed (NFR-54)
+    QUIZ_GRADE_RETRY_SECONDS: int = 60         # ...again after the provider failed (NFR-39)
     QUIZ_GRADE_RETRY_MAX_SECONDS: int = 3600   # longest wait for an answer whose grades keep coming back unusable
     QUIZ_GRADE_CONCURRENCY: int = 4            # LLM calls at a time
     QUIZ_GRADE_BATCH: int = 10                 # answers of one student per call

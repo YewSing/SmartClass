@@ -1,4 +1,4 @@
-"""Closed sessions -> Moodle Attendance (`mod_attendance`) (FR-311, NFR-20, NFR-22).
+"""Closed sessions -> Moodle Attendance (`mod_attendance`) (FR-311, NFR-32, NFR-34).
 
 Rules:
 - Closing a session (session_service.close_session) queues it: `moodle_sync_status = "pending"`.
@@ -14,7 +14,7 @@ Rules:
 - Students without a Moodle account (`users.moodle_user_id`) can't be sent; they are skipped
   and counted in `moodle_sync_error` on the synced session.
 - Any failure makes the session `failed`, keeps what was already sent, and schedules the next try
-  after RETRY_BASE * 2^(attempts-1) seconds, capped at RETRY_MAX. Retries never stop (NFR-20).
+  after RETRY_BASE * 2^(attempts-1) seconds, capped at RETRY_MAX. Retries never stop (NFR-32).
 
 T36 (FR-312, FR-320):
 - An override on a queued session (queue_resync) sets it back to `pending`.
@@ -29,7 +29,7 @@ T36 (FR-312, FR-320):
 T38b (instant sync, live status):
 - Whoever queues a session (close, confirm held, override, conflict choice) also calls `sync_soon`:
   once that transaction commits, the session is sent at once in a background task instead of
-  waiting for the loop. The queue + backoff stays the retry path when Moodle is down (NFR-20).
+  waiting for the loop. The queue + backoff stays the retry path when Moodle is down (NFR-32).
 - Every sync outcome (background task, loop, Retry) is broadcast on the session's websocket channel
   as `{"event": "moodle_sync", ...}` so the lecturer's badge changes by itself.
 - The sync is "on" when MOODLE_TOKEN is set and MOODLE_ATTENDANCE_SYNC_INTERVAL_SECONDS > 0 (E2E

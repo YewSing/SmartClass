@@ -144,7 +144,7 @@ export function formatMyt(iso) {
   })
 }
 
-// "Online" / "Offline · last seen 13 Nov, 10:42 am" / "Never connected" / "No key yet" for a device row (NFR-23)
+// "Online" / "Offline · last seen 13 Nov, 10:42 am" / "Never connected" / "No key yet" for a device row (NFR-35)
 export function deviceStatus(d) {
   if (!d.has_key) return { label: 'No key yet', tone: 'neutral', online: false }
   if (d.online) return { label: 'Online', tone: 'good', online: true }

@@ -251,7 +251,7 @@ function notes(slide, say, qa) {
       "control, engagement) through a literature review and requirements elicitation",
       "• Literature review done in AP1.\n" +
       "• Requirements elicited, then revised after the panel's feedback: 71 functional " +
-      "requirements in my four modules and NFR-01 to NFR-30 for the whole system, each with a status.",
+      "requirements in my four modules and 30 non-functional requirements for the whole system, each with a status.",
       chip("Done", "ok")],
     ["2. Design and develop the system: face-detection attendance, IoT environment control, " +
       "desk-projection gestures, and a quiz and engagement interface (Arduino, Raspberry Pi)",
@@ -541,15 +541,15 @@ frSlide("M8",
   table(s, ["Group", "NFRs", "Status", "Evidence or next step"], [
     ["Security and privacy", "NFR-01 to 09", chip("Met", "ok"),
       "Only embeddings kept; consent first; role checks; per-device keys; audit log"],
-    ["Reliability", "NFR-20 to 24", chip("Met", "ok"),
+    ["Reliability", "NFR-32 to 36", chip("Met", "ok"),
       "Moodle outage retried; LLM outage gives a clear 503; no duplicate records"],
-    ["Maintainability", "NFR-28 to 30", chip("Met", "ok"),
+    ["Maintainability", "NFR-47 to 49", chip("Met", "ok"),
       "One LLM adapter (Gemini, DeepSeek); tests run without camera, Moodle or LLM"],
-    ["Accuracy", "NFR-16 to 19", chip("Partly", "wait"),
+    ["Accuracy", "NFR-23 to 26", chip("Partly", "wait"),
       "Q&A evaluation harness built; question set being finalised; face accuracy in the full class run"],
-    ["Performance", "NFR-10 to 15", chip("To measure", "wait"),
+    ["Performance", "NFR-13 to 18", chip("To measure", "wait"),
       "Raspberry Pi run, phone timing in the class run, load during UAT"],
-    ["Usability", "NFR-25 to 27", chip("To confirm", "wait"),
+    ["Usability", "NFR-42 to 44", chip("To confirm", "wait"),
       "Class controls within 3 taps; guided enrolment; confirm in UAT"],
   ], { colW: [2.6, 1.8, 1.5, CW - 5.9], rowH: 0.62, fontSize: 14 });
   notes(s,
@@ -967,11 +967,11 @@ evidenceSlide("M8 · Study tools and lecturer view", [
     ["Playwright (lecturer web)", "13 Nov", chip("29 passed", "ok")],
   ], { colW: [5.0, 1.4, CW - 6.4], rowH: 0.45, fontSize: 13 });
   table(s, ["Requirement", "Test case", "Expected", "Result"], [
-    ["FR-101, NFR-24", "Sign in while Moodle is down", "503, no account created", chip("Pass", "ok")],
+    ["FR-101, NFR-36", "Sign in while Moodle is down", "503, no account created", chip("Pass", "ok")],
     ["FR-116, NFR-03", "Student withdraws face consent", "Embeddings deleted, audited",
       chip("Pass", "ok")],
     ["FR-302", "Recognised after the late threshold", "Status Late", chip("Pass", "ok")],
-    ["FR-311, NFR-20", "Moodle down during attendance sync", "Retried with backoff until synced",
+    ["FR-311, NFR-32", "Moodle down during attendance sync", "Retried with backoff until synced",
       chip("Pass", "ok")],
     ["FR-403", "Real face of a student not in the course", "Not recorded", chip("Pass", "ok")],
     ["FR-813, NFR-09", "Topic asked by only 2 students", "Hidden from lecturer trends",
@@ -1020,9 +1020,9 @@ evidenceSlide("M8 · Study tools and lecturer view", [
   const s = slideIn("test");
   heading(s, "05 · TESTING AND EVALUATION", "Evaluation before the final demo");
   const evals = [
-    ["Step 1", "Raspberry Pi run", "Frame rate (NFR-11) and recognition time (NFR-10) at the door"],
+    ["Step 1", "Raspberry Pi run", "Frame rate (NFR-14) and recognition time (NFR-13) at the door"],
     ["Step 2", "Full class run", "Timetable opens the class; Present, Late, flag, override, Moodle check"],
-    ["Step 3", "AI answer quality", "Q&A evaluation set: correctness and citation support (NFR-18/19)"],
+    ["Step 3", "AI answer quality", "Q&A evaluation set: correctness and citation support (NFR-25/26)"],
     ["Step 4", "Small UAT", "Classmates and a lecturer try both apps with a task list"],
   ];
   const w4 = (CW - 0.9) / 4;

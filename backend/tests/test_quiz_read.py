@@ -320,7 +320,7 @@ async def test_the_course_filter(shino_class):
         assert [x.course_code for x in await ask(name, other)] == ["SH202"]
 
 
-# ── what the student may see (FR-616, NFR-41) ────────────────────────────────
+# ── what the student may see (FR-616, NFR-11) ────────────────────────────────
 
 @pytest.mark.parametrize(("parts", "score", "full"), [
     (None, False, False), (NEITHER, False, False), (MARKS, True, False), (ANSWERS, False, False), (BOTH, True, True)])

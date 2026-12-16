@@ -737,7 +737,7 @@ Tables `m6_quizzes`, `m6_questions`, `m6_attempts`, `m6_answers` (`app/models/qu
 - **Access:** lecturers assigned to any class of the quiz's course; everyone else and unknown ids → 403.
 - `GET /lecturer/quizzes?course_id=` → `{quizzes: [QuizOut]}` newest first. `POST /lecturer/quizzes
   {course_id, title, type, ...settings}` (201). `GET | PATCH | DELETE /lecturer/quizzes/{id}`. POST, GET
-  one and PATCH return `QuizDetailOut` = `QuizOut` + `questions` (with answers: lecturers only, NFR-41).
+  one and PATCH return `QuizDetailOut` = `QuizOut` + `questions` (with answers: lecturers only, NFR-11).
 - `QuizOut`: `{id, course_id, course_code, course_name, title, type, status, timer_mode, timer_seconds,
   opens_at, closes_at, shuffle, release, release_marks, release_answers, speed_bonus, question_count,
   approved_count, published_at, created_at, updated_at}`. `type` game|graded; `status` draft|published|closed.
@@ -830,7 +830,7 @@ By hand: `app/services/quiz_questions.py`; with the AI: `app/services/quiz/refin
 - A published quiz has its approved questions only: `quiz_publish.published_questions(db, quiz_id)`.
 - `GET /student/me/quizzes` (students; enrolled courses, own attempt) → `{quizzes: [{id, course_id, course_code,
   course_name, title, type, state, timer_mode, timer_seconds, question_count (published), opens_at, closes_at,
-  published_at, attempt_status, submitted_at}]}`. Never anything of the questions (NFR-41). `state`: upcoming,
+  published_at, attempt_status, submitted_at}]}`. Never anything of the questions (NFR-11). `state`: upcoming,
   open (also a game being played, S48), attempted (submitted, or its time or the quiz is over), closed (not attempted). `open` with
   `attempt_status: in_progress` = resume. Order: open (soonest to close first), upcoming (soonest to open), the
   rest newest first.
@@ -853,13 +853,13 @@ and unknown ids); a game is 409; all but the first are 404 before the start. Eve
   question_remaining_seconds, question_count, answered_count, questions: [{id, number, type, text, options:
   [{index, text}], option_index, answer_text, answered_at}]}`. `questions`: all with a whole-quiz timer, the
   current one with a per-question timer, none once submitted. Show options in the order given and send back
-  their `index`. Count down from the `*_remaining_seconds` (phone clocks differ). Nothing hidden (NFR-41): no
+  their `index`. Count down from the `*_remaining_seconds` (phone clocks differ). Nothing hidden (NFR-11): no
   answer, suggested answer, explanation, topic, source or mark.
 - **Time:** `ends_at` is the final deadline (start + the quiz's time, or + every question's time), never after
   `closes_at`; at the deadline itself it is over. Per question, each question's time starts when the one before it
   ends (by `next` or by its timer), so being away never adds time, and moving on early brings `ends_at` forward.
   Over → submitted with `auto_submitted` and `submitted_at` = the deadline: on the next request, or by the sweep
-  every `QUIZ_SWEEP_SECONDS` (1; NFR-46). Closing the quiz by hand submits running attempts at that moment.
+  every `QUIZ_SWEEP_SECONDS` (1; NFR-22). Closing the quiz by hand submits running attempts at that moment.
 - **For code:** read a running attempt through `quiz_timer.settle` (its stored question is as of the last touch);
   `quiz_timer.submit` is the only place an attempt ends, and its callers then call `quiz_grading.on_submit` (S45) in
   the same transaction. Lock order: quiz, then attempt.
@@ -880,7 +880,7 @@ and unknown ids); a game is 409; all but the first are 404 before the start. Eve
   LLM call per student (at most `QUIZ_GRADE_BATCH` answers), no student identity sent. The score is final at once;
   a confidence below `QUIZ_GRADE_CONFIDENT` flags it.
 - When the AI is down they stay pending and are tried again every `QUIZ_GRADE_RETRY_SECONDS`; an unusable grade is
-  retried alone, with longer and longer waits (NFR-54).
+  retried alone, with longer and longer waits (NFR-39).
 - `GET /lecturer/quizzes/{id}/short-answers?state=pending|flagged|graded` → `{pending_count, flagged_count, answers:
   [ShortAnswerOut]}`, by question then student; the counts are always of the whole quiz. `ShortAnswerOut`: `{id,
   student_id, student_name, matric_no, question_id, question_text, suggested_answer, text, state, score, correct,
@@ -1023,7 +1023,7 @@ caller checks NFR-04 first (a student only ever gets their own id). `student_id`
 
 - **`audience` is required: who will see the figures.** `"lecturer"` = everything. `"student"` = the student
   themselves (an assistant answer, recommendations, their own insights), so only what the lecturer has released
-  (FR-616, NFR-41): a graded score once the marks are out; a graded quiz's answers and topics once marks **and** answers
+  (FR-616, NFR-11): a graded score once the marks are out; a graded quiz's answers and topics once marks **and** answers
   both are. Results taken back disappear again. Games have nothing to release. The `course_*` functions are for
   lecturers (and for rules whose result only lecturers see).
 - Only submitted attempts (none that is still running) of students enrolled in the course now; one row however many of
@@ -1090,7 +1090,7 @@ the start. Every request answers with the caller's own state.
   - `question` `{id, number, type, text, options: [{index, text}]}` in question, paused and revealed; send back `index`.
   - `reveal` (phase revealed only) `{correct_option_index, suggested_answer, explanation, option_counts (by option index),
     answered_count, correct_count, incorrect_count, pending_count}`. Nothing of it, and nothing about who was right, exists
-    before (NFR-41), for the lecturer neither: their screen is on the projector.
+    before (NFR-11), for the lecturer neither: their screen is on the projector.
   - lecturer: `+ player_count, answered_count`. Student: `+ joined, points` (total so far), `answer {option_index,
     answer_text, pending, correct, points}` (the last three null until revealed).
 - **Points** (FR-612): `QUIZ_GAME_BASE_POINTS` (100) for a right answer, plus `QUIZ_GAME_SPEED_POINTS` (100) × the share of

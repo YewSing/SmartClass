@@ -1,4 +1,4 @@
-"""T35: closed sessions sync to Moodle Attendance (FR-311, NFR-20, NFR-22).
+"""T35: closed sessions sync to Moodle Attendance (FR-311, NFR-32, NFR-34).
 
 Moodle is mocked with respx (FakeAttendanceMoodle); the `moodle` test at the bottom runs end to
 end against the local SPeCTRUM simulation (backend/moodle, after setup.sh + seed.sh).
@@ -365,7 +365,7 @@ async def test_moodle_down_fails_then_retries_with_backoff_until_synced(fake_moo
     assert s.moodle_sync_next_at == at(12) + timedelta(seconds=settings.MOODLE_ATTENDANCE_RETRY_BASE_SECONDS)
     assert s.moodle_sync_error == "HTTPStatusError"   # no URL or token in the stored error
     second = s.moodle_sync_next_at
-    # attendance stays recorded in SmartClass (NFR-20)
+    # attendance stays recorded in SmartClass (NFR-32)
     assert {r.status for r in (await _records(db_session, session_id)).values()} == {"present", "late", "absent"}
 
     # Not due yet: nothing is tried

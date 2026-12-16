@@ -3,7 +3,7 @@
 Every question is worth one mark. An answer's score is its share of that mark (`quiz_grading`); a question
 without an answer scores 0; a pending short answer isn't counted until it is graded.
 
-A student gets only what the lecturer has released (`quiz_release.released_parts`, NFR-41):
+A student gets only what the lecturer has released (`quiz_release.released_parts`, NFR-11):
 - marks: the totals, nothing per question (a right multiple-choice answer would give the key away);
 - answers: their answer, the correct one and the explanation of each question, without any mark;
 - both: also each question's score, the AI's reason and the lecturer's feedback.

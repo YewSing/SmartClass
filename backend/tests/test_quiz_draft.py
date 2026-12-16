@@ -1,4 +1,4 @@
-"""AI quiz draft from a prompt (FR-601–FR-603, NFR-04, NFR-54).
+"""AI quiz draft from a prompt (FR-601–FR-603, NFR-04, NFR-39).
 
 The LLM is scripted here, or replayed from the replies the live tests recorded. Retrieval is faked,
 except in the replay tests, which search the synthetic course.
