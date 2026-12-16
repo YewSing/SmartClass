@@ -10,7 +10,7 @@ import pytest
 from device_client.api import ApiError, ApiUnreachable, AuthError, DeviceApi
 from device_client.cli import main
 from device_client.config import Config, parse_args
-from device_client.crops import crop_faces, expand_box
+from device_client.crops import crop_faces, expand_box, rotate_frame
 from device_client.detector import HaarDetector
 from device_client.runner import CameraError, DeviceRunner
 
@@ -378,6 +378,46 @@ def test_parse_args_reads_env_and_flags_override():
     assert config.api_url == "http://a:1"
     assert config.camera == 0
     assert config.key == ""
+
+
+def test_parse_args_rotate_from_env_and_flag():
+    assert parse_args([], env={}).rotate == 0
+    assert parse_args([], env={"CAMERA_ROTATE": "180"}).rotate == 180
+    assert parse_args(["--rotate", "90"], env={"CAMERA_ROTATE": "180"}).rotate == 90
+    with pytest.raises(SystemExit):
+        parse_args(["--rotate", "45"], env={})
+    with pytest.raises(SystemExit):
+        parse_args([], env={"CAMERA_ROTATE": "upside"})
+
+
+def test_rotate_frame_turns_clockwise():
+    img = np.zeros((2, 3, 3), np.uint8)
+    img[0, 0] = 255                      # top-left pixel marked
+    assert rotate_frame(img, 0) is img
+    assert rotate_frame(img, 180)[1, 2, 0] == 255        # top-left -> bottom-right
+    turned = rotate_frame(img, 90)
+    assert turned.shape[:2] == (3, 2) and turned[0, 1, 0] == 255   # top-left -> top-right
+    assert rotate_frame(img, 270)[2, 0, 0] == 255        # top-left -> bottom-left
+
+
+def test_capture_rotates_frames_before_detection():
+    clock = FakeClock()
+    upside_down = np.zeros((480, 640, 3), np.uint8)
+    upside_down[470:, :] = 255           # bright band at the bottom
+
+    class SeesFrame(FakeDetector):
+        def detect(self, frame):
+            self.seen = frame
+            return super().detect(frame)
+
+    detector = SeesFrame([])
+    camera = FakeCamera([upside_down], clock, frame_dt=0.1)
+    api = FakeApi(sessions=[7, None])
+    runner = DeviceRunner(api, lambda: camera, detector, cfg(rotate=180, poll_seconds=0.15),
+                          clock=clock, sleep=clock.sleep, log=lambda line: None)
+    runner.capture(7)
+
+    assert detector.seen[:10].min() == 255 and detector.seen[470:].max() == 0   # band now on top
 
 
 def test_cli_without_key_exits_2(monkeypatch, capsys):

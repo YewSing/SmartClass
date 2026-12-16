@@ -20,6 +20,23 @@ class Config:
     max_crops: int = 10               # = server DEVICE_MAX_CROPS
     max_side: int = 320               # crops are shrunk so the longer side is at most this
     min_face: int = 60                # smallest face (px) the detector reports
+    rotate: int = 0                   # degrees clockwise to turn each frame: 0, 90, 180 or 270
+
+
+ROTATIONS = (0, 90, 180, 270)
+
+
+def _env_rotation(value: str | None) -> int:
+    """CAMERA_ROTATE as one of ROTATIONS; a bad value stops the client instead of being ignored."""
+    if not value:
+        return 0
+    try:
+        degrees = int(value)
+    except ValueError:
+        degrees = -1
+    if degrees not in ROTATIONS:
+        raise SystemExit(f"CAMERA_ROTATE must be one of 0, 90, 180, 270 (got {value!r})")
+    return degrees
 
 
 def parse_args(argv: list[str] | None = None, env: Mapping[str, str] | None = None) -> Config:
@@ -43,6 +60,10 @@ def parse_args(argv: list[str] | None = None, env: Mapping[str, str] | None = No
                         help="seconds between heartbeats")
     parser.add_argument("--min-face", type=int, default=Config.min_face,
                         help="smallest face (pixels) the detector reports")
+    parser.add_argument("--rotate", type=int, choices=ROTATIONS,
+                        default=_env_rotation(env.get("CAMERA_ROTATE")),
+                        help="turn each frame clockwise by this many degrees, for a camera mounted "
+                             "sideways or upside down (env CAMERA_ROTATE)")
     args = parser.parse_args(argv)
     return Config(
         api_url=args.api.rstrip("/"),
@@ -52,4 +73,5 @@ def parse_args(argv: list[str] | None = None, env: Mapping[str, str] | None = No
         poll_seconds=args.poll_seconds,
         heartbeat_seconds=args.heartbeat_seconds,
         min_face=args.min_face,
+        rotate=args.rotate,
     )

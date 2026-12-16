@@ -53,6 +53,7 @@ DEVICE_KEY=scd_... SMARTCLASS_API_URL=http://<server>:8000 python -m device_clie
 | `--poll-seconds` | — | `5` | seconds between checks for an open session |
 | `--heartbeat-seconds` | — | `20` | seconds between heartbeats |
 | `--min-face` | — | `60` | smallest face (pixels) the detector reports |
+| `--rotate` | `CAMERA_ROTATE` | `0` | turn each frame clockwise by 0, 90, 180 or 270 degrees, for a camera mounted sideways or upside down |
 
 Flags override the environment. No `.env` file is read.
 

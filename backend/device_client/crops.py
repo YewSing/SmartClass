@@ -9,6 +9,17 @@ import numpy as np
 from device_client.detector import Box
 
 
+_ROTATE_CODES = {90: cv2.ROTATE_90_CLOCKWISE, 180: cv2.ROTATE_180, 270: cv2.ROTATE_90_COUNTERCLOCKWISE}
+
+
+def rotate_frame(frame: np.ndarray, degrees: int) -> np.ndarray:
+    """The frame turned clockwise by 0, 90, 180 or 270 degrees, so faces are upright for the
+    detector (Haar only finds upright faces) and in the crops the server embeds."""
+    if degrees == 0:
+        return frame
+    return cv2.rotate(frame, _ROTATE_CODES[degrees])
+
+
 def expand_box(box: Box, frame_w: int, frame_h: int, margin: float = 0.3) -> Box:
     """The box plus `margin` of its width/height on each side, clipped to the frame."""
     x, y, w, h = box

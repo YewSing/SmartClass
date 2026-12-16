@@ -9,7 +9,7 @@ from typing import Any, Callable
 
 from device_client.api import ApiError, ApiUnreachable, AuthError
 from device_client.config import Config
-from device_client.crops import crop_faces
+from device_client.crops import crop_faces, rotate_frame
 
 
 class CameraError(Exception):
@@ -125,7 +125,7 @@ class DeviceRunner:
                     continue   # read but skip analysing, so the camera buffer stays fresh
                 last_frame = now
                 try:
-                    outcome = self.process_frame(frame)
+                    outcome = self.process_frame(rotate_frame(frame, self.config.rotate))
                 except AuthError:
                     raise
                 except ApiUnreachable as exc:
