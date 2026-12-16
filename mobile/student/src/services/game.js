@@ -123,9 +123,7 @@ export function boardKey(s) {
 }
 
 export function entryName(e) {
-  if (e.me) return e.name ? `${e.name} (you)` : 'You'
-  if (e.hidden && !e.name) return 'Hidden player'
-  return e.name
+  return e.me ? `${e.name} (you)` : e.name
 }
 
 // The podium: the first three places in order 1, 2, 3 (ties share a place, so there may be fewer)

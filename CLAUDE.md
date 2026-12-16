@@ -75,7 +75,7 @@ Both phone and laptop must be on the same WiFi network.
 
 ### Student (`mobile/student/`)
 - React Native app (Expo SDK 54), runs on physical Android/iOS via Expo Go
-- Screens: Login, Home, CoursePage, Notifications, NotificationPrefs, LiveClass, MyQuestions, Attendance, AttSessionDetail, AttReportStatus, Quizzes, CourseQuizzes, QuizAttempt, QuizResult, QuizGame, Insights, Profile, FaceConsent, FaceEnrolment, FaceCapture, Assistant (one-screen AI chat with study tools), AssistantPdf, Flashcards, Practice
+- Screens: Login, Home, CoursePage, Notifications, NotificationPrefs, LiveClass, Attendance, AttSessionDetail, AttReportStatus, Quizzes, CourseQuizzes, QuizAttempt, QuizResult, QuizGame, Insights, Profile, FaceConsent, FaceEnrolment, FaceCapture, Assistant (one-screen AI chat with study tools), AssistantPdf, Flashcards, Practice
 - Navigation: React Navigation 6 — bottom tabs + native stack per tab
 - API base URL set via `EXPO_PUBLIC_API_URL` in `.env`
 

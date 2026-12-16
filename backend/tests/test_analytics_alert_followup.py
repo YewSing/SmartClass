@@ -139,7 +139,7 @@ async def test_follow_up_does_not_change_the_evaluation_and_cleared_alerts_stay_
     assert [x["id"] for x in s["alerts"]] == [a["id"], first]                  # newest first
 
 
-async def test_only_the_teaching_lecturer_follows_up_and_admins_only_read(shino_class):
+async def test_only_the_teaching_lecturer_reads_and_follows_up(shino_class):
     c = shino_class
     s1 = c.student_ids[0]
     a1 = (await with_alerts(c))[s1].id
@@ -148,8 +148,7 @@ async def test_only_the_teaching_lecturer_follows_up_and_admins_only_read(shino_
     await at_risk(c, 403, uid=c.other_lecturer_user_id)                       # doesn't teach SH101 (FR-714)
     await at_risk(c, 403, occ=999999)
     await at_risk(c, 403, uid=c.student_user_ids[0], role="student")
-    assert (await at_risk(c, uid=admin, role="admin"))["alert_count"] == 2
-    await at_risk(c, 404, uid=admin, role="admin", occ=999999)
+    await at_risk(c, 403, uid=admin, role="admin")
 
     await mark(c, a1, {"status": "acknowledged"}, 403, uid=c.other_lecturer_user_id)
     await mark(c, a1, {"status": "acknowledged"}, 403, uid=c.student_user_ids[0], role="student")

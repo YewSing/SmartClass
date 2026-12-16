@@ -177,7 +177,7 @@ async def test_csv_export(shino_class):
 
 
 @pytest.mark.parametrize("tail", ["", "/export.csv", "/students/{s1}"])
-async def test_only_the_teaching_lecturer_or_an_admin(shino_class, tail):
+async def test_only_the_teaching_lecturer(shino_class, tail):
     c = shino_class
     await term(c)
     path = url(c, tail.format(s1=c.student_ids[0]))
@@ -186,8 +186,7 @@ async def test_only_the_teaching_lecturer_or_an_admin(shino_class, tail):
     await get(c, url(c, tail.format(s1=c.student_ids[0]), occ=c.other_occurrence_id), 403)   # the other way round
     await get(c, url(c, tail.format(s1=c.student_ids[0]), occ=999999), 403)                 # unknown: still 403
     admin = await admin_user_id()
-    await get(c, path, 200, uid=admin, role="admin")
-    await get(c, url(c, tail.format(s1=c.student_ids[0]), occ=999999), 404, uid=admin, role="admin")
+    await get(c, path, 403, uid=admin, role="admin")
     await get(c, path, 200)
     async with c.client() as http:
         assert (await http.get(path)).status_code in (401, 403)

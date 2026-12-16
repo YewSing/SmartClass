@@ -657,7 +657,7 @@ unknown id. Client text is ignored. Hub: `app/services/interaction/live.py` (one
   the commit (reactions/confusion always lecturer-only); `sessions.open_interaction` now returns
   `True` when it reopened.
 
-### After class: summary, CSV, my questions (S36, FR-518, FR-519)
+### After class: summary, CSV (S36, FR-518, FR-519)
 
 Read only (`app/services/interaction/summary.py`); no schema change. Both lecturer routes need the
 teaching lecturer (403 otherwise, unknown id 403) and work while the class runs too.
@@ -679,11 +679,6 @@ teaching lecturer (403 otherwise, unknown id 403) and work while the class runs 
   `Confused students`, `Confusion presses|spikes`,
   `Confusion` (timeline bucket), `Confusion topic`. Text cells starting with `= + - @`, tab or CR get
   a leading `'`.
-- `GET /student/me/questions?attendance_session_id=&limit=50&before=` (students) → `{questions:
-  [{id, attendance_session_id, occurrence_id, course_code, course_name, class_date, text, anonymous,
-  upvotes, answered, answered_at, created_at}], next_before}`: the caller's own questions across
-  every class session, newest first (by id), anonymous ones included (they're the asker's own),
-  hidden ones left out. `limit` 1–200; pass `next_before` as `before` for the next page.
 
 ### Lecturer Interaction tab: sessions with interaction data (S38d)
 
@@ -1104,27 +1099,19 @@ the start. Every request answers with the caller's own state.
 - **For code:** lock order quiz, game, attempts (`engine`); an answer share-locks the game. `quiz_grading.on_graded`:
   listeners called with the answer ids after the AI's scores are committed.
 
-### Leaderboards (S49, FR-613)
+### Leaderboard (S49, FR-613)
 
-`app/services/game/leaderboard.py`. Table `m6_players` (one row per student: `nickname` ≤ 24 chars, `hidden`). Graded
-quizzes have no leaderboard: 404 (after the access check). Access as for the game (403 otherwise).
+`app/services/game/leaderboard.py`. Graded quizzes have no leaderboard: 404 (after the access check). Access as for the game (403 otherwise).
 
 - **Game:** `GET /lecturer/quizzes/{id}/game/leaderboard` · `GET /student/me/quizzes/{id}/game/leaderboard`, both
   `?number=N` (optional) → `{game_id, quiz_id, phase, number, question_count, final, player_count, top, mine}`. The board
   after question `number` (default: the last one that is over, revealed or skipped; null in the lobby); a later one is 422.
   A question still running when the game ended was never over (`m6_games.ended_in` keeps the phase it ended in).
   404 before the start. A question whose time ran out is revealed first. Everyone who joined is ranked by the sum of
-  `m6_answers.points` of questions 1..N; entries `{rank, name, hidden, points, gained (on question N), me}`. `top` = the
+  `m6_answers.points` of questions 1..N; entries `{rank, name, points, gained (on question N), me}`. `top` = the
   first five; `mine` = the student's own entry (null for a lecturer or a student who didn't join). `final` once ended.
   Clients fetch it when the state's phase becomes revealed, skipped or ended (it isn't pushed).
-- **Course:** `GET /lecturer/courses/{course_id}/game-leaderboard` (teaches the course) · `GET /student/me/courses/
-  {course_id}/game-leaderboard` (enrolled now) → `{course_id, course_code, game_count, player_count, top, mine}`; entries
-  as above with `games` (joined) instead of `gained`. Sums every game quiz of the course, for students enrolled now.
 - **Ranks:** most points first, equal points share a rank (1, 2, 2, 4), ties listed by student id.
-- **Names:** the nickname, else the account name. `hidden` players keep their place with `name: null` for everyone,
-  the lecturer too (projector); only they see their own name (`me`). Read when shown, so a change applies to past boards.
-- **Profile:** `GET /student/me/game-profile` · `PUT {nickname (null/"" = none; spaces collapsed; no control or invisible
-  characters), hidden}` → `{nickname, hidden, shown_as}` (`shown_as` null when hidden). Students only (403).
 
 ## Module 7 — Learning analytics indicators (S60, Shino; FR-701, FR-702, FR-706, FR-713)
 
@@ -1165,8 +1152,8 @@ Frozen dataclasses; fields only ever added.
 ### Lecturer analytics views (S61, FR-703, FR-704, FR-707, FR-714, FR-716)
 
 `app/routers/analytics.py` over `app/services/analytics/views.py` and `rules.py`; read only.
-Lecturers must teach the class (`ensure_teaches_occurrence`: 403, also for an unknown class); admins see every class
-(404 for an unknown one); students 403. Everything is the class's **course** (all its classes), lecturer view (unreleased
+Lecturers must teach the class (`ensure_teaches_occurrence`: 403, also for an unknown class); admins and
+students 403. Everything is the class's **course** (all its classes), lecturer view (unreleased
 quiz results included). Optional `?from=&to=` (inclusive dates; 422 if from > to).
 
 - `GET /lecturer/classes/{occurrence_id}/analytics` → `{occurrence_id, course_id, course_code, course_name, from_date,
@@ -1211,7 +1198,7 @@ quiz results included). Optional `?from=&to=` (inclusive dates; 422 if from > to
   `Attendance`, `Participation`, `Quizzes`, `At risk`, each with the same header and rows as that section's CSV
   (numbers and dates as Excel values; formula-like text gets a leading `'`). File name
   `analytics_<course>[_<categories joined by ->][_<from>_<to>].xlsx` (no category part when all five; an
-  at-risk-only workbook has no dates). Same access checks as the CSV (teaching lecturer or admin; 403/404 come before
+  at-risk-only workbook has no dates). Same access checks as the CSV (teaching lecturer; 403 comes before
   any 422). App: `api.exportAnalyticsXlsx`, saved by `services/saveXlsx(.web).js` (browser download, or the Android
   folder already chosen for CSVs / iPhone share sheet).
 - **At-risk rules (FR-708)**, `rules.evaluate(indicators, rule_settings=None)` (pure): `attendance_rate` (rate <
@@ -1230,7 +1217,7 @@ true), `updated_by`, `updated_at`. No row = all defaults, every rule on. In code
 `app/services/analytics/rule_settings.for_course(db, course_id) -> rules.RuleSettings` (thresholds + `enabled`
 frozenset); `rules.evaluate` never runs a rule that is off. S64 evaluation should load settings through it.
 
-- `GET /lecturer/classes/{occurrence_id}/analytics/rules` (teaching lecturer or admin, as the views) →
+- `GET /lecturer/classes/{occurrence_id}/analytics/rules` (teaching lecturer, as the views) →
   `{course_id, min_attendance, consecutive_absences, declining_quizzes, participation_drop, recent_sessions` (what
   applies now), `enabled: {attendance_rate, consecutive_absences, declining_scores, participation_drop: bool},
   defaults: {<5 thresholds>}, overridden: [threshold names the course set], updated_at, updated_by}`.
@@ -1269,7 +1256,7 @@ later is a new alert and a new notification. S65 adds the lecturer's follow-up o
 `follow_up_at` (naive MYT). Latest follow-up only; every change is in the audit log.
 
 - `GET /lecturer/classes/{occurrence_id}/analytics/alerts?state=active|cleared|all&include_dismissed=false`
-  (teaching lecturer, `ensure_teaches_occurrence`, 403 otherwise; admins any class, 404 if unknown; 422 for another
+  (teaching lecturer, `ensure_teaches_occurrence`, 403 otherwise; 422 for another
   state). Default = the working list: active alerts that aren't dismissed. → `{course_id, state, include_dismissed,
   student_count, alert_count, students: [{student_id, name, matric_no, alerts: [{id, student_id, rule, rule_label,
   state, value, threshold, detail, raised_at, last_seen_at, cleared_at, follow_up, follow_up_note, follow_up_by,

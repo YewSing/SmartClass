@@ -114,7 +114,6 @@ test('the leaderboard is read again when the phase, question or the own grade ch
   assert.ok(pending && graded && pending !== graded)
   assert.ok(boardKey(state({ phase: 'ended' })))
   assert.equal(entryName({ name: 'Ali', me: true }), 'Ali (you)')
-  assert.equal(entryName({ name: null, hidden: true, me: false }), 'Hidden player')
   assert.equal(entryName({ name: 'Mei', me: false }), 'Mei')
   const board = { top: [{ rank: 1 }, { rank: 2 }, { rank: 2 }, { rank: 4 }, { rank: 5 }] }
   assert.deepEqual(podium(board).map(e => e.rank), [1, 2, 2])

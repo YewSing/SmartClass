@@ -342,7 +342,7 @@ async def course_indicators(db: AsyncSession, course_id: int, from_date: date | 
                             to_date: date | None = None, *, minimums: Minimums | None = None
                             ) -> list[StudentIndicators]:
     """Every enrolled student's indicators in the course, by matric no. Everything the lecturer may see
-    (quiz results whether released or not). For lecturers and admins only."""
+    (quiz results whether released or not). For lecturers only."""
     rates = await attendance_read.course_rates(db, course_id, from_date, to_date)
     records = _by_student(await attendance_read.course_records(db, course_id, from_date, to_date))
     counts = await _session_counts(db, [r.session_id for rows in records.values() for r in rows])

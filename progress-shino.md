@@ -15,7 +15,6 @@ Yew Sing's log is [PROGRESS.md](PROGRESS.md); never edit it. Test removals need 
 - Moodle login waits for the announcements and deadlines snapshot, up to `MOODLE_SNAPSHOT_TIMEOUT_SECONDS` (8 s) when Moodle is slow.
 - A crash between the final failed SPeCTRUM post and its notification loses that notice.
 - Short-answer scores come from the AI; the lecturer can change them.
-- The administrator analytics, nickname, course leaderboard and past-question code is still in the API but not in the requirements.
 - The ERD image exports in `docs/diagrams/` are older than the diagram source, which has the M2, M5, M6 and M7 tables.
 
 ## Next
@@ -685,3 +684,15 @@ Tests: lecturer unit 95/95; Playwright dashboard, live-session, desktop pass. NO
 - TEST-CHANGE: test_quiz_leaderboard.py (seven nickname, opt-out and course leaderboard tests) - those features are no longer in the requirements.
 - TEST-CHANGE: test_quiz_crud.py (`create_validation`, `question_schema_refuses`), test_quiz_grading.py (`bad_grades_are_refused`) - fewer extreme values, such as infinity, hidden characters and the year 9999.
 - Tests: the full backend run (without live and moodle) passes, 2001 tests; both apps' unit tests pass (192 lecturer, 191 student).
+
+### Nicknames, opting out and the course leaderboard deleted — 2026-12-17
+- Changed (Shino's request): the code of these dropped features is gone from the API, the models, both apps' game screens and the ERD source. A game's own leaderboard (FR-613) works as before and shows account names.
+- Interface/schema changes: migration `c1d2e3f4a5b7` drops `m6_players` (one head; applied on the dev DB, the table was empty). `GET .../courses/{id}/game-leaderboard` (lecturer, student) and `GET/PUT /student/me/game-profile` are removed; leaderboard entries no longer have `hidden`. `docs/interfaces.md` updated.
+- Next: run `alembic upgrade head` after pulling. The ERD image exports are still the old ones.
+
+### "My questions" and administrator analytics deleted — 2026-12-17
+- Changed (Shino's request): neither is in the requirements. The student screen `MyQuestions`, its two buttons on the live class page and its helpers are gone; a student still sees their own questions during the class, tagged Mine. Class analytics, exports, thresholds and alerts open only for the lecturer who teaches the class.
+- Interface changes: `GET /student/me/questions` removed; administrators get 403 on `/lecturer/classes/{id}/analytics...` (they could read before). No schema change. `docs/interfaces.md` updated.
+- TEST-CHANGE: test_interaction_summary.py (`student_lists_own_past_questions`, `my_questions_pagination_and_access`) and the app test of past questions - the feature is deleted.
+- TEST-CHANGE: test_analytics_views.py, test_analytics_xlsx.py, test_analytics_section_csv.py (`..._or_an_admin` is now `..._lecturer`), test_analytics_alert_followup.py (`..._and_admins_only_read` is now `..._reads_and_follows_up`), test_analytics_rule_settings.py - administrators now get 403.
+- TEST-CHANGE: mobile/student/e2e/interaction.yaml - ends at "Class ended", without the "My questions" step. Not run (no emulator).

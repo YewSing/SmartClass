@@ -180,8 +180,8 @@ async def test_only_the_teaching_lecturer_changes_them(shino_class):
     await put(c, {"min_attendance": 50}, 403, occ=999999)                            # unknown class
     await put(c, {"min_attendance": 50}, 403, uid=c.student_user_ids[0], role="student")
     admin = await admin_user_id()
-    await put(c, {"min_attendance": 50}, 403, uid=admin, role="admin")                # admins may only read
-    await get(c, rules_url(c), 200, uid=admin, role="admin")
+    await put(c, {"min_attendance": 50}, 403, uid=admin, role="admin")
+    await get(c, rules_url(c), 403, uid=admin, role="admin")
     await get(c, rules_url(c), 403, uid=c.other_lecturer_user_id)
     await get(c, rules_url(c), 403, uid=c.student_user_ids[0], role="student")
     async with c.client() as http:
