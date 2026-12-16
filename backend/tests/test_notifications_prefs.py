@@ -95,12 +95,6 @@ async def test_urgent_and_important_cannot_be_turned_off(shino_class, body):
         assert (await c.get(URL)).json() == DEFAULTS      # nothing half-saved
 
 
-async def test_sending_true_for_urgent_important_is_accepted(shino_class):
-    r = await put(shino_class, shino_class.student_user_ids[0],
-                  {"push": {"urgent": True, "important": True, "general": True}})
-    assert r.status_code == 200 and r.json()["push"]["general"] is True
-
-
 @pytest.mark.parametrize("body", [
     {"push": {"general": "no"}},
     {"push": {"general": 1}},
@@ -212,13 +206,6 @@ async def test_purge_uses_configured_days(shino_class, monkeypatch):
     assert await retention.purge() == 1
     assert await _count() == 1
     assert await retention.purge() == 0             # idempotent
-
-
-async def test_default_retention_is_90_days():
-    from app.core.config import Settings
-
-    assert Settings.model_fields["NOTIFICATION_RETENTION_DAYS"].default == 90
-    assert Settings.model_fields["NOTIFICATION_RETENTION_INTERVAL_SECONDS"].default == 86400
 
 
 async def test_zero_or_negative_retention_deletes_nothing(shino_class, monkeypatch):

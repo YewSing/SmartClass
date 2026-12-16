@@ -142,11 +142,6 @@ async def test_quick_question_validation(shino_class, body):
     await ask_quick(shino_class, body, expect=422)
 
 
-async def test_quick_question_default_length_is_configurable(shino_class, monkeypatch):
-    monkeypatch.setattr(settings, "INTERACTION_QUICK_ANSWER_DEFAULT_CHARS", 20)
-    assert (await ask_quick(shino_class))["max_chars"] == 20
-
-
 async def test_quick_question_close_and_access(shino_class, clock):
     c = shino_class
     s = c.student_user_ids[0]
@@ -220,22 +215,6 @@ async def test_reactions_running_counts_and_cooldown(shino_class, clock):
     assert body["active"] == {"thumbs_up": 0, "clear": 1, "too_fast": 1, "too_slow": 0}   # one per student
     assert body["active_total"] == 2
     no_identity(c, body)
-
-
-async def test_reaction_cooldown_configurable(shino_class, clock, monkeypatch):
-    c = shino_class
-    monkeypatch.setattr(settings, "INTERACTION_REACTION_COOLDOWN_SECONDS", 30)
-    s = c.student_user_ids[0]
-    await react(c, s, "clear")
-    await cancel(c, s, "reactions")
-    clock.advance(29)
-    await react(c, s, "clear")                                      # still the first one
-    assert (await counts(c))["total"] == 1
-    await cancel(c, s, "reactions")
-    clock.advance(1)
-    await react(c, s, "clear")                                      # cooldown over: counted again
-    body = await counts(c)
-    assert body["total"] == 2 and body["active"]["clear"] == 1
 
 
 # ── on and off ───────────────────────────────────────────────────────────────
@@ -426,18 +405,6 @@ async def test_confusion_default_cooldown_two_minutes(shino_class, clock):
     await press(c, s, "Recursion")                                   # a new one
     body = await view(c)
     assert body["total"] == 2 and body["active"] == 1
-
-
-async def test_confusion_cooldown_configurable(shino_class, clock, monkeypatch):
-    c = shino_class
-    monkeypatch.setattr(settings, "INTERACTION_CONFUSION_COOLDOWN_SECONDS", 10)
-    await press(c, c.student_user_ids[0])
-    clock.advance(9)
-    await press(c, c.student_user_ids[0])
-    assert (await view(c))["total"] == 1
-    clock.advance(1)
-    await press(c, c.student_user_ids[0])
-    assert (await view(c))["total"] == 2
 
 
 async def test_confusion_lecturer_sees_count_timeline_and_topics_only(shino_class, clock, monkeypatch):

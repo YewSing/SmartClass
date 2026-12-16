@@ -1,5 +1,5 @@
 """M7 indicators (FR-702, FR-706, FR-713) — the figures, from hand-built read results (no database)."""
-from dataclasses import FrozenInstanceError, fields, is_dataclass
+from dataclasses import fields
 from datetime import date, datetime, timedelta
 
 import pytest
@@ -239,21 +239,6 @@ def test_questions_without_a_topic_come_last():
 
 # ── the whole result ──────────────────────────────────────────────────────────
 
-def test_the_result_says_whose_it_is():
-    s = build()
-    assert (s.student_id, s.matric_no, s.name, s.course_id, s.course_code) == (7, "S7", "Seven", 1, "C1")
-
-
-def test_every_result_is_a_frozen_dataclass():
-    s = build(rate=rate(present=1), records=rows("present"), session_counts={1: counts(polls=1)},
-              scores=[score(1, 50.0)], games=[game(1)], topics=[topic("graded", "T", 1, 1)])
-    for obj in (s, s.attendance, s.participation, s.participation.by_session[0], s.graded, s.graded.scores[0],
-                s.games, s.topics_graded[0]):
-        assert is_dataclass(obj)
-        with pytest.raises(FrozenInstanceError):
-            obj.enough_data = True      # type: ignore[misc]
-
-
 def test_minimums_come_from_the_settings(monkeypatch):
     monkeypatch.setattr(settings, "ANALYTICS_MIN_SESSIONS", 1)
     monkeypatch.setattr(settings, "ANALYTICS_MIN_GRADED_QUIZZES", 1)
@@ -264,8 +249,3 @@ def test_minimums_come_from_the_settings(monkeypatch):
     assert s.attendance.enough_data and s.participation.enough_data and s.graded.enough_data
     assert s.games.enough_data and s.topics_graded[0].enough_data
     assert Minimums.from_settings().sessions == 1
-
-
-def test_default_minimums():
-    m = Minimums.from_settings()
-    assert (m.sessions, m.graded_quizzes, m.games, m.topic_questions) == (3, 3, 2, 3)

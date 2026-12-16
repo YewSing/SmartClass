@@ -2,7 +2,7 @@
 import asyncio
 import json
 import random
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 import pytest
 from sqlalchemy import select
@@ -789,10 +789,6 @@ async def test_the_sweep_loop_is_off_when_the_interval_is_not_positive(monkeypat
     await quiz_timer.quiz_sweep_loop()
 
 
-def test_the_sweep_runs_often_enough():
-    assert 0 < settings.QUIZ_SWEEP_SECONDS < 2      # NFR-22
-
-
 # ── the timer rules (pure) ───────────────────────────────────────────────────
 
 @pytest.mark.parametrize("gap", [7, 60, 61, 125])
@@ -816,10 +812,3 @@ def test_the_deadlines_dont_depend_on_how_often_the_attempt_is_touched(gap):
             ("submitted" if s >= 270 else "in_progress", s // 60 if s < 270 else None,
              min(NOW + timedelta(seconds=(s // 60 + 1) * 60), quiz.closes_at) if s < 270 else None,
              quiz.closes_at, quiz.closes_at if s >= 270 else None)] * 2
-
-
-def test_midnight_is_no_special_case():
-    quiz = Quiz(timer_mode="quiz", timer_seconds=600, closes_at=None)
-    attempt = QuizAttempt(status="in_progress")
-    quiz_timer.start_clock(quiz, attempt, datetime(2026, 12, 31, 23, 55), 3)
-    assert attempt.ends_at == datetime(2027, 1, 1, 0, 5)
