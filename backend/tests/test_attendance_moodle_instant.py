@@ -1,5 +1,5 @@
 """T38b: events go out only after the change commits, and a closed or overridden session is sent to
-Moodle at once in the background with its new sync status broadcast (FR-311, FR-312, NFR-20).
+Moodle at once in the background with its new sync status broadcast (FR-311, FR-312, NFR-32).
 
 Moodle is the respx fake from the T35 tests. conftest turns the sync off (interval 0); tests here
 turn it on with `sync_on`.
@@ -165,7 +165,7 @@ async def test_moodle_down_announces_failed_and_keeps_the_retry(
 
     s = await _session(db_session, session_id)
     assert s.moodle_sync_status == "failed" and s.moodle_sync_attempts == 1
-    assert s.moodle_sync_next_at is not None   # the loop retries with backoff (NFR-20)
+    assert s.moodle_sync_next_at is not None   # the loop retries with backoff (NFR-32)
     [(_, payload, _)] = _of(events, "moodle_sync")
     assert payload["moodle_sync_status"] == "failed" and payload["moodle_sync_error"]
 

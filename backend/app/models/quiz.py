@@ -92,8 +92,8 @@ class Quiz(Base):
 
 class QuizQuestion(Base):
     """An MCQ has `options` and `answer` (index of the correct one); a short answer has
-    `suggested_answer`. `from_material` questions name their source file and page (FR-603, NFR-47).
-    Never sent to students as is (NFR-41): `answer`, `suggested_answer`, `explanation` are hidden."""
+    `suggested_answer`. `from_material` questions name their source file and page (FR-603, NFR-27).
+    Never sent to students as is (NFR-11): `answer`, `suggested_answer`, `explanation` are hidden."""
     __tablename__ = "m6_questions"
     __table_args__ = (
         # deferred, so a reorder may pass through duplicates inside its transaction

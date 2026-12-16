@@ -1,7 +1,7 @@
 # Use Cases: Modules 3 & 4 — Attendance Management and Facial Recognition Verification
 
 **Modules:** 3 (Attendance Management), 4 (Facial Recognition Attendance Verification) | **Owner:** Yew Sing
-**Requirements:** FR-301–FR-320, FR-401–FR-411, NFR-02, NFR-06, NFR-07, NFR-10–NFR-13, NFR-16, NFR-20, NFR-22–NFR-25
+**Requirements:** FR-301–FR-320, FR-401–FR-411, NFR-02, NFR-06, NFR-07, NFR-13–NFR-16, NFR-23, NFR-32, NFR-34–NFR-42
 
 ---
 
@@ -21,7 +21,7 @@
 - *Class cancelled:* nothing is recognised, so at the end the session waits for the lecturer, who confirms "Not held"; nobody is marked Absent and nothing goes to Moodle (FR-317).
 
 **Exception Flows:**
-- *Room's device offline:* session opens anyway; warn the lecturer and suggest the backup webcam (FR-409, NFR-23).
+- *Room's device offline:* session opens anyway; warn the lecturer and suggest the backup webcam (FR-409, NFR-35).
 
 
 ---
@@ -41,7 +41,7 @@
 5. The system submits the recognition to Module 3 (FR-405 → UC-402).
 
 **Alternative Flows:**
-- *Already Present:* ignored (NFR-22).
+- *Already Present:* ignored (NFR-34).
 - *Match is a student not enrolled in this course:* not marked; logged.
 - *Below threshold for several frames:* UC-404.
 
@@ -58,7 +58,7 @@
 - **Postconditions:** Present or Late record with timestamp and device ID; student and lecturer informed.
 
 **Main Flow:**
-1. System writes Present, or Late if past the configured time (FR-302), for the student and session, unless one already exists (FR-302, NFR-22).
+1. System writes Present, or Late if past the configured time (FR-302), for the student and session, unless one already exists (FR-302, NFR-34).
 2. Lecturer's live view updates without refresh (FR-306).
 3. Student is told on their phone "Attendance recorded for <course>" (FR-406). This is delivered through Module 2's notification event; until M2 exists, it shows as a live update in the student app.
 
@@ -140,7 +140,7 @@
 3. System marks the session "synced" with a timestamp (FR-312).
 
 **Exception Flows:**
-- *Moodle unreachable or error:* mark "failed", retry with backoff (NFR-20); lecturer sees the status and can "Retry now".
+- *Moodle unreachable or error:* mark "failed", retry with backoff (NFR-32); lecturer sees the status and can "Retry now".
 - *Student unknown to Moodle:* skip them and report them in the sync result.
 - *Status changed in Moodle:* don't overwrite it; show the lecturer both values and let them choose (FR-320).
 

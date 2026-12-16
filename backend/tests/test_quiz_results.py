@@ -1,4 +1,4 @@
-"""Releasing results (FR-616, NFR-41) and the lecturer's results (FR-617, NFR-49)."""
+"""Releasing results (FR-616, NFR-11) and the lecturer's results (FR-617, NFR-29)."""
 import asyncio
 import json
 
@@ -80,7 +80,7 @@ async def taken(c, close=True, **over):
     return quiz
 
 
-# ── what a student sees (FR-616, NFR-41) ─────────────────────────────────────
+# ── what a student sees (FR-616, NFR-11) ─────────────────────────────────────
 
 @pytest.mark.parametrize("parts", [None, NEITHER])
 async def test_nothing_is_shown_before_the_release(shino_class, grader, parts):     # noqa: F811

@@ -199,7 +199,7 @@ class QuizRefineIn(BaseModel):
 
 
 class QuestionOut(BaseModel):
-    """Lecturer view: carries the answer, so it must never go to a student (NFR-41)."""
+    """Lecturer view: carries the answer, so it must never go to a student (NFR-11)."""
     model_config = ConfigDict(from_attributes=True)
     id: int
     position: int
@@ -255,7 +255,7 @@ QuizCardState = Literal["upcoming", "open", "attempted", "closed"]
 
 class QuizCardOut(BaseModel):
     """Student view of a published quiz (FR-607). Nothing of its questions may be added here: no
-    texts, options, answers or marks (NFR-41)."""
+    texts, options, answers or marks (NFR-11)."""
     id: int
     course_id: int
     course_code: str
@@ -300,7 +300,7 @@ class AttemptOptionOut(BaseModel):
 
 class AttemptQuestionOut(BaseModel):
     """Student view of a question in an attempt. Its answer, suggested answer, explanation, topic and
-    source must never be added (NFR-41)."""
+    source must never be added (NFR-11)."""
     id: int
     number: int                                     # 1-based, in this attempt's order
     type: Literal["mcq", "short"]
@@ -387,7 +387,7 @@ class GameReviewOut(BaseModel):
 
 class GameQuestionOut(BaseModel):
     """A question while it is played, for both roles (the lecturer's screen is on the projector). Its
-    answer, suggested answer, explanation, topic and source must never be added (NFR-41): they are in
+    answer, suggested answer, explanation, topic and source must never be added (NFR-11): they are in
     `GameRevealOut`."""
     id: int
     number: int                                     # 1-based, in this game's order
@@ -537,7 +537,7 @@ class ScoreIn(BaseModel):
 
 
 class ShortAnswerOut(BaseModel):
-    """Lecturer view of one student's short answer: never for a student (FR-616, NFR-41)."""
+    """Lecturer view of one student's short answer: never for a student (FR-616, NFR-11)."""
     id: int
     student_id: int
     student_name: str

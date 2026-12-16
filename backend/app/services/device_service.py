@@ -1,4 +1,4 @@
-"""Camera device keys and heartbeats (FR-408, NFR-07, NFR-23).
+"""Camera device keys and heartbeats (FR-408, NFR-07, NFR-35).
 
 Each device gets its own random key, shown to the admin once. Only its SHA-256 hash is stored:
 the key is 256 random bits, so a slow password hash adds nothing and a plain hash can be looked

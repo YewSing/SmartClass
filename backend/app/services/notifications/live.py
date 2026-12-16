@@ -1,4 +1,4 @@
-"""Live in-app notifications over a websocket (FR-213, NFR-43).
+"""Live in-app notifications over a websocket (FR-213, NFR-19).
 
 Every open `WS /notifications/ws` connection of a user is registered here. `publish` is called by
 `store.deliver` after its commit and sends each new notification, with the recipient's new unread

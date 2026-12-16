@@ -1,4 +1,4 @@
-"""Grading short answers with the real LLM (FR-615, NFR-48), on questions of the synthetic test course.
+"""Grading short answers with the real LLM (FR-615, NFR-28), on questions of the synthetic test course.
 
 Run and record:  cd backend && python -m pytest -m live -q --record-llm tests/live/test_live_quiz_grading.py
 """

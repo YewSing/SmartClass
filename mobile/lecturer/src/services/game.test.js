@@ -65,7 +65,7 @@ test('the host controls follow the phase and name the question they are for', ()
   assert.equal(isLastDone(state({ phase: 'question', current_number: 3 })), false)
 })
 
-test('options show no count and no correct one before the reveal (NFR-41)', () => {
+test('options show no count and no correct one before the reveal (NFR-11)', () => {
   const rows = optionRows(state({ phase: 'question', current_number: 1, question }))
   assert.deepEqual(rows.map(r => [r.letter, r.text, r.correct, r.count, r.percent]),
     [['A', 'C', null, null, null], ['B', 'A', null, null, null], ['C', 'B', null, null, null]])

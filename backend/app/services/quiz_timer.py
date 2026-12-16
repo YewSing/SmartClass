@@ -1,4 +1,4 @@
-"""The server's timers of graded attempts (FR-608, NFR-46).
+"""The server's timers of graded attempts (FR-608, NFR-22).
 
 `ends_at` is an attempt's final deadline: its start plus the whole-quiz time, or plus the time of every
 question, and never after the quiz's `closes_at`. With a timer per question, each question's time starts

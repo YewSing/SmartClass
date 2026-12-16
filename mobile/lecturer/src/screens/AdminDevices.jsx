@@ -169,7 +169,7 @@ function DeviceRow({ d, onKey }) {
   )
 }
 
-// The cameras at the rooms' doors (FR-408): which are online (NFR-23), register one, and issue
+// The cameras at the rooms' doors (FR-408): which are online (NFR-35), register one, and issue
 // or regenerate its key. The key is shown once and never stored.
 export default function AdminDevices() {
   const [devices, setDevices] = useState(undefined)   // undefined while loading, then an array

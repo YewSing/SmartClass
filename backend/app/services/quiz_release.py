@@ -4,7 +4,7 @@ Students see a part (marks, answers) while `released_at` is set and the quiz rel
 (`released_parts`); what that shows is in `quiz_results`. `release` is the only way to set `released_at`.
 
 `set_release` is the lecturer's: marks, answers, both or neither. Only once the quiz is closed and every
-attempt is over, so that nobody still taking it can be told the answers (NFR-41). `release_due` (every `QUIZ_RELEASE_SECONDS`) calls it for quizzes set to
+attempt is over, so that nobody still taking it can be told the answers (NFR-11). `release_due` (every `QUIZ_RELEASE_SECONDS`) calls it for quizzes set to
 "release when the quiz closes": once the quiz is closed, by hand or by its closing time, and every short
 answer has a score (so nobody gets half a result).
 """

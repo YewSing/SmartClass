@@ -1,4 +1,4 @@
-"""The live game engine (FR-610–FR-612, NFR-41, NFR-43, NFR-46, NFR-49, NFR-53, NFR-55)."""
+"""The live game engine (FR-610–FR-612, NFR-11, NFR-19, NFR-22, NFR-29, NFR-38, NFR-40)."""
 import asyncio
 import json
 from datetime import timedelta
@@ -618,7 +618,7 @@ async def test_the_first_answer_stands(shino_class, clock):     # noqa: F811
     [given] = await answers()
     assert (given.option_index, given.answered_at, given.points_possible) == (1, NOW, 200)
     assert given.correct is given.score is given.points is None
-    # the answer reached the server, the reply was lost: the app may repeat it after the time too (NFR-53)
+    # the answer reached the server, the reply was lost: the app may repeat it after the time too (NFR-38)
     clock.now += 60 * SEC
     await engine.sweep()
     assert (await choose(c, quiz, q, 1))["phase"] == "revealed"
@@ -729,7 +729,7 @@ async def test_only_a_running_question_takes_answers(shino_class, phase):
     assert (await game_row(quiz)).phase == phase and await count(QuizAnswer) == 0
 
 
-# ── the reveal (FR-611, NFR-41) ──────────────────────────────────────────────
+# ── the reveal (FR-611, NFR-11) ──────────────────────────────────────────────
 
 @db
 async def test_the_reveal(shino_class, clock):     # noqa: F811
@@ -795,7 +795,7 @@ async def test_a_student_gets_nothing_of_the_others(shino_class):
 
 
 def test_the_states_have_exactly_the_documented_fields():
-    """A field added here reaches phones and the projector: check NFR-41 first."""
+    """A field added here reaches phones and the projector: check NFR-11 first."""
     assert set(GameQuestionOut.model_fields) == {"id", "number", "type", "text", "options"}
     shared = {"game_id", "quiz_id", "title", "course_code", "phase", "timer_seconds", "speed_bonus",
               "question_count", "current_number", "question_ends_at", "remaining_seconds", "server_time",
@@ -805,7 +805,7 @@ def test_the_states_have_exactly_the_documented_fields():
     assert set(GAME_PHASES) == {"lobby", "question", "paused", "revealed", "skipped", "ended"}
 
 
-# ── points (FR-612, NFR-49) ──────────────────────────────────────────────────
+# ── points (FR-612, NFR-29) ──────────────────────────────────────────────────
 
 @pytest.mark.parametrize(("seconds", "left", "points"), [
     (20, 20.0, 200), (20, 15.0, 175), (20, 10.0, 150), (20, 5.0, 125), (20, 0.2, 101), (20, 0.199, 100),

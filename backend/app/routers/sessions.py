@@ -227,7 +227,7 @@ async def retry_moodle_sync(
     db: AsyncSession = Depends(get_db),
     actor: User = Depends(_lecturer),
 ):
-    """Send the session to Moodle now instead of waiting for the next try (FR-312, NFR-20)."""
+    """Send the session to Moodle now instead of waiting for the next try (FR-312, NFR-32)."""
     session = await _get_taught_session(db, actor, session_id)
     if session.moodle_sync_status is None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT,

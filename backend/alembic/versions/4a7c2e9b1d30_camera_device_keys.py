@@ -1,6 +1,6 @@
 """camera_device_keys
 
-T40 (FR-408, NFR-07, NFR-23): each camera device authenticates with its own key (stored as a
+T40 (FR-408, NFR-07, NFR-35): each camera device authenticates with its own key (stored as a
 SHA-256 hash) and reports a heartbeat. Online/offline is computed from the last heartbeat, so the
 stored `status` column (never updated by anything) is dropped.
 

@@ -1,4 +1,4 @@
-"""T41: server-side recognition from device face crops (FR-402–FR-405, NFR-10, NFR-22).
+"""T41: server-side recognition from device face crops (FR-402–FR-405, NFR-13, NFR-34).
 
 The InsightFace model is replaced with a fake: `recognition_service.embed_crop` returns the vector
 registered for the crop's bytes in `VECS`. Everything else (pgvector matching, voting, records,

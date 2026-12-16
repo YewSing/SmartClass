@@ -1,7 +1,7 @@
 # Use Cases: Module 8 — Personalized Learning (AI Learning Assistant)
 
 **Module:** 8 | **Owner:** Yew Sing
-**Requirements:** FR-801–FR-816 (FR-820–FR-824 deferred until Module 6 exists), NFR-08, NFR-09, NFR-14, NFR-15, NFR-18, NFR-19, NFR-21, NFR-28
+**Requirements:** FR-801–FR-816 (FR-820–FR-824 deferred until Module 6 exists), NFR-08, NFR-09, NFR-17, NFR-18, NFR-25, NFR-26, NFR-33, NFR-47
 
 ---
 
@@ -40,11 +40,11 @@
 6. App shows the answer. Tapping a citation opens the source directly: a PDF opens in the app at that page; PowerPoint and Word files open in another app (FR-809).
 
 **Alternative Flows:**
-- *Not covered by the materials:* the answer comes from general knowledge and is labelled "Not from your course materials" (FR-806, NFR-19).
+- *Not covered by the materials:* the answer comes from general knowledge and is labelled "Not from your course materials" (FR-806, NFR-26).
 - *Student has an active graded quiz in this course:* refuse (FR-820, deferred until M6).
 
 **Exception Flows:**
-- *LLM error or timeout:* show "The assistant is unavailable, try again"; the question is not lost (NFR-21).
+- *LLM error or timeout:* show "The assistant is unavailable, try again"; the question is not lost (NFR-33).
 - *Course has no indexed materials:* say so, and still allow general-knowledge answers, labelled.
 
 ---

@@ -20,7 +20,7 @@ Run the loop with `/shino-run-plan [rounds]` (or `bash scripts/shino/run-tasks.s
 - **Tests.** Normal tests never call Moodle, the LLM, Expo Push or SMTP: mocks (respx, fakes) or recorded fixtures. New LLM prompts get `@pytest.mark.live` cases in `backend/tests/live/` on the synthetic test course plus fixtures in `backend/tests/fixtures/llm/`. Never weaken or skip a test (`scripts/test_guard.py` accepts a `TEST-CHANGE:` line in progress-shino.md).
 - **Real time.** Websocket events go out only after the DB commit (`app.core.database.after_commit`).
 - **Migrations.** Every model change has a new Alembic migration on the current head; one head only. Shino's tables are prefixed `m2_`, `m5_`, `m6_`, `m7_`.
-- **UI.** Use the apps' existing components (`src/components/ui/`), theme and navigation. Clean, light, consistent: white cards with subtle borders, one primary blue, soft status badges, regular/medium text weights. The live interaction screens use one colour per section (Shino, 2026-11-24, S38f: `TONES` in `interactionTheme.js`). Lecturer screens work at 1280 px in the browser and at phone width. Everything tappable has a touch area of at least 48 x 48 dp (NFR-27).
+- **UI.** Use the apps' existing components (`src/components/ui/`), theme and navigation. Clean, light, consistent: white cards with subtle borders, one primary blue, soft status badges, regular/medium text weights. The live interaction screens use one colour per section (Shino, 2026-11-24, S38f: `TONES` in `interactionTheme.js`). Lecturer screens work at 1280 px in the browser and at phone width. Everything tappable has a touch area of at least 48 x 48 dp (NFR-44).
 
 ---
 

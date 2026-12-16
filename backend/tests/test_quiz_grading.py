@@ -1,4 +1,4 @@
-"""Grading (FR-615, NFR-54) and the `quiz.graded` notification (FR-206).
+"""Grading (FR-615, NFR-39) and the `quiz.graded` notification (FR-206).
 
 The LLM is scripted here, or replayed from the replies the live tests recorded.
 """
@@ -127,7 +127,7 @@ async def test_choices_are_graded_on_submit_and_not_before(shino_class, clock): 
     first = await answers()
     assert [(a.score, a.correct, a.graded_by, a.graded_at, a.flagged) for a in first] == [
         (Decimal(1), True, "auto", clock.now, False), (Decimal(0), False, "auto", clock.now, False)]
-    # a repeated submit changes nothing, and students still see no marks (NFR-41)
+    # a repeated submit changes nothing, and students still see no marks (NFR-11)
     clock.now += MINUTE
     await submit(c, quiz["id"])
     assert [a.graded_at for a in await answers()] == [a.graded_at for a in first]
@@ -269,7 +269,7 @@ async def test_a_game_is_not_graded_here(shino_class, grader):
     await set_score(c, quiz, answer, expect=409)
 
 
-# ── when the AI fails (NFR-54) ───────────────────────────────────────────────
+# ── when the AI fails (NFR-39) ───────────────────────────────────────────────
 
 async def retext(answer_text, new):
     async with AsyncSessionLocal() as s:
@@ -288,7 +288,7 @@ async def test_an_outage_leaves_answers_pending_until_the_ai_is_back(shino_class
         clock.now += timedelta(seconds=settings.QUIZ_GRADE_RETRY_SECONDS)
     assert scores(await answers()) == [None, None]
     assert (await listed(c, quiz))["pending_count"] == 2
-    # the lecturer's and the student's pages work meanwhile (NFR-24)
+    # the lecturer's and the student's pages work meanwhile (NFR-36)
     assert (await read(c, quiz["id"]))["status"] == "submitted"
     await retext(failure, "0.5 back")
     assert await quiz_grading.grade_pending() is True
@@ -583,7 +583,7 @@ async def test_on_close_results_come_out_when_the_lecturer_closes(shino_class, c
     assert [n.user_id for n in notes] == sorted(c.student_user_ids[:2])
     assert {(n.priority, n.title, n.message, n.link) for n in notes} == {
         ("important", "Quiz results released: Week 5", "Your results for Week 5 are ready.",
-         f"/quizzes/{quiz['id']}/result")}     # no marks (NFR-42)
+         f"/quizzes/{quiz['id']}/result")}     # no marks (NFR-12)
     clock.now += 48 * HOUR
     assert await quiz_release.release_due() == 0 and len(await graded_notes()) == 2     # once
 

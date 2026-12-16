@@ -184,7 +184,7 @@ async def confirm_flag(db: AsyncSession, flag: AttendanceFlag, session: Attendan
     record = await db.scalar(select(AttendanceRecord).where(
         AttendanceRecord.session_id == flag.session_id, AttendanceRecord.student_id == flag.student_id))
     if record is not None and not _absent_from_close(record):
-        # recognised or overridden since; never changed here (NFR-22)
+        # recognised or overridden since; never changed here (NFR-34)
         raise _conflict(f"The student already has a record ({record.status}); reject the flag or use override")
 
     now = clock()

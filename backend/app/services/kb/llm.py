@@ -5,7 +5,7 @@ Switching provider is a .env change only, e.g.
     Gemini:    LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
     OpenCode:  LLM_BASE_URL=https://opencode.ai/inference/openai/v1
 
-Resilience (NFR-21, T82):
+Resilience (NFR-33, T82):
 - a client-side rate limiter caps requests at `LLM_RPM` per minute, so the free
   tier is never tripped by a burst;
 - transient 429/5xx errors retry with backoff, at most `LLM_MAX_RETRIES` times;

@@ -48,7 +48,7 @@ _lecturer = require_role("lecturer")
 
 @contextmanager
 def _llm_errors(expected: str) -> Iterator[None]:
-    """502 when the AI's reply can't be used, 503 when the AI can't be reached (NFR-54)."""
+    """502 when the AI's reply can't be used, 503 when the AI can't be reached (NFR-39)."""
     try:
         yield
     except LLMMalformedOutput as exc:
@@ -80,7 +80,7 @@ async def create_quiz(body: QuizCreate, db: AsyncSession = Depends(get_db), acto
 async def draft_quiz(body: QuizDraftIn, db: AsyncSession = Depends(get_db), actor: User = Depends(_lecturer)):
     """A draft quiz written by the AI from the lecturer's prompt and the course materials, with the
     settings read from the prompt. Every question is unapproved. Nothing is saved when it fails:
-    502 the AI's reply can't be used, 503 the AI can't be reached (NFR-54: the lecturer can still
+    502 the AI's reply can't be used, 503 the AI can't be reached (NFR-39: the lecturer can still
     write questions by hand)."""
     with _llm_errors("a usable quiz. Try again, ask for fewer questions, or write them by hand."):
         return await draft.create_draft(db, actor, body)
