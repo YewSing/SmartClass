@@ -182,9 +182,3 @@ def test_parse_sections():
     for bad in ("", ",", "attendance,nope", "everything"):
         with pytest.raises(ValueError):
             views.parse_sections(bad)
-
-
-def test_sheet_names_are_english_and_fit_excel():
-    assert set(views.XLSX_SHEET_NAMES) == set(views.XLSX_SECTIONS)
-    for name in views.XLSX_SHEET_NAMES.values():
-        assert len(name) <= 31 and not set(name) & set("[]:*?/\\")

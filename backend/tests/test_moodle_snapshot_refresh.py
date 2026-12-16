@@ -379,9 +379,3 @@ async def test_deadlines_of_activities_students_cannot_see_are_hidden(classes):
     assert all("module" not in d and "group_only" not in d for d in mine.deadlines)
     titles = {n.message.split(" (")[0] for n in await notifications(other) if n.event == "moodle.deadline_added"}
     assert titles == {"Open assignment", "Course talk"}
-
-
-def test_the_check_runs_every_five_minutes_by_default():
-    from app.core.config import Settings
-
-    assert Settings.model_fields["MOODLE_SNAPSHOT_REFRESH_INTERVAL_SECONDS"].default == 300

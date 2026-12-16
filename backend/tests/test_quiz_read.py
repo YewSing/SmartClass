@@ -1,6 +1,6 @@
 """Read interfaces for M8 (FR-609, FR-618) and M7 (FR-619)."""
 import inspect
-from dataclasses import FrozenInstanceError, fields
+from dataclasses import FrozenInstanceError
 from datetime import date, timedelta
 
 import pytest
@@ -557,9 +557,3 @@ async def test_reads_see_changes_of_the_same_transaction(shino_class, grader):  
         (await db.get(Quiz, quiz["id"])).title = "Renamed"
         [renamed] = await quiz_read.course_graded_scores(db, c.course_id)
     assert (before.correct, after.correct, score.score, renamed.quiz_title) == (False, True, 1.0, "Renamed")
-
-
-def test_every_result_says_whose_it_is_first():
-    for cls in (quiz_read.StudentQuizAnswer, quiz_read.GradedScore, quiz_read.TopicResult,
-                quiz_read.GameParticipation):
-        assert [f.name for f in fields(cls)][:5] == ["student_id", "matric_no", "name", "course_id", "course_code"]

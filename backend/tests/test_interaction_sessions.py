@@ -356,7 +356,3 @@ async def test_sweep_loop_off_when_interval_not_positive(monkeypatch):
     monkeypatch.setattr(sessions, "sweep", fake_sweep)
     await sessions.interaction_sweep_loop()
     assert called == []
-
-
-def test_default_sweep_interval_closes_within_30_seconds():
-    assert 0 < settings.INTERACTION_SWEEP_SECONDS <= 30

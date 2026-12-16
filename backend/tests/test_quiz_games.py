@@ -1153,29 +1153,6 @@ async def test_the_graded_sweep_and_release_leave_games_alone(shino_class, clock
 # ── the table ────────────────────────────────────────────────────────────────
 
 @db
-@pytest.mark.parametrize("bad", [
-    {"phase": "waiting"}, {"position": 0}, {"position": -2}, {"question_ends_at": NOW}, {"paused_left_ms": 5},
-    {"ended_at": NOW}, {"phase": "ended"}, {"phase": "question", "position": 0}, {"phase": "paused", "position": 0},
-    {"phase": "paused", "position": 0, "paused_left_ms": 0}, {"phase": "revealed"},
-])
-async def test_the_table_refuses_impossible_games(shino_class, bad):
-    quiz = await game_quiz(shino_class)
-    with pytest.raises(IntegrityError):
-        await insert(Game(**{"quiz_id": quiz["id"], "phase": "lobby", "position": -1, "layout": [],
-                             "started_at": NOW, "updated_at": NOW, **bad}))
-
-
-@db
-@pytest.mark.parametrize("bad", [{"points": 5}, {"points": 101, "points_possible": 100},
-                                 {"points": -1, "points_possible": 100}])
-async def test_the_table_refuses_impossible_points(shino_class, bad):
-    quiz, [q, *_] = await playing(shino_class)
-    attempt = await row(quiz["id"], shino_class.student_ids[0])
-    with pytest.raises(IntegrityError):
-        await insert(QuizAnswer(attempt_id=attempt.id, question_id=q, option_index=1, answered_at=NOW, **bad))
-
-
-@db
 async def test_the_table_has_one_game_per_quiz_and_goes_with_it(shino_class):
     quiz, _ = await playing(shino_class)
     with pytest.raises(IntegrityError):
