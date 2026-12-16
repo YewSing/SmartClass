@@ -1,237 +1,155 @@
-from datetime import date, timedelta
+"""Module 7 analytics: lecturer views (FR-703, FR-704, FR-707, FR-714, FR-716); a student's own
+insights (FR-705); at-risk thresholds and the alert list with follow-up (FR-712).
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+A student reaches only their own insights in a course they're enrolled in. A lecturer reaches a class's analytics only if they teach it (`ensure_teaches_occurrence`, 403 also for an
+unknown class); an administrator may open any class (404 if it doesn't exist) but changes nothing.
+"""
+from datetime import date
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func
 from sqlalchemy.orm import selectinload
 
 from app.core.database import get_db
-from app.core.deps import require_role, get_current_user
-from app.models.user import User, Student
-from app.models.class_ import ClassOccurrence, Enrollment
-from app.models.session import AttendanceSession
-from app.models.attendance import AttendanceRecord
-from app.schemas.analytics import (
-    LecturerAnalyticsOut, SessionBarEntry, AtRiskStudent,
-    StudentAttendanceGroupOut, StudentAttendanceSessionOut, StudentAttendanceSummaryOut,
-)
+from app.core.deps import ensure_teaches_occurrence, require_role
+from app.models.class_ import ClassOccurrence
+from app.models.user import User
+from app.services.analytics import alert_followup, insights, rule_settings, views
 
 router = APIRouter(tags=["analytics"])
 
-_lecturer_or_admin = require_role("lecturer", "admin")
+_staff = require_role("lecturer", "admin")
+_lecturer = require_role("lecturer")
+_student = require_role("student")
 
 
-def _occ_label(occ: ClassOccurrence) -> str:
-    base = occ.course.name
-    if occ.label:
-        return f"{base} — {occ.label}"
-    return base
+async def _class(db: AsyncSession, actor: User, occurrence_id: int) -> ClassOccurrence:
+    if actor.role != "admin":
+        await ensure_teaches_occurrence(db, actor, occurrence_id)      # NFR-04, FR-714
+    occ = (await db.execute(select(ClassOccurrence).options(selectinload(ClassOccurrence.course))
+                            .where(ClassOccurrence.id == occurrence_id))).scalar_one_or_none()
+    if occ is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Class not found")
+    return occ
 
 
-@router.get("/lecturer/analytics", response_model=LecturerAnalyticsOut)
-async def lecturer_analytics(
-    occurrence_id: int = Query(...),
-    from_date: date | None = Query(None),
-    to_date: date | None = Query(None),
-    db: AsyncSession = Depends(get_db),
-    actor: User = Depends(_lecturer_or_admin),
-):
-    occ_result = await db.execute(
-        select(ClassOccurrence)
-        .options(
-            selectinload(ClassOccurrence.enrollments),
-            selectinload(ClassOccurrence.course),
-        )
-        .where(ClassOccurrence.id == occurrence_id)
-    )
-    occ = occ_result.scalar_one_or_none()
-    if not occ:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Occurrence not found")
-
-    enrolled_count = len(occ.enrollments)
-
-    session_filters = [
-        AttendanceSession.occurrence_id == occurrence_id,
-        AttendanceSession.status == "closed",
-    ]
-    if from_date:
-        session_filters.append(AttendanceSession.opened_at >= from_date)
-    if to_date:
-        session_filters.append(AttendanceSession.opened_at < to_date + timedelta(days=1))
-
-    sessions_result = await db.execute(
-        select(AttendanceSession)
-        .where(*session_filters)
-        .order_by(AttendanceSession.opened_at)
-    )
-    closed_sessions = sessions_result.scalars().all()
-
-    session_bars: list[SessionBarEntry] = []
-    for i, sess in enumerate(closed_sessions, start=1):
-        records_result = await db.execute(
-            select(AttendanceRecord).where(AttendanceRecord.session_id == sess.id)
-        )
-        records = records_result.scalars().all()
-        present = sum(1 for r in records if r.status == "present")
-        absent = sum(1 for r in records if r.status in ("absent", "unidentified"))
-        session_bars.append(SessionBarEntry(
-            session_id=sess.id,
-            label=f"Week {i}",
-            date=sess.opened_at.date().isoformat(),
-            present_count=present,
-            absent_count=absent,
-            total=present + absent,
-        ))
-
-    sessions_held = len(closed_sessions)
-    avg_rate = 0.0
-    if sessions_held > 0 and enrolled_count > 0:
-        total_present = sum(b.present_count for b in session_bars)
-        avg_rate = round((total_present / (sessions_held * enrolled_count)) * 100, 1)
-
-    enrolled_students = await db.execute(
-        select(Student)
-        .options(selectinload(Student.user))
-        .join(Enrollment, Enrollment.student_id == Student.id)
-        .where(Enrollment.occurrence_id == occurrence_id)
-    )
-    students = enrolled_students.scalars().all()
-
-    at_risk: list[AtRiskStudent] = []
-    if sessions_held > 0:
-        for stu in students:
-            present_count_result = await db.execute(
-                select(func.count(AttendanceRecord.id)).where(
-                    AttendanceRecord.student_id == stu.id,
-                    AttendanceRecord.session_id.in_([s.id for s in closed_sessions]),
-                    AttendanceRecord.status == "present",
-                )
-            )
-            present_count = present_count_result.scalar_one()
-            rate = round((present_count / sessions_held) * 100, 1)
-            if rate < 80.0:
-                at_risk.append(AtRiskStudent(
-                    student_id=stu.id,
-                    matric_no=stu.matric_no,
-                    name=stu.user.name,
-                    present=present_count,
-                    total=sessions_held,
-                    rate=rate,
-                ))
-        at_risk.sort(key=lambda x: x.rate)
-
-    return LecturerAnalyticsOut(
-        occurrence_id=occurrence_id,
-        class_id=occurrence_id,
-        class_code=occ.course.code,
-        class_name=_occ_label(occ),
-        enrolled_count=enrolled_count,
-        sessions_held=sessions_held,
-        avg_attendance_rate=avg_rate,
-        sessions=session_bars,
-        at_risk_students=at_risk,
-    )
+def _range(from_: date | None, to: date | None) -> None:
+    if from_ and to and from_ > to:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="from must not be after to")
 
 
-@router.get("/student/me/attendance/summary", response_model=StudentAttendanceSummaryOut)
-async def student_attendance_summary(
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    stu_result = await db.execute(select(Student).where(Student.user_id == current_user.id))
-    student = stu_result.scalar_one_or_none()
-    if not student:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student profile not found")
-
-    records_result = await db.execute(
-        select(AttendanceRecord).where(AttendanceRecord.student_id == student.id)
-    )
-    records = records_result.scalars().all()
-
-    present = sum(1 for r in records if r.status == "present")
-    absent = sum(1 for r in records if r.status in ("absent", "unidentified"))
-    total = present + absent
-    rate_pct = f"{round((present / total) * 100, 1)}%" if total > 0 else "N/A"
-
-    return StudentAttendanceSummaryOut(present=present, absent=absent, total=total, rate=rate_pct)
+async def _dashboard(db: AsyncSession, actor: User, occurrence_id: int, from_: date | None,
+                     to: date | None) -> views.ClassDashboard:
+    occ = await _class(db, actor, occurrence_id)
+    _range(from_, to)
+    return await views.class_dashboard(db, occurrence_id=occ.id, course_id=occ.course_id,
+                                       course_code=occ.course.code, course_name=occ.course.name,
+                                       from_date=from_, to_date=to)
 
 
-@router.get("/student/me/attendance", response_model=list[StudentAttendanceGroupOut])
-async def student_attendance_groups(
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    stu_result = await db.execute(select(Student).where(Student.user_id == current_user.id))
-    student = stu_result.scalar_one_or_none()
-    if not student:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student profile not found")
+@router.get("/lecturer/classes/{occurrence_id}/analytics", response_model=views.ClassDashboard)
+async def class_analytics(occurrence_id: int, from_: date | None = Query(None, alias="from"),
+                          to: date | None = Query(None), db: AsyncSession = Depends(get_db),
+                          actor: User = Depends(_staff)):
+    """Class-level dashboard of the class's course (FR-703, FR-716)."""
+    return await _dashboard(db, actor, occurrence_id, from_, to)
 
-    enrolled_result = await db.execute(
-        select(ClassOccurrence)
-        .options(selectinload(ClassOccurrence.course))
-        .join(Enrollment, Enrollment.occurrence_id == ClassOccurrence.id)
-        .where(Enrollment.student_id == student.id)
-        .order_by(ClassOccurrence.id)
-    )
-    occurrences = enrolled_result.scalars().all()
 
-    groups: list[StudentAttendanceGroupOut] = []
-    for occ in occurrences:
-        sessions_result = await db.execute(
-            select(AttendanceSession)
-            .where(AttendanceSession.occurrence_id == occ.id)
-            .order_by(AttendanceSession.opened_at.desc())
-        )
-        sessions = sessions_result.scalars().all()
+CsvSection = Literal["everything", "attendance", "participation", "quizzes", "students", "at_risk"]
 
-        session_items: list[StudentAttendanceSessionOut] = []
-        present = 0
-        absent = 0
 
-        for sess in sessions:
-            is_live = sess.status == "open"
+@router.get("/lecturer/classes/{occurrence_id}/analytics/export.csv")
+async def class_analytics_csv(occurrence_id: int, from_: date | None = Query(None, alias="from"),
+                              to: date | None = Query(None), section: CsvSection = Query("everything"),
+                              db: AsyncSession = Depends(get_db), actor: User = Depends(_staff)):
+    """The course analytics report as CSV (FR-707). `section` picks one tab of the lecturer app; the default
+    `everything` is one row per student."""
+    d = await _dashboard(db, actor, occurrence_id, from_, to)
+    alert_list = (await alert_followup.list_for_course(db, d.course_id, "active", False)
+                  if section == "at_risk" else None)
+    return Response(content=views.section_csv(d, section, alert_list), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition":
+                             f'attachment; filename="{views.csv_filename(d, section)}"'})
 
-            rec_result = await db.execute(
-                select(AttendanceRecord).where(
-                    AttendanceRecord.session_id == sess.id,
-                    AttendanceRecord.student_id == student.id,
-                )
-            )
-            rec = rec_result.scalar_one_or_none()
 
-            if is_live:
-                stu_status = rec.status if rec else "pending"
-            else:
-                stu_status = rec.status if rec else "absent"
-                if stu_status == "present":
-                    present += 1
-                else:
-                    absent += 1
+@router.get("/lecturer/classes/{occurrence_id}/analytics/export.xlsx")
+async def class_analytics_xlsx(occurrence_id: int, sections: str = Query(...),
+                               from_: date | None = Query(None, alias="from"), to: date | None = Query(None),
+                               db: AsyncSession = Depends(get_db), actor: User = Depends(_staff)):
+    """Several analytics categories as one Excel workbook (FR-707): an "About" sheet, then one sheet per
+    category in `sections` (comma list of students, attendance, participation, quizzes, at_risk), each with the same
+    rows as that section's CSV. 422 for an empty list or an unknown category."""
+    await _class(db, actor, occurrence_id)          # access first: 403/404 before any 422
+    try:
+        picked = views.parse_sections(sections)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(e)) from e
+    d = await _dashboard(db, actor, occurrence_id, from_, to)
+    alert_list = (await alert_followup.list_for_course(db, d.course_id, "active", False)
+                  if "at_risk" in picked else None)
+    return Response(content=views.sections_xlsx(d, picked, alert_list), media_type=views.XLSX_MEDIA_TYPE,
+                    headers={"Content-Disposition":
+                             f'attachment; filename="{views.xlsx_filename(d, picked)}"'})
 
-            session_items.append(StudentAttendanceSessionOut(
-                session_id=sess.id,
-                date=sess.opened_at.date().isoformat(),
-                class_code=occ.course.code,
-                class_name=_occ_label(occ),
-                status=stu_status,
-                is_live=is_live,
-                detected_at=rec.detected_at if rec else None,
-                overridden=bool(rec and rec.override_by),
-            ))
 
-        total = present + absent
-        rate = round((present / total) * 100, 1) if total > 0 else 0.0
+@router.get("/lecturer/classes/{occurrence_id}/analytics/students/{student_id}",
+            response_model=views.StudentView)
+async def student_analytics(occurrence_id: int, student_id: int, from_: date | None = Query(None, alias="from"),
+                            to: date | None = Query(None), db: AsyncSession = Depends(get_db),
+                            actor: User = Depends(_staff)):
+    """One student's indicators, trends and at-risk rules (FR-704). 404 if not enrolled in the course."""
+    occ = await _class(db, actor, occurrence_id)
+    _range(from_, to)
+    view = await views.student_view(db, occurrence_id=occ.id, course_id=occ.course_id,
+                                    course_name=occ.course.name, student_id=student_id, from_date=from_, to_date=to)
+    if view is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not in this course")
+    return view
 
-        groups.append(StudentAttendanceGroupOut(
-            occurrence_id=occ.id,
-            class_id=occ.id,
-            class_code=occ.course.code,
-            class_name=_occ_label(occ),
-            present=present,
-            absent=absent,
-            total=total,
-            rate=rate,
-            sessions=session_items,
-        ))
 
-    return groups
+@router.get("/lecturer/classes/{occurrence_id}/analytics/rules", response_model=rule_settings.RuleSettingsOut)
+async def get_rules(occurrence_id: int, db: AsyncSession = Depends(get_db), actor: User = Depends(_staff)):
+    """The course's at-risk thresholds and which rules are on (FR-709): defaults with the course's own values."""
+    occ = await _class(db, actor, occurrence_id)
+    return await rule_settings.read(db, occ.course_id)
+
+
+@router.put("/lecturer/classes/{occurrence_id}/analytics/rules", response_model=rule_settings.RuleSettingsOut)
+async def put_rules(occurrence_id: int, body: rule_settings.RuleSettingsIn, db: AsyncSession = Depends(get_db),
+                    actor: User = Depends(_lecturer)):
+    """Change the course's thresholds or turn rules on/off; teaching lecturer only, audited (FR-709, FR-715).
+    Only the fields sent change; a threshold sent as null goes back to the default."""
+    occ = await _class(db, actor, occurrence_id)
+    return await rule_settings.update(db, actor, occ.course_id, body)
+
+
+@router.get("/lecturer/classes/{occurrence_id}/analytics/alerts", response_model=alert_followup.AlertList)
+async def list_alerts(occurrence_id: int, state: alert_followup.StateFilter = Query("active"),
+                      include_dismissed: bool = Query(False), db: AsyncSession = Depends(get_db),
+                      actor: User = Depends(_staff)):
+    """The course's at-risk students with their rules and evidence (FR-712). Default: active alerts not dismissed;
+    `state=cleared|all` for history, `include_dismissed=true` to see dismissed ones too."""
+    occ = await _class(db, actor, occurrence_id)
+    return await alert_followup.list_for_course(db, occ.course_id, state, include_dismissed)
+
+
+@router.post("/lecturer/classes/{occurrence_id}/analytics/alerts/{alert_id}/follow-up",
+             response_model=alert_followup.AlertOut)
+async def follow_up_alert(occurrence_id: int, alert_id: int, body: alert_followup.FollowUpIn,
+                          db: AsyncSession = Depends(get_db), actor: User = Depends(_lecturer)):
+    """Mark an alert acknowledged, followed up or dismissed, with an optional note; teaching lecturer only,
+    audited (FR-712, FR-715). 404 if the alert isn't one of the class's course."""
+    occ = await _class(db, actor, occurrence_id)
+    return await alert_followup.follow_up(db, actor, occ.course_id, alert_id, body)
+
+
+@router.get("/student/me/insights", response_model=insights.StudentInsights)
+async def my_insights(course_id: int = Query(...), from_: date | None = Query(None, alias="from"),
+                      to: date | None = Query(None), db: AsyncSession = Depends(get_db),
+                      actor: User = Depends(_student)):
+    """The caller's own attendance, engagement, quiz performance and topic mastery in one enrolled course
+    (FR-705). There is no student parameter: the data is always the signed-in student's own."""
+    _range(from_, to)
+    return await insights.my_insights(db, actor, course_id, from_, to)

@@ -3,7 +3,7 @@
 **Project:** Smart Classroom Management System (SmartClass) — UM FYP
 **Source of scope:** `docs/private/PROJECT PROPOSAL PAPER.pdf` (local only, git-ignored) (revised scope, Nov 2026)
 **Module ownership:** M1, M3, M4, M8 → Yong Yew Sing | M2, M5, M6, M7 → Chow Shino
-**Last revised:** 2026-11-08 (M1, M3, M4, M8 rewritten; M2, M5, M6, M7 are placeholders for their owner)
+**Last revised:** 2026-11-20 (M1, M3, M4, M8 rewritten 2026-11-08; M2, M5, M6, M7 written by Shino, last revised 2026-12-15)
 
 IDs are numbered per module: `FR-1xx` = Module 1, `FR-3xx` = Module 3, and so on.
 Priorities use MoSCoW. **Deferred** = in scope of the proposal but blocked on another module; not built until that module exists.
@@ -56,17 +56,37 @@ Every SmartClass feature runs in SmartClass. Moodle is only the source of data a
 
 ---
 
-## Module 2 — Dashboard and Notifications (Owner: Shino) — *placeholder*
+## Module 2 — Dashboard and Notifications (Owner: Shino)
 
-Purpose (from proposal): role-based dashboards plus push, email and in-app notifications with priority levels (urgent, important, general).
-**FRs to be written by the module owner.**
+Role-based dashboards, and in-app, push and email notifications.
 
-Interfaces Modules 1, 3, 4 and 8 expect from M2 (a notification event the other modules can raise):
-- `attendance.recorded` → student ("Attendance recorded for WIF3001") — FR-406
-- `face_enrolment.result` → student (approved or rejected) — FR-114
-- `face_enrolment.pending_review`, `attendance.flagged` → lecturer — FR-113, FR-318
+### 2A. Dashboards
 
-Until M2 exists, these events appear as live updates inside the relevant app screens.
+| ID | Description | Priority | Actor |
+|----|-------------|----------|-------|
+| FR-201 | The system shall show each student a dashboard with today's classes, their courses, Moodle deadlines and announcements, important notifications and live class activities. | Must Have | Student |
+| FR-202 | The system shall show each lecturer a dashboard with today's classes, attendance, participation, quizzes, at-risk alerts and important notifications. | Must Have | Lecturer |
+| FR-203 | The system shall retrieve announcements and deadlines from Moodle at login and on a schedule, and show them with a link back to Moodle. | Must Have | System |
+| FR-204 | The system shall let a student open a course's Moodle main page inside the app. | Should Have | Student |
+
+### 2B. Notification delivery
+
+| ID | Description | Priority | Actor |
+|----|-------------|----------|-------|
+| FR-205 | The system shall provide one internal event interface that all modules use to raise notifications. | Must Have | System |
+| FR-206 | The system shall send notifications for attendance, face enrolment, quiz, poll, confusion, at-risk, announcement and deadline events. | Must Have | System |
+| FR-207 | The system shall give every notification one priority: urgent, important or general. | Must Have | System |
+| FR-208 | The system shall show unread urgent and important notifications from recent days at the top of the dashboard. | Must Have | System |
+| FR-209 | The system shall keep an in-app notification feed for each user, with read and unread status. | Must Have | All |
+| FR-210 | The system shall send urgent and important notifications as push notifications on Android. | Must Have | System |
+| FR-211 | The system shall send urgent and important notifications by email. | Should Have | System |
+| FR-212 | The system shall register a device for push notifications at sign-in and remove it at logout. | Must Have | System |
+| FR-213 | The system shall show new notifications in the open app without a manual refresh. | Must Have | System |
+| FR-214 | The system shall let a user turn off push and email for general notifications. | Could Have | All |
+| FR-215 | The system shall remind students before a Moodle deadline or an unsubmitted graded quiz closes. | Should Have | Student |
+| FR-216 | The system shall not send the same notification to the same user twice. | Should Have | System |
+| FR-217 | The system shall let a lecturer send an announcement to all students of a course and post it to Moodle. | Should Have | Lecturer |
+| FR-218 | The system shall delete notifications after a configurable retention period. | Could Have | System |
 
 ---
 
@@ -115,31 +135,108 @@ Until M2 exists, these events appear as live updates inside the relevant app scr
 
 ---
 
-## Module 5 — Classroom Interaction (Owner: Shino) — *placeholder*
+## Module 5 — Classroom Interaction (Owner: Shino)
 
-Purpose (from proposal): non-graded live questions (optionally anonymous), polls, voting, Q&A, reactions and an "I Don't Understand" button.
-**FRs to be written by the module owner.**
+Non-graded real-time interaction during a class: questions, polls, quick questions, reactions and an "I Don't Understand" button.
+
+| ID | Description | Priority | Actor |
+|----|-------------|----------|-------|
+| FR-501 | The system shall open and close the interaction session together with the class session, and let the lecturer pause it. | Must Have | Lecturer, System |
+| FR-502 | The system shall let only the course's enrolled students and lecturers join its interaction session. | Must Have | System |
+| FR-503 | The system shall let a student submit a live question, with an option to stay anonymous. | Must Have | Student |
+| FR-504 | The system shall never show a lecturer or other students who asked an anonymous question. | Must Have | System |
+| FR-505 | The system shall let students upvote each question once. | Should Have | Student |
+| FR-506 | The system shall let a lecturer mark a question as answered, pin it or hide it. | Must Have | Lecturer |
+| FR-507 | The system shall let a lecturer create, start and close a live poll. | Must Have | Lecturer |
+| FR-508 | The system shall let each student vote once per poll and change the vote until it closes. | Must Have | Student |
+| FR-509 | The system shall show the lecturer live poll results and let them choose whether students see the results. | Must Have | Lecturer |
+| FR-510 | The system shall let a lecturer ask a live quick question and collect short text answers without names. | Should Have | Lecturer, Student |
+| FR-511 | The system shall let students send quick reactions during the class. | Should Have | Student |
+| FR-512 | The system shall provide an "I Don't Understand" button that students can turn on and off. | Must Have | Student |
+| FR-513 | The system shall not grade any interaction in this module. | Must Have | System |
+| FR-514 | The system shall notify the lecturer when a configurable share of the class presses "I Don't Understand" within a short time. | Should Have | System |
+| FR-515 | The system shall show lecturers confusion only as class totals, never by student name. | Must Have | System |
+| FR-516 | The system shall update the lecturer's and students' interaction screens in real time. | Must Have | System |
+| FR-517 | The system shall store every interaction event for Module 7. | Must Have | System |
+| FR-518 | The system shall show the lecturer a summary of each interaction session. | Should Have | Lecturer |
+| FR-519 | The system shall let a lecturer export a session summary as CSV. | Could Have | Lecturer |
 
 ---
 
-## Module 6 — AI-Powered Quiz and Assessment (Owner: Shino) — *placeholder*
+## Module 6 — AI-Powered Quiz and Assessment (Owner: Shino)
 
-Purpose (from proposal): AI-generated draft MCQ and short-answer questions from course materials; lecturer review and publish; timed student quizzes; auto-grading; results shared with M7 and M8.
-**FRs to be written by the module owner.**
+Lecturers draft quizzes with AI from the course materials, and students take them in the app as live games or graded quizzes.
 
-Interface offered by M8: retrieval over the course knowledge base (FR-814), so M6 doesn't need to parse materials itself.
-Interfaces M8 needs from M6 (deferred FRs FR-820–FR-824): quiz results per student per question, tagged with topic or source material, and whether the student has an active graded attempt.
+### 6A. Drafting and review
+
+| ID | Description | Priority | Actor |
+|----|-------------|----------|-------|
+| FR-601 | The system shall let a lecturer describe the quiz in a natural-language prompt, optionally with selected materials. | Must Have | Lecturer |
+| FR-602 | The system shall draft multiple-choice and short-answer questions from the prompt and the course materials. | Must Have | System |
+| FR-603 | The system shall tag each question with its topic and source, and explain the correct answer. | Must Have | System |
+| FR-604 | The system shall let a lecturer edit, regenerate and approve the draft questions before publishing. | Must Have | Lecturer |
+
+### 6B. Publishing and taking quizzes
+
+| ID | Description | Priority | Actor |
+|----|-------------|----------|-------|
+| FR-605 | The system shall support two quiz types: a live game quiz that does not count toward marks, and a private graded quiz. | Must Have | Lecturer |
+| FR-606 | The system shall let a lecturer set the quiz's timer, schedule and result release, then publish it to the enrolled students. | Must Have | Lecturer |
+| FR-607 | The system shall let a student start or resume a quiz of their enrolled courses, with one attempt per graded quiz. | Must Have | Student |
+| FR-608 | The system shall enforce the quiz timer on the server and submit automatically when the time is up. | Must Have | System |
+| FR-609 | The system shall tell Module 8 whether a student has an active graded quiz attempt. | Must Have | System |
+
+### 6C. Live game and leaderboards
+
+| ID | Description | Priority | Actor |
+|----|-------------|----------|-------|
+| FR-610 | The system shall let a lecturer run a game quiz live in class, one question at a time. | Must Have | Lecturer, Student |
+| FR-611 | The system shall reveal the correct answer, the class's answers and the explanation after each live question. | Must Have | System |
+| FR-612 | The system shall award points for correct answers in a game quiz, with an optional speed bonus. | Must Have | System |
+| FR-613 | The system shall show a leaderboard with the top five and the student's own rank in game quizzes only. | Must Have | Student |
+| FR-614 | The system shall give game quizzes visual feedback, such as a countdown, answer streaks and a final podium. | Should Have | Student |
+
+### 6D. Grading and results
+
+| ID | Description | Priority | Actor |
+|----|-------------|----------|-------|
+| FR-615 | The system shall grade multiple-choice answers automatically and short answers with AI. | Must Have | System |
+| FR-616 | The system shall show students only the marks and answers that the lecturer has released. | Must Have | Student |
+| FR-617 | The system shall show the lecturer the quiz's submissions, score distribution, average and most-missed questions. | Must Have | Lecturer |
+| FR-618 | The system shall give Module 8 each student's quiz answers with their topic, source and quiz type. | Must Have | System |
+| FR-619 | The system shall give Module 7 each student's quiz scores, topics and participation. | Must Have | System |
 
 ---
 
-## Module 7 — Learning Analytics and Early Warning (Owner: Shino) — *placeholder*
+## Module 7 — Learning Analytics and Early Warning (Owner: Shino)
 
-Purpose (from proposal): engagement indicators (attendance, participation, confusion, quiz trends), lecturer dashboards and rule-based at-risk alerts.
-**FRs to be written by the module owner.** Attendance data comes from FR-313.
+Turns attendance, participation and quiz results into dashboards and rule-based at-risk alerts.
 
-> **Open issue for Shino (found 2026-11-09, not fixed because M7 is your module):** `GET /lecturer/analytics` in `backend/app/routers/analytics.py` checks that the caller is a lecturer or admin, but not that a lecturer teaches the class in `occurrence_id`. Any lecturer can read any class's analytics, including the names, matric numbers and attendance rates of its at-risk students. NFR-04 says lecturers may only reach the courses they teach.
->
-> **Fix:** when the caller is a lecturer, call `await ensure_teaches_occurrence(db, actor, occurrence_id)` (from `app.core.deps`) after the "Occurrence not found" check. It returns 403 if they aren't assigned to the class. `backend/tests/test_lecturer_access.py` shows how to test it. Delete this note once it's fixed.
+### 7A. Indicators and dashboards
+
+| ID | Description | Priority | Actor |
+|----|-------------|----------|-------|
+| FR-701 | The system shall read attendance, interaction and quiz data from Modules 3, 5 and 6 without changing it. | Must Have | System |
+| FR-702 | The system shall calculate each student's attendance, participation, confusion signals, quiz score trend and topic mastery per course. | Must Have | System |
+| FR-703 | The system shall show the lecturer a course dashboard with attendance, participation, quiz performance and the number of at-risk students. | Must Have | Lecturer |
+| FR-704 | The system shall show the lecturer each student's indicators, trends and alerts. | Must Have | Lecturer |
+| FR-705 | The system shall let a student view only their own attendance, engagement, quiz performance and topic mastery. | Must Have | Student |
+| FR-706 | The system shall show "not enough data" instead of an indicator or alert when there is too little data to judge. | Should Have | System |
+| FR-707 | The system shall let a lecturer export course analytics as CSV or Excel. | Could Have | Lecturer |
+
+### 7B. Early warning
+
+| ID | Description | Priority | Actor |
+|----|-------------|----------|-------|
+| FR-708 | The system shall flag a student as at-risk for (a) low attendance, (b) consecutive absences, (c) declining quiz scores or (d) a drop in participation. | Must Have | System |
+| FR-709 | The system shall let a lecturer change the at-risk thresholds of their courses and turn each rule on or off. | Should Have | Lecturer |
+| FR-710 | The system shall check the at-risk rules after each class, after each graded quiz and at least once a day. | Must Have | System |
+| FR-711 | The system shall notify the lecturer once when students newly become at-risk, as one summary per course. | Must Have | System |
+| FR-712 | The system shall show the lecturer the at-risk students of a course and let them record a follow-up. | Must Have | Lecturer |
+| FR-713 | The system shall count anonymous questions only in class totals, never for an individual student. | Must Have | System |
+| FR-714 | The system shall let a lecturer open analytics only for the classes they teach. | Must Have | System |
+| FR-715 | The system shall audit every alert follow-up and threshold change. | Should Have | System |
+| FR-716 | The system shall show lecturers the most-missed quiz topics and the least engaged classes. | Could Have | Lecturer |
 
 ---
 
@@ -197,4 +294,10 @@ Module 8 turns each course's lecturer materials into a course knowledge base. St
 - **Attendance statuses:** Present, Late, Excused and Absent (FR-304), which map one-to-one to Moodle's Attendance plugin.
 - **No liveness detection** (proposal §4.9). The camera is at the entrance under the lecturer's supervision.
 - **Assistant language:** English only. An LLM API is required (provider set in configuration). Answers prefer course materials (FR-805) over general knowledge (FR-806).
-- **Thresholds** (face similarity, consecutive frames, card-match similarity, aggregate minimum group size, retention periods) are configuration values, not hard-coded.
+- **Thresholds** (face similarity, consecutive frames, card-match similarity, aggregate minimum group size, retention periods, attendance minimum, consecutive absences, decline window, cooldowns, quiz reminder times, scoring points and speed bonus) are configuration values, not hard-coded.
+- **Interfaces to other modules:** M2 receives events from FR-113, FR-114, FR-318, FR-406 (Yew Sing's modules). M5 and M6 feed M7. M6 reads M8's retrieval (FR-814) and exposes FR-609 and FR-618 to M8.
+- **Anonymity (M5):** anonymous questions are hidden from lecturers, but their author is stored for class totals only.
+- **iOS push:** per proposal §4.9, iOS gets in-app and email notifications only.
+- **Quizzes are not synced to Moodle.** Proposal §4.6 says the quiz set syncs back to Moodle. This is dropped by decision (2026-11-20), because students play and are graded in SmartClass. Record it as a scope change.
+- **Game vs graded quizzes (M6):** only graded quizzes count toward M7 score trends and trigger M8's FR-820 restriction. Game quiz answers feed M7 topic mastery and participation, and M8 as a lower-weight signal, but never the at-risk score-decline rule.
+- **AI grading** of short answers is automatic; the lecturer can change a score (FR-615).

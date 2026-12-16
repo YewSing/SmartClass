@@ -63,14 +63,23 @@ def test_cited_diagrams_exist():
         assert (ROOT / "docs" / "diagrams" / name).is_file(), name
 
 
+# Shino's flows and specs (M2, M5, M6, M7): the report counts only Yew Sing's modules
+SHINO_FLOWS = {"dashboard", "insights", "interaction", "notifications", "quiz-game", "quiz-graded"}
+SHINO_SPECS = {"analytics", "dashboard", "interaction", "interaction-history", "interaction-reopen",
+               "notifications", "quiz-authoring", "quiz-game", "quiz-results"}
+
+
 def test_e2e_counts_match_the_flow_files():
     m = re.search(r"(\d+) flows \(student (\d+), lecturer (\d+)\)", _report())
     assert m, "Maestro count not found"
-    student = len(list((ROOT / "mobile" / "student" / "e2e").glob("*.yaml")))
+    student_flows = {p.stem for p in (ROOT / "mobile" / "student" / "e2e").glob("*.yaml")}
+    assert SHINO_FLOWS <= student_flows
+    student = len(student_flows - SHINO_FLOWS)
     lecturer = len(list((ROOT / "mobile" / "lecturer" / "e2e").glob("*.yaml")))
     assert tuple(map(int, m.groups())) == (student + lecturer, student, lecturer)
-    specs = len(list((ROOT / "mobile" / "lecturer" / "e2e-web").glob("*.spec.js")))
-    assert f"{specs} spec files" in _report()
+    specs = {p.name.removesuffix(".spec.js") for p in (ROOT / "mobile" / "lecturer" / "e2e-web").glob("*.spec.js")}
+    assert SHINO_SPECS <= specs
+    assert f"{len(specs - SHINO_SPECS)} spec files" in _report()
 
 
 def test_no_embedded_images_or_secrets():

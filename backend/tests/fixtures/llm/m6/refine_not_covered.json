@@ -1,0 +1,13 @@
+{
+  "name": "refine_not_covered",
+  "calls": [
+    {
+      "prompt_sha256": "bd76486a04fb2ce1da370a4a94aa95d78fff8ba895128243ad1bd376637fd75e",
+      "raw": "{\"questions\": [], \"topics\": [\"photosynthesis\"], \"sections\": [], \"only_material\": null}"
+    },
+    {
+      "prompt_sha256": "b6f5459056a4d748afa5176f212194ecbd5e90f440e252716ddd508a1e2d6423",
+      "raw": "{\"changes\": []}"
+    }
+  ]
+}

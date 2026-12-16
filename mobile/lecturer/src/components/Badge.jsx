@@ -10,12 +10,12 @@ const VARIANTS = {
   gray:   { bg: C.gray100,  text: C.gray600,  dot: C.gray400  },
 }
 
-export default function Badge({ variant = 'gray', dot = false, children, style, textStyle }) {
+export default function Badge({ variant = 'gray', dot = false, children, style, textStyle, testID }) {
   const v = VARIANTS[variant] ?? VARIANTS.gray
   return (
     <View style={[styles.badge, { backgroundColor: v.bg }, style]}>
       {dot && <View style={[styles.dot, { backgroundColor: v.dot }]} />}
-      <Text style={[styles.text, { color: v.text }, textStyle]}>{children}</Text>
+      <Text style={[styles.text, { color: v.text }, textStyle]} testID={testID}>{children}</Text>
     </View>
   )
 }

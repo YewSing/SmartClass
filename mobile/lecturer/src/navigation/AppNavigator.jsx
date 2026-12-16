@@ -9,7 +9,7 @@ import { navigationRef } from './navigationRef'
 import ToastContainer from '../components/Toast'
 import ModalRouter from '../components/Modals'
 import SideNav from '../components/SideNav'
-import { useWideLayout, SIDE_NAV_WIDTH, CONTENT_MAX_WIDTH } from '../hooks/useWideLayout'
+import { useWideLayout, SIDE_NAV_WIDTH } from '../hooks/useWideLayout'
 import { C } from '../theme'
 
 // App background behind screens (visible either side of the content column on wide screens).
@@ -22,13 +22,20 @@ import Profile from '../screens/Profile'
 import ClassDetail from '../screens/ClassDetail'
 import AttendanceSessions from '../screens/AttendanceSessions'
 import AttendanceDetail from '../screens/AttendanceDetail'
+import AnalyticsHome from '../screens/AnalyticsHome'
+import AnalyticsStudent from '../screens/AnalyticsStudent'
+import FaceVerification from '../screens/FaceVerification'
+import Notifications from '../screens/Notifications'
+import NotificationPrefs from '../screens/NotificationPrefs'
+import LiveInteraction from '../screens/LiveInteraction'
+import InteractionSummary from '../screens/InteractionSummary'
+import InteractionSessions from '../screens/InteractionSessions'
 import QuizList from '../screens/QuizList'
 import CreateQuiz from '../screens/CreateQuiz'
-import LiveResults from '../screens/LiveResults'
-import ResultsClosed from '../screens/ResultsClosed'
-import Breakdown from '../screens/Breakdown'
-import Analytics from '../screens/Analytics'
-import FaceVerification from '../screens/FaceVerification'
+import CourseQuizzes from '../screens/CourseQuizzes'
+import QuizAttemptDetail from '../screens/QuizAttemptDetail'
+import QuizHost from '../screens/QuizHost'
+import QuizResults from '../screens/QuizResults'
 import AdminAccounts from '../screens/AdminAccounts'
 import AdminAudit from '../screens/AdminAudit'
 import AdminMoodleSync from '../screens/AdminMoodleSync'
@@ -43,13 +50,9 @@ const Tab   = createBottomTabNavigator()
 
 // ─── Stacks ───────────────────────────────────────────────────────────────────
 
-// On wide screens each tab's content sits in a centred column instead of
-// stretching across the whole window.
+// Each tab's content fills the space beside the side navigation (wide) or the screen (narrow).
 function useStackOptions() {
-  const wide = useWideLayout()
-  return wide
-    ? { headerShown: false, contentStyle: { width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' } }
-    : { headerShown: false }
+  return { headerShown: false }
 }
 
 function HomeStack() {
@@ -60,6 +63,10 @@ function HomeStack() {
       <Stack.Screen name="ClassDetail" component={ClassDetail} />
       <Stack.Screen name="AttendanceDetail" component={AttendanceDetail} />
       <Stack.Screen name="FaceVerification" component={FaceVerification} />
+      <Stack.Screen name="Notifications" component={Notifications} />
+      <Stack.Screen name="NotificationPrefs" component={NotificationPrefs} />
+      <Stack.Screen name="LiveInteraction" component={LiveInteraction} />
+      <Stack.Screen name="InteractionSummary" component={InteractionSummary} />
     </Stack.Navigator>
   )
 }
@@ -73,14 +80,28 @@ function AttendanceStack() {
   )
 }
 
+// Class interaction history (Module 5): sessions with interaction data and their summaries
+function InteractionStack() {
+  return (
+    <Stack.Navigator screenOptions={useStackOptions()}>
+      <Stack.Screen name="InteractionSessions" component={InteractionSessions} />
+      <Stack.Screen name="LiveInteraction" component={LiveInteraction} />
+      <Stack.Screen name="InteractionSummary" component={InteractionSummary} />
+    </Stack.Navigator>
+  )
+}
+
+// Quizzes (Module 6): course cards with their quizzes, Create quiz
+// (one page: questions, details, publish), the live game host and a graded quiz's live results
 function QuizStack() {
   return (
     <Stack.Navigator screenOptions={useStackOptions()}>
-      <Stack.Screen name="QuizList"     component={QuizList} />
-      <Stack.Screen name="CreateQuiz"    component={CreateQuiz} />
-      <Stack.Screen name="LiveResults"   component={LiveResults} />
-      <Stack.Screen name="ResultsClosed" component={ResultsClosed} />
-      <Stack.Screen name="Breakdown"     component={Breakdown} />
+      <Stack.Screen name="QuizHome" component={QuizList} />
+      <Stack.Screen name="CourseQuizzes" component={CourseQuizzes} />
+      <Stack.Screen name="CreateQuiz" component={CreateQuiz} />
+      <Stack.Screen name="QuizHost" component={QuizHost} />
+      <Stack.Screen name="QuizResults" component={QuizResults} />
+      <Stack.Screen name="QuizAttempt" component={QuizAttemptDetail} />
     </Stack.Navigator>
   )
 }
@@ -88,7 +109,8 @@ function QuizStack() {
 function AnalyticsStack() {
   return (
     <Stack.Navigator screenOptions={useStackOptions()}>
-      <Stack.Screen name="AnalyticsScreen" component={Analytics} />
+      <Stack.Screen name="AnalyticsScreen" component={AnalyticsHome} />
+      <Stack.Screen name="AnalyticsStudent" component={AnalyticsStudent} />
     </Stack.Navigator>
   )
 }
@@ -108,6 +130,7 @@ function AssistantStack() {
 const TAB_ICONS = {
   Home:        { active: 'home',             inactive: 'home-outline' },
   Attendance:  { active: 'people',           inactive: 'people-outline' },
+  Interaction: { active: 'chatbubbles',      inactive: 'chatbubbles-outline' },
   Quiz:        { active: 'help-circle',      inactive: 'help-circle-outline' },
   Assistant:   { active: 'sparkles',         inactive: 'sparkles-outline' },
   Analytics:   { active: 'bar-chart',        inactive: 'bar-chart-outline' },
@@ -117,7 +140,8 @@ const TAB_ICONS = {
 const TAB_ROOTS = {
   Home:       'Dashboard',
   Attendance: 'AttendanceSessions',
-  Quiz:       'QuizList',
+  Interaction: 'InteractionSessions',
+  Quiz:       'QuizHome',
   Assistant:  'LecturerAssistant',
   Analytics:  'AnalyticsScreen',
 }
@@ -137,6 +161,7 @@ function MainTabs() {
       sceneContainerStyle={wide ? { marginLeft: SIDE_NAV_WIDTH, backgroundColor: C.bg } : undefined}
       screenOptions={({ route }) => ({
         headerShown: false,
+        tabBarLabelPosition: 'below-icon',
         tabBarActiveTintColor: C.primary,
         tabBarInactiveTintColor: C.gray400,
         tabBarStyle: {
@@ -159,6 +184,7 @@ function MainTabs() {
     >
       <Tab.Screen name="Home"        component={HomeStack}       options={{ title: 'Home' }} />
       <Tab.Screen name="Attendance"  component={AttendanceStack} options={{ title: 'Attendance' }} />
+      <Tab.Screen name="Interaction" component={InteractionStack} options={{ title: 'Interaction' }} />
       <Tab.Screen name="Quiz"        component={QuizStack}       options={{ title: 'Quiz' }} />
       <Tab.Screen name="Assistant"   component={AssistantStack}  options={{ title: 'AI Assistant' }} />
       <Tab.Screen name="Analytics"   component={AnalyticsStack}  options={{ title: 'Analytics' }} />
@@ -207,6 +233,7 @@ function AdminTabs() {
       sceneContainerStyle={wide ? { marginLeft: SIDE_NAV_WIDTH, backgroundColor: C.bg } : undefined}
       screenOptions={({ route }) => ({
         headerShown: false,
+        tabBarLabelPosition: 'below-icon',
         tabBarActiveTintColor: C.primary,
         tabBarInactiveTintColor: C.gray400,
         tabBarStyle: {

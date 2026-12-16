@@ -8,9 +8,19 @@ import { useFocusEffect } from '@react-navigation/native'
 import { useLecturer } from '../context/LecturerContext'
 import Badge from '../components/Badge'
 import AttendanceCounts from '../components/AttendanceCounts'
+import InteractionHomeCard from '../components/InteractionHomeCard'
+import NotificationBell from '../components/NotificationBell'
+import {
+  useDashboard, SectionTitle, TitleLink, LoadingCard, ErrorCard, EmptyRow, PriorityNotifications, dashStyles,
+} from '../components/DashboardParts'
 import * as api from '../services/api'
 import { sessionCounts } from '../services/attendance'
+import {
+  classTypeLabel, rateLabel, rateVariant, overviewCounts, participationLine,
+} from '../services/dashboard'
 import { pendingLabel } from '../services/faceReview'
+import AnnouncementSheet from '../components/AnnouncementSheet'
+import { QuizzesCard, AtRiskCard } from '../components/DashboardExtras'
 import { C } from '../theme'
 
 const DAY_ORDER = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -45,13 +55,116 @@ function nextLabel(c) {
   return `${when} · ${c.start_time}–${c.end_time}`
 }
 
+// The latest session's numbers from GET /lecturer/dashboard (FR-202). Today's classes aren't
+// listed again: the session card above shows the class running now, or the next ones.
+function LatestOverview({ data, openClass, openInteraction, refreshKey }) {
+  const { attendance_overview: o } = data
+  return (
+    <>
+          <SectionTitle>{o?.session_status === 'open' ? 'Current class' : 'Latest class'}</SectionTitle>
+          {o ? (
+            <TouchableOpacity style={dashStyles.card} onPress={() => openClass(o.occurrence_id)} testID="dash-overview">
+              <View style={styles.overviewTop}>
+                <View style={dashStyles.rowMain}>
+                  <Text style={dashStyles.code}>{o.course_code} · {classTypeLabel(o)}</Text>
+                  <Text style={dashStyles.rowSub}>
+                    {o.session_status === 'open' ? 'Live now' : `Ended · ${o.date ?? ''}`} · {o.enrolled} enrolled
+                  </Text>
+                </View>
+                {o.session_status === 'closed'
+                  ? <Badge variant={rateVariant(o.rate)}>{rateLabel(o.rate)}</Badge>
+                  : <Badge variant="green" dot>Live</Badge>}
+              </View>
+              <View style={styles.attendCounts}>
+                <AttendanceCounts counts={overviewCounts(o)} open={o.session_status === 'open'} testIDPrefix="dash-count" />
+              </View>
+            </TouchableOpacity>
+          ) : (
+            <View style={dashStyles.card}>
+              <EmptyRow text="No attendance taken yet." testID="dash-overview-empty" />
+            </View>
+          )}
+          {/* What that class asked, voted and pressed (Module 5) */}
+          {o ? (
+            <>
+              <SectionTitle>Interaction</SectionTitle>
+              <InteractionHomeCard
+                sessionId={o.session_id} live={o.session_status === 'open'} label={o.course_code}
+                testID="dash-overview-summary" refreshKey={refreshKey} onPress={() => openInteraction(o)}
+                participation={participationLine(data.participation, o.session_id)}
+              />
+            </>
+          ) : null}
+    </>
+  )
+}
+
+const EXTEND_MINUTES = 15
+
+// End early or add time to the running class from the session card (FR-315: M3's extend and
+// close, through LecturerContext)
+function SessionControls({ session }) {
+  const { doExtendSession, doCloseSession } = useLecturer()
+  const [busy, setBusy] = useState(false)
+  const [confirmEnd, setConfirmEnd] = useState(false)
+
+  const run = async (fn) => {
+    setBusy(true)
+    try { await fn() } catch { /* toast shown in context */ } finally { setBusy(false); setConfirmEnd(false) }
+  }
+
+  if (confirmEnd) {
+    return (
+      <View style={styles.controls}>
+        <Text style={styles.cardExtraText}>
+          End the class now? Anyone not recorded is marked Absent and the marks are sent to SPeCTRUM.
+        </Text>
+        <View style={styles.btnRow}>
+          <TouchableOpacity style={[styles.ctrlBtn, styles.ctrlOutline]} disabled={busy}
+            testID="home-session-keep" onPress={() => setConfirmEnd(false)}>
+            <Text style={styles.ctrlOutlineText}>Keep running</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={[styles.ctrlBtn, styles.ctrlDanger, busy && styles.btnDisabled]} disabled={busy}
+            testID="home-session-end-confirm" onPress={() => run(() => doCloseSession(session.id))}>
+            <Ionicons name="stop-circle-outline" size={15} color="#fff" />
+            <Text style={styles.toggleText}>{busy ? 'Ending…' : 'End now'}</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    )
+  }
+  return (
+    <View style={[styles.btnRow, styles.controls]}>
+      <TouchableOpacity style={[styles.ctrlBtn, styles.ctrlOutline, busy && styles.btnDisabled]} disabled={busy}
+        testID="home-session-extend" onPress={() => run(() => doExtendSession(session.id, EXTEND_MINUTES))}>
+        <Ionicons name="add-circle-outline" size={15} color={C.text} />
+        <Text style={styles.ctrlOutlineText}>+{EXTEND_MINUTES} min</Text>
+      </TouchableOpacity>
+      <TouchableOpacity style={[styles.ctrlBtn, styles.ctrlDanger, busy && styles.btnDisabled]} disabled={busy}
+        testID="home-session-end" onPress={() => setConfirmEnd(true)}>
+        <Ionicons name="stop-circle-outline" size={15} color="#fff" />
+        <Text style={styles.toggleText}>End class</Text>
+      </TouchableOpacity>
+    </View>
+  )
+}
+
 export default function Dashboard({ navigation }) {
   const {
-    state, loadClasses, loadAllClasses, loadSessions, doOpenSession, selectSession,
+    state, loadClasses, loadAllClasses, loadSessions, doOpenSession, selectSession, feed,
+    markNotificationRead, openNotificationLink, showToast,
   } = useLecturer()
+  const [announcing, setAnnouncing] = useState(false)
   const { sessions, classes, allClasses, lecturer } = state
   const insets = useSafeAreaInsets()
   const [starting, setStarting] = useState(false)
+  const { dash, dispatch: dashDispatch, refresh: refreshDash } = useDashboard(api.getDashboard, feed.unread)
+
+  const openPriority = useCallback(async (n) => {
+    if (!(await markNotificationRead(n))) return
+    dashDispatch({ type: 'read', id: n.id })
+    if (n.link) openNotificationLink(n.link)
+  }, [markNotificationRead, openNotificationLink, dashDispatch])
 
   useEffect(() => {
     loadClasses()
@@ -68,11 +181,13 @@ export default function Dashboard({ navigation }) {
   useFocusEffect(useCallback(() => { loadPendingFaces() }, [loadPendingFaces]))
 
   const [refreshing, setRefreshing] = useState(false)
+  const [refreshKey, setRefreshKey] = useState(0)   // a pull to refresh re-reads the interaction card too
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
-    await Promise.all([loadClasses(), loadSessions(), loadAllClasses(), loadPendingFaces()])
+    setRefreshKey(k => k + 1)
+    await Promise.all([loadClasses(), loadSessions(), loadAllClasses(), loadPendingFaces(), refreshDash()])
     setRefreshing(false)
-  }, [loadClasses, loadSessions, loadAllClasses, loadPendingFaces])
+  }, [loadClasses, loadSessions, loadAllClasses, loadPendingFaces, refreshDash])
 
   const activeSession = sessions.find(s => s.open)
   const sessionOpen   = Boolean(activeSession)
@@ -85,12 +200,10 @@ export default function Dashboard({ navigation }) {
     navigation.navigate('AttendanceDetail')
   }
 
-  // Go to the class that is running; start the current class only when nothing is open yet
-  // (the schedule may have opened it since this screen loaded, which used to give a 409)
+  // Start the current class; if the schedule opened it since this screen loaded, go to it
+  // instead (that used to give a 409)
   const handleSessionButton = async () => {
-    if (starting) return
-    if (sessionOpen) { openLive(activeSession); return }
-    if (!firstClass) return
+    if (starting || !firstClass) return
     setStarting(true)
     try {
       const running = (await api.getSessions()).find(s => s.open && s.class_id === firstClass.id)
@@ -140,10 +253,21 @@ export default function Dashboard({ navigation }) {
           </View>
           <Text style={styles.brandName}>SmartClass</Text>
         </View>
-        <TouchableOpacity style={styles.profileBtn} accessibilityLabel="Profile" onPress={() => navigation.navigate('Profile')}>
-          <Text style={styles.profileInitials}>{lecturer?.initials ?? 'ME'}</Text>
-        </TouchableOpacity>
+        <View style={styles.headerActions}>
+          <NotificationBell count={feed.unread} onPress={() => navigation.navigate('Notifications')} />
+          <TouchableOpacity style={styles.profileTouch} accessibilityRole="button" accessibilityLabel="Profile"
+            onPress={() => navigation.navigate('Profile')}>
+            <View style={styles.profileBtn}>
+              <Text style={styles.profileInitials}>{lecturer?.initials ?? 'ME'}</Text>
+            </View>
+          </TouchableOpacity>
+        </View>
       </View>
+
+      {dash.status === 'error' && <ErrorCard message={dash.error} onRetry={refreshDash} />}
+      {dash.status === 'ready' && dash.error ? <ErrorCard inline message={dash.error} onRetry={refreshDash} /> : null}
+      {/* Unread urgent/important stay on top until read (FR-208) */}
+      {dash.data ? <PriorityNotifications items={dash.data.priority_notifications} onOpen={openPriority} onSeeAll={() => navigation.navigate('Notifications')} /> : null}
 
       {/* Dash header card */}
       <View style={styles.dashHeader}>
@@ -171,22 +295,22 @@ export default function Dashboard({ navigation }) {
           ) : (
             <Text style={styles.metaSmall}>{firstClass ? 'Ready to open' : 'No active session'}</Text>
           )}
-          <TouchableOpacity
-            style={[
-              styles.sessionToggleBtn,
-              styles.toggleOpen,
-              (starting || (!sessionOpen && !firstClass)) && styles.btnDisabled,
-            ]}
-            testID={sessionOpen ? 'home-live-session' : 'home-start-now'}
-            onPress={handleSessionButton}
-            disabled={starting || (!sessionOpen && !firstClass)}
-          >
-            <Ionicons name={sessionOpen ? 'radio-outline' : 'play-circle-outline'} size={16} color="#fff" />
-            <Text style={styles.toggleText}>
-              {starting ? ' …' : sessionOpen ? ' Live session' : ' Start now'}
-            </Text>
-          </TouchableOpacity>
+          {/* Once the class is open the card controls it (End class / +15 min below); the
+              Attendance card opens the live screen */}
+          {!sessionOpen && (
+            <TouchableOpacity
+              style={[styles.sessionToggleBtn, styles.toggleOpen, (starting || !firstClass) && styles.btnDisabled]}
+              testID="home-start-now"
+              onPress={handleSessionButton}
+              disabled={starting || !firstClass}
+            >
+              <Ionicons name="play-circle-outline" size={16} color="#fff" />
+              <Text style={styles.toggleText}>{starting ? ' …' : ' Start now'}</Text>
+            </TouchableOpacity>
+          )}
         </View>
+
+        {sessionOpen && <SessionControls session={activeSession} />}
 
         {!sessionOpen && (
           <>
@@ -264,29 +388,51 @@ export default function Dashboard({ navigation }) {
             </View>
           </TouchableOpacity>
 
-          {/* Quiz section */}
-          <View style={[styles.sectionHeader, { paddingTop: 4 }]}>
-            <Text style={styles.sectionTitle}>Quiz &amp; Poll</Text>
+          {/* The running class's questions, polls and signals (Module 5) */}
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Interaction</Text>
           </View>
-          <TouchableOpacity style={styles.createQuizBtn} onPress={() => navigation.navigate('Quiz', { screen: 'CreateQuiz' })}>
-            <View style={styles.createQuizIcon}>
-              <Ionicons name="add" size={18} color={C.primary} />
-            </View>
-            <View style={styles.flex}>
-              <Text style={styles.createQuizTitle}>Create Quiz / Poll</Text>
-              <Text style={styles.createQuizSub}>Push instantly to all student desks</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={14} color={C.primary} />
-          </TouchableOpacity>
+          <InteractionHomeCard
+            sessionId={activeSession.id} live label={activeSession.class_code}
+            testID="home-interaction" refreshKey={refreshKey}
+            participation={participationLine(dash.data?.participation, activeSession.id)}
+            onPress={() => navigation.navigate('LiveInteraction', { sessionId: activeSession.id })}
+          />
         </>
       )}
+
+      {dash.status === 'loading' && <LoadingCard />}
+      {dash.data ? (
+        // While a class is live the card above has its live numbers; otherwise the latest session's
+        !sessionOpen && (
+          <LatestOverview data={dash.data} openClass={openClass} refreshKey={refreshKey}
+            openInteraction={(o) => navigation.navigate(
+              o.session_status === 'open' ? 'LiveInteraction' : 'InteractionSummary', { sessionId: o.session_id })} />
+        )
+      ) : null}
+
+      {/* Running and recent quizzes (Module 6) and students at risk (Module 7) */}
+      {dash.data ? (
+        <>
+          <QuizzesCard quizzes={dash.data.quizzes}
+            onAll={() => navigation.navigate('Quiz', { screen: 'QuizHome' })}
+            onHost={(q) => navigation.navigate('Quiz', { screen: 'QuizHost', params: { quizId: q.id, title: q.title }, initial: false })}
+            onResults={(q) => navigation.navigate('Quiz', { screen: 'QuizResults', params: { quizId: q.id, title: q.title }, initial: false })} />
+          <AtRiskCard risk={dash.data.at_risk_alerts} onOpen={(id) => openNotificationLink(`/analytics/courses/${id}`)} />
+        </>
+      ) : null}
 
       {/* Every class taught, to set its schedule or start it (FR-301, FR-316) */}
       {allClasses.length > 0 && (
         <>
-          <View style={[styles.sectionHeader, { paddingTop: 4 }]}>
-            <Text style={styles.sectionTitle}>My classes</Text>
-          </View>
+          <SectionTitle right={(
+            <TitleLink label="Post announcement" onPress={() => setAnnouncing(true)} testID="home-announce" />
+          )}>My classes</SectionTitle>
+          <AnnouncementSheet visible={announcing} classes={allClasses} onClose={() => setAnnouncing(false)}
+            onPosted={(a) => {
+              setAnnouncing(false)
+              showToast(`Announcement sent to ${a.recipient_count} student${a.recipient_count === 1 ? '' : 's'} and being posted to SPeCTRUM`, 'success')
+            }} />
           <View style={styles.card}>
             {allClasses.map((c, i) => (
               <TouchableOpacity
@@ -369,6 +515,12 @@ const styles = StyleSheet.create({
     color: C.text,
     letterSpacing: -0.3,
   },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+  },
+  profileTouch: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   profileBtn: {
     width: 36,
     height: 36,
@@ -440,6 +592,36 @@ const styles = StyleSheet.create({
   btnDisabled: {
     opacity: 0.45,
   },
+  controls: {
+    marginTop: 12,
+    gap: 8,
+  },
+  btnRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  ctrlBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    minHeight: 48,
+    borderRadius: 8,
+  },
+  ctrlOutline: {
+    borderWidth: 1.5,
+    borderColor: C.border,
+    backgroundColor: C.card,
+  },
+  ctrlDanger: {
+    backgroundColor: C.red,
+  },
+  ctrlOutlineText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: C.text,
+  },
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -466,6 +648,11 @@ const styles = StyleSheet.create({
     marginTop: 8,
     marginBottom: 12,
   },
+  overviewTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   cardFooter: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -477,35 +664,6 @@ const styles = StyleSheet.create({
   cardFooterText: {
     fontSize: 12,
     color: C.textHint,
-  },
-  createQuizBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: C.card,
-    borderRadius: 12,
-    padding: 14,
-    marginBottom: 8,
-    borderWidth: 1,
-    borderColor: C.border,
-    gap: 12,
-  },
-  createQuizIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: C.blueLt,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  createQuizTitle: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: C.text,
-  },
-  createQuizSub: {
-    fontSize: 12,
-    color: C.textSub,
-    marginTop: 1,
   },
   cardDivider: {
     height: 1,
@@ -555,6 +713,7 @@ const styles = StyleSheet.create({
   },
   tappableClass: {
     flex: 1,
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -566,7 +725,7 @@ const styles = StyleSheet.create({
   myClassRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 4,
+    minHeight: 52,
     gap: 8,
   },
   nextClassRowBorder: {

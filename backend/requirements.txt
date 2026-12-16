@@ -31,3 +31,6 @@ opencv-python==4.10.0.84   # imported by app/services/face_verification.py
 insightface==0.7.3
 onnxruntime==1.20.1
 pillow==12.2.0             # test card images, scripts/e2e_face_review.py
+
+# Module 7 analytics: several export categories as one Excel workbook
+openpyxl==3.1.5

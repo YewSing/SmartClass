@@ -65,22 +65,24 @@ test('desktop: login reaches the dashboard with side navigation and no sideways 
 
   await signInLocal(page)
   await expect(page.getByTestId('sidenav-Home')).toBeVisible()
-  await expect(visible(page.getByTestId('home-start-now').or(page.getByTestId('home-live-session')))).toBeVisible()
+  await expect(visible(page.getByTestId('home-start-now').or(page.getByTestId('home-session-end')))).toBeVisible()
   expect(await horizontalOverflow(page)).toEqual([])
 
-  // Side navigation instead of bottom tabs; content in a centred column.
+  // Side navigation instead of bottom tabs; content fills the rest of the window.
   for (const tab of ['Home', 'Attendance', 'Quiz', 'Analytics']) {
     await expect(page.getByTestId(`sidenav-${tab}`)).toBeVisible()
   }
   const nav = await page.getByTestId('sidenav-Home').boundingBox()
   expect(nav.x).toBeLessThan(40)
-  // 960 px column centred in the 1048 px right of the 232 px nav → ~44 px margin each side.
+  // The header's right end reaches the window's right edge (no empty margin beside the content).
   const header = await visible(page.getByLabel('Profile')).boundingBox()
-  expect(header.x + header.width).toBeLessThanOrEqual(1280 - 40)
-  // Dashboard's own header brand (the other "SmartClass" is in the side nav).
+  expect(header.x + header.width).toBeGreaterThan(1280 - 40)
+  expect(header.x + header.width).toBeLessThanOrEqual(1280)
+  // Dashboard's own header brand (the other "SmartClass" is in the side nav) starts right after the nav.
   const brands = page.getByText('SmartClass', { exact: true }).filter({ visible: true })
   const xs = await Promise.all((await brands.all()).map(async (b) => (await b.boundingBox()).x))
-  expect(Math.max(...xs)).toBeGreaterThanOrEqual(232 + 40)
+  expect(Math.max(...xs)).toBeGreaterThanOrEqual(232)
+  expect(Math.max(...xs)).toBeLessThan(232 + 80)
 
   expect(errors).toEqual([])
 })
@@ -107,28 +109,19 @@ test('desktop: every screen and dialog opens without a runtime error', async ({ 
     await visible(page.getByLabel('Back')).click()
   }
 
-  // Quiz (UI mock): list → create → live results → closed results → breakdown
+  // Quiz: course cards with Create quiz / Draft in the top bar, then the one-page Create quiz
   await page.getByTestId('sidenav-Quiz').click()
-  await expectScreen(page, 'Quiz & Poll')
-  await visible(page.getByText('Create', { exact: true })).click()
-  await expectScreen(page, 'Create Quiz / Poll')
+  await expect(visible(page.getByTestId('quiz-drafts'))).toBeVisible()
+  await visible(page.getByTestId('quiz-new')).click()
+  await expectScreen(page, 'Build questions')
   await visible(page.getByLabel('Back')).click()
-  await visible(page.getByText(/fixed-length sprints/)).click()
-  await visible(page.getByText('Live Results', { exact: true })).click()
-  await expectScreen(page, 'Live Results')
-  await visible(page.getByLabel('Back')).click()
-  await visible(page.getByText(/SOLID stand for/)).click()
-  await visible(page.getByText('View Results', { exact: true })).click()
-  await expectScreen(page, 'Quiz Results')
-  await visible(page.getByLabel('Back')).click()
-  await visible(page.getByText(/SOLID stand for/)).click()
-  await visible(page.getByText('Breakdown', { exact: true })).click()
-  await expectScreen(page, 'Response Breakdown')
-  await visible(page.getByLabel('Back')).click()
+  await expect(visible(page.getByTestId('quiz-new'))).toBeVisible()
 
-  // Analytics
+  // Analytics: the course's overview, with the attendance report export kept
   await page.getByTestId('sidenav-Analytics').click()
-  await expectScreen(page, 'Analytics & Reports')
+  await expectScreen(page, 'Whole semester')
+  await expect(visible(page.getByTestId('analytics-tab-overview'))).toBeVisible()
+  await expect(visible(page.getByTestId('analytics-attendance-export'))).toBeVisible()
 
   // Sign out from the side navigation returns to the login page
   await page.getByLabel('Sign out').click()
@@ -161,7 +154,7 @@ test('phone width keeps the bottom tabs', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
   await signInLocal(page)
-  await expect(visible(page.getByTestId('home-start-now').or(page.getByTestId('home-live-session')))).toBeVisible()
+  await expect(visible(page.getByTestId('home-start-now').or(page.getByTestId('home-session-end')))).toBeVisible()
   await expect(page.getByTestId('sidenav-Home')).toHaveCount(0)
   await expect(visible(page.getByText('Analytics', { exact: true }))).toBeVisible()   // bottom tab label
   expect(await horizontalOverflow(page)).toEqual([])
