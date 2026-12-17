@@ -218,7 +218,7 @@ def _due_text(iso: str | None) -> str:
     return f"on {when.day} {when.strftime('%b')}, {when.strftime('%H:%M')}"
 
 
-async def _smartclass_courses(items: list[dict]) -> dict[int, int]:
+async def smartclass_courses(items: list[dict]) -> dict[int, int]:
     """Moodle course id -> SmartClass course id, by stored Moodle id or by code == shortname."""
     moodle_ids = {i["course_id"] for i in items}
     codes = {i["course_code"]: i["course_id"] for i in items if i.get("course_code")}
@@ -250,7 +250,7 @@ async def notify_new_items(user_id: int, previous: dict | None, data: dict) -> i
         new_a = [a for a in new_a if a["id"] not in posted]
     if not new_a and not new_d:
         return 0
-    course_of = await _smartclass_courses(new_a + new_d)
+    course_of = await smartclass_courses(new_a + new_d)
     for a in new_a:
         await notify.emit("moodle.announcement", [user_id], {
             "announcement_id": a["id"], "item_title": a["title"], "course_code": a["course_code"],

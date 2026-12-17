@@ -2,6 +2,7 @@
   "expo": {
     "name": "SmartClass Student",
     "slug": "smartclass-student",
+    "scheme": "smartclass-student",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",

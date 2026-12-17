@@ -127,8 +127,10 @@ async def test_link_included_only_with_base_url(shino_class, smtp_on, monkeypatc
     assert "http" not in smtp_on.sent[0].raw
     monkeypatch.setattr(settings, "EMAIL_LINK_BASE_URL", "https://smartclass.example/")
     await emit("quiz.published", [b], {**QUIZ, "quiz_id": 8})
-    body = smtp_on.sent[1].message.get_content()
-    assert "https://smartclass.example/" in body and "//quiz" not in body.replace("https://", "")
+    assert "https://smartclass.example/open/student?to=/quizzes/8\n" in smtp_on.sent[1].message.get_content()
+    lecturer = shino_class.lecturer_user_id
+    await emit("at_risk.alert", [lecturer], {"course_id": 3, "alert_id": 1})
+    assert "https://smartclass.example/open/lecturer?to=/analytics/courses/3\n" in smtp_on.sent[2].message.get_content()
 
 
 async def test_newlines_in_title_cannot_inject_headers(shino_class, smtp_on):

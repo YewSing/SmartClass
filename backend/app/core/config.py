@@ -131,7 +131,8 @@ class Settings(BaseSettings):
     SMTP_TIMEOUT_SECONDS: float = 15.0
     EMAIL_MAX_RETRIES: int = 3         # retries after the first try, per background send
     EMAIL_RETRY_DELAY_SECONDS: float = 5.0   # doubles after each retry
-    EMAIL_LINK_BASE_URL: str = ""      # e.g. https://smartclass.example; empty = no link in the email
+    EMAIL_LINK_BASE_URL: str = ""      # this API as phones reach it; empty = no link in the email
+    LECTURER_WEB_URL: str = ""         # the lecturer app in a browser, for links opened on a computer
 
     # ── Module 2: notification retention (FR-218) ───────────────────────────
     NOTIFICATION_RETENTION_DAYS: int = 90                   # older notifications are deleted

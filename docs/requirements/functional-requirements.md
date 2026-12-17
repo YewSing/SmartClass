@@ -74,7 +74,7 @@ Role-based dashboards, and in-app, push and email notifications.
 | ID | Description | Priority | Actor |
 |----|-------------|----------|-------|
 | FR-205 | The system shall provide one internal event interface that all modules use to raise notifications. | Must Have | System |
-| FR-206 | The system shall send notifications for attendance, face enrolment, quiz, poll, confusion, at-risk, announcement and deadline events. | Must Have | System |
+| FR-206 | The system shall send notifications for attendance, face enrolment, quiz, poll, quick question, confusion, at-risk, announcement and deadline events. | Must Have | System |
 | FR-207 | The system shall give every notification one priority: urgent, important or general. | Must Have | System |
 | FR-208 | The system shall show unread urgent and important notifications from recent days at the top of the dashboard. | Must Have | System |
 | FR-209 | The system shall keep an in-app notification feed for each user, with read and unread status. | Must Have | All |

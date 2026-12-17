@@ -114,6 +114,7 @@ test('student links open their screens; links without a screen yet open nothing'
   assert.deepEqual(linkTarget('/attendance/sessions/42'), { kind: 'session', sessionId: 42 })
   assert.deepEqual(linkTarget('/profile/face'), { kind: 'screen', tab: 'Profile', screen: 'FaceEnrolment' })
   assert.deepEqual(linkTarget('/home'), { kind: 'screen', tab: 'Home', screen: 'HomeScreen' })
+  assert.deepEqual(linkTarget('/notifications'), { kind: 'screen', tab: 'Home', screen: 'Notifications' })
   // game.started: the live game
   assert.deepEqual(linkTarget('/quizzes/7/game'), { kind: 'screen', tab: 'Home', screen: 'QuizGame', params: { quizId: 7 } })
   // new SPeCTRUM announcement or deadline: the course's SPeCTRUM page

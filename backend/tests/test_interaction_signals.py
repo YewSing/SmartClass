@@ -550,6 +550,17 @@ async def test_no_spike_notification_when_press_rejected(shino_class, clock):
     assert await spikes() == []
 
 
+async def test_asking_a_quick_question_notifies_the_enrolled_students(shino_class, clock):
+    c = shino_class
+    await ask_quick(c, {"prompt": "What is a heap?"})
+    async with AsyncSessionLocal() as db:
+        notes = list((await db.scalars(select(Notification).where(
+            Notification.event == "quick_question.started"))).all())
+    assert sorted(n.user_id for n in notes) == sorted(c.student_user_ids)
+    assert {(n.priority, n.link) for n in notes} == {("general", f"/interaction/{c.session_id}")}     # in the app only
+    assert "SH101" in notes[0].title
+
+
 async def test_asking_a_quick_question_closes_the_one_still_open(shino_class, clock):
     c = shino_class
     first = await ask_quick(c, {"prompt": "First?"})

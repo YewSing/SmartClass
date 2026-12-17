@@ -24,16 +24,11 @@ from fastapi import HTTPException, status
 from sqlalchemy import update, delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.database import after_commit
-from app.models.class_ import ClassOccurrence, Course
 from app.models.interaction import Poll, PollOption, PollVote
-from app.models.session import AttendanceSession
 from app.models.user import User
 from app.schemas.interaction import PollCreate, PollOptionOut, PollOut
-from app.services import notify
-from app.services.interaction import events, live, sessions
+from app.services.interaction import events, live, notices, sessions
 from app.services.interaction.sessions import Member
-from app.services.notifications import announcements
 
 EVENT_STARTED = "poll.started"
 
@@ -142,26 +137,6 @@ async def create(db: AsyncSession, actor: User, member: Member, attendance_sessi
     return await _one(db, member, attendance_session_id, poll.id)
 
 
-async def _notify_started(db: AsyncSession, attendance_session_id: int, poll_id: int) -> None:
-    """Queue `poll.started` to the class's active enrolled students for after the commit."""
-    session = await db.get(AttendanceSession, attendance_session_id)
-    if session is None or session.occurrence_id is None:
-        return
-    student_user_ids = await announcements.recipients(db, session.occurrence_id)
-    if not student_user_ids:
-        return
-    course_code = await db.scalar(
-        select(Course.code).join(ClassOccurrence, ClassOccurrence.course_id == Course.id)
-        .where(ClassOccurrence.id == session.occurrence_id))
-    payload = {"attendance_session_id": attendance_session_id, "poll_id": poll_id,
-               "course_code": course_code}
-
-    async def _after() -> None:
-        await notify.emit(EVENT_STARTED, student_user_ids, payload)
-
-    after_commit(db, _after)
-
-
 async def start(db: AsyncSession, member: Member, attendance_session_id: int, poll_id: int) -> PollOut:
     """Draft → open (409 from any other state). Students only see the newest poll, so a poll still open in
     the class closes now."""
@@ -177,7 +152,7 @@ async def start(db: AsyncSession, member: Member, attendance_session_id: int, po
     poll.status, poll.started_at = "open", now
     await db.flush()
     live.changed(db, attendance_session_id, live.POLLS)
-    await _notify_started(db, attendance_session_id, poll.id)
+    await notices.to_students(db, attendance_session_id, EVENT_STARTED, {"poll_id": poll.id})
     return await _one(db, member, attendance_session_id, poll.id)
 
 

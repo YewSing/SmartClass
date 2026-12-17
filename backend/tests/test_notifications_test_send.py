@@ -32,7 +32,7 @@ async def test_test_notification_lands_in_the_callers_feed_and_is_pushed(shino_c
     assert feed["unread_count"] == 1
     [item] = feed["items"]
     assert item["event"] == "notification.test" and item["priority"] == "important"
-    assert item["title"] == "Test notification" and item["link"] is None
+    assert item["title"] == "Test notification" and item["link"] == "/notifications"
     assert fake_expo_push.tokens == [TOK]
 
 
