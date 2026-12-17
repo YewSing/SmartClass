@@ -162,7 +162,7 @@ async def test_bad_range_is_422(shino_class):
 
 
 @pytest.mark.db
-async def test_only_the_teaching_lecturer_or_an_admin(shino_class):
+async def test_only_the_teaching_lecturer(shino_class):
     c = shino_class
     path = url(c, "/export.xlsx")
     await get(c, path, 403, uid=c.other_lecturer_user_id, sections=ALL)
@@ -170,7 +170,7 @@ async def test_only_the_teaching_lecturer_or_an_admin(shino_class):
     await get(c, path, 403, uid=c.student_user_ids[0], role="student", sections=ALL)
     await get(c, url(c, "/export.xlsx", occ=c.other_occurrence_id), 403, sections=ALL)
     admin = await admin_user_id()
-    await get(c, path, 200, uid=admin, role="admin", sections=ALL)
+    await get(c, path, 403, uid=admin, role="admin", sections=ALL)
     await get(c, path, 200, sections=ALL)
 
 

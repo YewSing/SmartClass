@@ -108,12 +108,12 @@ async def test_unknown_section_is_422(shino_class):
 
 
 @pytest.mark.parametrize("section", ["attendance", "participation", "quizzes", "students", "at_risk"])
-async def test_every_section_only_for_the_teaching_lecturer_or_an_admin(shino_class, section):
+async def test_every_section_only_for_the_teaching_lecturer(shino_class, section):
     c = shino_class
     path = url(c, "/export.csv")
     await get(c, path, 403, uid=c.other_lecturer_user_id, section=section)
     await get(c, path, 403, uid=c.student_user_ids[0], role="student", section=section)
     await get(c, url(c, "/export.csv", occ=c.other_occurrence_id), 403, section=section)
     admin = await admin_user_id()
-    await get(c, path, 200, uid=admin, role="admin", section=section)
+    await get(c, path, 403, uid=admin, role="admin", section=section)
     await get(c, path, 200, section=section)

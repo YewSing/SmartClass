@@ -1,8 +1,8 @@
 """Module 7 analytics: lecturer views (FR-703, FR-704, FR-707, FR-714, FR-716); a student's own
 insights (FR-705); at-risk thresholds and the alert list with follow-up (FR-712).
 
-A student reaches only their own insights in a course they're enrolled in. A lecturer reaches a class's analytics only if they teach it (`ensure_teaches_occurrence`, 403 also for an
-unknown class); an administrator may open any class (404 if it doesn't exist) but changes nothing.
+A student reaches only their own insights in a course they're enrolled in. A lecturer reaches a class's
+analytics only if they teach it (`ensure_teaches_occurrence`, 403 also for an unknown class).
 """
 from datetime import date
 from typing import Literal
@@ -20,19 +20,14 @@ from app.services.analytics import alert_followup, insights, rule_settings, view
 
 router = APIRouter(tags=["analytics"])
 
-_staff = require_role("lecturer", "admin")
 _lecturer = require_role("lecturer")
 _student = require_role("student")
 
 
 async def _class(db: AsyncSession, actor: User, occurrence_id: int) -> ClassOccurrence:
-    if actor.role != "admin":
-        await ensure_teaches_occurrence(db, actor, occurrence_id)      # NFR-04, FR-714
-    occ = (await db.execute(select(ClassOccurrence).options(selectinload(ClassOccurrence.course))
-                            .where(ClassOccurrence.id == occurrence_id))).scalar_one_or_none()
-    if occ is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Class not found")
-    return occ
+    await ensure_teaches_occurrence(db, actor, occurrence_id)      # NFR-04, FR-714
+    return (await db.execute(select(ClassOccurrence).options(selectinload(ClassOccurrence.course))
+                             .where(ClassOccurrence.id == occurrence_id))).scalar_one()
 
 
 def _range(from_: date | None, to: date | None) -> None:
@@ -52,7 +47,7 @@ async def _dashboard(db: AsyncSession, actor: User, occurrence_id: int, from_: d
 @router.get("/lecturer/classes/{occurrence_id}/analytics", response_model=views.ClassDashboard)
 async def class_analytics(occurrence_id: int, from_: date | None = Query(None, alias="from"),
                           to: date | None = Query(None), db: AsyncSession = Depends(get_db),
-                          actor: User = Depends(_staff)):
+                          actor: User = Depends(_lecturer)):
     """Class-level dashboard of the class's course (FR-703, FR-716)."""
     return await _dashboard(db, actor, occurrence_id, from_, to)
 
@@ -63,7 +58,7 @@ CsvSection = Literal["everything", "attendance", "participation", "quizzes", "st
 @router.get("/lecturer/classes/{occurrence_id}/analytics/export.csv")
 async def class_analytics_csv(occurrence_id: int, from_: date | None = Query(None, alias="from"),
                               to: date | None = Query(None), section: CsvSection = Query("everything"),
-                              db: AsyncSession = Depends(get_db), actor: User = Depends(_staff)):
+                              db: AsyncSession = Depends(get_db), actor: User = Depends(_lecturer)):
     """The course analytics report as CSV (FR-707). `section` picks one tab of the lecturer app; the default
     `everything` is one row per student."""
     d = await _dashboard(db, actor, occurrence_id, from_, to)
@@ -77,11 +72,11 @@ async def class_analytics_csv(occurrence_id: int, from_: date | None = Query(Non
 @router.get("/lecturer/classes/{occurrence_id}/analytics/export.xlsx")
 async def class_analytics_xlsx(occurrence_id: int, sections: str = Query(...),
                                from_: date | None = Query(None, alias="from"), to: date | None = Query(None),
-                               db: AsyncSession = Depends(get_db), actor: User = Depends(_staff)):
+                               db: AsyncSession = Depends(get_db), actor: User = Depends(_lecturer)):
     """Several analytics categories as one Excel workbook (FR-707): an "About" sheet, then one sheet per
     category in `sections` (comma list of students, attendance, participation, quizzes, at_risk), each with the same
     rows as that section's CSV. 422 for an empty list or an unknown category."""
-    await _class(db, actor, occurrence_id)          # access first: 403/404 before any 422
+    await _class(db, actor, occurrence_id)          # access first: 403 before any 422
     try:
         picked = views.parse_sections(sections)
     except ValueError as e:
@@ -98,7 +93,7 @@ async def class_analytics_xlsx(occurrence_id: int, sections: str = Query(...),
             response_model=views.StudentView)
 async def student_analytics(occurrence_id: int, student_id: int, from_: date | None = Query(None, alias="from"),
                             to: date | None = Query(None), db: AsyncSession = Depends(get_db),
-                            actor: User = Depends(_staff)):
+                            actor: User = Depends(_lecturer)):
     """One student's indicators, trends and at-risk rules (FR-704). 404 if not enrolled in the course."""
     occ = await _class(db, actor, occurrence_id)
     _range(from_, to)
@@ -110,7 +105,7 @@ async def student_analytics(occurrence_id: int, student_id: int, from_: date | N
 
 
 @router.get("/lecturer/classes/{occurrence_id}/analytics/rules", response_model=rule_settings.RuleSettingsOut)
-async def get_rules(occurrence_id: int, db: AsyncSession = Depends(get_db), actor: User = Depends(_staff)):
+async def get_rules(occurrence_id: int, db: AsyncSession = Depends(get_db), actor: User = Depends(_lecturer)):
     """The course's at-risk thresholds and which rules are on (FR-709): defaults with the course's own values."""
     occ = await _class(db, actor, occurrence_id)
     return await rule_settings.read(db, occ.course_id)
@@ -128,7 +123,7 @@ async def put_rules(occurrence_id: int, body: rule_settings.RuleSettingsIn, db: 
 @router.get("/lecturer/classes/{occurrence_id}/analytics/alerts", response_model=alert_followup.AlertList)
 async def list_alerts(occurrence_id: int, state: alert_followup.StateFilter = Query("active"),
                       include_dismissed: bool = Query(False), db: AsyncSession = Depends(get_db),
-                      actor: User = Depends(_staff)):
+                      actor: User = Depends(_lecturer)):
     """The course's at-risk students with their rules and evidence (FR-712). Default: active alerts not dismissed;
     `state=cleared|all` for history, `include_dismissed=true` to see dismissed ones too."""
     occ = await _class(db, actor, occurrence_id)

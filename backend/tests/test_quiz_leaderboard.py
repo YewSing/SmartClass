@@ -24,14 +24,6 @@ async def board(c, quiz, i=None, expect=200, number=None, **kw):
                       uid=c.student_user_ids[i], role="student", **kw)
 
 
-async def course_board(c, i=None, expect=200, course_id=None, **kw):
-    course_id = course_id or c.course_id
-    if i is None:
-        return await call(c, "GET", f"/lecturer/courses/{course_id}/game-leaderboard", expect, **kw)
-    return await call(c, "GET", f"/student/me/courses/{course_id}/game-leaderboard", expect,
-                      uid=c.student_user_ids[i], role="student", **kw)
-
-
 def name(i):
     return f"Shino Student {i + 1}"
 
@@ -76,13 +68,13 @@ async def test_ranked_by_points_with_shared_ranks_and_own_place(shino_class, clo
         "quiz_id": quiz["id"], "phase": "revealed", "number": 1, "question_count": 3, "final": False,
         "player_count": 4, "mine": None}
     assert out["top"] == [
-        {"rank": 1, "name": name(0), "hidden": False, "points": 200, "gained": 200, "me": False},
-        {"rank": 2, "name": name(1), "hidden": False, "points": 150, "gained": 150, "me": False},
-        {"rank": 3, "name": name(2), "hidden": False, "points": 0, "gained": 0, "me": False},
-        {"rank": 3, "name": name(3), "hidden": False, "points": 0, "gained": 0, "me": False}]
+        {"rank": 1, "name": name(0), "points": 200, "gained": 200, "me": False},
+        {"rank": 2, "name": name(1), "points": 150, "gained": 150, "me": False},
+        {"rank": 3, "name": name(2), "points": 0, "gained": 0, "me": False},
+        {"rank": 3, "name": name(3), "points": 0, "gained": 0, "me": False}]
     mine = await board(c, quiz, 3)
     assert mine["top"][3]["me"] is True and mine["top"][0]["me"] is False
-    assert mine["mine"] == {"rank": 3, "name": name(3), "hidden": False, "points": 0, "gained": 0, "me": True}
+    assert mine["mine"] == {"rank": 3, "name": name(3), "points": 0, "gained": 0, "me": True}
 
 
 @db
@@ -231,14 +223,9 @@ async def test_access(shino_class, clock):     # noqa: F811
         path = (f"/lecturer/quizzes/{quiz['id']}/game/leaderboard" if role == "lecturer"
                 else f"{MINE}/{quiz['id']}/game/leaderboard")
         await call(c, "GET", path, 403, **who)
-        course = (f"/lecturer/courses/{c.course_id}/game-leaderboard" if role == "lecturer"
-                  else f"/student/me/courses/{c.course_id}/game-leaderboard")
-        await call(c, "GET", course, 403, **who)
     # the wrong role, and unknown ids (no probing)
     await call(c, "GET", f"{MINE}/{quiz['id']}/game/leaderboard", 403)
     await call(c, "GET", f"/lecturer/quizzes/{quiz['id']}/game/leaderboard", 403,
                uid=c.student_user_ids[0], role="student")
     await board(c, {"id": 999999}, expect=403)
     await board(c, {"id": 999999}, 0, expect=403)
-    await course_board(c, course_id=999999, expect=403)
-    await course_board(c, 0, course_id=999999, expect=403)

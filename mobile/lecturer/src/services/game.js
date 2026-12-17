@@ -140,11 +140,6 @@ export function boardKey(s) {
   return `${s.phase}:${s.current_number}:${s.reveal?.pending_count ?? ''}:${s.reveal?.correct_count ?? ''}`
 }
 
-export function entryName(e) {
-  if (e.hidden && !e.name) return 'Hidden player'
-  return e.name
-}
-
 export function boardTitle(board) {
   if (!board || board.number == null) return 'Leaderboard'
   return board.final ? 'Final results' : `Leaderboard after question ${board.number}`

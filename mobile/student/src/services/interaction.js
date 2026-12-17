@@ -181,27 +181,6 @@ export function questionTags(q) {
   return [...(q?.mine ? [{ label: 'Mine', variant: 'blue' }] : []), ...questionBadges(q)]
 }
 
-// ─── Past questions ───────────────────────────────────────────────────────
-
-// "WIA0000 · 23 Nov" for one of the student's own past questions
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-export function myQuestionMeta(q) {
-  let date = ''
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(q?.class_date ?? '')
-  if (m) date = `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]}`
-  return [q?.course_code, date, q?.anonymous ? 'Anonymous' : null].filter(Boolean).join(' · ')
-}
-
-export function myQuestionBadge(q) {
-  return q?.answered ? { label: 'Answered', variant: 'green' } : { label: 'Not answered yet', variant: 'gray' }
-}
-
-// Appends the next page, skipping anything already listed
-export function mergeQuestionPages(current, page) {
-  const seen = new Set((current ?? []).map(q => q.id))
-  return [...(current ?? []), ...(page ?? []).filter(q => !seen.has(q.id))]
-}
-
 // ─── Live client ─────────────────────────────────────────────────────────────
 // Reconnects while the class runs. A 1008 close (bad or expired token) refreshes the token once
 // before reconnecting. After `closed` with reason `class_ended` (or a `connected` saying the class

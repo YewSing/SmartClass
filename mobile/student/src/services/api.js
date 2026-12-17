@@ -130,10 +130,6 @@ export const cancelConfusion = (sessionId) => apiCall('DELETE', `/interaction/${
 // What this student has on right now: { reaction, confused, topic }
 export const getMySignals = (sessionId) => apiCall('GET', `/interaction/${sessionId}/my-signals`)
 
-// The student's own questions across classes, newest first
-export const getMyQuestions = (before = null, limit = 50) =>
-  apiCall('GET', `/student/me/questions?limit=${limit}${before != null ? `&before=${before}` : ''}`)
-
 // ─── Quizzes (Module 6: FR-607, FR-608, FR-616) ───────────────────────────────
 // The server times every attempt; a 409 means time is up (or the quiz isn't open).
 

@@ -258,21 +258,3 @@ class Game(Base):
     # go on by itself: after a reveal or skip, the next question (or the end) comes at `advance_at`
     auto_advance: Mapped[bool] = mapped_column(nullable=False, default=False, server_default="false")
     advance_at: Mapped[Optional[datetime]] = mapped_column()            # naive MYT
-
-
-NICKNAME_MAX_CHARS = 24
-
-
-class GamePlayer(Base):
-    """How a student is shown on game leaderboards (FR-613): a nickname instead of their name, or
-    `hidden` (still ranked, never named). No row = their name, shown."""
-    __tablename__ = "m6_players"
-    __table_args__ = (
-        CheckConstraint(f"nickname IS NULL OR char_length(nickname) BETWEEN 1 AND {NICKNAME_MAX_CHARS}",
-                        name="ck_m6_players_nickname"),
-    )
-
-    student_id: Mapped[int] = mapped_column(ForeignKey("students.id", ondelete="CASCADE"), primary_key=True)
-    nickname: Mapped[Optional[str]] = mapped_column(String(NICKNAME_MAX_CHARS))
-    hidden: Mapped[bool] = mapped_column(nullable=False, default=False, server_default="false")
-    updated_at: Mapped[datetime] = mapped_column(nullable=False)        # naive MYT

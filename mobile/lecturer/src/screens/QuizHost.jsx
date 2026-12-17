@@ -17,7 +17,7 @@ import { useWideLayout } from '../hooks/useWideLayout'
 import * as api from '../services/api'
 import { BASE, getToken } from '../services/client'
 import {
-  advanceLabel, answeredLabel, boardKey, boardTitle, clockLabel, connectGameLive, deadlineFrom, entryName, hostControls,
+  advanceLabel, answeredLabel, boardKey, boardTitle, clockLabel, connectGameLive, deadlineFrom, hostControls,
   isLastDone, newerState, optionRows, phaseBadge, playersLabel, progressLabel, revealSummary, reviewCounts, secondsLeft,
 } from '../services/game'
 import { C, TONES } from '../interactionTheme'
@@ -171,7 +171,7 @@ function Leaderboard({ board, error }) {
           <View style={[styles.rank, e.rank === 1 && styles.rankFirst]}>
             <Text style={[styles.rankText, e.rank === 1 && styles.rankTextFirst]}>{e.rank}</Text>
           </View>
-          <Text style={[styles.boardName, e.hidden && styles.hiddenName]} numberOfLines={1}>{entryName(e)}</Text>
+          <Text style={styles.boardName} numberOfLines={1}>{e.name}</Text>
           {e.gained ? <Text style={styles.gained}>+{e.gained}</Text> : null}
           <Text style={styles.points}>{e.points}</Text>
         </View>
@@ -448,7 +448,6 @@ const styles = StyleSheet.create({
   rankText: { fontSize: 13, fontWeight: '600', color: C.gray600 },
   rankTextFirst: { color: C.orangeDk },
   boardName: { flex: 1, fontSize: 15, color: C.text },
-  hiddenName: { color: C.textSub, fontStyle: 'italic' },
   gained: { fontSize: 12, color: C.greenDk, fontWeight: '500' },
   points: { fontSize: 15, fontWeight: '600', color: C.text, minWidth: 44, textAlign: 'right', fontVariant: ['tabular-nums'] },
 })

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {
   TOPICS, topicsFor, interactionState, liveClasses, validateQuestion, askerLabel, questionBadges, canUpvote,
   toggleChoice, voteAction, pollMode, pollResultsVisible, pollBars, sortPolls, validateQuickAnswer, charsLeft,
-  NO_SIGNALS, afterReactionTap, afterConfusionTap, myQuestionMeta, myQuestionBadge, mergeQuestionPages,
+  NO_SIGNALS, afterReactionTap, afterConfusionTap,
   connectInteractionLive, classRunning, changesHome, QUESTION_MAX_CHARS,
   latestPoll, latestQuick, newestQuestions, questionTags, QUESTIONS_ON_PAGE,
 } from './interaction.js'
@@ -198,18 +198,6 @@ test('"I don\'t understand": tap to send with an optional topic, tap again to ta
   assert.deepEqual(on, { reaction: 'clear', confused: true, topic: 'heaps' })
   assert.deepEqual(afterConfusionTap(on, 'ignored'), { reaction: 'clear', confused: false, topic: null })
   assert.equal(afterConfusionTap(NO_SIGNALS, '  ').topic, null)
-})
-
-// ─── past questions ──────────────────────────────────────────────────────────
-
-test('past questions: meta, answered badge, paging without duplicates', () => {
-  assert.equal(myQuestionMeta({ course_code: 'WIA0000', class_date: '2026-11-23', anonymous: true }),
-    'WIA0000 · 23 Nov · Anonymous')
-  assert.equal(myQuestionMeta({ course_code: 'WIA0000', class_date: null, anonymous: false }), 'WIA0000')
-  assert.deepEqual(myQuestionBadge({ answered: true }), { label: 'Answered', variant: 'green' })
-  assert.equal(myQuestionBadge({ answered: false }).label, 'Not answered yet')
-  assert.deepEqual(mergeQuestionPages([{ id: 3 }, { id: 2 }], [{ id: 2 }, { id: 1 }]).map(q => q.id), [3, 2, 1])
-  assert.deepEqual(mergeQuestionPages(null, [{ id: 1 }]).map(q => q.id), [1])
 })
 
 // ─── live client ─────────────────────────────────────────────────────────────

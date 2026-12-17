@@ -105,7 +105,7 @@ def page_architecture():
     for sid, x, y, t, body in boxes:
         S.append(shape(sid, x, y, bw, bh, html(t, body), fill=GREEN))
     ex = 1620
-    S.append(shape("arch_db", ex, 130, bw, 150, html("PostgreSQL 16 + pgvector", ["Docker, port 5433", "47 tables, face + text vectors"]), kind="database", fill=ORANGE))
+    S.append(shape("arch_db", ex, 130, bw, 150, html("PostgreSQL 16 + pgvector", ["Docker, port 5433", "46 tables, face + text vectors"]), kind="database", fill=ORANGE))
     S.append(shape("arch_moodle", ex, 350, bw, 150, html("Moodle 4.5 (simulated SPeCTRUM)", ["Docker, own compose file", "accounts, courses, materials,", "mod_attendance"]), fill=ORANGE))
     S.append(shape("arch_llm", ex, 570, bw, 130, html("LLM API", ["OpenAI-compatible", "(DeepSeek or Gemini)"]), kind="cloud", fill=ORANGE))
     S.append(shape("arch_yt", ex, 770, bw, 110, html("YouTube Data API", ["optional video suggestions"]), kind="cloud", fill=ORANGE))
@@ -315,7 +315,7 @@ ERD_COLUMNS = [
     ["m5_polls", "m5_poll_options", "m5_poll_votes", "m5_quick_questions", "m5_quick_answers"],
     ["m5_reactions", "m5_confusion_presses", "m5_confusion_spikes"],
     ["m6_quizzes", "m6_questions"],
-    ["m6_attempts", "m6_answers", "m6_games", "m6_players"],
+    ["m6_attempts", "m6_answers", "m6_games"],
     ["m7_rule_settings", "m7_alerts", "m7_eval_state"],
 ]
 
@@ -324,7 +324,7 @@ def page_erd(tables):
     p = "erd"
     S, L = [], []
     S.append(title_shape(p, "SmartClass - Entity Relationship Diagram",
-                         "Generated from backend/app/models (the schema alembic upgrade head builds): 47 tables. PK primary key, FK foreign key, ! not null. Crow's foot = many, bar = one, circle = optional."))
+                         "Generated from backend/app/models (the schema alembic upgrade head builds): 46 tables. PK primary key, FK foreign key, ! not null. Crow's foot = many, bar = one, circle = optional."))
     placed = [n for col in ERD_COLUMNS for n in col]
     missing = sorted(set(tables) - set(placed))
     if missing:
