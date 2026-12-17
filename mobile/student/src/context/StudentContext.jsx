@@ -1,5 +1,5 @@
 import { createContext, useContext, useReducer, useCallback, useEffect, useRef } from 'react'
-import { AppState } from 'react-native'
+import { AppState, Linking } from 'react-native'
 import * as api from '../services/api'
 import { onAuthExpired, getToken, getRefreshToken, refreshAccessToken, BASE } from '../services/client'
 import { restoreSession } from '../services/session'
@@ -9,7 +9,8 @@ import { connectNotificationsLive } from '../services/notificationsLive'
 import { feedReducer, initialFeed, linkTarget, courseForSession } from '../services/notifications'
 import { quizScreen } from '../services/quiz'
 import { onPushTapped } from '../services/pushDevice'
-import { navigateTo } from '../navigation/navigationRef'
+import { navigateTo, screensReady } from '../navigation/navigationRef'
+import { createLinkInbox, linkFromUrl } from '../services/appLinks'
 
 const StudentContext = createContext(null)
 
@@ -231,17 +232,35 @@ export function StudentProvider({ children }) {
       live.close()
       live = connect()
     })
-    const unTap = onPushTapped((link) => { openLinkRef.current?.(link) })
     return () => {
       active = false
       sub?.remove?.()
       live.close()
-      unTap()
     }
   }, [state.isLoggedIn])
 
   const openLinkRef = useRef(openNotificationLink)
   openLinkRef.current = openNotificationLink
+
+  // Links from outside: a tapped push or an email link, also one that starts the closed app. They wait
+  // until someone is signed in. One that can't be opened shows the feed, with the notification's text.
+  const inboxRef = useRef(null)
+  if (!inboxRef.current) {
+    inboxRef.current = createLinkInbox({
+      ready: screensReady,
+      open: async (link) => {
+        if (!(await openLinkRef.current(link))) await openLinkRef.current('/notifications')
+      },
+    })
+  }
+  useEffect(() => {
+    const receive = (url) => inboxRef.current.receive(linkFromUrl(url, 'smartclass-student'))
+    Linking.getInitialURL().then(receive).catch(() => {})
+    const sub = Linking.addEventListener('url', (e) => receive(e.url))
+    const unTap = onPushTapped((link) => inboxRef.current.receive(link))
+    return () => { sub?.remove?.(); unTap() }
+  }, [])
+  useEffect(() => { inboxRef.current.setSignedIn(state.isLoggedIn) }, [state.isLoggedIn])
 
   const loadClasses = useCallback(async () => {
     try {

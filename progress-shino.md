@@ -11,7 +11,7 @@ Yew Sing's log is [PROGRESS.md](PROGRESS.md); never edit it. Test removals need 
 
 - The student Maestro flow `interaction` has not passed from start to finish (S90 entry).
 - Not measured: the speed targets NFR-19 to NFR-21, and the AI accuracy targets NFR-27 and NFR-28.
-- Phone push needs an Android development build (Expo Go can't receive it) and has no iOS setup. A push tapped while the app is closed opens the app, not the linked screen.
+- Phone push needs an Android development build (Expo Go can't receive it) and has no iOS setup. Opening the linked screen from a push or an email while the app is closed is built but not yet tried on a phone.
 - Moodle login waits for the announcements and deadlines snapshot, up to `MOODLE_SNAPSHOT_TIMEOUT_SECONDS` (8 s) when Moodle is slow.
 - A crash between the final failed SPeCTRUM post and its notification loses that notice.
 - Short-answer scores come from the AI; the lecturer can change them.
@@ -696,3 +696,9 @@ Tests: lecturer unit 95/95; Playwright dashboard, live-session, desktop pass. NO
 - TEST-CHANGE: test_interaction_summary.py (`student_lists_own_past_questions`, `my_questions_pagination_and_access`) and the app test of past questions - the feature is deleted.
 - TEST-CHANGE: test_analytics_views.py, test_analytics_xlsx.py, test_analytics_section_csv.py (`..._or_an_admin` is now `..._lecturer`), test_analytics_alert_followup.py (`..._and_admins_only_read` is now `..._reads_and_follows_up`), test_analytics_rule_settings.py - administrators now get 403.
 - TEST-CHANGE: mobile/student/e2e/interaction.yaml - ends at "Class ended", without the "My questions" step. Not run (no emulator).
+
+### Quick question notification, and links that work from a closed app — 2026-12-17
+- Changed (Shino's request): asking a quick question notifies the class's students in the app (general, like a poll: no push or email by default). A tapped push or email link opens its screen, also when the app is closed or signed out (`services/appLinks.js`, the same file in both apps). A Moodle deadline reminder opens the course page; the test notification opens the feed.
+- Interface changes: event `quick_question.started`; `GET /open/{student|lecturer}?to=`; settings `LECTURER_WEB_URL` (new) and `EMAIL_LINK_BASE_URL` (now this API's address, no longer a web app's); both apps have a URL scheme in `app.json`, so **the development builds must be built again**. No schema change.
+- Tests: new `test_open_link.py`, `appLinks.test.js` (both apps) and a Playwright test of an email link (notifications.spec.js 4 passed). Full backend run without live and moodle: 2005 passed; app unit tests 196 lecturer, 194 student.
+- Next: on an Android phone with a new build, close the app and tap a push and an email link. `backend/.env.example` does not have the note about the two settings yet (README has it).

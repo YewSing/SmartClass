@@ -44,9 +44,10 @@ Use case IDs follow the module: UC-2xx = Module 2, UC-5xx = Module 5, and so on.
 2. System gives the notification a priority: urgent, important or general (FR-207). It skips the event if the same one was already sent to that user (FR-216).
 3. System adds it to each recipient's in-app feed and shows it live if the app is open (FR-209, FR-213).
 4. For urgent and important notifications, system sends an Android push through the Expo service and an email (FR-210, FR-211). Text contains no marks or performance details (NFR-12).
-5. User opens the feed and taps a notification. It is marked read and the related screen opens (FR-205). "Mark all as read" is available (FR-209).
+5. User taps the notification in the feed, the push or the link in the email, and the related screen opens (FR-205). In the feed it is also marked read. "Mark all as read" is available (FR-209).
 
 **Alternative Flows:**
+- *The app is closed or the user is signed out:* the app opens, asks for the sign-in if needed, then shows the related screen.
 - *iOS device:* no push is sent; the notification appears in the app and by email (FR-210).
 - *Lecturer's announcement:* the feed shows its full text.
 - *Moodle deadline or graded quiz closing soon:* the system reminds the student 24 hours and 1 hour before. A quiz reminder goes only to students who have not submitted it (FR-215).
@@ -191,7 +192,7 @@ Use case IDs follow the module: UC-2xx = Module 2, UC-5xx = Module 5, and so on.
 
 **Alternative Flows:**
 - *Save as a draft:* the lecturer saves the poll and starts it later.
-- *Quick question:* the lecturer taps Ask the class and types a question, with a length limit for the answers. System closes any quick question still open. Students answer in a few words, and the lecturer reads the answers as a list without names (FR-510).
+- *Quick question:* the lecturer taps Ask the class and types a question, with a length limit for the answers. System closes any quick question still open. Students get a `quick_question.started` notification in the app (FR-206). They answer in a few words, and the lecturer reads the answers as a list without names (FR-510).
 
 ---
 

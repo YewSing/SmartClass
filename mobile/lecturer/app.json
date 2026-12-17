@@ -2,6 +2,7 @@
   "expo": {
     "name": "SmartClass Lecturer",
     "slug": "smartclass-lecturer",
+    "scheme": "smartclass-lecturer",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",

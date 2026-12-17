@@ -230,14 +230,15 @@ call `emit` after your commit (an `after_commit` callback). The event registry i
 | `quiz.graded` | important | `quiz_id`, `quiz_title` | `quiz_id` | 24 h |
 | `game.started` | urgent | `game_id`, `quiz_title`, `course_code` | `game_id` | 6 h |
 | `poll.started` | general | `poll_id`, `attendance_session_id`, `course_code` | `poll_id` | 6 h |
+| `quick_question.started` | general | `quick_question_id`, `attendance_session_id`, `course_code` | `quick_question_id` | 6 h |
 | `confusion.spike` | urgent | `attendance_session_id`, `spike_id`, `course_code` | session + `spike_id` | 6 h |
 | `at_risk.alert` | important | `alert_id` (the evaluation's first new alert), `course_id`, `course_code`, `message` (summary: how many students are newly at risk, up to three named with their rules); one per course per evaluation | `alert_id` | 30 d |
-| `moodle.deadline_reminder` | important | `moodle_event_id`, `deadline_title`, `course_code`, `remaining`, `reminder` (S81) | event + `reminder` | 3 d |
+| `moodle.deadline_reminder` | important | `moodle_event_id`, `deadline_title`, `course_code`, `remaining`, `reminder` (S81), `link` (the course page, else `/home`) | event + `reminder` | 3 d |
 | `moodle.announcement` | general | `announcement_id`, `item_title`, `course_code`, `course_id` (link `/courses/{course_id}`) | `announcement_id` | 30 d |
 | `moodle.deadline_added` | general | `moodle_event_id`, `item_title`, `course_code`, `due`, `course_id` (link `/courses/{course_id}`) | `moodle_event_id` | 30 d |
 | `announcement.posted` | important | `announcement_id`, `title`, `message` | `announcement_id` | 24 h |
 | `announcement.failed` | important | `announcement_id`, `announcement_title`, `course_code` (to the author, link `/home`) | `announcement_id` | 30 d |
-| `notification.test` | important | — (S19 test button) | fixed `test` | 1 min |
+| `notification.test` | important | — (S19 test button; link `/notifications`) | fixed `test` | 1 min |
 
 Raised from Module 3/4 code through `app/services/notifications/hooks.py` (one call each, sent after the
 request commits): `attendance.flagged` when a student flags "I'm here but wasn't recognised" (to the class's
@@ -263,14 +264,17 @@ else's (or a missing) id → 404. Item: `{id, event, priority, title, message, l
 | `GET /notifications/priority` | `{items, unread_count}`: unread urgent first, then important, newest first within each, at most 50 (FR-208) |
 | `POST /notifications/{id}/read` | `{notification, unread_count}`; idempotent, keeps the first `read_at` |
 | `POST /notifications/read-all` | `{marked, unread_count}` |
-| `POST /notifications/test` | `{sent}` (S19): sends the caller a `notification.test` (important, no link) that goes out like a real one (feed, live, push, email); `sent: false` when one was sent in the last minute |
+| `POST /notifications/test` | `{sent}` (S19): sends the caller a `notification.test` (important, link `/notifications`) that goes out like a real one (feed, live, push, email); `sent: false` when one was sent in the last minute |
 
 **Apps (S19).** Both apps show a bell with `unread_count` on Home/Dashboard, a feed screen and a
 preferences screen. They keep one `WS /notifications/ws` open while signed in and re-read the first
 page on every `connected`. Links they open: student `/attendance/sessions/{id}`, `/profile/face`,
 `/home`, `/courses/{id}`, `/interaction/{session_id}`, `/quizzes/{id}` (attempt, game or result, by its state),
 `/quizzes/{id}/result`, `/announcements/{id}` (the feed, full text); lecturer `/attendance/sessions/{id}`, `/face-verification`, `/analytics/courses/{id}`,
-`/interaction/{session_id}`, `/home`. A link a role has no screen for opens nothing. The phone apps register the Expo push token after sign-in (`POST
+`/interaction/{session_id}`, `/home`; both `/notifications` (the feed). In the feed, a link a role has no screen for opens nothing.
+Links from outside (`services/appLinks.js`, the same file in both apps) wait until someone is signed in and the screens are
+there, also when they start the closed app: a tapped push, `smartclass-student://<path>` / `smartclass-lecturer://<path>`, and
+`?link=<path>` on the lecturer app in a browser. One without a link, or that can't be opened, shows the feed. The phone apps register the Expo push token after sign-in (`POST
 /me/push-tokens`) and delete it on sign-out, in development/store builds with an EAS `projectId`
 only (Expo Go on Android has no remote push since SDK 53; the browser never registers).
 
@@ -311,7 +315,11 @@ Nothing is queued or replayed for closed connections: on (re)connect the client 
   recipient's `users.email`; inactive users are skipped; general ones only to users who turned
   general email on (S15). Off while
   `SMTP_HOST` is empty. Subject `[SmartClass] <title>` (`[SmartClass] Urgent: <title>` for urgent;
-  CR/LF stripped), body = message + the link when `EMAIL_LINK_BASE_URL` is set.
+  CR/LF stripped), body = message + a link when `EMAIL_LINK_BASE_URL` (this
+  API's address as phones reach it) is set: `<base>/open/{student|lecturer}?to=<path>`.
+- `GET /open/{student|lecturer}?to=` (public, shows nothing of the notification; 404 for a `to` that isn't an app path): a
+  page that opens the path in the phone app. On a computer a lecturer's link goes on to `LECTURER_WEB_URL/?link=<path>`
+  when that is set.
 - Temporary failures (disconnect, timeout, 4xx) are retried at most `EMAIL_MAX_RETRIES` times per
   send (delay `EMAIL_RETRY_DELAY_SECONDS`, doubling); a 5xx recipient rejection drops only that
   message; a login/sender failure stops the send. Logs hold counts and exception names only.

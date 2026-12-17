@@ -16,7 +16,7 @@ from app.websocket.manager import manager
 FR206_EVENTS = {
     "attendance.recorded", "attendance.flagged", "face_enrolment.result",
     "face_enrolment.pending_review", "quiz.published", "quiz.deadline_reminder", "quiz.graded",
-    "game.started", "poll.started", "confusion.spike", "at_risk.alert", "moodle.deadline_reminder",
+    "game.started", "poll.started", "quick_question.started", "confusion.spike", "at_risk.alert", "moodle.deadline_reminder",
 }
 
 QUIZ = {"quiz_id": 7, "quiz_title": "Week 3 quiz", "course_code": "SH101"}
@@ -52,7 +52,7 @@ def test_every_fr206_event_has_a_priority_and_defaults():
 
 
 @pytest.mark.parametrize("event,priority", [
-    ("attendance.recorded", "general"), ("poll.started", "general"),
+    ("attendance.recorded", "general"), ("poll.started", "general"), ("quick_question.started", "general"),
     ("quiz.published", "important"), ("face_enrolment.result", "important"),
     ("game.started", "urgent"), ("confusion.spike", "urgent"), ("quiz.deadline_reminder", "urgent"),
 ])

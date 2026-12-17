@@ -1,5 +1,5 @@
 import { createContext, useContext, useReducer, useCallback, useEffect, useRef } from 'react'
-import { AppState, Platform } from 'react-native'
+import { AppState, Linking, Platform } from 'react-native'
 import * as api from '../services/api'
 import { getToken, getRefreshToken, onAuthExpired, BASE } from '../services/client'
 import { restoreSession } from '../services/session'
@@ -7,7 +7,8 @@ import { hhmm, statusLabel, followsLive, flagAlertText, upsertFlag } from '../se
 import { connectNotificationsLive } from '../services/notificationsLive'
 import { feedReducer, initialFeed, linkTarget, findSessionById } from '../services/notifications'
 import { onPushTapped } from '../services/pushDevice'
-import { navigateTo } from '../navigation/navigationRef'
+import { navigateTo, screensReady } from '../navigation/navigationRef'
+import { createLinkInbox, linkFromUrl } from '../services/appLinks'
 
 // A refused websocket token (1008): any API call refreshes an expired access token on its 401
 async function refreshViaApi() {
@@ -398,6 +399,30 @@ export function LecturerProvider({ children }) {
   const openLinkRef = useRef(openNotificationLink)
   openLinkRef.current = openNotificationLink
 
+  // Links from outside: a tapped push or an email link, also one that starts the closed app. They wait
+  // until someone is signed in. One that can't be opened shows the feed, with the notification's text.
+  const inboxRef = useRef(null)
+  if (!inboxRef.current) {
+    inboxRef.current = createLinkInbox({
+      ready: screensReady,
+      open: async (link) => {
+        if (!(await openLinkRef.current(link))) await openLinkRef.current('/notifications')
+      },
+    })
+  }
+  useEffect(() => {
+    const receive = (url) => inboxRef.current.receive(linkFromUrl(url, 'smartclass-lecturer'))
+    Linking.getInitialURL().then((url) => {
+      receive(url)
+      // a reload of the browser page must not open the link again
+      if (Platform.OS === 'web' && linkFromUrl(url, 'smartclass-lecturer')) window.history.replaceState(null, '', window.location.pathname)
+    }).catch(() => {})
+    const sub = Linking.addEventListener('url', (e) => receive(e.url))
+    const unTap = onPushTapped((link) => inboxRef.current.receive(link))
+    return () => { sub?.remove?.(); unTap() }
+  }, [])
+  useEffect(() => { inboxRef.current.setSignedIn(state.isLoggedIn) }, [state.isLoggedIn])
+
   // Live: every (re)connect re-reads the first page, since nothing is replayed. A phone drops
   // sockets in the background, so a return to the app reconnects.
   useEffect(() => {
@@ -423,12 +448,10 @@ export function LecturerProvider({ children }) {
       live.close()
       live = connect()
     })
-    const unTap = onPushTapped((link) => { openLinkRef.current?.(link) })
     return () => {
       active = false
       sub?.remove?.()
       live.close()
-      unTap()
     }
   }, [state.isLoggedIn])
 
