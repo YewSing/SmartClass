@@ -63,8 +63,8 @@ def ids(quiz) -> list[int]:
 
 # ── add ──────────────────────────────────────────────────────────────────────
 
-async def test_added_questions_go_to_the_end_unapproved(shino_class):
-    c = shino_class
+async def test_added_questions_go_to_the_end_unapproved(test_class):
+    c = test_class
     quiz = await quiz_with(c, mcq(" A? "), short("B?"))
     assert texts(quiz) == ["A?", "B?"] and (quiz["question_count"], quiz["approved_count"]) == (2, 0)
     first, second = quiz["questions"]
@@ -79,23 +79,23 @@ async def test_added_questions_go_to_the_end_unapproved(shino_class):
     mcq(suggested_answer="4"), short(suggested_answer=None), short(options=["a", "b"]), mcq(approved=True),
     mcq(position=0), mcq(text="x" * 1001), {"type": "essay", "text": "?"}, {},
 ])
-async def test_a_bad_question_is_422(shino_class, bad):
-    c = shino_class
+async def test_a_bad_question_is_422(test_class, bad):
+    c = test_class
     quiz = await quiz_with(c, mcq("A?"))
     await add(c, quiz["id"], bad, expect=422)
     await edit(c, quiz["id"], ids(quiz)[0], bad, expect=422)
     assert await get(c, quiz["id"]) == quiz
 
 
-async def test_a_quiz_has_a_question_limit(shino_class, monkeypatch):
-    c = shino_class
+async def test_a_quiz_has_a_question_limit(test_class, monkeypatch):
+    c = test_class
     monkeypatch.setattr(settings, "QUIZ_MAX_QUESTIONS", 1)
     quiz = await quiz_with(c, mcq("A?"))
     assert "at most 1" in (await add(c, quiz["id"], mcq("B?"), expect=422))["detail"]
 
 
-async def test_two_lecturers_adding_at_once_get_their_own_place(shino_class):
-    c = shino_class
+async def test_two_lecturers_adding_at_once_get_their_own_place(test_class):
+    c = test_class
     quiz = await create(c)
     await asyncio.gather(*(add(c, quiz["id"], mcq(f"Q{i}?")) for i in range(4)))
     assert sorted(texts(await get(c, quiz["id"]))) == ["Q0?", "Q1?", "Q2?", "Q3?"]
@@ -103,8 +103,8 @@ async def test_two_lecturers_adding_at_once_get_their_own_place(shino_class):
 
 # ── edit and approval ────────────────────────────────────────────────────────
 
-async def test_edit_replaces_the_whole_question(shino_class):
-    c = shino_class
+async def test_edit_replaces_the_whole_question(test_class):
+    c = test_class
     quiz = await quiz_with(c, mcq("A?"), mcq("B?"))
     a, b = ids(quiz)
     edited = await edit(c, quiz["id"], b, short("B2?"))
@@ -116,8 +116,8 @@ async def test_edit_replaces_the_whole_question(shino_class):
     assert edited["questions"][0] == quiz["questions"][0] and edited["updated_at"] > quiz["updated_at"]
 
 
-async def test_approve_and_unapprove(shino_class):
-    c = shino_class
+async def test_approve_and_unapprove(test_class):
+    c = test_class
     quiz = await quiz_with(c, mcq("A?"), mcq("B?"), mcq("C?"))
     a, b, d = ids(quiz)
     quiz = await approve(c, quiz["id"], [a, d, a])
@@ -129,8 +129,8 @@ async def test_approve_and_unapprove(shino_class):
     assert (await get(c, quiz["id"]))["approved_count"] == 1
 
 
-async def test_a_changed_question_is_unapproved_and_the_same_content_is_not_a_change(shino_class):
-    c = shino_class
+async def test_a_changed_question_is_unapproved_and_the_same_content_is_not_a_change(test_class):
+    c = test_class
     quiz = await quiz_with(c, mcq("A?"), mcq("B?"))
     a, b = ids(quiz)
     approved = await approve(c, quiz["id"], [a, b])
@@ -139,8 +139,8 @@ async def test_a_changed_question_is_unapproved_and_the_same_content_is_not_a_ch
     assert [q["approved"] for q in edited["questions"]] == [False, True]
 
 
-async def test_moving_a_question_keeps_its_approval(shino_class):
-    c = shino_class
+async def test_moving_a_question_keeps_its_approval(test_class):
+    c = test_class
     quiz = await quiz_with(c, mcq("A?"), mcq("B?"))
     a, b = ids(quiz)
     await approve(c, quiz["id"], [b])
@@ -153,16 +153,16 @@ async def test_moving_a_question_keeps_its_approval(shino_class):
     {"question_ids": [1], "approved": "yes"}, {"question_ids": [0], "approved": True},
     {"question_ids": ["x"], "approved": True}, {"question_ids": [1], "approved": None},
 ])
-async def test_bad_approval_input_is_422(shino_class, body):
-    c = shino_class
+async def test_bad_approval_input_is_422(test_class, body):
+    c = test_class
     quiz = await create(c)
     await call(c, "PUT", f"{URL}/{quiz['id']}/questions/approval", 422, json=body)
 
 
 # ── delete and reorder ───────────────────────────────────────────────────────
 
-async def test_delete_closes_the_gap(shino_class):
-    c = shino_class
+async def test_delete_closes_the_gap(test_class):
+    c = test_class
     quiz = await quiz_with(c, mcq("A?"), mcq("B?"), mcq("C?"))
     after = await remove(c, quiz["id"], ids(quiz)[1])
     assert texts(after) == ["A?", "C?"] and after["question_count"] == 2
@@ -170,16 +170,16 @@ async def test_delete_closes_the_gap(shino_class):
     await remove(c, quiz["id"], ids(quiz)[1], expect=404)
 
 
-async def test_reorder(shino_class):
-    c = shino_class
+async def test_reorder(test_class):
+    c = test_class
     quiz = await quiz_with(c, mcq("A?"), mcq("B?"), mcq("C?"))
     a, b, d = ids(quiz)
     assert texts(await order(c, quiz["id"], [d, a, b])) == ["C?", "A?", "B?"]
     assert texts(await get(c, quiz["id"])) == ["C?", "A?", "B?"]
 
 
-async def test_reorder_needs_every_question_once(shino_class):
-    c = shino_class
+async def test_reorder_needs_every_question_once(test_class):
+    c = test_class
     quiz = await quiz_with(c, mcq("A?"), mcq("B?"))
     a, b = ids(quiz)
     await order(c, quiz["id"], [a, a, b], expect=422)
@@ -214,8 +214,8 @@ def _no_llm(monkeypatch):
     monkeypatch.setattr(llm, "chat", chat)
 
 
-async def test_only_the_courses_lecturers_reach_the_questions(shino_class):
-    c = shino_class
+async def test_only_the_courses_lecturers_reach_the_questions(test_class):
+    c = test_class
     quiz = await quiz_with(c, mcq("A?"))
     for request in every_call(c, quiz["id"], ids(quiz)[0]).values():
         await request(403, uid=c.other_lecturer_user_id)
@@ -225,16 +225,16 @@ async def test_only_the_courses_lecturers_reach_the_questions(shino_class):
     assert await get(c, quiz["id"]) == quiz
 
 
-async def test_a_lecturer_of_another_class_of_the_course_may_review(shino_class):
-    c = shino_class
+async def test_a_lecturer_of_another_class_of_the_course_may_review(test_class):
+    c = test_class
     quiz = await quiz_with(c, mcq("A?"))
     await insert(ClassOccurrence(course_id=c.course_id, type="TUTORIAL", label="T1",
                                  lecturer_id=c.other_lecturer_id))
     assert (await approve(c, quiz["id"], ids(quiz), uid=c.other_lecturer_user_id))["approved_count"] == 1
 
 
-async def test_a_question_of_another_quiz_is_404(shino_class):
-    c = shino_class
+async def test_a_question_of_another_quiz_is_404(test_class):
+    c = test_class
     mine, other = await quiz_with(c, mcq("A?")), await quiz_with(c, mcq("B?"))
     calls = every_call(c, mine["id"], ids(other)[0])
     for name in ("edit", "delete", "approve", "regenerate"):
@@ -244,8 +244,8 @@ async def test_a_question_of_another_quiz_is_404(shino_class):
 
 
 @pytest.mark.parametrize("state", ["published", "closed", "attempted"])
-async def test_questions_cannot_change_once_published_or_attempted(shino_class, state):
-    c = shino_class
+async def test_questions_cannot_change_once_published_or_attempted(test_class, state):
+    c = test_class
     quiz = await quiz_with(c, mcq("A?"))
     if state == "attempted":        # unpublished again, but a student has started it
         await insert(attempt_row(quiz["id"], c.student_ids[0]))
@@ -257,9 +257,9 @@ async def test_questions_cannot_change_once_published_or_attempted(shino_class, 
     assert await get(c, quiz["id"]) == before
 
 
-async def test_an_attempt_starting_first_wins(shino_class):
+async def test_an_attempt_starting_first_wins(test_class):
     """The quiz row is locked: a change waits for the transaction that starts an attempt."""
-    c = shino_class
+    c = test_class
     quiz = await quiz_with(c, mcq("A?"))
     async with AsyncSessionLocal() as db:
         await db.execute(update(Quiz).where(Quiz.id == quiz["id"]).values(title="locked"))

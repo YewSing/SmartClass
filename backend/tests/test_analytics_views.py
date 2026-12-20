@@ -36,7 +36,7 @@ async def get(c, path, expect=200, uid=None, role="lecturer", **params):
 
 async def admin_user_id() -> int:
     async with AsyncSessionLocal() as db:
-        u = User(email="shino.admin@um.edu.my", password_hash=hash_password("x"), role="admin", name="Admin",
+        u = User(email="test.admin@um.edu.my", password_hash=hash_password("x"), role="admin", name="Admin",
                  status="active")
         db.add(u)
         await db.commit()
@@ -60,12 +60,12 @@ async def full_term(c):
     return w
 
 
-async def test_class_dashboard(shino_class):
-    c = shino_class
+async def test_class_dashboard(test_class):
+    c = test_class
     w1, w2, w3, w4 = await full_term(c)
     d = (await get(c, url(c))).json()
     assert (d["course_code"], d["course_name"], d["occurrence_id"], d["student_count"]) == (
-        "SH101", "Shino Test Course", c.occurrence_id, 4)
+        "SH101", "Test Course", c.occurrence_id, 4)
 
     # attendance trend by session (FR-703): late attended, excused left out of the rate
     assert [(s["session_id"], s["present"], s["late"], s["excused"], s["absent"], s["rate"])
@@ -111,15 +111,15 @@ async def test_class_dashboard(shino_class):
     assert (rows["SH000001"]["graded_average"], rows["SH000001"]["graded_trend"]) == (66.7, "down")
 
 
-async def test_empty_class_says_not_enough_data(shino_class):
-    c = shino_class
+async def test_empty_class_says_not_enough_data(test_class):
+    c = test_class
     d = (await get(c, url(c))).json()
     assert (d["at_risk_count"], d["attendance_trend"], d["graded_quizzes"], d["most_missed_topics"]) == (0, [], [], [])
     assert all(not r["attendance_enough_data"] and not r["graded_enough_data"] for r in d["students"])
 
 
-async def test_date_range(shino_class):
-    c = shino_class
+async def test_date_range(test_class):
+    c = test_class
     _w1, _w2, w3, w4 = await term(c)
     d = (await get(c, url(c), **{"from": week(3).isoformat(), "to": week(4).isoformat()})).json()
     assert [s["session_id"] for s in d["attendance_trend"]] == [w3, w4]
@@ -127,8 +127,8 @@ async def test_date_range(shino_class):
     await get(c, url(c), 422, **{"from": week(4).isoformat(), "to": week(1).isoformat()})
 
 
-async def test_student_view(shino_class):
-    c = shino_class
+async def test_student_view(test_class):
+    c = test_class
     w1, _w2, w3, w4 = await full_term(c)
     s1, s2, *_ = c.student_ids
     v = (await get(c, url(c, f"/students/{s1}"))).json()
@@ -153,8 +153,8 @@ async def test_student_view(shino_class):
     await get(c, url(c, f"/students/{c.outsider_student_id}"), 404)
 
 
-async def test_csv_export(shino_class):
-    c = shino_class
+async def test_csv_export(test_class):
+    c = test_class
     await full_term(c)
     async with AsyncSessionLocal() as db:
         (await db.get(User, c.student_user_ids[3])).name = "=HYPERLINK(\"x\")"
@@ -177,8 +177,8 @@ async def test_csv_export(shino_class):
 
 
 @pytest.mark.parametrize("tail", ["", "/export.csv", "/students/{s1}"])
-async def test_only_the_teaching_lecturer(shino_class, tail):
-    c = shino_class
+async def test_only_the_teaching_lecturer(test_class, tail):
+    c = test_class
     await term(c)
     path = url(c, tail.format(s1=c.student_ids[0]))
     await get(c, path, 403, uid=c.other_lecturer_user_id)                  # teaches SH202, not SH101 (FR-714)

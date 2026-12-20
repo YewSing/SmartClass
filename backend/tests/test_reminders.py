@@ -79,8 +79,8 @@ async def _notes(event, user_id=None):
 
 
 @pytest.mark.db
-async def test_quiz_reminders_go_once_to_students_who_have_not_submitted(shino_class):
-    c = shino_class
+async def test_quiz_reminders_go_once_to_students_who_have_not_submitted(test_class):
+    c = test_class
     soon = await _quiz(c, "Closes soon", timedelta(minutes=40))
     later = await _quiz(c, "Closes tonight", timedelta(hours=10))
     await _quiz(c, "Next week", timedelta(days=7))
@@ -115,8 +115,8 @@ async def test_quiz_reminders_go_once_to_students_who_have_not_submitted(shino_c
 
 
 @pytest.mark.db
-async def test_moodle_deadline_reminders_from_the_snapshot(shino_class):
-    c = shino_class
+async def test_moodle_deadline_reminders_from_the_snapshot(test_class):
+    c = test_class
     me = c.student_user_ids[0]
 
     def item(i, hours, title):

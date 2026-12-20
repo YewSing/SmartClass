@@ -2,7 +2,7 @@
 
 The websocket is driven in-process through a small ASGI client (as in test_notifications_live),
 so it runs on the test's own event loop next to asyncpg. The class is started and ended through
-M3's own services (shino_helpers / session_service), never by M5.
+M3's own services (class_helpers / session_service), never by M5.
 """
 import asyncio
 import json
@@ -133,8 +133,8 @@ async def rejected(session_id: int, token: str | None) -> int:
 
 # ── access ────────────────────────────────────────────────────────────────────────
 
-async def test_only_the_teaching_lecturer_and_enrolled_students_connect(shino_class):
-    c = shino_class
+async def test_only_the_teaching_lecturer_and_enrolled_students_connect(test_class):
+    c = test_class
     me = c.student_user_ids[0]
     expired = jwt.encode({"sub": str(me), "role": "student", "type": "access", "exp": 1},
                          settings.SECRET_KEY, algorithm=ALGORITHM)
@@ -149,11 +149,11 @@ async def test_only_the_teaching_lecturer_and_enrolled_students_connect(shino_cl
     assert live.hub.count(c.session_id) == 0
 
 
-async def test_inactive_user_and_admin_are_closed_with_1008(shino_class):
-    c = shino_class
+async def test_inactive_user_and_admin_are_closed_with_1008(test_class):
+    c = test_class
     async with AsyncSessionLocal() as db:
         await db.execute(update(User).where(User.id == c.student_user_ids[0]).values(status="inactive"))
-        admin = User(email="shino.admin@um.edu.my", password_hash="x", role="admin", name="A",
+        admin = User(email="test.admin@um.edu.my", password_hash="x", role="admin", name="A",
                      status="active")
         db.add(admin)
         await db.commit()
@@ -161,8 +161,8 @@ async def test_inactive_user_and_admin_are_closed_with_1008(shino_class):
     assert await rejected(c.session_id, create_access_token(admin.id, "admin")) == 1008
 
 
-async def test_connect_sends_the_join_state_and_role(shino_class):
-    c = shino_class
+async def test_connect_sends_the_join_state_and_role(test_class):
+    c = test_class
     async with ws(c, c.lecturer_user_id, "lecturer") as lec, ws(c, c.student_user_ids[0], "student") as stu:
         a, b = await hello(lec), await hello(stu)
         assert a["role"] == "lecturer" and b["role"] == "student"
@@ -175,8 +175,8 @@ async def test_connect_sends_the_join_state_and_role(shino_class):
     await wait_until(lambda: live.hub.count(c.session_id) == 0)
 
 
-async def test_ended_class_connects_then_closes(shino_class):
-    c = shino_class
+async def test_ended_class_connects_then_closes(test_class):
+    c = test_class
     await end_class(c.session_id)
     async with ws(c, c.student_user_ids[0], "student") as stu:
         m = await hello(stu)
@@ -190,8 +190,8 @@ async def test_ended_class_connects_then_closes(shino_class):
 
 # ── invalidations, role-separated ───────────────────────────────────────────────
 
-async def test_questions_reach_everyone_without_identity(shino_class):
-    c = shino_class
+async def test_questions_reach_everyone_without_identity(test_class):
+    c = test_class
     s1, s2 = c.student_user_ids[:2]
     async with ws(c, c.lecturer_user_id, "lecturer") as lec, ws(c, s1, "student") as a, \
             ws(c, s2, "student") as b:
@@ -217,8 +217,8 @@ async def test_questions_reach_everyone_without_identity(shino_class):
             assert await x.drain() == [changed("questions")]
 
 
-async def test_polls_drafts_and_hidden_results_stay_with_the_lecturer(shino_class):
-    c = shino_class
+async def test_polls_drafts_and_hidden_results_stay_with_the_lecturer(test_class):
+    c = test_class
     s1 = c.student_user_ids[0]
     lurl = f"/lecturer/interaction/{c.session_id}/polls"
     async with ws(c, c.lecturer_user_id, "lecturer") as lec, ws(c, s1, "student") as stu:
@@ -266,8 +266,8 @@ async def test_polls_drafts_and_hidden_results_stay_with_the_lecturer(shino_clas
         assert await lec.drain() == [] and await stu.drain() == []      # repeat close
 
 
-async def test_quick_answers_go_to_the_lecturer_only(shino_class):
-    c = shino_class
+async def test_quick_answers_go_to_the_lecturer_only(test_class):
+    c = test_class
     s1, s2 = c.student_user_ids[:2]
     lurl = f"/lecturer/interaction/{c.session_id}/quick-questions"
     async with ws(c, c.lecturer_user_id, "lecturer") as lec, ws(c, s1, "student") as a, \
@@ -286,8 +286,8 @@ async def test_quick_answers_go_to_the_lecturer_only(shino_class):
             assert await x.drain() == [changed("quick_questions")]
 
 
-async def test_reactions_and_confusion_go_to_the_lecturer_only(shino_class):
-    c = shino_class
+async def test_reactions_and_confusion_go_to_the_lecturer_only(test_class):
+    c = test_class
     s1, s2 = c.student_user_ids[:2]
     async with ws(c, c.lecturer_user_id, "lecturer") as lec, ws(c, s2, "student") as stu:
         await hello(lec), await hello(stu)
@@ -312,8 +312,8 @@ async def test_reactions_and_confusion_go_to_the_lecturer_only(shino_class):
         assert await lec.drain() == [] and await stu.drain() == []
 
 
-async def test_rejected_writes_send_nothing(shino_class):
-    c = shino_class
+async def test_rejected_writes_send_nothing(test_class):
+    c = test_class
     s1 = c.student_user_ids[0]
     async with ws(c, c.lecturer_user_id, "lecturer") as lec, ws(c, s1, "student") as stu:
         await hello(lec), await hello(stu)
@@ -330,9 +330,9 @@ async def test_rejected_writes_send_nothing(shino_class):
         assert await lec.drain() == [] and await stu.drain() == []
 
 
-async def test_sent_only_after_commit(shino_class, monkeypatch):
+async def test_sent_only_after_commit(test_class, monkeypatch):
     """When the message goes out, a fresh session already sees the question."""
-    c = shino_class
+    c = test_class
     seen: list[int] = []
     real_send = live.hub.send
 
@@ -351,8 +351,8 @@ async def test_sent_only_after_commit(shino_class, monkeypatch):
     assert seen == [1]
 
 
-async def test_one_message_per_topic_per_transaction_and_none_after_rollback(shino_class):
-    c = shino_class
+async def test_one_message_per_topic_per_transaction_and_none_after_rollback(test_class):
+    c = test_class
     async with ws(c, c.lecturer_user_id, "lecturer") as lec:
         await hello(lec)
         async with AsyncSessionLocal() as db:
@@ -375,8 +375,8 @@ async def test_one_message_per_topic_per_transaction_and_none_after_rollback(shi
                 live.changed(db, c.session_id, "who_pressed")
 
 
-async def test_other_class_sessions_hear_nothing(shino_class):
-    c = shino_class
+async def test_other_class_sessions_hear_nothing(test_class):
+    c = test_class
     from app.services import session_schedule
     async with AsyncSessionLocal() as db:
         occ = await db.get(ClassOccurrence, c.other_occurrence_id)
@@ -395,8 +395,8 @@ async def test_other_class_sessions_hear_nothing(shino_class):
 
 # ── open / close ─────────────────────────────────────────────────────────────────
 
-async def test_lecturer_close_and_reopen_keep_the_sockets(shino_class):
-    c = shino_class
+async def test_lecturer_close_and_reopen_keep_the_sockets(test_class):
+    c = test_class
     async with ws(c, c.lecturer_user_id, "lecturer") as lec, ws(c, c.student_user_ids[0], "student") as stu:
         await hello(lec), await hello(stu)
         await call(c, c.lecturer_user_id, "lecturer", "POST",
@@ -416,8 +416,8 @@ async def test_lecturer_close_and_reopen_keep_the_sockets(shino_class):
         assert live.hub.count(c.session_id) == 2
 
 
-async def test_class_end_sends_closed_and_closes_the_sockets(shino_class):
-    c = shino_class
+async def test_class_end_sends_closed_and_closes_the_sockets(test_class):
+    c = test_class
     async with ws(c, c.lecturer_user_id, "lecturer") as lec, ws(c, c.student_user_ids[0], "student") as stu:
         await hello(lec), await hello(stu)
         await end_class(c.session_id)                      # M3 ends the class ...
@@ -427,10 +427,10 @@ async def test_class_end_sends_closed_and_closes_the_sockets(shino_class):
     assert live.hub.count(c.session_id) == 0
 
 
-async def test_class_end_after_an_early_close_still_closes_the_sockets(shino_class):
+async def test_class_end_after_an_early_close_still_closes_the_sockets(test_class):
     """The sweep doesn't touch a row the lecturer closed, but connected clients still learn the
     class ended and are disconnected."""
-    c = shino_class
+    c = test_class
     async with ws(c, c.lecturer_user_id, "lecturer") as lec, ws(c, c.student_user_ids[0], "student") as stu:
         await hello(lec), await hello(stu)
         await call(c, c.lecturer_user_id, "lecturer", "POST",
@@ -448,8 +448,8 @@ async def test_class_end_after_an_early_close_still_closes_the_sockets(shino_cla
         assert await stu.recv() == {"type": "closed", "reason": "class_ended"}
 
 
-async def test_send_failure_drops_the_socket_but_not_the_write(shino_class, monkeypatch):
-    c = shino_class
+async def test_send_failure_drops_the_socket_but_not_the_write(test_class, monkeypatch):
+    c = test_class
     async with ws(c, c.lecturer_user_id, "lecturer") as lec:
         await hello(lec)
         conn = next(iter(live.hub._conns[c.session_id]))

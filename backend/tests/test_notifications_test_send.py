@@ -21,9 +21,9 @@ def clock(monkeypatch):
     return state
 
 
-async def test_test_notification_lands_in_the_callers_feed_and_is_pushed(shino_class, fake_expo_push, clock):
-    me = shino_class.lecturer_user_id
-    async with shino_class.client(me, "lecturer") as c:
+async def test_test_notification_lands_in_the_callers_feed_and_is_pushed(test_class, fake_expo_push, clock):
+    me = test_class.lecturer_user_id
+    async with test_class.client(me, "lecturer") as c:
         assert (await c.post("/me/push-tokens", json={"token": TOK, "platform": "android"})).status_code == 201
         r = await c.post("/notifications/test")
         assert r.status_code == 200 and r.json() == {"sent": True}
@@ -36,9 +36,9 @@ async def test_test_notification_lands_in_the_callers_feed_and_is_pushed(shino_c
     assert fake_expo_push.tokens == [TOK]
 
 
-async def test_only_one_test_notification_per_minute(shino_class, clock):
-    me = shino_class.student_user_ids[0]
-    async with shino_class.client(me, "student") as c:
+async def test_only_one_test_notification_per_minute(test_class, clock):
+    me = test_class.student_user_ids[0]
+    async with test_class.client(me, "student") as c:
         assert (await c.post("/notifications/test")).json() == {"sent": True}
         clock["now"] = T0 + timedelta(seconds=30)
         assert (await c.post("/notifications/test")).json() == {"sent": False}
@@ -47,14 +47,14 @@ async def test_only_one_test_notification_per_minute(shino_class, clock):
         assert (await c.get("/notifications")).json()["unread_count"] == 2
 
 
-async def test_test_notification_goes_to_the_caller_only(shino_class, clock):
-    me, other = shino_class.student_user_ids[:2]
-    async with shino_class.client(me, "student") as c:
+async def test_test_notification_goes_to_the_caller_only(test_class, clock):
+    me, other = test_class.student_user_ids[:2]
+    async with test_class.client(me, "student") as c:
         await c.post("/notifications/test")
-    async with shino_class.client(other, "student") as c:
+    async with test_class.client(other, "student") as c:
         assert (await c.get("/notifications")).json()["items"] == []
 
 
-async def test_test_notification_needs_sign_in(shino_class):
-    async with shino_class.client() as c:
+async def test_test_notification_needs_sign_in(test_class):
+    async with test_class.client() as c:
         assert (await c.post("/notifications/test")).status_code in (401, 403)

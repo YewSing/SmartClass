@@ -58,16 +58,16 @@ async def submit_quiz(c, n):
     return quiz
 
 
-async def test_itc_02_01_student_dashboard_shows_class_and_status(shino_class):
-    c = shino_class
+async def test_itc_02_01_student_dashboard_shows_class_and_status(test_class):
+    c = test_class
     await record(c.session_id, c.student_ids[0], "late")
     [today] = (await student(c, 1, "GET", HOME))["today_classes"]
     assert today["course_code"] == "SH101"
     assert today["attendance_status"] == "late"
 
 
-async def test_itc_02_02_open_poll_is_listed_on_the_dashboard(shino_class):
-    c = shino_class
+async def test_itc_02_02_open_poll_is_listed_on_the_dashboard(test_class):
+    c = test_class
     poll = await start_poll(c)
     [activity] = (await student(c, 1, "GET", HOME))["live_activity"]
     assert activity["poll"]["id"] == poll["id"]
@@ -75,8 +75,8 @@ async def test_itc_02_02_open_poll_is_listed_on_the_dashboard(shino_class):
     assert not (await student(c, 1, "GET", HOME))["live_activity"]
 
 
-async def test_itc_02_03_lecturer_dashboard_shows_the_class_overview(shino_class):
-    c = shino_class
+async def test_itc_02_03_lecturer_dashboard_shows_the_class_overview(test_class):
+    c = test_class
     await record(c.session_id, c.student_ids[0], "present")
     await record(c.session_id, c.student_ids[1], "late")
     home = await lecturer(c, "GET", "/lecturer/dashboard")
@@ -110,16 +110,16 @@ async def test_itc_02_05_last_moodle_data_is_kept_when_moodle_is_down(client, mo
     assert after["refreshed_at"] == before["refreshed_at"]
 
 
-async def test_itc_02_06_student_can_open_the_moodle_page_of_a_course(shino_class, moodle_service):     # noqa: F811
-    c = shino_class
+async def test_itc_02_06_student_can_open_the_moodle_page_of_a_course(test_class, moodle_service):     # noqa: F811
+    c = test_class
     page = await student(c, 1, "GET", f"/student/me/courses/{c.course_id}/moodle")
     assert [section["name"] for section in page["sections"]] == ["General", "Week 1"]
     file = await as_user(c, c.student_user_ids[0], "student", "GET", f"/student/me/courses/{c.course_id}/moodle/files/20")
     assert file.headers["content-type"] == "application/pdf"
 
 
-async def test_itc_02_07_hidden_moodle_items_are_not_shown(shino_class, moodle_service):     # noqa: F811
-    c = shino_class
+async def test_itc_02_07_hidden_moodle_items_are_not_shown(test_class, moodle_service):     # noqa: F811
+    c = test_class
     page = await student(c, 1, "GET", f"/student/me/courses/{c.course_id}/moodle")
     shown = [item["id"] for section in page["sections"] for item in section["modules"]]
     hidden_item = 21
@@ -128,16 +128,16 @@ async def test_itc_02_07_hidden_moodle_items_are_not_shown(shino_class, moodle_s
     await student(c, 1, "GET", f"/student/me/courses/{c.course_id}/moodle/files/{hidden_item}", 404)
 
 
-async def test_itc_02_08_important_notifications_are_on_top(shino_class):
-    c = shino_class
+async def test_itc_02_08_important_notifications_are_on_top(test_class):
+    c = test_class
     for priority in ("important", "urgent", "general"):
         await add_notification(c.student_user_ids[0], priority, f"{priority} one")
     shown = (await student(c, 1, "GET", HOME))["priority_notifications"]
     assert [n["title"] for n in shown] == ["urgent one", "important one"]
 
 
-async def test_itc_02_09_notification_links_to_its_page_and_is_marked_read(shino_class):
-    c = shino_class
+async def test_itc_02_09_notification_links_to_its_page_and_is_marked_read(test_class):
+    c = test_class
     quiz = await published(c)
     feed = await student(c, 1, "GET", "/notifications")
     [notification] = feed["items"]
@@ -148,8 +148,8 @@ async def test_itc_02_09_notification_links_to_its_page_and_is_marked_read(shino
     assert reply["unread_count"] == 0
 
 
-async def test_itc_02_10_mark_all_as_read(shino_class):
-    c = shino_class
+async def test_itc_02_10_mark_all_as_read(test_class):
+    c = test_class
     for n in range(3):
         await add_notification(c.student_user_ids[0], "general", f"Notification {n}")
     assert (await student(c, 1, "GET", "/notifications"))["unread_count"] == 3
@@ -157,8 +157,8 @@ async def test_itc_02_10_mark_all_as_read(shino_class):
     assert (await student(c, 1, "GET", "/notifications"))["unread_count"] == 0
 
 
-async def test_itc_02_11_new_notification_is_sent_live(shino_class):
-    c = shino_class
+async def test_itc_02_11_new_notification_is_sent_live(test_class):
+    c = test_class
     async with ws(c.student_user_ids[0], "student") as phone:
         assert await connected(phone) == 0
         await published(c)
@@ -168,8 +168,8 @@ async def test_itc_02_11_new_notification_is_sent_live(shino_class):
     assert message["unread_count"] == 1
 
 
-async def test_itc_02_12_only_urgent_and_important_are_pushed(shino_class, fake_expo_push):
-    c = shino_class
+async def test_itc_02_12_only_urgent_and_important_are_pushed(test_class, fake_expo_push):
+    c = test_class
     await register_phone(c)
     me = [c.student_user_ids[0]]
     await notify.emit("quiz.deadline_reminder", me, {"quiz_id": 1, "quiz_title": "Urgent quiz", "reminder": "1h"})
@@ -180,22 +180,22 @@ async def test_itc_02_12_only_urgent_and_important_are_pushed(shino_class, fake_
     assert (await student(c, 1, "GET", "/notifications"))["unread_count"] == 3
 
 
-async def test_itc_02_13_results_are_emailed_without_marks(shino_class, quiz_clock, smtp_on):     # noqa: F811
-    c = shino_class
+async def test_itc_02_13_results_are_emailed_without_marks(test_class, quiz_clock, smtp_on):     # noqa: F811
+    c = test_class
     quiz = await submit_quiz(c, 1)
     await act(c, quiz["id"], "close")
     await mailer.drain()
     smtp_on.sent.clear()
     await release(c, quiz)
     await mailer.drain()
-    mail = next(m for m in smtp_on.sent if m.recipients == ["shino.student1@siswa.um.edu.my"])
+    mail = next(m for m in smtp_on.sent if m.recipients == ["test.student1@siswa.um.edu.my"])
     assert "Quiz results released" in mail.subject
     text = mail.message.get_content()
     assert "100" not in text and "%" not in text
 
 
-async def test_itc_02_14_push_carries_the_link_to_its_page(shino_class, fake_expo_push):
-    c = shino_class
+async def test_itc_02_14_push_carries_the_link_to_its_page(test_class, fake_expo_push):
+    c = test_class
     await register_phone(c)
     quiz = await published(c)
     await push.drain()
@@ -204,8 +204,8 @@ async def test_itc_02_14_push_carries_the_link_to_its_page(shino_class, fake_exp
     assert message["data"]["link"] == f"/quizzes/{quiz['id']}"
 
 
-async def test_itc_02_15_general_push_can_be_turned_on_and_off(shino_class, fake_expo_push):
-    c = shino_class
+async def test_itc_02_15_general_push_can_be_turned_on_and_off(test_class, fake_expo_push):
+    c = test_class
     await register_phone(c)
     for setting, pushes in ((False, 0), (True, 1), (False, 1)):
         await student(c, 1, "PUT", "/me/notification-preferences", json={"push": {"general": setting}})
@@ -213,8 +213,8 @@ async def test_itc_02_15_general_push_can_be_turned_on_and_off(shino_class, fake
         assert len(fake_expo_push.messages) == pushes
 
 
-async def test_itc_02_16_no_push_after_logout(shino_class, fake_expo_push):
-    c = shino_class
+async def test_itc_02_16_no_push_after_logout(test_class, fake_expo_push):
+    c = test_class
     await register_phone(c)
     await student(c, 1, "DELETE", f"/me/push-tokens/{quote(PHONE)}", 204)
     await published(c)
@@ -222,8 +222,8 @@ async def test_itc_02_16_no_push_after_logout(shino_class, fake_expo_push):
     assert fake_expo_push.messages == []
 
 
-async def test_itc_02_17_reminder_goes_to_students_who_have_not_submitted(shino_class, quiz_clock, monkeypatch):     # noqa: F811
-    c = shino_class
+async def test_itc_02_17_reminder_goes_to_students_who_have_not_submitted(test_class, quiz_clock, monkeypatch):     # noqa: F811
+    c = test_class
     monkeypatch.setattr(settings, "REMINDER_HOURS", "24,1")
     quiz_clock.now = REMINDER_TIME
     quiz_id = await quiz_closing_in(c, "Week 3", timedelta(minutes=40))
@@ -234,16 +234,16 @@ async def test_itc_02_17_reminder_goes_to_students_who_have_not_submitted(shino_
     assert reminded == sorted(c.student_user_ids[1:])
 
 
-async def test_itc_02_18_same_notification_is_not_sent_twice(shino_class):
-    c = shino_class
+async def test_itc_02_18_same_notification_is_not_sent_twice(test_class):
+    c = test_class
     quiz = await published(c)
     await act(c, quiz["id"], "unpublish")
     await act(c, quiz["id"], "publish")
     assert [n.user_id for n in await notifications("quiz.published")] == sorted(c.student_user_ids)
 
 
-async def test_itc_02_19_announcement_reaches_students_and_moodle(shino_class, announcement_moodle):
-    c = shino_class
+async def test_itc_02_19_announcement_reaches_students_and_moodle(test_class, announcement_moodle):
+    c = test_class
     await lecturer(c, "POST", f"/lecturer/classes/{c.occurrence_id}/announcements", 201,
                    json={"title": "Room change", "message": "We meet in DK2.", "post_to_moodle": True})
     await announcements.drain()
@@ -252,9 +252,9 @@ async def test_itc_02_19_announcement_reaches_students_and_moodle(shino_class, a
     assert post["subject"] == "Room change"
 
 
-async def test_itc_02_20_lecturer_is_told_when_moodle_refuses_the_post(shino_class, announcement_moodle, clock,     # noqa: F811
+async def test_itc_02_20_lecturer_is_told_when_moodle_refuses_the_post(test_class, announcement_moodle, clock,     # noqa: F811
                                                                        monkeypatch):
-    c = shino_class
+    c = test_class
     monkeypatch.setattr(settings, "ANNOUNCEMENT_MOODLE_MAX_ATTEMPTS", 3)
     announcement_moodle.fail_next = 99
     await lecturer(c, "POST", f"/lecturer/classes/{c.occurrence_id}/announcements", 201,
@@ -267,8 +267,8 @@ async def test_itc_02_20_lecturer_is_told_when_moodle_refuses_the_post(shino_cla
     assert [n.user_id for n in await notifications("announcement.failed")] == [c.lecturer_user_id]
 
 
-async def test_itc_02_21_failed_push_and_email_do_not_lose_the_notification(shino_class, fake_expo_push, smtp_on):     # noqa: F811
-    c = shino_class
+async def test_itc_02_21_failed_push_and_email_do_not_lose_the_notification(test_class, fake_expo_push, smtp_on):     # noqa: F811
+    c = test_class
     await register_phone(c)
     fake_expo_push.fail_network = True
     smtp_on.fail_next = 1000
@@ -281,15 +281,15 @@ async def test_itc_02_21_failed_push_and_email_do_not_lose_the_notification(shin
     assert notification["event"] == "quiz.published"
 
 
-async def test_itc_02_22_user_can_send_a_test_notification(shino_class):
-    c = shino_class
+async def test_itc_02_22_user_can_send_a_test_notification(test_class):
+    c = test_class
     assert await student(c, 1, "POST", "/notifications/test") == {"sent": True}
     assert await student(c, 1, "POST", "/notifications/test") == {"sent": False}
     assert (await student(c, 1, "GET", "/notifications"))["unread_count"] == 1
 
 
-async def test_itc_02_23_old_notifications_are_deleted(shino_class, monkeypatch):
-    c = shino_class
+async def test_itc_02_23_old_notifications_are_deleted(test_class, monkeypatch):
+    c = test_class
     today = datetime(2026, 12, 17, 3, 0)
     monkeypatch.setattr(settings, "NOTIFICATION_RETENTION_DAYS", 90)
     for days_ago in (91, 10):
@@ -301,11 +301,11 @@ async def test_itc_02_23_old_notifications_are_deleted(shino_class, monkeypatch)
     assert kept["title"] == "New quiz: 10 days"
 
 
-async def test_itc_02_24_attendance_and_face_enrolment_events_notify_the_right_user(shino_class):
-    c = shino_class
+async def test_itc_02_24_attendance_and_face_enrolment_events_notify_the_right_user(test_class):
+    c = test_class
     async with AsyncSessionLocal() as db:      # the camera recognises student 1
         seen, _ = await attendance_service.mark_present(c.session_id, c.student_ids[0], db, now=now_myt())
-        await attendance_service.broadcast_attendance_update(c.session_id, seen, "Shino Student 1", "SH000001", db)
+        await attendance_service.broadcast_attendance_update(c.session_id, seen, "Test Student 1", "SH000001", db)
         await db.commit()
         await run_after_commit(db)
     await student(c, 2, "POST", f"/student/me/sessions/{c.session_id}/flag", 201)      # "I'm here" from student 2

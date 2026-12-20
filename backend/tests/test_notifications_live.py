@@ -108,8 +108,8 @@ def _token(payload: dict, minutes: int = 15) -> str:
                       settings.SECRET_KEY, algorithm=ALGORITHM)
 
 
-async def test_bad_tokens_are_closed_with_1008(shino_class):
-    me = shino_class.student_user_ids[0]
+async def test_bad_tokens_are_closed_with_1008(test_class):
+    me = test_class.student_user_ids[0]
     expired = jwt.encode({"sub": str(me), "role": "student", "type": "access", "exp": 1},
                          settings.SECRET_KEY, algorithm=ALGORITHM)
     for token in [None, "", "not-a-jwt", expired, create_refresh_token(me),
@@ -120,29 +120,29 @@ async def test_bad_tokens_are_closed_with_1008(shino_class):
     assert not live.hub.is_connected(me)
 
 
-async def test_inactive_user_is_closed_with_1008(shino_class):
-    me = shino_class.student_user_ids[0]
+async def test_inactive_user_is_closed_with_1008(test_class):
+    me = test_class.student_user_ids[0]
     async with AsyncSessionLocal() as db:
         await db.execute(update(User).where(User.id == me).values(status="inactive"))
         await db.commit()
     assert await rejected(create_access_token(me, "student")) == 1008
 
 
-async def test_connect_sends_the_current_unread_count(shino_class):
-    me = shino_class.student_user_ids[0]
+async def test_connect_sends_the_current_unread_count(test_class):
+    me = test_class.student_user_ids[0]
     await notify.emit("quiz.published", [me], QUIZ)
     async with ws(me, "student") as c:
         assert await connected(c) == 1
         assert await c.nothing()
-    for role, uid in [("lecturer", shino_class.lecturer_user_id)]:
+    for role, uid in [("lecturer", test_class.lecturer_user_id)]:
         async with ws(uid, role) as c:
             assert await connected(c) == 0
 
 
 # ── delivery ─────────────────────────────────────────────────────────────────────
 
-async def test_delivered_to_every_connection_of_the_recipient_only(shino_class):
-    me, other = shino_class.student_user_ids[:2]
+async def test_delivered_to_every_connection_of_the_recipient_only(test_class):
+    me, other = test_class.student_user_ids[:2]
     async with ws(me, "student") as a, ws(me, "student") as b, ws(other, "student") as o:
         for c in (a, b, o):
             assert await connected(c) == 0
@@ -158,8 +158,8 @@ async def test_delivered_to_every_connection_of_the_recipient_only(shino_class):
         assert await o.nothing()
 
 
-async def test_each_recipient_gets_their_own_row_and_count(shino_class):
-    a_id, b_id = shino_class.student_user_ids[:2]
+async def test_each_recipient_gets_their_own_row_and_count(test_class):
+    a_id, b_id = test_class.student_user_ids[:2]
     await notify.emit("quiz.published", [b_id], {**QUIZ, "quiz_id": 1})   # b already has one
     async with ws(a_id, "student") as a, ws(b_id, "student") as b:
         await connected(a), await connected(b)
@@ -171,9 +171,9 @@ async def test_each_recipient_gets_their_own_row_and_count(shino_class):
     assert owner[ma["notification"]["id"]] == a_id and owner[mb["notification"]["id"]] == b_id
 
 
-async def test_sent_only_after_commit(shino_class, monkeypatch):
+async def test_sent_only_after_commit(test_class, monkeypatch):
     """When the message is sent, a fresh session already sees the row."""
-    me = shino_class.student_user_ids[0]
+    me = test_class.student_user_ids[0]
     seen: list[bool] = []
     real_send = live.hub.send
 
@@ -191,9 +191,9 @@ async def test_sent_only_after_commit(shino_class, monkeypatch):
     assert seen == [True]
 
 
-async def test_nothing_sent_when_nothing_is_stored(shino_class):
+async def test_nothing_sent_when_nothing_is_stored(test_class):
     """A duplicate (dropped by FR-216) or an unknown event stores nothing and sends nothing."""
-    me = shino_class.student_user_ids[0]
+    me = test_class.student_user_ids[0]
     await notify.emit("quiz.published", [me], QUIZ)
     async with ws(me, "student") as c:
         assert await connected(c) == 1
@@ -202,8 +202,8 @@ async def test_nothing_sent_when_nothing_is_stored(shino_class):
         assert await c.nothing()
 
 
-async def test_publish_failure_never_fails_the_event(shino_class, monkeypatch):
-    me = shino_class.student_user_ids[0]
+async def test_publish_failure_never_fails_the_event(test_class, monkeypatch):
+    me = test_class.student_user_ids[0]
 
     async def boom(user_id, message):
         raise RuntimeError("socket gone")
@@ -216,8 +216,8 @@ async def test_publish_failure_never_fails_the_event(shino_class, monkeypatch):
         assert await db.scalar(select(Notification.id).where(Notification.user_id == me))
 
 
-async def test_reconnect_gets_nothing_stale(shino_class):
-    me = shino_class.student_user_ids[0]
+async def test_reconnect_gets_nothing_stale(test_class):
+    me = test_class.student_user_ids[0]
     async with ws(me, "student") as c:
         await connected(c)
     await wait_until(lambda: not live.hub.is_connected(me))
@@ -227,8 +227,8 @@ async def test_reconnect_gets_nothing_stale(shino_class):
         assert await c.nothing()                               # ... but nothing is replayed
 
 
-async def test_closed_connection_is_dropped_from_the_hub(shino_class):
-    me = shino_class.student_user_ids[0]
+async def test_closed_connection_is_dropped_from_the_hub(test_class):
+    me = test_class.student_user_ids[0]
     async with ws(me, "student") as c:
         await connected(c)
         assert live.hub.is_connected(me)
@@ -237,15 +237,15 @@ async def test_closed_connection_is_dropped_from_the_hub(shino_class):
 
 # ── read state ───────────────────────────────────────────────────────────────────
 
-async def test_read_and_read_all_update_other_screens(shino_class):
-    me = shino_class.student_user_ids[0]
+async def test_read_and_read_all_update_other_screens(test_class):
+    me = test_class.student_user_ids[0]
     await notify.emit("quiz.published", [me], QUIZ)
     await notify.emit("quiz.published", [me], {**QUIZ, "quiz_id": 8})
     await notify.emit("quiz.published", [me], {**QUIZ, "quiz_id": 9})
     async with AsyncSessionLocal() as db:
         first = await db.scalar(select(Notification.id).where(Notification.user_id == me)
                                 .order_by(Notification.id))
-    async with ws(me, "student") as c, shino_class.client(me, "student") as http:
+    async with ws(me, "student") as c, test_class.client(me, "student") as http:
         assert await connected(c) == 3
         assert (await http.post(f"/notifications/{first}/read")).status_code == 200
         assert await c.recv() == {"type": "unread_count", "unread_count": 2}
@@ -255,12 +255,12 @@ async def test_read_and_read_all_update_other_screens(shino_class):
         assert await c.nothing()                               # nothing changed, nothing sent
 
 
-async def test_someone_elses_read_sends_nothing(shino_class):
-    me, other = shino_class.student_user_ids[:2]
+async def test_someone_elses_read_sends_nothing(test_class):
+    me, other = test_class.student_user_ids[:2]
     await notify.emit("quiz.published", [me], QUIZ)
     async with AsyncSessionLocal() as db:
         nid = await db.scalar(select(Notification.id).where(Notification.user_id == me))
-    async with ws(me, "student") as c, shino_class.client(other, "student") as http:
+    async with ws(me, "student") as c, test_class.client(other, "student") as http:
         await connected(c)
         assert (await http.post(f"/notifications/{nid}/read")).status_code == 404
         assert (await http.post("/notifications/read-all")).status_code == 200

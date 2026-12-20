@@ -83,8 +83,8 @@ async def taken(c, close=True, **over):
 # ── what a student sees (FR-616, NFR-11) ─────────────────────────────────────
 
 @pytest.mark.parametrize("parts", [None, NEITHER])
-async def test_nothing_is_shown_before_the_release(shino_class, grader, parts):     # noqa: F811
-    c = shino_class
+async def test_nothing_is_shown_before_the_release(test_class, grader, parts):     # noqa: F811
+    c = test_class
     quiz = await taken(c)
     if parts:
         await release(c, quiz, parts)
@@ -94,8 +94,8 @@ async def test_nothing_is_shown_before_the_release(shino_class, grader, parts): 
         "answers_released": False, "marks": None, "questions": None}
 
 
-async def test_marks_alone_are_the_totals(shino_class, grader):     # noqa: F811
-    c = shino_class
+async def test_marks_alone_are_the_totals(test_class, grader):     # noqa: F811
+    c = test_class
     quiz = await taken(c)
     await release(c, quiz, MARKS)
     out = await result(c, quiz)
@@ -106,8 +106,8 @@ async def test_marks_alone_are_the_totals(shino_class, grader):     # noqa: F811
     assert not any(w in seen for w in (*SECRETS, *MARK_WORDS, "partly", "question 0?"))
 
 
-async def test_answers_alone_carry_no_marks(shino_class, grader):     # noqa: F811
-    c = shino_class
+async def test_answers_alone_carry_no_marks(test_class, grader):     # noqa: F811
+    c = test_class
     quiz = await taken(c)
     await release(c, quiz, ANSWERS)
     out = await result(c, quiz)
@@ -128,8 +128,8 @@ async def test_answers_alone_carry_no_marks(shino_class, grader):     # noqa: F8
     assert not any(w in json.dumps(out).lower() for w in MARK_WORDS)
 
 
-async def test_marks_and_answers_show_everything(shino_class, grader):     # noqa: F811
-    c = shino_class
+async def test_marks_and_answers_show_everything(test_class, grader):     # noqa: F811
+    c = test_class
     quiz = await taken(c)
     await release(c, quiz, BOTH)
     out = await result(c, quiz)
@@ -153,11 +153,11 @@ def test_the_student_schemas_hold_nothing_else():
         "suggested_answer", "explanation", "pending", "score", "correct", "reason", "feedback", "source"}
 
 
-async def test_released_answers_name_and_link_their_source(shino_class, grader):     # noqa: F811
+async def test_released_answers_name_and_link_their_source(test_class, grader):     # noqa: F811
     from app.models.knowledge import KbMaterial
     from app.models.quiz import QuizQuestion
 
-    c = shino_class
+    c = test_class
     quiz = await taken(c)
     a, b, d, e = await quiz_ids(quiz["id"])
     async with AsyncSessionLocal() as db:
@@ -185,8 +185,8 @@ async def test_released_answers_name_and_link_their_source(shino_class, grader):
     assert by_hand is None
 
 
-async def test_a_part_that_is_taken_back_is_hidden_again(shino_class, grader, clock):     # noqa: F811
-    c = shino_class
+async def test_a_part_that_is_taken_back_is_hidden_again(test_class, grader, clock):     # noqa: F811
+    c = test_class
     quiz = await taken(c)
     for parts in (BOTH, MARKS, ANSWERS, NEITHER, MARKS, NEITHER, BOTH):
         clock.now += MINUTE
@@ -199,8 +199,8 @@ async def test_a_part_that_is_taken_back_is_hidden_again(shino_class, grader, cl
 
 
 @pytest.mark.parametrize(("marks", "answers_"), [BOTH, MARKS, ANSWERS])
-async def test_a_release_on_closing_shows_the_chosen_parts(shino_class, grader, marks, answers_):     # noqa: F811
-    c = shino_class
+async def test_a_release_on_closing_shows_the_chosen_parts(test_class, grader, marks, answers_):     # noqa: F811
+    c = test_class
     quiz = await taken(c, release="on_close", release_marks=marks, release_answers=answers_)
     assert (await result(c, quiz))["marks_released"] is False     # closed, but not released yet
     assert await quiz_release.release_due() == 1
@@ -208,16 +208,16 @@ async def test_a_release_on_closing_shows_the_chosen_parts(shino_class, grader, 
     assert (out["marks"] is not None, out["questions"] is not None) == (marks, answers_)
 
 
-async def test_the_other_student_endpoints_still_show_nothing(shino_class, grader):     # noqa: F811
-    c = shino_class
+async def test_the_other_student_endpoints_still_show_nothing(test_class, grader):     # noqa: F811
+    c = test_class
     quiz = await taken(c)
     await release(c, quiz, BOTH)
     seen = json.dumps([await read(c, quiz["id"]), await submit(c, quiz["id"]), await cards(c)]).lower()
     assert not any(w in seen for w in (*SECRETS, *MARK_WORDS, "score", "correct", "marks"))
 
 
-async def test_the_result_keeps_the_students_own_order(shino_class, monkeypatch):
-    c = shino_class
+async def test_the_result_keeps_the_students_own_order(test_class, monkeypatch):
+    c = test_class
 
     class Backwards:
         def shuffle(self, items):
@@ -238,9 +238,9 @@ async def test_the_result_keeps_the_students_own_order(shino_class, monkeypatch)
     assert second["correct"] is False
 
 
-async def test_pending_answers_and_later_scores(shino_class, grader):     # noqa: F811
+async def test_pending_answers_and_later_scores(test_class, grader):     # noqa: F811
     """Released by hand before the AI is done: the marks say so, and are read live."""
-    c = shino_class
+    c = test_class
     quiz = await quiz_with(c, mcq=1, short=1)
     await take(c, quiz, 2, "0.25 partly")
     await act(c, quiz["id"], "close")
@@ -256,8 +256,8 @@ async def test_pending_answers_and_later_scores(shino_class, grader):     # noqa
     assert out["marks"]["percent"] == 100 and out["questions"][1]["feedback"] == "Right after all"
 
 
-async def test_percentages_are_rounded_half_up(shino_class, grader):     # noqa: F811
-    c = shino_class
+async def test_percentages_are_rounded_half_up(test_class, grader):     # noqa: F811
+    c = test_class
     quiz = await quiz_with(c, mcq=16)
     await take(c, quiz, 2, *[None] * 15)
     await act(c, quiz["id"], "close")
@@ -267,8 +267,8 @@ async def test_percentages_are_rounded_half_up(shino_class, grader):     # noqa:
 
 # ── access (NFR-04) ──────────────────────────────────────────────────────────
 
-async def test_access(shino_class, users, grader):     # noqa: F811
-    c = shino_class
+async def test_access(test_class, users, grader):     # noqa: F811
+    c = test_class
     quiz = await taken(c)
     for uid, role in [(c.other_lecturer_user_id, "lecturer"), (c.student_user_ids[0], "student"),
                       (users["admin"].id, "admin")]:
@@ -294,8 +294,8 @@ async def test_access(shino_class, users, grader):     # noqa: F811
     assert (await audits("QUIZ_RELEASE"))[-1].actor_id == other
 
 
-async def test_a_student_gets_their_own_result(shino_class, grader):     # noqa: F811
-    c = shino_class
+async def test_a_student_gets_their_own_result(test_class, grader):     # noqa: F811
+    c = test_class
     quiz = await quiz_with(c, mcq=2)
     await take(c, quiz, 2, 2)
     await take(c, quiz, 2, 0, i=1)
@@ -307,8 +307,8 @@ async def test_a_student_gets_their_own_result(shino_class, grader):     # noqa:
     await student(c, "GET", quiz["id"], "/results", expect=404)
 
 
-async def test_leaving_the_course_takes_the_result_away(shino_class, grader):     # noqa: F811
-    c = shino_class
+async def test_leaving_the_course_takes_the_result_away(test_class, grader):     # noqa: F811
+    c = test_class
     quiz = await taken(c)
     await release(c, quiz)
     async with AsyncSessionLocal() as s:
@@ -318,8 +318,8 @@ async def test_leaving_the_course_takes_the_result_away(shino_class, grader):   
     assert (await results(c, quiz))["submitted_count"] == 1     # their attempt still counts
 
 
-async def test_games_and_drafts_have_no_results(shino_class):
-    c = shino_class
+async def test_games_and_drafts_have_no_results(test_class):
+    c = test_class
     quiz = await create(c, game(c))
     await insert(question_row(quiz["id"], approved=True))
     await act(c, quiz["id"], "publish")
@@ -337,8 +337,8 @@ async def test_games_and_drafts_have_no_results(shino_class):
 # ── the lecturer's release ───────────────────────────────────────────────────
 
 @pytest.mark.parametrize("parts", [BOTH, MARKS, ANSWERS])
-async def test_an_open_quiz_cant_be_released(shino_class, grader, clock, parts):     # noqa: F811
-    c = shino_class
+async def test_an_open_quiz_cant_be_released(test_class, grader, clock, parts):     # noqa: F811
+    c = test_class
     quiz = await taken(c, close=False, opens_at=NOW.isoformat(), closes_at=(NOW + HOUR).isoformat())
     assert (await results(c, quiz))["can_release"] is False
     assert "Close the quiz" in (await release(c, quiz, parts, expect=409))["detail"]
@@ -351,15 +351,15 @@ async def test_an_open_quiz_cant_be_released(shino_class, grader, clock, parts):
     assert await released_at(quiz) == clock.now
 
 
-async def test_a_quiz_that_hasnt_opened_cant_be_released(shino_class):
-    c = shino_class
+async def test_a_quiz_that_hasnt_opened_cant_be_released(test_class):
+    c = test_class
     quiz = await quiz_with(c, opens_at=(NOW + HOUR).isoformat())
     await release(c, quiz, expect=409)
 
 
-async def test_releasing_submits_the_attempts_whose_time_is_up(shino_class, clock):     # noqa: F811
+async def test_releasing_submits_the_attempts_whose_time_is_up(test_class, clock):     # noqa: F811
     """The sweep may not have come by yet."""
-    c = shino_class
+    c = test_class
     quiz = await quiz_with(c, mcq=1, timer_seconds=14400, closes_at=(NOW + HOUR).isoformat())
     await take(c, quiz, 2, done=False)
     clock.now = NOW + HOUR
@@ -370,8 +370,8 @@ async def test_releasing_submits_the_attempts_whose_time_is_up(shino_class, cloc
     assert [n.user_id for n in await graded_notes()] == [c.student_user_ids[0]]
 
 
-async def test_the_release_notifies_once_and_is_audited(shino_class, grader, clock):     # noqa: F811
-    c = shino_class
+async def test_the_release_notifies_once_and_is_audited(test_class, grader, clock):     # noqa: F811
+    c = test_class
     quiz = await taken(c)
     out = await release(c, quiz, MARKS)
     assert out == {"release": "manual", "marks_released": True, "answers_released": False,
@@ -394,8 +394,8 @@ async def test_the_release_notifies_once_and_is_audited(shino_class, grader, clo
     assert changes[0][1] == {"marks": True, "answers": False, "release": "manual", "title": "Week 5"}
 
 
-async def test_neither_stops_a_release_on_closing(shino_class, grader):     # noqa: F811
-    c = shino_class
+async def test_neither_stops_a_release_on_closing(test_class, grader):     # noqa: F811
+    c = test_class
     quiz = await taken(c, close=False, release="on_close")
     out = await release(c, quiz, NEITHER)       # allowed while the quiz is open
     assert (out["release"], out["released_at"]) == ("manual", None)
@@ -406,8 +406,8 @@ async def test_neither_stops_a_release_on_closing(shino_class, grader):     # no
     assert (await result(c, quiz))["marks"]["score"] == 1.5
 
 
-async def test_results_taken_back_stay_back(shino_class, grader):     # noqa: F811
-    c = shino_class
+async def test_results_taken_back_stay_back(test_class, grader):     # noqa: F811
+    c = test_class
     quiz = await taken(c, release="on_close")
     assert await quiz_release.release_due() == 1
     await release(c, quiz, NEITHER)
@@ -415,8 +415,8 @@ async def test_results_taken_back_stay_back(shino_class, grader):     # noqa: F8
     assert (await result(c, quiz))["marks"] is None
 
 
-async def test_releasing_at_once_notifies_once(shino_class, grader, monkeypatch):     # noqa: F811
-    c = shino_class
+async def test_releasing_at_once_notifies_once(test_class, grader, monkeypatch):     # noqa: F811
+    c = test_class
     quiz = await taken(c, release="on_close")
     sent = []
 
@@ -432,8 +432,8 @@ async def test_releasing_at_once_notifies_once(shino_class, grader, monkeypatch)
     {}, {"marks": True}, {"answers": True}, {"marks": "yes", "answers": True}, {"marks": 1, "answers": 0},
     {"marks": None, "answers": True}, {"marks": True, "answers": True, "ranks": True},
 ])
-async def test_the_release_is_validated(shino_class, grader, body):     # noqa: F811
-    c = shino_class
+async def test_the_release_is_validated(test_class, grader, body):     # noqa: F811
+    c = test_class
     quiz = await taken(c)
     await release(c, quiz, json=body, expect=422)
     assert await released_at(quiz) is None
@@ -441,8 +441,8 @@ async def test_the_release_is_validated(shino_class, grader, body):     # noqa: 
 
 # ── the lecturer's results (FR-617) ──────────────────────────────────────────
 
-async def test_results_against_hand_worked_values(shino_class, grader, clock):     # noqa: F811
-    c = shino_class
+async def test_results_against_hand_worked_values(test_class, grader, clock):     # noqa: F811
+    c = test_class
     quiz = await quiz_with(c, mcq=2, short=1)
     a, b, d = await quiz_ids(quiz["id"])
     await take(c, quiz, 2, 0, "1 full")             # 2 of 3
@@ -479,13 +479,13 @@ async def test_results_against_hand_worked_values(shino_class, grader, clock):  
         (c.student_ids[0], "submitted", 66.7), (c.student_ids[1], "submitted", 80),
         (c.student_ids[2], "submitted", 0), (c.student_ids[3], "in_progress", None)]
     assert out["submissions"][0] == {
-        "student_id": c.student_ids[0], "student_name": "Shino Student 1", "matric_no": "SH000001",
+        "student_id": c.student_ids[0], "student_name": "Test Student 1", "matric_no": "SH000001",
         "status": "submitted", "started_at": NOW.isoformat(), "submitted_at": NOW.isoformat(),
         "auto_submitted": False, "marks": {"score": 2.0, "max_score": 3, "percent": 66.7, "pending_count": 0}}
 
 
-async def test_pending_answers_are_left_out_of_the_numbers(shino_class, grader):     # noqa: F811
-    c = shino_class
+async def test_pending_answers_are_left_out_of_the_numbers(test_class, grader):     # noqa: F811
+    c = test_class
     quiz = await quiz_with(c, mcq=1, short=1)
     await take(c, quiz, 0, "0.5 half")
     await quiz_grading.grade_pending()
@@ -506,8 +506,8 @@ async def test_pending_answers_are_left_out_of_the_numbers(shino_class, grader):
     assert (out["graded_count"], out["average_score"], out["distribution"][9]["count"]) == (2, 1.25, 1)
 
 
-async def test_everything_pending_has_no_rate(shino_class, grader):     # noqa: F811
-    c = shino_class
+async def test_everything_pending_has_no_rate(test_class, grader):     # noqa: F811
+    c = test_class
     quiz = await quiz_with(c, mcq=0, short=1)
     await take(c, quiz, "down")
     out = await results(c, quiz)
@@ -516,8 +516,8 @@ async def test_everything_pending_has_no_rate(shino_class, grader):     # noqa: 
         None, None, [])
 
 
-async def test_results_without_submissions(shino_class):
-    c = shino_class
+async def test_results_without_submissions(test_class):
+    c = test_class
     quiz = await quiz_with(c, mcq=1)
     out = await results(c, quiz)
     assert (out["enrolled_count"], out["not_started_count"], out["submitted_count"], out["graded_count"]) == (4, 4, 0, 0)
@@ -529,8 +529,8 @@ async def test_results_without_submissions(shino_class):
     assert (out["not_started_count"], out["in_progress_count"], out["average_score"]) == (3, 1, None)
 
 
-async def test_most_missed_is_the_worst_first_and_limited(shino_class, monkeypatch):
-    c = shino_class
+async def test_most_missed_is_the_worst_first_and_limited(test_class, monkeypatch):
+    c = test_class
     quiz = await quiz_with(c, mcq=4)
     a, b, d, e = await quiz_ids(quiz["id"])
     await take(c, quiz, 2, 0, 0, None)
@@ -542,8 +542,8 @@ async def test_most_missed_is_the_worst_first_and_limited(shino_class, monkeypat
     assert (await results(c, quiz))["most_missed"] == [d, e]
 
 
-async def test_only_this_quiz_and_its_published_questions_count(shino_class):
-    c = shino_class
+async def test_only_this_quiz_and_its_published_questions_count(test_class):
+    c = test_class
     quiz = await create(c)
     [asked, _] = await insert(question_row(quiz["id"], 0, approved=True), question_row(quiz["id"], 1, text="Not ready"))
     await act(c, quiz["id"], "publish")
@@ -555,8 +555,8 @@ async def test_only_this_quiz_and_its_published_questions_count(shino_class):
     assert (out["question_count"], out["submitted_count"], len(out["submissions"])) == (1, 1, 1)
 
 
-async def test_two_classes_of_the_course_count_a_student_once(shino_class):
-    c = shino_class
+async def test_two_classes_of_the_course_count_a_student_once(test_class):
+    c = test_class
     quiz = await quiz_with(c, mcq=1)
     [tutorial] = await insert(ClassOccurrence(course_id=c.course_id, type="TUTORIAL", lecturer_id=c.lecturer_id))
     await insert(Enrollment(student_id=c.student_ids[0], occurrence_id=tutorial))
@@ -565,8 +565,8 @@ async def test_two_classes_of_the_course_count_a_student_once(shino_class):
     assert (out["enrolled_count"], out["not_started_count"], len(out["submissions"])) == (4, 3, 1)
 
 
-async def test_reading_results_changes_nothing(shino_class, grader):     # noqa: F811
-    c = shino_class
+async def test_reading_results_changes_nothing(test_class, grader):     # noqa: F811
+    c = test_class
     quiz = await taken(c, close=False)
     before = await get(c, quiz["id"])
     await results(c, quiz)
@@ -582,8 +582,8 @@ async def attempt_of(c, quiz, student_id, expect=200, **kw):
     return await call(c, "GET", f"{URL}/{quiz['id']}/attempts/{student_id}", expect, **kw)
 
 
-async def test_lecturer_sees_every_question_of_a_students_attempt(shino_class, grader):     # noqa: F811
-    c = shino_class
+async def test_lecturer_sees_every_question_of_a_students_attempt(test_class, grader):     # noqa: F811
+    c = test_class
     quiz = await taken(c, close=False)
     out = await attempt_of(c, quiz, c.student_ids[0])
     assert (out["student_id"], out["status"], out["auto_submitted"]) == (c.student_ids[0], "submitted", False)
@@ -604,8 +604,8 @@ async def test_lecturer_sees_every_question_of_a_students_attempt(shino_class, g
     assert (await attempt_of(c, quiz, c.student_ids[0]))["questions"][3]["score"] == 1
 
 
-async def test_an_attempt_in_progress_shows_answers_without_scores(shino_class, grader):     # noqa: F811
-    c = shino_class
+async def test_an_attempt_in_progress_shows_answers_without_scores(test_class, grader):     # noqa: F811
+    c = test_class
     quiz = await quiz_with(c, mcq=2, short=0)
     await take(c, quiz, 1, None, done=False)
     out = await attempt_of(c, quiz, c.student_ids[0])
@@ -614,8 +614,8 @@ async def test_an_attempt_in_progress_shows_answers_without_scores(shino_class, 
         (1, None, None, None), (None, None, None, None)]
 
 
-async def test_attempt_access(shino_class, grader):     # noqa: F811
-    c = shino_class
+async def test_attempt_access(test_class, grader):     # noqa: F811
+    c = test_class
     quiz = await taken(c, close=False)
     await attempt_of(c, quiz, c.student_ids[1], expect=404)          # never started
     await attempt_of(c, quiz, c.student_ids[0], expect=403, uid=c.other_lecturer_user_id)

@@ -1,6 +1,6 @@
 """Scheduled refresh of the students' Moodle snapshots with the service token (FR-203).
 
-Moodle is mocked with respx; the SmartClass side is the Shino test class (SH101, 4 students) plus
+Moodle is mocked with respx; the SmartClass side is the test class (SH101, 4 students) plus
 the outsider enrolled in SH202.
 """
 from datetime import datetime, timezone
@@ -17,7 +17,7 @@ from app.models.class_ import Enrollment
 from app.models.moodle_snapshot import MoodleSnapshot
 from app.models.notification import Notification
 from app.services.dashboard import moodle_snapshot
-from tests.shino_helpers import build_shino_class
+from tests.class_helpers import build_test_class
 
 pytestmark = pytest.mark.db
 
@@ -92,7 +92,7 @@ def mock_moodle(posts=None, events=None, fail=False, contents=None):
 
 @pytest.fixture
 async def classes():
-    c = await build_shino_class(open_session=False)
+    c = await build_test_class(open_session=False)
     async with AsyncSessionLocal() as db:
         db.add(Enrollment(student_id=c.outsider_student_id, occurrence_id=c.other_occurrence_id))
         await db.commit()
@@ -238,9 +238,9 @@ async def _seed_snapshot(user_id, announcements, deadlines=()):
 async def test_group_items_stay_for_students_whose_login_snapshot_had_them(classes):
     c = classes
     me, other = c.student_user_ids[0], c.student_user_ids[1]
-    group_post = {"course_id": 55, "course_code": "SH101", "course_name": "Shino Test Course", "id": 2,
+    group_post = {"course_id": 55, "course_code": "SH101", "course_name": "Test Course", "id": 2,
                   "title": "Group B only", "date": "2026-11-22T09:59:50+08:00", "link": "x"}
-    group_event = {"course_id": 55, "course_code": "SH101", "course_name": "Shino Test Course", "id": 72,
+    group_event = {"course_id": 55, "course_code": "SH101", "course_name": "Test Course", "id": 72,
                    "title": "Group B lab", "type": "group", "date": "2026-11-23T10:00:00+08:00", "link": "y"}
     await _seed_snapshot(me, [group_post], [group_event])
     await _seed_snapshot(other, [])
@@ -266,7 +266,7 @@ async def test_a_course_not_found_this_run_keeps_its_previous_items(classes, mon
     async with AsyncSessionLocal() as db:
         db.add(Enrollment(student_id=c.student_ids[0], occurrence_id=c.other_occurrence_id))
         await db.commit()
-    old = {"course_id": 66, "course_code": "SH202", "course_name": "Shino Other Course", "id": 9,
+    old = {"course_id": 66, "course_code": "SH202", "course_name": "Other Course", "id": 9,
            "title": "SH202 news", "date": "2026-11-20T10:00:00+08:00", "link": "z"}
     await _seed_snapshot(me, [old])
     monkeypatch.setitem(COURSE_IDS, "SH202", None)
@@ -364,7 +364,7 @@ ACTIVITY_CONTENTS = {55: [
 async def test_deadlines_of_activities_students_cannot_see_are_hidden(classes):
     c = classes
     me, other = c.student_user_ids[0], c.student_user_ids[1]
-    restricted = {"course_id": 55, "course_code": "SH101", "course_name": "Shino Test Course", "id": 94,
+    restricted = {"course_id": 55, "course_code": "SH101", "course_name": "Test Course", "id": 94,
                   "title": "Restricted assignment", "type": "assign", "date": "2026-11-23T10:00:00+08:00",
                   "link": "x"}
     await _seed_snapshot(me, [], [restricted])

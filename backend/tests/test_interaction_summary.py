@@ -18,7 +18,7 @@ from app.models.class_ import ClassOccurrence
 from app.models.user import Lecturer
 from app.services import session_schedule, session_service
 from app.services.interaction import sessions, summary
-from tests.shino_helpers import second_session_time
+from tests.class_helpers import second_session_time
 from tests.test_interaction_questions import assert_no_identity, identity
 
 pytestmark = pytest.mark.db
@@ -115,8 +115,8 @@ async def run_class(c) -> dict:
 
 # ── summary (FR-518) ─────────────────────────────────────────────────────────
 
-async def test_summary_after_class(shino_class, clock):
-    c = shino_class
+async def test_summary_after_class(test_class, clock):
+    c = test_class
     made = await run_class(c)
     await end_class(c.session_id)
 
@@ -126,7 +126,7 @@ async def test_summary_after_class(shino_class, clock):
     assert s["question_counts"] == {"asked": 3, "answered": 1, "anonymous": 1, "hidden": 1, "upvotes": 2}
     by_id = {q["id"]: q for q in s["questions"]}
     assert by_id[made["anon"]["id"]]["author_name"] is None and by_id[made["anon"]["id"]]["answered"] is True
-    assert by_id[made["named"]["id"]]["author_name"] == "Shino Student 1"
+    assert by_id[made["named"]["id"]]["author_name"] == "Test Student 1"
     assert by_id[made["hidden"]["id"]]["hidden"] is True
 
     assert [p["id"] for p in s["polls"]] == [made["poll"]["id"]]          # the draft never ran
@@ -154,8 +154,8 @@ async def test_summary_after_class(shino_class, clock):
     assert "student_id" not in raw and "user_id" not in raw
 
 
-async def test_summary_while_class_runs_and_empty(shino_class, clock):
-    c = shino_class
+async def test_summary_while_class_runs_and_empty(test_class, clock):
+    c = test_class
     s = (await call(c, c.lecturer_user_id, "lecturer", "get", lurl(c, "summary"), expect=200)).json()
     assert s["status"] == "open" and s["question_counts"]["asked"] == 0
     assert s["questions"] == s["polls"] == s["quick_questions"] == []
@@ -166,8 +166,8 @@ async def test_summary_while_class_runs_and_empty(shino_class, clock):
     assert s["question_counts"]["asked"] == 1
 
 
-async def test_summary_access(shino_class):
-    c = shino_class
+async def test_summary_access(test_class):
+    c = test_class
     for path in ("summary", "summary.csv"):
         await call(c, c.student_user_ids[0], "student", "get", lurl(c, path), expect=403)
         await call(c, c.outsider_user_id, "student", "get", lurl(c, path), expect=403)
@@ -177,8 +177,8 @@ async def test_summary_access(shino_class):
             assert (await api.get(lurl(c, path))).status_code in (401, 403)
 
 
-async def test_summary_is_per_class_session(shino_class, clock):
-    c = shino_class
+async def test_summary_is_per_class_session(test_class, clock):
+    c = test_class
     await run_class(c)
     await end_class(c.session_id)
     second = await second_session(c)
@@ -192,8 +192,8 @@ def parse(text: str) -> list[list[str]]:
     return list(csv.reader(io.StringIO(text)))
 
 
-async def test_csv_export(shino_class, clock):
-    c = shino_class
+async def test_csv_export(test_class, clock):
+    c = test_class
     await run_class(c)
     await end_class(c.session_id)
     r = await call(c, c.lecturer_user_id, "lecturer", "get", lurl(c, "summary.csv"), expect=200)
@@ -243,8 +243,8 @@ def test_safe_cell():
     assert summary.safe_cell(-3) == -3 and summary.safe_cell(None) is None
 
 
-async def test_csv_keeps_anonymous_question_text_but_not_author(shino_class, clock):
-    c = shino_class
+async def test_csv_keeps_anonymous_question_text_but_not_author(test_class, clock):
+    c = test_class
     who = await identity(c.student_user_ids[0])
     await call(c, c.student_user_ids[0], "student", "post", iurl(c, "questions"),
                json={"text": "Only anonymous", "anonymous": True}, expect=201)

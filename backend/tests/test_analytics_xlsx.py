@@ -62,8 +62,8 @@ def about(wb) -> dict:
 
 
 @pytest.mark.db
-async def test_several_categories_one_sheet_each_with_the_csv_rows(shino_class, eval_clock, clock):  # noqa: F811
-    c = shino_class
+async def test_several_categories_one_sheet_each_with_the_csv_rows(test_class, eval_clock, clock):  # noqa: F811
+    c = test_class
     await full_term(c)
     await with_alerts(c)
     r = await xlsx(c, "quizzes,attendance")                 # any order: sheets follow the app's order
@@ -82,8 +82,8 @@ async def test_several_categories_one_sheet_each_with_the_csv_rows(shino_class, 
 
 
 @pytest.mark.db
-async def test_all_categories_and_the_range(shino_class, eval_clock, clock):  # noqa: F811
-    c = shino_class
+async def test_all_categories_and_the_range(test_class, eval_clock, clock):  # noqa: F811
+    c = test_class
     await full_term(c)
     await with_alerts(c)
     rng = {"from": week(3).isoformat(), "to": week(4).isoformat()}
@@ -117,8 +117,8 @@ def test_quiz_topics_weakest_first():
 
 
 @pytest.mark.db
-async def test_formula_like_text_is_made_safe(shino_class, eval_clock, clock):  # noqa: F811
-    c = shino_class
+async def test_formula_like_text_is_made_safe(test_class, eval_clock, clock):  # noqa: F811
+    c = test_class
     s1, *_ = c.student_ids
     found = await with_alerts(c)
     s2 = c.student_ids[1]
@@ -135,8 +135,8 @@ async def test_formula_like_text_is_made_safe(shino_class, eval_clock, clock):  
 
 
 @pytest.mark.db
-async def test_one_category_and_repeats(shino_class):
-    c = shino_class
+async def test_one_category_and_repeats(test_class):
+    c = test_class
     wb = book(await xlsx(c, "attendance,attendance, attendance"))
     assert wb.sheetnames == ["About", "Attendance"]
     r = await xlsx(c, "at_risk", **{"from": "2026-10-01", "to": "2026-10-31"})
@@ -145,25 +145,25 @@ async def test_one_category_and_repeats(shino_class):
 
 @pytest.mark.db
 @pytest.mark.parametrize("sections", ["", " , ", "grades", "attendance,grades", "everything"])
-async def test_unknown_or_empty_list_is_422(shino_class, sections):
-    await xlsx(shino_class, sections, 422)
+async def test_unknown_or_empty_list_is_422(test_class, sections):
+    await xlsx(test_class, sections, 422)
 
 
 @pytest.mark.db
-async def test_missing_sections_param_is_422(shino_class):
-    c = shino_class
+async def test_missing_sections_param_is_422(test_class):
+    c = test_class
     await get(c, url(c, "/export.xlsx"), 422)
 
 
 @pytest.mark.db
-async def test_bad_range_is_422(shino_class):
-    c = shino_class
+async def test_bad_range_is_422(test_class):
+    c = test_class
     await xlsx(c, "attendance", 422, **{"from": "2026-10-31", "to": "2026-10-01"})
 
 
 @pytest.mark.db
-async def test_only_the_teaching_lecturer(shino_class):
-    c = shino_class
+async def test_only_the_teaching_lecturer(test_class):
+    c = test_class
     path = url(c, "/export.xlsx")
     await get(c, path, 403, uid=c.other_lecturer_user_id, sections=ALL)
     await get(c, path, 403, uid=c.other_lecturer_user_id, sections="grades")     # access before validation

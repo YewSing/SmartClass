@@ -100,8 +100,8 @@ def texts(quiz) -> list[str]:
 # ── regenerate ───────────────────────────────────────────────────────────────
 
 @pytest.mark.db
-async def test_regenerate_replaces_one_question_in_its_place_unapproved(shino_class, script, search):
-    c = shino_class
+async def test_regenerate_replaces_one_question_in_its_place_unapproved(test_class, script, search):
+    c = test_class
     quiz = await approved_quiz(c)
     fake, found = script(questions(mcq("New?"))), search(passage(1, start=7))
     after = await regenerate(c, quiz, 2)
@@ -119,8 +119,8 @@ async def test_regenerate_replaces_one_question_in_its_place_unapproved(shino_cl
 
 
 @pytest.mark.db
-async def test_regenerate_keeps_the_type_and_follows_the_instruction(shino_class, script, search):
-    c = shino_class
+async def test_regenerate_keeps_the_type_and_follows_the_instruction(test_class, script, search):
+    c = test_class
     quiz = await quiz_with(c, {"type": "short", "text": "Why?", "suggested_answer": "Because"})
     fake, found = script(questions(short("How?"))), search(passage(1))
     after = await regenerate(c, quiz, 1, instruction=" about edges ")
@@ -131,8 +131,8 @@ async def test_regenerate_keeps_the_type_and_follows_the_instruction(shino_class
 
 @pytest.mark.db
 @pytest.mark.parametrize("same", [" a? ", "B?"])
-async def test_a_regenerated_question_is_never_one_already_in_the_quiz(shino_class, script, search, same):
-    c = shino_class
+async def test_a_regenerated_question_is_never_one_already_in_the_quiz(test_class, script, search, same):
+    c = test_class
     quiz = await approved_quiz(c)
     search(passage(1))
     fake = script(questions(mcq(same)), questions(mcq("New?")))
@@ -143,8 +143,8 @@ async def test_a_regenerated_question_is_never_one_already_in_the_quiz(shino_cla
 
 
 @pytest.mark.db
-async def test_regenerate_keeps_to_the_drafts_scope(shino_class, script, search):
-    c = shino_class
+async def test_regenerate_keeps_to_the_drafts_scope(test_class, script, search):
+    c = test_class
     quiz = await approved_quiz(c)
     await set_scope(quiz, only_material=True, material_ids=[2])
     search(passage(1, material_id=1, title="Other.pdf"), passage(2, material_id=2, title="Chosen.pdf"))
@@ -161,8 +161,8 @@ async def test_regenerate_keeps_to_the_drafts_scope(shino_class, script, search)
 
 
 @pytest.mark.db
-async def test_regenerate_keeps_to_the_drafts_week(shino_class, script, search):
-    c = shino_class
+async def test_regenerate_keeps_to_the_drafts_week(test_class, script, search):
+    c = test_class
     quiz = await approved_quiz(c)
     await set_scope(quiz, only_material=True, sections=["week 5"])
     search(passage(1, section="Week 4", title="Four.pdf"), passage(2, section="Week 5", title="Five.pdf"))
@@ -173,8 +173,8 @@ async def test_regenerate_keeps_to_the_drafts_week(shino_class, script, search):
 # ── refine ───────────────────────────────────────────────────────────────────
 
 @pytest.mark.db
-async def test_refine_makes_only_the_listed_changes(shino_class, script, search):
-    c = shino_class
+async def test_refine_makes_only_the_listed_changes(test_class, script, search):
+    c = test_class
     quiz = await approved_quiz(c)
     a, b, d = ids(quiz)
     fake = script(about(2, 1), changes(drop(1), replace(2, mcq("B harder?")), new(short("Added?"))))
@@ -190,13 +190,13 @@ async def test_refine_makes_only_the_listed_changes(shino_class, script, search)
     for messages in fake.calls:
         assert '"number": 2, "type": "mcq", "text": "B?"' in messages[1]["content"]
         assert "Make 2 harder, drop 1" in messages[1]["content"]
-    assert "SH101 Shino Test Course" in fake.calls[1][0]["content"]
+    assert "SH101 Test Course" in fake.calls[1][0]["content"]
     assert await get(c, quiz["id"]) == after
 
 
 @pytest.mark.db
-async def test_refine_can_fill_an_empty_draft(shino_class, script, search):
-    c = shino_class
+async def test_refine_can_fill_an_empty_draft(test_class, script, search):
+    c = test_class
     quiz = await quiz_with(c)
     fake, found = script(about(topics=["edges"]), changes(new(mcq("A?")), new(short()))), search(passage(1))
     assert texts(await refine_(c, quiz, prompt="Add two")) == ["A?", "What is a boundary?"]
@@ -215,8 +215,8 @@ async def test_refine_can_fill_an_empty_draft(shino_class, script, search):
     [drop(1), drop(2), drop(3)],                                # nothing left
     ["a change"],
 ])
-async def test_bad_changes_get_one_corrected_try_then_502(shino_class, script, search, bad):
-    c = shino_class
+async def test_bad_changes_get_one_corrected_try_then_502(test_class, script, search, bad):
+    c = test_class
     quiz = await approved_quiz(c)
     search(passage(1))
     fake = script(about(1), changes(*bad), changes(*bad))
@@ -236,8 +236,8 @@ def test_a_replaced_or_removed_text_may_be_used_again():
 
 @pytest.mark.db
 @pytest.mark.parametrize("only", [False, True])
-async def test_nothing_to_change_is_422(shino_class, script, search, only):
-    c = shino_class
+async def test_nothing_to_change_is_422(test_class, script, search, only):
+    c = test_class
     quiz = await approved_quiz(c)
     await set_scope(quiz, only_material=only)
     search(passage(1))
@@ -248,8 +248,8 @@ async def test_nothing_to_change_is_422(shino_class, script, search, only):
 
 
 @pytest.mark.db
-async def test_refine_may_not_go_over_the_question_limit(shino_class, script, search, monkeypatch):
-    c = shino_class
+async def test_refine_may_not_go_over_the_question_limit(test_class, script, search, monkeypatch):
+    c = test_class
     quiz = await approved_quiz(c)
     monkeypatch.setattr(settings, "QUIZ_MAX_QUESTIONS", 3)
     search(passage(1))
@@ -260,8 +260,8 @@ async def test_refine_may_not_go_over_the_question_limit(shino_class, script, se
 
 
 @pytest.mark.db
-async def test_only_the_material_is_kept_from_the_draft_and_can_be_changed_by_the_request(shino_class, script, search):
-    c = shino_class
+async def test_only_the_material_is_kept_from_the_draft_and_can_be_changed_by_the_request(test_class, script, search):
+    c = test_class
     quiz = await approved_quiz(c)
     await set_scope(quiz, only_material=True, sections=["Week 5"])
     search(passage(1))
@@ -280,8 +280,8 @@ async def test_only_the_material_is_kept_from_the_draft_and_can_be_changed_by_th
 
 
 @pytest.mark.db
-async def test_a_draft_remembers_its_scope(shino_class, script, search):
-    c = shino_class
+async def test_a_draft_remembers_its_scope(test_class, script, search):
+    c = test_class
     script(plan(short_count=0, only_material=True, sections=["week 5"]), questions(mcq()))
     search(passage(1, material_id=2))
     quiz = await call(c, "POST", f"{URL}/draft", 201,
@@ -293,8 +293,8 @@ async def test_a_draft_remembers_its_scope(shino_class, script, search):
 # ── only adding questions ────────────────────────────────────────────────────
 
 @pytest.mark.db
-async def test_the_add_mode_never_touches_the_questions_there_are(shino_class, script, search):
-    c = shino_class
+async def test_the_add_mode_never_touches_the_questions_there_are(test_class, script, search):
+    c = test_class
     quiz = await approved_quiz(c)
     search(passage(1))
     for bad in ([replace(1, mcq("X?"))], [drop(2)], [new(mcq("X?")), drop(3)]):
@@ -310,8 +310,8 @@ async def test_the_add_mode_never_touches_the_questions_there_are(shino_class, s
 
 
 @pytest.mark.db
-async def test_the_add_mode_says_where_to_change_questions(shino_class, script, search):
-    c = shino_class
+async def test_the_add_mode_says_where_to_change_questions(test_class, script, search):
+    c = test_class
     quiz = await approved_quiz(c)
     search(passage(1))
     script(about(1), changes())
@@ -323,8 +323,8 @@ async def test_the_add_mode_says_where_to_change_questions(shino_class, script, 
 # ── undo ─────────────────────────────────────────────────────────────────────
 
 @pytest.mark.db
-async def test_undo_brings_the_draft_back(shino_class, script, search):
-    c = shino_class
+async def test_undo_brings_the_draft_back(test_class, script, search):
+    c = test_class
     quiz = await approved_quiz(c)
     assert quiz["can_undo_ai"] is False
     await set_scope(quiz, sections=["Week 5"])
@@ -344,8 +344,8 @@ async def test_undo_brings_the_draft_back(shino_class, script, search):
 
 
 @pytest.mark.db
-async def test_undo_takes_back_the_last_ai_change_only(shino_class, script, search):
-    c = shino_class
+async def test_undo_takes_back_the_last_ai_change_only(test_class, script, search):
+    c = test_class
     quiz = await approved_quiz(c)
     search(passage(1))
     script(questions(mcq("B2?")), questions(mcq("C2?")))
@@ -357,8 +357,8 @@ async def test_undo_takes_back_the_last_ai_change_only(shino_class, script, sear
 
 
 @pytest.mark.db
-async def test_undo_keeps_approvals_given_after_the_ai_change(shino_class, script, search):
-    c = shino_class
+async def test_undo_keeps_approvals_given_after_the_ai_change(test_class, script, search):
+    c = test_class
     quiz = await quiz_with(c, stored("A?"), stored("B?"))
     search(passage(1))
     script(about(2), changes(replace(2, mcq("B2?"))))
@@ -369,8 +369,8 @@ async def test_undo_keeps_approvals_given_after_the_ai_change(shino_class, scrip
 
 @pytest.mark.db
 @pytest.mark.parametrize("what", ["edited", "added", "deleted", "reordered"])
-async def test_undo_never_loses_the_lecturers_own_changes(shino_class, script, search, what):
-    c = shino_class
+async def test_undo_never_loses_the_lecturers_own_changes(test_class, script, search, what):
+    c = test_class
     quiz = await approved_quiz(c)
     search(passage(1))
     script(about(1), changes(replace(1, mcq("New?"))))
@@ -390,8 +390,8 @@ async def test_undo_never_loses_the_lecturers_own_changes(shino_class, script, s
 
 
 @pytest.mark.db
-async def test_a_failed_ai_change_keeps_the_undo_of_the_one_before(shino_class, script, search):
-    c = shino_class
+async def test_a_failed_ai_change_keeps_the_undo_of_the_one_before(test_class, script, search):
+    c = test_class
     quiz = await approved_quiz(c)
     search(passage(1))
     script(about(1), changes(replace(1, mcq("New?"))), about(), changes())
@@ -403,8 +403,8 @@ async def test_a_failed_ai_change_keeps_the_undo_of_the_one_before(shino_class, 
 # ── requests and questions in other languages ────────────────────────────────
 
 @pytest.mark.db
-async def test_a_question_in_another_script_is_searched_by_its_topic(shino_class, script, search):
-    c = shino_class
+async def test_a_question_in_another_script_is_searched_by_its_topic(test_class, script, search):
+    c = test_class
     quiz = await quiz_with(c, stored("什么是边界值？"))
     found_, fake = search(passage(1)), script(about(topics=["integration testing"]), questions(mcq("集成测试？")))
     after = await regenerate(c, quiz, 1, instruction="关于集成测试")
@@ -488,8 +488,8 @@ def test_a_refine_plan_is_tidied():
     ([about(1), llm.LLMQuotaExhausted("quota")], 503),
     ([about(1), changes(drop(9)), llm.LLMUnavailable("down")], 503),
 ])
-async def test_refine_llm_failures(shino_class, script, search, replies, status):
-    c = shino_class
+async def test_refine_llm_failures(test_class, script, search, replies, status):
+    c = test_class
     quiz = await approved_quiz(c)
     fake = script(*replies)
     search(passage(1))
@@ -505,8 +505,8 @@ async def test_refine_llm_failures(shino_class, script, search, replies, status)
     ([questions(), questions()], 502),
     ([llm.LLMUnavailable("down")], 503),
 ])
-async def test_regenerate_llm_failures(shino_class, script, search, replies, status):
-    c = shino_class
+async def test_regenerate_llm_failures(test_class, script, search, replies, status):
+    c = test_class
     quiz = await approved_quiz(c)
     fake = script(*replies)
     search(passage(1))
@@ -515,8 +515,8 @@ async def test_regenerate_llm_failures(shino_class, script, search, replies, sta
 
 
 @pytest.mark.db
-async def test_a_course_without_materials_is_422(shino_class, script, search):
-    c = shino_class
+async def test_a_course_without_materials_is_422(test_class, script, search):
+    c = test_class
     quiz = await approved_quiz(c)
     search()
     script()
@@ -527,8 +527,8 @@ async def test_a_course_without_materials_is_422(shino_class, script, search):
 
 
 @pytest.mark.db
-async def test_refine_can_choose_the_materials_from_now_on(shino_class, script, search):
-    c = shino_class
+async def test_refine_can_choose_the_materials_from_now_on(test_class, script, search):
+    c = test_class
     quiz = await approved_quiz(c)
     await set_scope(quiz, material_ids=[1])
     search(passage(1, material_id=1, title="Old.pdf"), passage(2, material_id=2, title="Chosen.pdf"))
@@ -552,8 +552,8 @@ async def test_refine_can_choose_the_materials_from_now_on(shino_class, script, 
 @pytest.mark.parametrize("body", [{}, {"prompt": ""}, {"prompt": "  "}, {"prompt": "x" * 2001}, {"prompt": None},
                                   {"prompt": "a\x00b"}, {"prompt": "x", "extra": 1},
                                   {"prompt": "x", "material_ids": [0]}, {"prompt": "x", "material_ids": list(range(1, 52))}])
-async def test_bad_refine_input_is_422(shino_class, script, body):
-    c = shino_class
+async def test_bad_refine_input_is_422(test_class, script, body):
+    c = test_class
     quiz = await quiz_with(c)
     script()
     await call(c, "POST", f"{URL}/{quiz['id']}/refine", 422, json=body)
@@ -561,8 +561,8 @@ async def test_bad_refine_input_is_422(shino_class, script, body):
 
 @pytest.mark.db
 @pytest.mark.parametrize("body", [{"instruction": "x" * 2001}, {"instruction": "a\x00b"}, {"extra": 1}])
-async def test_bad_regenerate_input_is_422(shino_class, script, body):
-    c = shino_class
+async def test_bad_regenerate_input_is_422(test_class, script, body):
+    c = test_class
     quiz = await quiz_with(c, stored("A?"))
     script()
     await regenerate(c, quiz, 1, expect=422, **body)
@@ -586,8 +586,8 @@ REGENERATE, REFINE = [questions(mcq("New?"))], [about(1), changes(replace(1, mcq
 
 @pytest.mark.db
 @pytest.mark.parametrize("what", ["edited", "deleted"])
-async def test_regenerate_never_overwrites_a_question_changed_meanwhile(shino_class, script, meanwhile, what):
-    c = shino_class
+async def test_regenerate_never_overwrites_a_question_changed_meanwhile(test_class, script, meanwhile, what):
+    c = test_class
     quiz = await approved_quiz(c)
     a = ids(quiz)[0]
 
@@ -604,8 +604,8 @@ async def test_regenerate_never_overwrites_a_question_changed_meanwhile(shino_cl
 
 
 @pytest.mark.db
-async def test_regenerate_allows_changes_to_other_questions_meanwhile(shino_class, script, meanwhile):
-    c = shino_class
+async def test_regenerate_allows_changes_to_other_questions_meanwhile(test_class, script, meanwhile):
+    c = test_class
     quiz = await approved_quiz(c)
     script(*REGENERATE)
 
@@ -617,8 +617,8 @@ async def test_regenerate_allows_changes_to_other_questions_meanwhile(shino_clas
 
 @pytest.mark.db
 @pytest.mark.parametrize("what", ["edited", "deleted", "reordered"])
-async def test_refine_never_mixes_with_changes_made_meanwhile(shino_class, script, meanwhile, what):
-    c = shino_class
+async def test_refine_never_mixes_with_changes_made_meanwhile(test_class, script, meanwhile, what):
+    c = test_class
     quiz = await approved_quiz(c)
     _, b, d = ids(quiz)
 
@@ -640,8 +640,8 @@ async def test_refine_never_mixes_with_changes_made_meanwhile(shino_class, scrip
 @pytest.mark.db
 @pytest.mark.parametrize("which", ["regenerate", "refine"])
 @pytest.mark.parametrize("what,status", [("published", 409), ("attempted", 409), ("lost the course", 403)])
-async def test_state_and_access_are_checked_again_after_the_llm(shino_class, script, meanwhile, which, what, status):
-    c = shino_class
+async def test_state_and_access_are_checked_again_after_the_llm(test_class, script, meanwhile, which, what, status):
+    c = test_class
     quiz = await approved_quiz(c)
 
     async def action():
@@ -668,8 +668,8 @@ async def test_state_and_access_are_checked_again_after_the_llm(shino_class, scr
 
 
 @pytest.mark.db
-async def test_no_transaction_is_held_while_the_llm_works(shino_class, search, monkeypatch):
-    c = shino_class
+async def test_no_transaction_is_held_while_the_llm_works(test_class, search, monkeypatch):
+    c = test_class
     quiz = await approved_quiz(c)
     states, replies = [], [*REGENERATE, about(1), changes(replace(1, mcq("Newer?")))]
     search(passage(1))
@@ -702,48 +702,48 @@ def test_the_prompts_say_that_questions_and_passages_are_data():
 
 @pytest.mark.db
 @pytest.mark.parametrize("name", cases.ADD)
-async def test_replay_the_add_mode(synthetic_kb, users, db_session, shino_llm, name):
-    shino_llm.use(name)
+async def test_replay_the_add_mode(synthetic_kb, users, db_session, recorded_llm, name):
+    recorded_llm.use(name)
     quiz = await cases.make_quiz(db_session, users, synthetic_kb)
     cases.check_added(quiz, await cases.run_refine(db_session, users, quiz, cases.ADD[name], "add"))
 
 
 @pytest.mark.db
-async def test_replay_a_request_that_does_not_say_to_replace(synthetic_kb, users, db_session, shino_llm):
-    shino_llm.use("refine_vague")
+async def test_replay_a_request_that_does_not_say_to_replace(synthetic_kb, users, db_session, recorded_llm):
+    recorded_llm.use("refine_vague")
     quiz = await cases.make_quiz(db_session, users, synthetic_kb)
     cases.check_added(quiz, await cases.run_refine(db_session, users, quiz, cases.ADD["refine_add_english"]))
 
 
-async def test_replay_search_words_are_english_for_a_chinese_request(shino_llm):
-    shino_llm.use("draft_plan_chinese")
+async def test_replay_search_words_are_english_for_a_chinese_request(recorded_llm):
+    recorded_llm.use("draft_plan_chinese")
     cases.check_chinese_plan(await draft.read_plan(cases.CHINESE_DRAFT))
 
 
 @pytest.mark.db
-async def test_replay_regenerate(synthetic_kb, users, db_session, shino_llm):
-    shino_llm.use("regenerate_question")
+async def test_replay_regenerate(synthetic_kb, users, db_session, recorded_llm):
+    recorded_llm.use("regenerate_question")
     quiz = await cases.make_quiz(db_session, users, synthetic_kb)
     cases.check_regenerated(quiz, await cases.run_regenerate(db_session, users, quiz, 1, cases.EASIER))
 
 
 @pytest.mark.db
-async def test_replay_refine(synthetic_kb, users, db_session, shino_llm):
-    shino_llm.use("refine_changes")
+async def test_replay_refine(synthetic_kb, users, db_session, recorded_llm):
+    recorded_llm.use("refine_changes")
     quiz = await cases.make_quiz(db_session, users, synthetic_kb)
     cases.check_harder(quiz, await cases.run_refine(db_session, users, quiz, cases.HARDER))
 
 
 @pytest.mark.db
-async def test_replay_refine_with_only_the_material(synthetic_kb, users, db_session, shino_llm):
-    shino_llm.use("refine_only_material")
+async def test_replay_refine_with_only_the_material(synthetic_kb, users, db_session, recorded_llm):
+    recorded_llm.use("refine_only_material")
     quiz = await cases.make_quiz(db_session, users, synthetic_kb)
     cases.check_only_material(quiz, await cases.run_refine(db_session, users, quiz, cases.ONLY_MATERIAL))
 
 
 @pytest.mark.db
-async def test_replay_refine_not_covered(synthetic_kb, users, db_session, shino_llm):
-    shino_llm.use("refine_not_covered")
+async def test_replay_refine_not_covered(synthetic_kb, users, db_session, recorded_llm):
+    recorded_llm.use("refine_not_covered")
     quiz = await cases.make_quiz(db_session, users, synthetic_kb, scope=AiScope(only_material=True))
     with pytest.raises(HTTPException) as refused:
         await cases.run_refine(db_session, users, quiz, cases.NOT_COVERED)

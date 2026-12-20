@@ -62,15 +62,15 @@ async def other_lecturer_session(c) -> int:
         return s.id
 
 
-async def test_lists_taught_sessions_with_counts(shino_class, clock):
-    c = shino_class
+async def test_lists_taught_sessions_with_counts(test_class, clock):
+    c = test_class
     await run_class(c)
     body = await listing(c)
     assert body["total"] == 1 and body["next_offset"] is None
     [item] = body["sessions"]
     assert item["attendance_session_id"] == c.session_id
     assert item["occurrence_id"] == c.occurrence_id
-    assert (item["course_code"], item["course_name"]) == ("SH101", "Shino Test Course")
+    assert (item["course_code"], item["course_name"]) == ("SH101", "Test Course")
     assert item["class_type"] == "LECTURE"
     assert item["class_status"] == "open" and item["status"] == "open"
     assert item["class_date"] and item["starts_at"]
@@ -87,8 +87,8 @@ async def test_lists_taught_sessions_with_counts(shino_class, clock):
     assert item["ends_at"] is not None
 
 
-async def test_sessions_without_data_are_left_out(shino_class, clock):
-    c = shino_class
+async def test_sessions_without_data_are_left_out(test_class, clock):
+    c = test_class
     assert (await listing(c)) == {"sessions": [], "total": 0, "next_offset": None}
     # A draft poll alone is not interaction data (the summary leaves drafts out too)
     await call(c, c.lecturer_user_id, "lecturer", "post", lurl(c, "polls"),
@@ -101,8 +101,8 @@ async def test_sessions_without_data_are_left_out(shino_class, clock):
     assert item["counts"] == {"questions": 0, "polls": 0, "quick_questions": 0, "reactions": 1, "confusion": 0}
 
 
-async def test_newest_first_and_paging(shino_class, clock):
-    c = shino_class
+async def test_newest_first_and_paging(test_class, clock):
+    c = test_class
     s1 = c.session_id
     await call(c, c.student_user_ids[0], "student", "post", iurl(c, "questions"),
                json={"text": "first class", "anonymous": False}, expect=201)
@@ -139,8 +139,8 @@ async def second_session_after(c, previous: int) -> int:
     return await second_session(c)
 
 
-async def test_only_the_teaching_lecturer(shino_class, clock):
-    c = shino_class
+async def test_only_the_teaching_lecturer(test_class, clock):
+    c = test_class
     await call(c, c.student_user_ids[0], "student", "post", iurl(c, "questions"),
                json={"text": "mine", "anonymous": True}, expect=201)
     other = await other_lecturer_session(c)
@@ -168,10 +168,10 @@ async def set_day(session_id: int, day) -> None:
         await db.commit()
 
 
-async def test_filter_by_course_and_class_date(shino_class, clock):
+async def test_filter_by_course_and_class_date(test_class, clock):
     from datetime import date
 
-    c = shino_class
+    c = test_class
     s1 = c.session_id
     await call(c, c.student_user_ids[0], "student", "post", iurl(c, "questions"),
                json={"text": "week one", "anonymous": False}, expect=201)

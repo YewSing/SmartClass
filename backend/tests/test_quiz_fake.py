@@ -75,8 +75,8 @@ async def _post(api, url, body, expect):
 
 
 @pytest.mark.db
-async def test_draft_regenerate_and_refine_with_the_fake(shino_class, faked):
-    c = shino_class
+async def test_draft_regenerate_and_refine_with_the_fake(test_class, faked):
+    c = test_class
     async with c.client(c.lecturer_user_id, "lecturer") as api:
         quiz = await _post(api, "/lecturer/quizzes/draft", {
             "course_id": c.course_id,
@@ -123,8 +123,8 @@ async def test_fake_grades_by_the_suggested_answers_words(faked):
 
 
 @pytest.mark.db
-async def test_fake_grades_go_through_the_grading_queue(shino_class, faked, clock):     # noqa: F811
-    c = shino_class
+async def test_fake_grades_go_through_the_grading_queue(test_class, faked, clock):     # noqa: F811
+    c = test_class
     quiz = await answered(c, "the SHA answer", "an answer", "nothing at all")
     clock.now += MINUTE
     assert await quiz_grading.grade_pending() is True
@@ -135,8 +135,8 @@ async def test_fake_grades_go_through_the_grading_queue(shino_class, faked, cloc
 
 
 @pytest.mark.db
-async def test_only_the_material_has_no_extended_question(shino_class, faked):
-    c = shino_class
+async def test_only_the_material_has_no_extended_question(test_class, faked):
+    c = test_class
     async with c.client(c.lecturer_user_id, "lecturer") as api:
         quiz = await _post(api, "/lecturer/quizzes/draft", {
             "course_id": c.course_id, "prompt": "4 questions on testing, only the material"}, 201)

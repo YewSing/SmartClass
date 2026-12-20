@@ -92,8 +92,8 @@ async def answers() -> list[QuizAnswer]:
 
 # ── start and resume ─────────────────────────────────────────────────────────
 
-async def test_start_gives_the_questions_and_the_deadline(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_start_gives_the_questions_and_the_deadline(test_class, clock):     # noqa: F811
+    c = test_class
     quiz = await quiz_with(c, mcq=1, short=1)
     out = await start(c, quiz["id"])
     first, second = await quiz_ids(quiz["id"])
@@ -111,8 +111,8 @@ async def test_start_gives_the_questions_and_the_deadline(shino_class, clock):  
              "answer_text": None, "answered_at": None}]}
 
 
-async def test_resuming_keeps_the_answers_and_never_extends_the_time(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_resuming_keeps_the_answers_and_never_extends_the_time(test_class, clock):     # noqa: F811
+    c = test_class
     quiz = await quiz_with(c)
     first = await start(c, quiz["id"])
     await choose(c, quiz["id"], ids(first)[0], 1)
@@ -125,8 +125,8 @@ async def test_resuming_keeps_the_answers_and_never_extends_the_time(shino_class
     assert await count(QuizAttempt) == 1
 
 
-async def test_one_attempt_only(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_one_attempt_only(test_class, clock):     # noqa: F811
+    c = test_class
     quiz = await quiz_with(c)
     await start(c, quiz["id"])
     await submit(c, quiz["id"])
@@ -138,8 +138,8 @@ async def test_one_attempt_only(shino_class, clock):     # noqa: F811
     assert (await start(c, quiz["id"], i=1))["status"] == "in_progress"
 
 
-async def test_starting_twice_at_once_makes_one_attempt(shino_class):
-    c = shino_class
+async def test_starting_twice_at_once_makes_one_attempt(test_class):
+    c = test_class
     quiz = await quiz_with(c, mcq=6, shuffle=True)
 
     async def one():
@@ -151,16 +151,16 @@ async def test_starting_twice_at_once_makes_one_attempt(shino_class):
     assert len({json.dumps(r.json()["questions"]) for r in got}) == 1 and await count(QuizAttempt) == 1
 
 
-async def test_only_approved_questions_are_asked(shino_class):
-    c = shino_class
+async def test_only_approved_questions_are_asked(test_class):
+    c = test_class
     quiz = await create(c)
     await insert(question_row(quiz["id"], 0, approved=True), question_row(quiz["id"], 1, text="Not ready"))
     await act(c, quiz["id"], "publish")
     assert [q["text"] for q in (await start(c, quiz["id"]))["questions"]] == ["2+2?"]
 
 
-async def test_only_an_open_quiz_can_be_started(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_only_an_open_quiz_can_be_started(test_class, clock):     # noqa: F811
+    c = test_class
     quiz = await quiz_with(c, opens_at=(NOW + HOUR).isoformat(), closes_at=(NOW + 2 * HOUR).isoformat())
     by_hand = await quiz_with(c)
     await act(c, by_hand["id"], "close")
@@ -173,8 +173,8 @@ async def test_only_an_open_quiz_can_be_started(shino_class, clock):     # noqa:
     await start(c, quiz["id"])
 
 
-async def test_a_game_is_not_taken_this_way(shino_class):
-    c = shino_class
+async def test_a_game_is_not_taken_this_way(test_class):
+    c = test_class
     quiz = await create(c, game(c))
     [question] = await insert(question_row(quiz["id"], approved=True))
     await act(c, quiz["id"], "publish")
@@ -186,8 +186,8 @@ async def test_a_game_is_not_taken_this_way(shino_class):
     assert await count(QuizAttempt) == 0
 
 
-async def test_nothing_works_before_the_start(shino_class):
-    c = shino_class
+async def test_nothing_works_before_the_start(test_class):
+    c = test_class
     quiz = await quiz_with(c)
     question = (await quiz_ids(quiz["id"]))[0]
     await read(c, quiz["id"], expect=404)
@@ -198,8 +198,8 @@ async def test_nothing_works_before_the_start(shino_class):
 
 # ── access (NFR-04) ──────────────────────────────────────────────────────────
 
-async def test_access(shino_class, users):
-    c = shino_class
+async def test_access(test_class, users):
+    c = test_class
     quiz, draft = await quiz_with(c), await create(c)
     other = await published_by_other(c)
     question = (await quiz_ids(quiz["id"]))[0]
@@ -222,8 +222,8 @@ async def test_access(shino_class, users):
     assert await count(QuizAttempt) == 1 and await answers() == []
 
 
-async def test_a_student_only_reaches_their_own_attempt(shino_class):
-    c = shino_class
+async def test_a_student_only_reaches_their_own_attempt(test_class):
+    c = test_class
     quiz = await quiz_with(c)
     question = ids(await start(c, quiz["id"]))[0]
     await start(c, quiz["id"], i=1)
@@ -234,8 +234,8 @@ async def test_a_student_only_reaches_their_own_attempt(shino_class):
     assert mine["status"] == "in_progress" and mine["questions"][0]["option_index"] == 1
 
 
-async def test_leaving_the_course_ends_access(shino_class):
-    c = shino_class
+async def test_leaving_the_course_ends_access(test_class):
+    c = test_class
     quiz = await quiz_with(c)
     question = ids(await start(c, quiz["id"]))[0]
     async with AsyncSessionLocal() as db:
@@ -248,8 +248,8 @@ async def test_leaving_the_course_ends_access(shino_class):
 # ── nothing hidden reaches a student (NFR-11) ────────────────────────────────
 
 @pytest.mark.parametrize("mode", ["quiz", "question"])
-async def test_no_response_carries_answers_or_sources(shino_class, clock, mode):     # noqa: F811
-    c = shino_class
+async def test_no_response_carries_answers_or_sources(test_class, clock, mode):     # noqa: F811
+    c = test_class
     quiz = await quiz_with(c, mcq=2, short=1, timer_mode=mode, timer_seconds=60, shuffle=True)
     seen = [await start(c, quiz["id"]), await start(c, quiz["id"], expect=200), await read(c, quiz["id"])]
     shown = seen[0]["questions"][0]
@@ -274,8 +274,8 @@ def test_the_student_schemas_have_no_hidden_fields():
 
 # ── autosave ─────────────────────────────────────────────────────────────────
 
-async def test_answers_are_saved_changed_and_cleared(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_answers_are_saved_changed_and_cleared(test_class, clock):     # noqa: F811
+    c = test_class
     quiz = await quiz_with(c, mcq=1, short=1)
     a, b = ids(await start(c, quiz["id"]))
     out = await choose(c, quiz["id"], a, 2)
@@ -296,8 +296,8 @@ async def test_answers_are_saved_changed_and_cleared(shino_class, clock):     # 
     assert (await save(c, quiz["id"], a, {}))["answered_count"] == 0      # nothing to clear
 
 
-async def test_saving_the_same_answer_again_changes_nothing(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_saving_the_same_answer_again_changes_nothing(test_class, clock):     # noqa: F811
+    c = test_class
     quiz = await quiz_with(c)
     question = ids(await start(c, quiz["id"]))[0]
     await choose(c, quiz["id"], question, 2)
@@ -312,16 +312,16 @@ async def test_saving_the_same_answer_again_changes_nothing(shino_class, clock):
     ("short", {"option_index": 0}), ("short", {"text": "x" * 2001}), ("short", {"text": "a\x00b"}),
     ("short", {"text": 5}), ("mcq", {"option_index": 1, "score": 1}),
 ])
-async def test_answers_are_validated(shino_class, kind, body):
-    c = shino_class
+async def test_answers_are_validated(test_class, kind, body):
+    c = test_class
     quiz = await quiz_with(c, mcq=1, short=1)
     a, b = ids(await start(c, quiz["id"]))
     await save(c, quiz["id"], a if kind == "mcq" else b, body, expect=422)
     assert await answers() == []
 
 
-async def test_a_question_of_another_quiz_is_404(shino_class):
-    c = shino_class
+async def test_a_question_of_another_quiz_is_404(test_class):
+    c = test_class
     quiz, other = await quiz_with(c), await quiz_with(c)
     await start(c, quiz["id"])
     await choose(c, quiz["id"], (await quiz_ids(other["id"]))[0], 0, expect=404)
@@ -331,8 +331,8 @@ async def test_a_question_of_another_quiz_is_404(shino_class):
     assert await answers() == []
 
 
-async def test_saving_two_answers_at_once(shino_class):
-    c = shino_class
+async def test_saving_two_answers_at_once(test_class):
+    c = test_class
     quiz = await quiz_with(c)
     question = ids(await start(c, quiz["id"]))[0]
 
@@ -347,8 +347,8 @@ async def test_saving_two_answers_at_once(shino_class):
 
 # ── submitting ───────────────────────────────────────────────────────────────
 
-async def test_submit_ends_the_attempt(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_submit_ends_the_attempt(test_class, clock):     # noqa: F811
+    c = test_class
     quiz = await quiz_with(c)
     question = ids(await start(c, quiz["id"]))[0]
     await choose(c, quiz["id"], question, 1)
@@ -366,8 +366,8 @@ async def test_submit_ends_the_attempt(shino_class, clock):     # noqa: F811
     assert (card["state"], card["attempt_status"]) == ("attempted", "submitted")
 
 
-async def test_concurrent_submits_submit_once(shino_class, monkeypatch):
-    c = shino_class
+async def test_concurrent_submits_submit_once(test_class, monkeypatch):
+    c = test_class
     quiz = await quiz_with(c)
     await start(c, quiz["id"])
     ticks = iter(range(1, 100))     # every look at the clock is later than the one before
@@ -384,9 +384,9 @@ async def test_concurrent_submits_submit_once(shino_class, monkeypatch):
     assert (saved.status, saved.auto_submitted) == ("submitted", False)
 
 
-async def test_an_answer_racing_the_submit_is_in_or_refused(shino_class):
+async def test_an_answer_racing_the_submit_is_in_or_refused(test_class):
     """Either the answer was saved before the submit, or it got 409: never saved after it."""
-    c = shino_class
+    c = test_class
     quiz = await quiz_with(c)
     for i in range(4):
         question = ids(await start(c, quiz["id"], i=i))[0]
@@ -399,9 +399,9 @@ async def test_an_answer_racing_the_submit_is_in_or_refused(shino_class):
         assert (await read(c, quiz["id"], i=i))["answered_count"] == done.json()["answered_count"]
 
 
-async def test_the_clock_is_read_after_waiting_for_the_attempt(shino_class, clock):     # noqa: F811
+async def test_the_clock_is_read_after_waiting_for_the_attempt(test_class, clock):     # noqa: F811
     """A request that waited for the row past the deadline is late."""
-    c = shino_class
+    c = test_class
     quiz = await quiz_with(c)
     question = ids(await start(c, quiz["id"]))[0]
     async with AsyncSessionLocal() as db:
@@ -417,8 +417,8 @@ async def test_the_clock_is_read_after_waiting_for_the_attempt(shino_class, cloc
 
 # ── whole-quiz timer (FR-608) ────────────────────────────────────────────────
 
-async def test_answers_count_until_just_before_the_end(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_answers_count_until_just_before_the_end(test_class, clock):     # noqa: F811
+    c = test_class
     quiz = await quiz_with(c)
     a, b, _ = ids(await start(c, quiz["id"]))
     clock.now = NOW + 10 * MINUTE - SEC
@@ -432,8 +432,8 @@ async def test_answers_count_until_just_before_the_end(shino_class, clock):     
 
 
 @pytest.mark.parametrize("touch", ["read", "start", "submit", "sweep", "close"])
-async def test_any_touch_after_the_end_submits_at_the_deadline(shino_class, clock, touch):     # noqa: F811
-    c = shino_class
+async def test_any_touch_after_the_end_submits_at_the_deadline(test_class, clock, touch):     # noqa: F811
+    c = test_class
     quiz = await quiz_with(c)
     await choose(c, quiz["id"], ids(await start(c, quiz["id"]))[0], 1)
     clock.now = NOW + HOUR
@@ -453,8 +453,8 @@ async def test_any_touch_after_the_end_submits_at_the_deadline(shino_class, cloc
 
 
 @pytest.mark.parametrize("mode", ["quiz", "question"])
-async def test_the_closing_time_ends_attempts_too(shino_class, clock, mode):     # noqa: F811
-    c = shino_class
+async def test_the_closing_time_ends_attempts_too(test_class, clock, mode):     # noqa: F811
+    c = test_class
     quiz = await quiz_with(c, timer_mode=mode, timer_seconds=600, closes_at=(NOW + 5 * MINUTE).isoformat())
     out = await start(c, quiz["id"])
     closes = (NOW + 5 * MINUTE).isoformat()
@@ -470,8 +470,8 @@ async def test_the_closing_time_ends_attempts_too(shino_class, clock, mode):    
 
 # ── closing by hand ──────────────────────────────────────────────────────────
 
-async def test_closing_the_quiz_submits_running_attempts(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_closing_the_quiz_submits_running_attempts(test_class, clock):     # noqa: F811
+    c = test_class
     quiz, untouched = await quiz_with(c), await quiz_with(c)
     question = ids(await start(c, quiz["id"]))[0]
     await start(c, untouched["id"])
@@ -489,9 +489,9 @@ async def test_closing_the_quiz_submits_running_attempts(shino_class, clock):   
     assert (await read(c, untouched["id"]))["status"] == "in_progress"
 
 
-async def test_closing_while_students_start(shino_class):
+async def test_closing_while_students_start(test_class):
     """No attempt is ever left running in a closed quiz."""
-    c = shino_class
+    c = test_class
     for _ in range(3):
         quiz = await quiz_with(c)
 
@@ -511,9 +511,9 @@ async def test_closing_while_students_start(shino_class):
         assert states == ["submitted"] * started.count(201)
 
 
-async def test_unpublishing_while_a_student_starts(shino_class):
+async def test_unpublishing_while_a_student_starts(test_class):
     """A quiz with an attempt stays published; an unpublished one has none."""
-    c = shino_class
+    c = test_class
     for _ in range(3):
         quiz = await quiz_with(c)
         async with c.client(c.student_user_ids[0], "student") as api, \
@@ -533,8 +533,8 @@ async def per_question(c, n=3, **over):
     return quiz["id"], await quiz_ids(quiz["id"])
 
 
-async def test_one_question_at_a_time(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_one_question_at_a_time(test_class, clock):     # noqa: F811
+    c = test_class
     qid, (a, b, d) = await per_question(c)
     out = await start(c, qid)
     assert (ids(out), out["current_number"], out["question_count"]) == ([a], 1, 3)
@@ -550,8 +550,8 @@ async def test_one_question_at_a_time(shino_class, clock):     # noqa: F811
     assert [(x.question_id, x.option_index) for x in await answers()] == [(a, 1)]
 
 
-async def test_moving_on_early_gives_no_time_away(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_moving_on_early_gives_no_time_away(test_class, clock):     # noqa: F811
+    c = test_class
     qid, (a, b, d) = await per_question(c)
     await start(c, qid)
     clock.now = NOW + 20 * SEC
@@ -566,8 +566,8 @@ async def test_moving_on_early_gives_no_time_away(shino_class, clock):     # noq
     assert (out["status"], out["auto_submitted"], out["submitted_at"]) == ("submitted", False, clock.now.isoformat())
 
 
-async def test_a_repeated_next_skips_nothing(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_a_repeated_next_skips_nothing(test_class, clock):     # noqa: F811
+    c = test_class
     qid, (a, b, d) = await per_question(c)
     await start(c, qid)
     assert ids(await next_(c, qid, a)) == [b]
@@ -587,8 +587,8 @@ async def test_a_repeated_next_skips_nothing(shino_class, clock):     # noqa: F8
     assert [(r.status_code, r.json()["current_number"]) for r in got] == [(200, 2)] * 4
 
 
-async def test_the_attempt_moves_on_when_a_questions_time_is_up(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_the_attempt_moves_on_when_a_questions_time_is_up(test_class, clock):     # noqa: F811
+    c = test_class
     qid, (a, b, d) = await per_question(c)
     await start(c, qid)
     clock.now = NOW + MINUTE - SEC
@@ -604,8 +604,8 @@ async def test_the_attempt_moves_on_when_a_questions_time_is_up(shino_class, clo
     assert [x.option_index for x in await answers()] == [1]
 
 
-async def test_being_away_costs_the_questions_that_ran_out(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_being_away_costs_the_questions_that_ran_out(test_class, clock):     # noqa: F811
+    c = test_class
     qid, (a, b, d) = await per_question(c)
     await start(c, qid)
     clock.now = NOW + 150 * SEC
@@ -620,8 +620,8 @@ async def test_being_away_costs_the_questions_that_ran_out(shino_class, clock): 
     assert out["submitted_at"] == (NOW + 3 * MINUTE).isoformat() and out["answered_count"] == 1
 
 
-async def test_the_sweep_ends_a_per_question_attempt(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_the_sweep_ends_a_per_question_attempt(test_class, clock):     # noqa: F811
+    c = test_class
     qid, (a, _b, _d) = await per_question(c)
     await start(c, qid)
     clock.now = NOW + 10 * SEC
@@ -634,8 +634,8 @@ async def test_the_sweep_ends_a_per_question_attempt(shino_class, clock):     # 
     assert (saved.status, saved.submitted_at, saved.auto_submitted) == ("submitted", NOW + 130 * SEC, True)
 
 
-async def test_submitting_early_with_questions_left(shino_class):
-    c = shino_class
+async def test_submitting_early_with_questions_left(test_class):
+    c = test_class
     qid, (a, b, _d) = await per_question(c)
     await start(c, qid)
     await choose(c, qid, a, 1)
@@ -645,8 +645,8 @@ async def test_submitting_early_with_questions_left(shino_class):
     await choose(c, qid, b, 1, expect=409)
 
 
-async def test_next_is_only_for_per_question_timers(shino_class):
-    c = shino_class
+async def test_next_is_only_for_per_question_timers(test_class):
+    c = test_class
     quiz = await quiz_with(c)
     out = await start(c, quiz["id"])
     await next_(c, quiz["id"], ids(out)[0], expect=409)
@@ -661,8 +661,8 @@ def orders(out):
     return [(q["id"], [o["index"] for o in q["options"]]) for q in out["questions"]]
 
 
-async def test_shuffle_is_the_students_own_and_stable(shino_class, monkeypatch, clock):     # noqa: F811
-    c = shino_class
+async def test_shuffle_is_the_students_own_and_stable(test_class, monkeypatch, clock):     # noqa: F811
+    c = test_class
     monkeypatch.setattr(quiz_attempts, "_random", random.Random(7))
     quiz = await quiz_with(c, mcq=6, shuffle=True)
     stored = await quiz_ids(quiz["id"])
@@ -680,14 +680,14 @@ async def test_shuffle_is_the_students_own_and_stable(shino_class, monkeypatch, 
     assert [(x.question_id, x.option_index) for x in await answers()] == [(target, 2)]
 
 
-async def test_no_shuffle_keeps_the_lecturers_order(shino_class):
-    c = shino_class
+async def test_no_shuffle_keeps_the_lecturers_order(test_class):
+    c = test_class
     quiz = await quiz_with(c, mcq=6)
     assert orders(await start(c, quiz["id"])) == [(i, [0, 1, 2, 3]) for i in await quiz_ids(quiz["id"])]
 
 
-async def test_a_shuffled_per_question_quiz_follows_its_own_order(shino_class, monkeypatch):
-    c = shino_class
+async def test_a_shuffled_per_question_quiz_follows_its_own_order(test_class, monkeypatch):
+    c = test_class
     monkeypatch.setattr(quiz_attempts, "_random", random.Random(3))
     qid, stored = await per_question(c, n=5, shuffle=True)
     out, seen = await start(c, qid), []
@@ -714,8 +714,8 @@ def test_options_that_refer_to_each_other_keep_their_order(monkeypatch, options,
 
 # ── sweep ────────────────────────────────────────────────────────────────────
 
-async def test_the_sweep_submits_only_what_is_over(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_the_sweep_submits_only_what_is_over(test_class, clock):     # noqa: F811
+    c = test_class
     early = await quiz_with(c, timer_seconds=60)
     late = await quiz_with(c, timer_seconds=600)
     live = await create(c, game(c))
@@ -737,8 +737,8 @@ async def test_the_sweep_submits_only_what_is_over(shino_class, clock):     # no
     assert (await row(live["id"], c.student_ids[0])).status == "in_progress"
 
 
-async def test_the_sweep_doesnt_wait_for_a_student(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_the_sweep_doesnt_wait_for_a_student(test_class, clock):     # noqa: F811
+    c = test_class
     quiz = await quiz_with(c)
     await start(c, quiz["id"])
     await start(c, quiz["id"], i=1)
@@ -750,9 +750,9 @@ async def test_the_sweep_doesnt_wait_for_a_student(shino_class, clock):     # no
     assert await quiz_timer.sweep() == 1
 
 
-async def test_a_submitted_attempt_stays_out_of_reach_of_a_status_change(shino_class, clock):     # noqa: F811
+async def test_a_submitted_attempt_stays_out_of_reach_of_a_status_change(test_class, clock):     # noqa: F811
     """A quiz closed and (wrongly) set back to published doesn't reopen its attempts."""
-    c = shino_class
+    c = test_class
     quiz = await quiz_with(c)
     question = ids(await start(c, quiz["id"]))[0]
     await act(c, quiz["id"], "close")
