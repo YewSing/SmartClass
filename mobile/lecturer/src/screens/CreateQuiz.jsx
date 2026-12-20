@@ -677,9 +677,9 @@ const styles = StyleSheet.create({
   buildRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   buildBtn: {
     flexGrow: 1, flexBasis: 140, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-    paddingVertical: 12, borderRadius: 10, borderWidth: 1,
+    paddingVertical: 12, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1,
   },
-  buildText: { fontSize: 13, fontWeight: '700' },
+  buildText: { fontSize: 13, fontWeight: '700', flexShrink: 1, textAlign: 'center' },
   counter: { fontSize: 11, color: C.textHint, fontWeight: '600' },
   note: { backgroundColor: C.blueLt, borderRadius: 8, padding: 10, marginBottom: 10 },
   undo: { flexDirection: 'row', alignItems: 'center', gap: 8 },
