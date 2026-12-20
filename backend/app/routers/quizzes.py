@@ -185,10 +185,16 @@ async def regenerate_question(quiz_id: int, question_id: int, body: QuestionRege
 @router.post("/{quiz_id}/refine", response_model=QuizDetailOut)
 async def refine_quiz(quiz_id: int, body: QuizRefineIn, db: AsyncSession = Depends(get_db),
                       actor: User = Depends(_lecturer)):
-    """The AI changes, adds or removes questions as the prompt asks; the others stay as they are. What it
-    writes is unapproved. Errors as for a draft, and 409 when the draft was changed meanwhile."""
+    """The AI changes, adds or removes questions as the prompt asks (with `mode` "add" it only adds); the
+    others stay as they are. What it writes is unapproved. Errors as for a draft, and 409 when the draft was changed meanwhile."""
     with _llm_errors("usable changes. Try again, ask for fewer changes, or edit the questions by hand."):
         return await refine.refine(db, actor, quiz_id, body)
+
+
+@router.post("/{quiz_id}/ai-undo", response_model=QuizDetailOut)
+async def undo_ai_change(quiz_id: int, db: AsyncSession = Depends(get_db), actor: User = Depends(_lecturer)):
+    """Take back the last AI change (regenerate or refine): `can_undo_ai` says whether it can be, else 409."""
+    return await refine.undo(db, actor, quiz_id)
 
 
 # ── short-answer scores (FR-615). Graded quizzes only (409) ──────────

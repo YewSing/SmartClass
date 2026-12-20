@@ -1,7 +1,8 @@
 // Create quiz (Module 6, FR-601–FR-606), on one page.
 // One page, top to bottom:
 //   Build questions  — "Draft with AI" (a sheet: class, materials synced from Moodle, the lecturer's
-//                       message and a level; once there are questions it asks the AI to change the draft)
+//                       message and a level; once there are questions it asks the AI to add to or change the draft,
+//                       and the last AI change can be undone)
 //                       and "Add question manually", side by side in their own colours.
 //   Review questions — every question with coloured Approve / Edit / Regenerate / move / Delete buttons.
 //   Quiz details     — title, type, timer, open and close (calendar picker), shuffle, what students see.
@@ -21,12 +22,16 @@ import { ActionPill, DateTimeField, NumberField, QuizSection, kit } from '../com
 import { useLecturer } from '../context/LecturerContext'
 import * as api from '../services/api'
 import {
-  detailsForm, detailsPatch, finishHint, moveId, originLabel, perQuestion, publishPlan, sourceLabel,
+  changeSummary, detailsForm, detailsPatch, finishHint, moveId, originLabel, perQuestion, publishPlan, sourceLabel,
   PROMPT_EXAMPLE, PROMPT_MAX, TIMER_LIMITS,
 } from '../services/quiz'
 import { C } from '../interactionTheme'
 
 const LEVELS = ['beginner', 'intermediate', 'advanced']
+const AI_MODES = [
+  { key: 'add', label: 'Add questions', hint: 'Your current questions stay as they are. For example “2 MCQ on test oracles”.' },
+  { key: 'change', label: 'Change existing', hint: 'The AI may rewrite or remove questions. For example “make question 3 harder”.' },
+]
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1)
 
 function QuestionCard({ q, n, total, busy, confirming, onApprove, onEdit, onRegenerate, onMove, onDelete }) {
@@ -135,6 +140,8 @@ export default function CreateQuiz({ navigation, route }) {
   const [chosen, setChosen] = useState([])
   const [prompt, setPrompt] = useState('')
   const [level, setLevel] = useState('beginner')
+  const [aiMode, setAiMode] = useState('add')
+  const [aiDone, setAiDone] = useState(null)        // what the last AI change did, e.g. "2 added"
   const [aiError, setAiError] = useState(null)
   const [syncing, setSyncing] = useState(false)
   const createdHere = useRef(false)                 // a new quiz, stored only because it got questions
@@ -220,6 +227,7 @@ export default function CreateQuiz({ navigation, route }) {
   const openAi = () => {
     setAiError(null)
     setChosen([])
+    setAiMode('add')
     const id = quiz?.course_id ?? courseId
     if (id != null) loadMaterials(id)
     setSheet({ kind: 'ai' })
@@ -247,14 +255,21 @@ export default function CreateQuiz({ navigation, route }) {
 
   const refine = async () => {
     const text = prompt.trim()
-    if (!text) { setAiError('Say what to change, e.g. "make question 3 harder".'); return }
+    if (!text) { setAiError('Write what the AI should do, like the example above.'); return }
     setAiError(null)
     try {
-      await run('ai', () => api.refineQuiz(quiz.id, text, chosen), { done: 'Draft updated', quiet: true })
+      await aiChange('ai', () => api.refineQuiz(quiz.id, text, aiMode, chosen), 'Draft updated')
       setPrompt(''); setSheet(null)
     } catch (e) {
       setAiError(e.message ?? 'The AI could not change the draft')
     }
+  }
+
+  // An AI change to the questions, with what it did for the Undo line
+  const aiChange = async (key, call, done) => {
+    const next = await run(key, call, { done, quiet: true })
+    setAiDone(changeSummary(quiz.questions, next.questions))
+    return next
   }
 
   const sync = async () => {
@@ -415,6 +430,13 @@ export default function CreateQuiz({ navigation, route }) {
               </Text>
             </View>
           ) : null}
+          {quiz?.can_undo_ai ? (
+            <View style={[styles.note, styles.undo]} testID="quiz-ai-done">
+              <Text style={[styles.noteText, styles.flex1]}>Last AI change{aiDone ? `: ${aiDone}` : ''}</Text>
+              <ActionPill tone="blue" icon="arrow-undo-outline" label="Undo" disabled={working} testID="quiz-ai-undo"
+                onPress={() => act('undo', () => api.undoQuizAi(quiz.id), { done: 'AI change undone' })} />
+            </View>
+          ) : null}
           {busy === 'ai' ? <ActivityIndicator color={C.primary} style={styles.spin} /> : null}
           {questions.length ? (
             unapproved.length ? (
@@ -530,7 +552,16 @@ export default function CreateQuiz({ navigation, route }) {
         testID="quiz-ai-sheet">
         {quiz ? (
           <>
-            <Text style={kit.hint}>For example “make question 3 harder” or “add two questions on test oracles”.</Text>
+            <View style={kit.pills} accessibilityRole="radiogroup">
+              {AI_MODES.map(m => (
+                <TouchableOpacity key={m.key} style={[kit.pill, aiMode === m.key && kit.pillOn]} onPress={() => setAiMode(m.key)}
+                  disabled={busy === 'ai'} accessibilityRole="radio" accessibilityState={{ checked: aiMode === m.key }}
+                  aria-checked={aiMode === m.key} testID={`quiz-ai-mode-${m.key}`}>
+                  <Text style={[kit.pillText, aiMode === m.key && kit.pillTextOn]}>{m.label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            <Text style={kit.hint} testID="quiz-ai-mode-hint">{AI_MODES.find(m => m.key === aiMode).hint}</Text>
             <Text style={kit.subLabel}>Materials (optional)</Text>
             {materials == null ? <ActivityIndicator color={C.primary} style={styles.spin} /> : materials.length ? (
               <>
@@ -550,14 +581,14 @@ export default function CreateQuiz({ navigation, route }) {
                 </View>
               </>
             ) : <Text style={kit.hint}>No indexed materials in this course yet.</Text>}
-            <Text style={kit.subLabel}>What to change</Text>
+            <Text style={kit.subLabel}>{aiMode === 'add' ? 'What to add' : 'What to change'}</Text>
             <TextInput style={[kit.input, styles.multi]} multiline value={prompt} onChangeText={setPrompt} maxLength={PROMPT_MAX}
               editable={busy !== 'ai'} testID="quiz-refine-input" textAlignVertical="top" />
             {aiError ? <Text style={styles.error} testID="quiz-refine-error">{aiError}</Text> : null}
             <TouchableOpacity style={[kit.btn, kit.btnPrimary, busy === 'ai' && styles.dim]} onPress={refine} disabled={busy === 'ai'}
               testID="quiz-refine-go">
               {busy === 'ai' ? <ActivityIndicator size="small" color="#fff" /> : <Ionicons name="sparkles" size={16} color="#fff" />}
-              <Text style={kit.btnPrimaryText}>{busy === 'ai' ? 'Changing…' : 'Change with AI'}</Text>
+              <Text style={kit.btnPrimaryText}>{busy === 'ai' ? 'Working…' : aiMode === 'add' ? 'Add with AI' : 'Change with AI'}</Text>
             </TouchableOpacity>
           </>
         ) : (
@@ -629,8 +660,8 @@ export default function CreateQuiz({ navigation, route }) {
           ? run('edit', () => api.editQuizQuestion(quiz.id, sheet.question.id, body), { done: 'Question saved', quiet: true })
           : run('add', async () => api.addQuizQuestion((await ensureQuiz()).id, body), { done: 'Question added', quiet: true })} />
       <RegenerateSheet visible={sheet?.kind === 'regenerate'} question={sheet?.question} onClose={() => setSheet(null)}
-        onRegenerate={(instruction) => run('regenerate',
-          () => api.regenerateQuizQuestion(quiz.id, sheet.question.id, instruction), { done: 'New question written', quiet: true })} />
+        onRegenerate={(instruction) => aiChange('regenerate',
+          () => api.regenerateQuizQuestion(quiz.id, sheet.question.id, instruction), 'New question written')} />
     </View>
   )
 }
@@ -646,11 +677,12 @@ const styles = StyleSheet.create({
   buildRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   buildBtn: {
     flexGrow: 1, flexBasis: 140, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-    paddingVertical: 12, borderRadius: 10, borderWidth: 1,
+    paddingVertical: 12, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1,
   },
-  buildText: { fontSize: 13, fontWeight: '700' },
+  buildText: { fontSize: 13, fontWeight: '700', flexShrink: 1, textAlign: 'center' },
   counter: { fontSize: 11, color: C.textHint, fontWeight: '600' },
   note: { backgroundColor: C.blueLt, borderRadius: 8, padding: 10, marginBottom: 10 },
+  undo: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   noteText: { fontSize: 12, color: C.blueDk, lineHeight: 18 },
   approveAll: { flexDirection: 'row', justifyContent: 'flex-end', marginBottom: 8 },
   empty: { alignItems: 'center', paddingVertical: 24, gap: 8 },

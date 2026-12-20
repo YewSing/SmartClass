@@ -1,0 +1,13 @@
+{
+  "name": "refine_add_malay",
+  "calls": [
+    {
+      "prompt_sha256": "dbee28cf015d420144d79fb0ba16a1d24a880f8bdb6756969edca5ac638339fb",
+      "raw": "{\"questions\": [], \"topics\": [\"branch coverage\"], \"sections\": [], \"only_material\": null}"
+    },
+    {
+      "prompt_sha256": "7f4e7fe0589ed7415d852aa9d19367e387f3f36eec58552515ef9372be5419c9",
+      "raw": "{\"changes\": [{\"action\": \"add\", \"question\": {\"type\": \"mcq\", \"text\": \"What does branch coverage ensure in a test suite?\", \"options\": [\"Every possible outcome of each decision is executed\", \"All statements are executed\", \"All loops run at least once\", \"All functions are called\"], \"answer\": 0, \"answer_text\": \"Every possible outcome of each decision is executed\", \"topic\": \"Branch coverage\", \"origin\": \"from_material\", \"source\": 1, \"explanation\": \"Branch coverage requires that both the true and false outcomes of each decision are exercised, guaranteeing each branch is taken at least once.\"}}, {\"action\": \"add\", \"question\": {\"type\": \"mcq\", \"text\": \"Which statement about branch coverage is true?\", \"options\": [\"Achieving branch coverage also guarantees condition coverage\", \"Branch coverage is weaker than statement coverage\", \"Branch coverage requires testing both true and false outcomes of each decision\", \"Branch coverage ignores if statements without else\"], \"answer\": 2, \"answer_text\": \"Branch coverage requires testing both true and false outcomes of each decision\", \"topic\": \"Branch coverage\", \"origin\": \"from_material\", \"source\": 1, \"explanation\": \"Branch coverage mandates that each decision in the program is exercised with both its true and false results.\"}}]}"
+    }
+  ]
+}

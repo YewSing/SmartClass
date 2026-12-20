@@ -2,11 +2,11 @@
   "name": "refine_not_covered",
   "calls": [
     {
-      "prompt_sha256": "bd76486a04fb2ce1da370a4a94aa95d78fff8ba895128243ad1bd376637fd75e",
+      "prompt_sha256": "e018b1630b502ae61b5f9c3feb7592c669dccde47a8a0c8793a3001dd7da4011",
       "raw": "{\"questions\": [], \"topics\": [\"photosynthesis\"], \"sections\": [], \"only_material\": null}"
     },
     {
-      "prompt_sha256": "b6f5459056a4d748afa5176f212194ecbd5e90f440e252716ddd508a1e2d6423",
+      "prompt_sha256": "e1b7dc5f641f851b74b8f97afedf008958e5284855019053bee54eceeba50702",
       "raw": "{\"changes\": []}"
     }
   ]

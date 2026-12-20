@@ -255,7 +255,7 @@ Use case IDs follow the module: UC-2xx = Module 2, UC-5xx = Module 5, and so on.
 
 **Alternative Flows:**
 - *Prompt has no quiz details:* settings are left at defaults for the lecturer to fill in.
-- *Further prompt:* the lecturer refines the draft, for example "make question 3 harder" (FR-604).
+- *Further prompt:* the lecturer chooses "Add questions" (the current ones stay as they are) or "Change existing", and writes a prompt, for example "make question 3 harder". The last AI change can be undone (FR-604).
 
 **Exception Flows:**
 - *LLM fails or times out:* a clear error is shown and the lecturer can add questions manually (NFR-39).

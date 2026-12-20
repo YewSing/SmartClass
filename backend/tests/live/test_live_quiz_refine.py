@@ -9,6 +9,7 @@ from fastapi import HTTPException
 from app.models.quiz import Quiz
 from app.schemas.quiz import AiScope
 from app.services import quiz_store
+from app.services.quiz import draft
 from tests import quiz_refine_cases as cases
 
 pytestmark = [pytest.mark.db, pytest.mark.live]
@@ -24,6 +25,27 @@ async def test_refine_replaces_removes_and_adds_only_what_is_asked(synthetic_kb,
     shino_llm.use("refine_changes")
     quiz = await cases.make_quiz(db_session, users, synthetic_kb)
     cases.check_harder(quiz, await cases.run_refine(db_session, users, quiz, cases.HARDER))
+
+
+@pytest.mark.parametrize("name", cases.ADD)
+async def test_the_add_mode_only_adds_in_any_language(synthetic_kb, users, db_session, shino_llm, name):
+    shino_llm.use(name)
+    quiz = await cases.make_quiz(db_session, users, synthetic_kb)
+    after = await cases.run_refine(db_session, users, quiz, cases.ADD[name], "add")
+    cases.check_added(quiz, after)
+    if name == "refine_add_chinese":
+        assert all(any("\u4e00" <= ch <= "\u9fff" for ch in q.text) for q in after.questions[3:])
+
+
+async def test_a_request_that_does_not_say_to_replace_adds_questions(synthetic_kb, users, db_session, shino_llm):
+    shino_llm.use("refine_vague")
+    quiz = await cases.make_quiz(db_session, users, synthetic_kb)
+    cases.check_added(quiz, await cases.run_refine(db_session, users, quiz, cases.ADD["refine_add_english"]))
+
+
+async def test_search_words_are_english_for_a_chinese_request(shino_llm):
+    shino_llm.use("draft_plan_chinese")
+    cases.check_chinese_plan(await draft.read_plan(cases.CHINESE_DRAFT))
 
 
 async def test_refine_with_only_the_material(synthetic_kb, users, db_session, shino_llm):

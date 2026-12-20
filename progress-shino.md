@@ -702,3 +702,13 @@ Tests: lecturer unit 95/95; Playwright dashboard, live-session, desktop pass. NO
 - Interface changes: event `quick_question.started`; `GET /open/{student|lecturer}?to=`; settings `LECTURER_WEB_URL` (new) and `EMAIL_LINK_BASE_URL` (now this API's address, no longer a web app's); both apps have a URL scheme in `app.json`, so **the development builds must be built again**. No schema change.
 - Tests: new `test_open_link.py`, `appLinks.test.js` (both apps) and a Playwright test of an email link (notifications.spec.js 4 passed). Full backend run without live and moodle: 2005 passed; app unit tests 196 lecturer, 194 student.
 - Next: on an Android phone with a new build, close the app and tap a push and an email link. `backend/.env.example` does not have the note about the two settings yet (README has it).
+
+### Test scripts for the report's test cases — 2026-12-17
+- Changed (tests only, Shino's request): `backend/tests/cases/` has one test for each test case of the report's Chapter 7, named by its ID: 76 unit tests (`test_unit_m*.py`, `test_utc_...`) and 96 integration tests through the API (`test_integration_m*.py`, `test_itc_...`). They use the helpers of the existing tests.
+- Tests: `python -m pytest tests/cases` 173 passed (one test case runs with two inputs). Replacing six functions with wrong versions made the matching tests fail.
+
+### Adding to or changing a draft with AI, undo, and prompts in any language — 2026-12-20
+- Changed (Shino's request): once a quiz has questions, the AI sheet asks "Add questions" (default: the server refuses any change to the others) or "Change existing". The last AI change (also a regenerated question) can be undone until the lecturer changes the questions by hand. Prompts and questions may be in any language; the words the materials are searched with are always English, because the embedding model only knows English.
+- Interface/schema changes: `POST /lecturer/quizzes/{id}/refine` takes `mode` (`change` by default, or `add`); new `POST /lecturer/quizzes/{id}/ai-undo`; `QuizDetailOut.can_undo_ai`; migration `d2e3f4a5b6c8` adds `m6_quizzes.ai_undo`. `docs/interfaces.md` and UC-601 updated.
+- Tests: new cases in `test_quiz_refine.py`, `test_quiz_fake.py`, `quiz.test.js`, live cases in English, Chinese and Malay; the quiz LLM recordings are new. Playwright `quiz-authoring.spec.js` 2 passed. `check.sh` passes: 2199 backend tests, both apps, 20 live M6 tests. Report test cases UTC-06-31 and ITC-06-33 to 35 are in `tests/cases/`.
+- Next: run `alembic upgrade head` after pulling. The ERD source has `ai_undo`; its image export is still the old one. A Malay instruction for regenerating one question is searched as written (only other scripts are translated first).

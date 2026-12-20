@@ -2,11 +2,11 @@
   "name": "refine_settings",
   "calls": [
     {
-      "prompt_sha256": "80a29fea86ac7522a581125dbec9d36c2b1048f97a19798b01beba58f273aa90",
+      "prompt_sha256": "06f2c461d309ee2cd59e9dbf14534c90499912575f8f5c111d2e0dceae742bbd",
       "raw": "{\"questions\": [], \"topics\": [], \"sections\": [], \"only_material\": null}"
     },
     {
-      "prompt_sha256": "5dd573fca6029f34e0d779a793187789cfcfb59ff1f021e0ed2e98ba7db3c653",
+      "prompt_sha256": "b8fbeb82259b582661f9de64fd13815c82fab5d7706c63f10149dae559fed7e5",
       "raw": "{\"changes\": []}"
     }
   ]

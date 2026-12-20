@@ -200,6 +200,7 @@ def every_call(c, qid, question_id):
         "regenerate": lambda expect, **kw: call(c, "POST", f"{URL}/{qid}/questions/{question_id}/regenerate",
                                                 expect, json={}, **kw),
         "refine": lambda expect, **kw: call(c, "POST", f"{URL}/{qid}/refine", expect, json={"prompt": "x"}, **kw),
+        "undo": lambda expect, **kw: call(c, "POST", f"{URL}/{qid}/ai-undo", expect, **kw),
     }
 
 
