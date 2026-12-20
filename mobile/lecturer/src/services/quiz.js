@@ -261,6 +261,19 @@ export function detailsPatch(form, quiz) {
   return settingsPatch({ ...form, timer_mode: game ? 'question' : 'quiz', timer_seconds: String(game ? n : n * 60) }, quiz)
 }
 
+// What the AI did to the draft's questions, e.g. "2 added, 1 changed"
+export function changeSummary(before, after) {
+  const content = ({ position, approved, ...rest }) => JSON.stringify(rest)
+  const old = new Map(before.map(q => [q.id, content(q)]))
+  const kept = after.filter(q => old.has(q.id))
+  const counts = [
+    [after.length - kept.length, 'added'],
+    [kept.filter(q => old.get(q.id) !== content(q)).length, 'changed'],
+    [before.length - kept.length, 'removed'],
+  ]
+  return counts.filter(([n]) => n).map(([n, what]) => `${n} ${what}`).join(', ') || 'Nothing changed'
+}
+
 // Publishing to the chosen courses: the quiz itself goes to its own course when that is chosen; every
 // other chosen course gets a copy. With its own course left out, the draft is removed afterwards.
 export function publishPlan(ownCourseId, targets) {

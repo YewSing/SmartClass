@@ -121,11 +121,13 @@ def refine_plan(messages: list[dict]) -> dict:
 def changes(messages: list[dict]) -> dict:
     request = _request(messages)
     current = _current(messages)
+    add_only = 'chose "Add questions"' in messages[0]["content"]
     out: list[dict] = [{"action": "replace", "number": n,
                         "question": _question(current[n - 1]["type"], topic=current[n - 1].get("topic") or "Course basics")}
-                       for n in _named(request, len(current))]
-    if re.search(r"\badd\b", request.casefold()):
-        out.append({"action": "add", "question": _question("mcq")})
+                       for n in _named(request, len(current)) if not add_only]
+    number = re.search(r"\b(\d+) (?:more )?(?:mcq|questions?)\b", request.casefold())
+    more = int(number.group(1)) if number else int(bool(re.search(r"\badd\b", request.casefold())))
+    out += [{"action": "add", "question": _question("mcq")} for _ in range(more)]
     return {"changes": out}
 
 

@@ -1,0 +1,13 @@
+{
+  "name": "refine_vague",
+  "calls": [
+    {
+      "prompt_sha256": "8227f023b8d8a6f089c8105333825d3d68111bcd7253bc4b0f07ada3fbed9f32",
+      "raw": "{\"questions\": [], \"topics\": [\"branch coverage\"], \"sections\": [], \"only_material\": null}"
+    },
+    {
+      "prompt_sha256": "43588edc28526299818704d02911ac350c14858a17c1b13b4a1e3215fb81e3d8",
+      "raw": "{\"changes\": [{\"action\": \"add\", \"question\": {\"type\": \"mcq\", \"text\": \"Which of the following best describes branch coverage?\", \"options\": [\"Ensuring each statement is executed at least once\", \"Ensuring each decision takes both true and false outcomes\", \"Ensuring each variable is assigned a value\", \"Ensuring each function is called\"], \"answer\": 1, \"answer_text\": \"Ensuring each decision takes both true and false outcomes\", \"topic\": \"Branch coverage\", \"origin\": \"from_material\", \"source\": 1, \"explanation\": \"Branch coverage requires that every decision in the program be exercised with both true and false outcomes.\"}}, {\"action\": \"add\", \"question\": {\"type\": \"mcq\", \"text\": \"What is the relationship between branch coverage and statement coverage?\", \"options\": [\"Branch coverage is weaker than statement coverage\", \"Branch coverage guarantees statement coverage\", \"Statement coverage guarantees branch coverage\", \"They are unrelated\"], \"answer\": 1, \"answer_text\": \"Branch coverage guarantees statement coverage\", \"topic\": \"Branch coverage\", \"origin\": \"from_material\", \"source\": 1, \"explanation\": \"Achieving full branch coverage also executes every statement, so it subsumes statement coverage.\"}}]}"
+    }
+  ]
+}

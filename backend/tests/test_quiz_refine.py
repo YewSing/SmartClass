@@ -24,6 +24,7 @@ from tests.test_quiz_crud import URL, attempt_row, call, get, insert
 from tests.test_quiz_draft import FakeSearch, ScriptedLLM, mcq, passage, plan, questions, short
 from tests.test_quiz_questions import approve, edit, ids, quiz_with, remove
 from tests.test_quiz_questions import mcq as stored
+from tests.quiz_draft_cases import NOW
 
 
 @pytest.fixture
@@ -69,8 +70,12 @@ async def regenerate(c, quiz, number, expect=200, **body):
     return await call(c, "POST", url, expect, json=body)
 
 
-async def refine_(c, quiz, expect=200, prompt="Make question 1 harder", **kw):
-    return await call(c, "POST", f"{URL}/{quiz['id']}/refine", expect, json={"prompt": prompt}, **kw)
+async def refine_(c, quiz, expect=200, prompt="Make question 1 harder", **body):
+    return await call(c, "POST", f"{URL}/{quiz['id']}/refine", expect, json={"prompt": prompt, **body})
+
+
+async def undo(c, quiz, expect=200):
+    return await call(c, "POST", f"{URL}/{quiz['id']}/ai-undo", expect)
 
 
 async def set_scope(quiz, **scope):
@@ -283,6 +288,133 @@ async def test_a_draft_remembers_its_scope(shino_class, script, search):
                       json={"course_id": c.course_id, "prompt": "Quiz", "material_ids": [2]})
     assert await scope_of(quiz) == {"only_material": True, "material_ids": [2], "sections": ["week 5"]}
     assert await scope_of(await quiz_with(c)) is None           # written by hand: no limit
+
+
+# ── only adding questions ────────────────────────────────────────────────────
+
+@pytest.mark.db
+async def test_the_add_mode_never_touches_the_questions_there_are(shino_class, script, search):
+    c = shino_class
+    quiz = await approved_quiz(c)
+    search(passage(1))
+    for bad in ([replace(1, mcq("X?"))], [drop(2)], [new(mcq("X?")), drop(3)]):
+        fake = script(about(), changes(*bad), changes(*bad))
+        await refine_(c, quiz, expect=502, prompt="Give me 2 MCQ", mode="add")
+        assert "only wants new questions" in fake.calls[2][-1]["content"]
+        assert await get(c, quiz["id"]) == quiz
+
+    fake = script(about(), changes(replace(1, mcq("X?"))), changes(new(mcq("X?"))))
+    after = await refine_(c, quiz, prompt="Give me 1 MCQ", mode="add")
+    assert after["questions"][:3] == quiz["questions"] and texts(after)[3:] == ["X?"]
+    assert 'only "action" allowed is "add"' in fake.calls[1][0]["content"]
+
+
+@pytest.mark.db
+async def test_the_add_mode_says_where_to_change_questions(shino_class, script, search):
+    c = shino_class
+    quiz = await approved_quiz(c)
+    search(passage(1))
+    script(about(1), changes())
+    detail = (await refine_(c, quiz, expect=422, mode="add"))["detail"]
+    assert "nothing to add" in detail and "Change existing" in detail
+    await refine_(c, quiz, expect=422, mode="replace")
+
+
+# ── undo ─────────────────────────────────────────────────────────────────────
+
+@pytest.mark.db
+async def test_undo_brings_the_draft_back(shino_class, script, search):
+    c = shino_class
+    quiz = await approved_quiz(c)
+    assert quiz["can_undo_ai"] is False
+    await set_scope(quiz, sections=["Week 5"])
+    script(about(2, 1, only_material=False), changes(drop(1), replace(2, mcq("B harder?")), new(short("Added?"))))
+    search(passage(1))
+    after = await refine_(c, quiz, material_ids=[1])
+    assert after["can_undo_ai"] is True and (await scope_of(quiz))["material_ids"] == [1]
+
+    back = await undo(c, quiz)
+    assert back["questions"] == quiz["questions"] and back["can_undo_ai"] is False
+    assert await scope_of(quiz) == {"only_material": False, "material_ids": None, "sections": ["Week 5"]}
+    assert await get(c, quiz["id"]) == back
+    assert "no AI change to undo" in (await undo(c, quiz, expect=409))["detail"]
+    # the draft works as before: a question added now gets its own id and place
+    script(about(), changes(new(mcq("X?"))))
+    assert texts(await refine_(c, quiz, mode="add")) == ["A?", "B?", "C?", "X?"]
+
+
+@pytest.mark.db
+async def test_undo_takes_back_the_last_ai_change_only(shino_class, script, search):
+    c = shino_class
+    quiz = await approved_quiz(c)
+    search(passage(1))
+    script(questions(mcq("B2?")), questions(mcq("C2?")))
+    await regenerate(c, quiz, 2)
+    await regenerate(c, quiz, 3)
+    back = await undo(c, quiz)
+    assert texts(back) == ["A?", "B2?", "C?"] and [q["approved"] for q in back["questions"]] == [True, False, True]
+    await undo(c, quiz, expect=409)
+
+
+@pytest.mark.db
+async def test_undo_keeps_approvals_given_after_the_ai_change(shino_class, script, search):
+    c = shino_class
+    quiz = await quiz_with(c, stored("A?"), stored("B?"))
+    search(passage(1))
+    script(about(2), changes(replace(2, mcq("B2?"))))
+    await approve(c, quiz["id"], ids(await refine_(c, quiz)))
+    back = await undo(c, quiz)
+    assert texts(back) == ["A?", "B?"] and [q["approved"] for q in back["questions"]] == [True, False]
+
+
+@pytest.mark.db
+@pytest.mark.parametrize("what", ["edited", "added", "deleted", "reordered"])
+async def test_undo_never_loses_the_lecturers_own_changes(shino_class, script, search, what):
+    c = shino_class
+    quiz = await approved_quiz(c)
+    search(passage(1))
+    script(about(1), changes(replace(1, mcq("New?"))))
+    await refine_(c, quiz)
+    if what == "edited":
+        after = await edit(c, quiz["id"], ids(quiz)[1], stored("Mine?"))
+    elif what == "added":
+        after = await call(c, "POST", f"{URL}/{quiz['id']}/questions", 201, json=stored("Mine?"))
+    elif what == "deleted":
+        after = await remove(c, quiz["id"], ids(quiz)[1])
+    else:
+        after = await call(c, "PUT", f"{URL}/{quiz['id']}/questions/order", 200,
+                           json={"question_ids": ids(quiz)[::-1]})
+    assert after["can_undo_ai"] is False
+    await undo(c, quiz, expect=409)
+    assert await get(c, quiz["id"]) == after
+
+
+@pytest.mark.db
+async def test_a_failed_ai_change_keeps_the_undo_of_the_one_before(shino_class, script, search):
+    c = shino_class
+    quiz = await approved_quiz(c)
+    search(passage(1))
+    script(about(1), changes(replace(1, mcq("New?"))), about(), changes())
+    await refine_(c, quiz)
+    await refine_(c, quiz, expect=422, prompt="20 seconds each")
+    assert texts(await undo(c, quiz)) == ["A?", "B?", "C?"]
+
+
+# ── requests and questions in other languages ────────────────────────────────
+
+@pytest.mark.db
+async def test_a_question_in_another_script_is_searched_by_its_topic(shino_class, script, search):
+    c = shino_class
+    quiz = await quiz_with(c, stored("什么是边界值？"))
+    found_, fake = search(passage(1)), script(about(topics=["integration testing"]), questions(mcq("集成测试？")))
+    after = await regenerate(c, quiz, 1, instruction="关于集成测试")
+    assert [q for _, q, _ in found_.calls] == ["Sums", "integration testing"] and texts(after) == ["集成测试？"]
+    assert "关于集成测试" in fake.calls[1][1]["content"]       # the writer still gets the lecturer's own words
+
+
+def test_search_words_are_asked_for_in_english():
+    for messages in (prompts.plan_messages("x", NOW), prompts.refine_plan_messages("x", [])):
+        assert "in English whatever the language of the request" in messages[0]["content"]
 
 
 # ── passages of a refine request ─────────────────────────────────────────────
@@ -567,6 +699,26 @@ def test_the_prompts_say_that_questions_and_passages_are_data():
 
 
 # ── replay of the real LLM's replies (recorded by the live tests) ────────────
+
+@pytest.mark.db
+@pytest.mark.parametrize("name", cases.ADD)
+async def test_replay_the_add_mode(synthetic_kb, users, db_session, shino_llm, name):
+    shino_llm.use(name)
+    quiz = await cases.make_quiz(db_session, users, synthetic_kb)
+    cases.check_added(quiz, await cases.run_refine(db_session, users, quiz, cases.ADD[name], "add"))
+
+
+@pytest.mark.db
+async def test_replay_a_request_that_does_not_say_to_replace(synthetic_kb, users, db_session, shino_llm):
+    shino_llm.use("refine_vague")
+    quiz = await cases.make_quiz(db_session, users, synthetic_kb)
+    cases.check_added(quiz, await cases.run_refine(db_session, users, quiz, cases.ADD["refine_add_english"]))
+
+
+async def test_replay_search_words_are_english_for_a_chinese_request(shino_llm):
+    shino_llm.use("draft_plan_chinese")
+    cases.check_chinese_plan(await draft.read_plan(cases.CHINESE_DRAFT))
+
 
 @pytest.mark.db
 async def test_replay_regenerate(synthetic_kb, users, db_session, shino_llm):

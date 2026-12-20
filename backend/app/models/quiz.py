@@ -51,6 +51,7 @@ class Quiz(Base):
     quiz closes) and `release_marks`/`release_answers` which parts (FR-616); until then both
     stay hidden. `speed_bonus` is used by game quizzes only (FR-612). `ai_scope` is what the AI may
     draft from (`schemas.quiz.AiScope`), so later AI changes keep to it; null = no limit.
+    `ai_undo` is the draft before the last AI change (`quiz/refine.py`); null = nothing to undo.
     `released_at` is set by `quiz_release.release`."""
     __tablename__ = "m6_quizzes"
     __table_args__ = (
@@ -84,6 +85,7 @@ class Quiz(Base):
     release_answers: Mapped[bool] = mapped_column(nullable=False, default=True)
     speed_bonus: Mapped[bool] = mapped_column(nullable=False, default=True)
     ai_scope: Mapped[Optional[dict[str, Any]]] = mapped_column(JSONB(none_as_null=True))
+    ai_undo: Mapped[Optional[dict[str, Any]]] = mapped_column(JSONB(none_as_null=True))
     published_at: Mapped[Optional[datetime]] = mapped_column()          # naive MYT; null in a draft
     released_at: Mapped[Optional[datetime]] = mapped_column()           # naive MYT; results out since
     created_at: Mapped[datetime] = mapped_column(nullable=False)        # naive MYT

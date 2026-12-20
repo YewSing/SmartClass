@@ -20,7 +20,7 @@ from app.models.user import User
 from app.schemas.quiz import QuestionIn, QuizDetailOut
 from app.services import quiz_store
 
-CONTENT = tuple(QuestionIn.model_fields)
+CONTENT = quiz_store.QUESTION_CONTENT
 
 
 def content(question: QuizQuestion) -> dict:

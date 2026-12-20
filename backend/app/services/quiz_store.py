@@ -12,6 +12,8 @@ between the check and the write.
 """
 from __future__ import annotations
 
+import hashlib
+import json
 from collections.abc import Sequence
 from datetime import datetime
 from typing import Any
@@ -41,6 +43,7 @@ DEFAULTS: dict[str, Any] = {
     "opens_at": None, "closes_at": None, "shuffle": False, "release": "manual",
     "release_marks": True, "release_answers": True, "speed_bonus": True,
 }
+QUESTION_CONTENT = tuple(QuestionIn.model_fields)
 SETTINGS = ("title", "type", "timer_mode", "timer_seconds", *DEFAULTS)
 
 
@@ -180,11 +183,25 @@ def options_out(question: QuizQuestion, item: dict) -> list[AttemptOptionOut] | 
     return [AttemptOptionOut(index=i, text=question.options[i]) for i in item["options"]]
 
 
+def fingerprint(questions: Sequence[QuizQuestion]) -> str:
+    """The same for the same questions with the same content in the same order; approval doesn't count."""
+    rows = [[q.id, *(getattr(q, name) for name in QUESTION_CONTENT)] for q in questions]
+    return hashlib.sha256(json.dumps(rows).encode()).hexdigest()
+
+
+def can_undo_ai(quiz: Quiz, questions: Sequence[QuizQuestion]) -> bool:
+    """The last AI change can be taken back: the draft's questions are still as it left them, so nothing
+    the lecturer changed since is lost."""
+    return (quiz.status == "draft" and quiz.ai_undo is not None
+            and quiz.ai_undo["after"] == fingerprint(questions))
+
+
 async def detail(db: AsyncSession, quiz: Quiz) -> QuizDetailOut:
     """The quiz with its questions and their answers (for its lecturers only)."""
     [base] = await _out(db, [quiz])
     questions = await questions_of(db, quiz.id)
-    return QuizDetailOut(**base.model_dump(), questions=[QuestionOut.model_validate(q) for q in questions])
+    return QuizDetailOut(**base.model_dump(), questions=[QuestionOut.model_validate(q) for q in questions],
+                         can_undo_ai=can_undo_ai(quiz, questions))
 
 
 # ── writes ───────────────────────────────────────────────────────────────────

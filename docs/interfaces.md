@@ -795,10 +795,17 @@ By hand: `app/services/quiz_questions.py`; with the AI: `app/services/quiz/refin
   not a change.
 - `POST /questions/{qid}/regenerate {instruction? ≤ 2000}`: the AI writes a different question of the same type
   in its place.
-- `POST /refine {prompt ≤ 2000, material_ids?}`: the AI replaces, removes and adds questions as asked ("make question 3
+- `POST /refine {prompt ≤ 2000, mode?, material_ids?}`: the AI replaces, removes and adds questions as asked ("make question 3
   harder"); all others stay exactly as they are. It doesn't change settings (422 "nothing to change").
+  `mode` is `change` (default) or `add`: then the AI may only add questions, whatever the prompt says (a reply that
+  touches the others is refused).
   `material_ids` (≤ 50), when given, replaces the materials the AI may use from then on (`[]` = every material of
   the course); left out, the draft keeps its choice.
+- `POST /ai-undo`: the questions and AI scope as before the last AI change (regenerate or refine), one step. Only
+  while `QuizDetailOut.can_undo_ai` is true, else 409: an edit, a new order, an added or deleted question ends it;
+  approving doesn't. Questions the AI didn't touch keep their current approval. Kept in `m6_quizzes.ai_undo`.
+- Prompts may be in any language, and questions are in the language asked for. The words the materials are searched
+  with are always English, since the search only knows English.
 - All need a draft without attempts (409), and a question of another quiz is 404. At most
   `QUIZ_MAX_QUESTIONS` (50) per quiz (422).
 - AI changes keep to `m6_quizzes.ai_scope` (`AiScope`: only_material, material_ids, sections), saved with the
@@ -954,8 +961,8 @@ Replaces the S50 `QuizCompose` + `QuizEditor` pages and the S53 two-column resul
   `quiz.js::quizPhase`). A draft opens `CreateQuiz {quizId}`, a published game `QuizHost`, a graded quiz `QuizResults`.
 - `CreateQuiz` (one page): `quiz-generate` (Draft with AI sheet `quiz-ai-sheet`: `quiz-ai-course-<code>`, `quiz-sync`,
   `quiz-material`, `quiz-prompt`, `quiz-level-beginner|intermediate|advanced`, `quiz-ai-go`, `quiz-compose-error`; once
-  the quiz has questions the same sheet changes the draft: `quiz-refine-input`, `quiz-refine-go`, `quiz-refine-error`),
-  `quiz-add-question`; review `quiz-approved-count`, `quiz-approve-all`, `quiz-question` cards (`quiz-q-text|answer|
+  the quiz has questions the same sheet changes the draft: `quiz-ai-mode-add|change`, `quiz-refine-input`, `quiz-refine-go`, `quiz-refine-error`),
+  `quiz-add-question`; review `quiz-ai-done` + `quiz-ai-undo` (after an AI change), `quiz-approved-count`, `quiz-approve-all`, `quiz-question` cards (`quiz-q-text|answer|
   option|suggested|origin|topic|source`, `quiz-q-approve|edit|regenerate|up|down|delete`, `quiz-q-delete-confirm`);
   details `quiz-title`, `quiz-type-graded|game`, `quiz-mode-quiz|question`, `quiz-timelimit` (minutes for a whole-quiz
   timer, seconds per question), `quiz-opens`/`quiz-closes` (calendar picker), `quiz-shuffle`, `quiz-speed`,

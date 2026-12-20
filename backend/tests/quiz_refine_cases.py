@@ -17,6 +17,7 @@ from app.schemas.quiz import (
 )
 from app.services import quiz_questions, quiz_store
 from app.services.quiz import refine
+from app.services.quiz.checks import PlanReply
 from tests.fixtures.synthetic import DOCS
 
 TITLES = dict(DOCS)
@@ -27,6 +28,13 @@ EASIER = "An easier one, about what a boundary value is"
 HARDER = "Make question 2 harder, remove question 3 and add one short-answer question on branch coverage."
 ONLY_MATERIAL = "Replace question 1 with a question on equivalence partitioning, using only the notes."
 NOT_COVERED = "Add two questions about photosynthesis in plants."
+# Requests for more questions that don't say "add", in the languages lecturers use (fixture name: prompt)
+ADD = {
+    "refine_add_english": "Give me 2 MCQ on branch coverage",
+    "refine_add_chinese": "出2题关于分支覆盖的选择题，题目用中文",
+    "refine_add_malay": "Buat 2 soalan objektif tentang branch coverage",
+}
+CHINESE_DRAFT = "出2题关于单元测试的选择题，第5周，题目用中文"
 TIMER = "Give the students 20 seconds per question."
 
 QUESTIONS = [
@@ -67,8 +75,8 @@ async def run_regenerate(db, users, quiz, number: int, instruction: str | None =
     return out
 
 
-async def run_refine(db, users, quiz, prompt: str) -> QuizDetailOut:
-    out = await refine.refine(db, users["lecturer"], quiz.id, QuizRefineIn(prompt=prompt))
+async def run_refine(db, users, quiz, prompt: str, mode: str = "change") -> QuizDetailOut:
+    out = await refine.refine(db, users["lecturer"], quiz.id, QuizRefineIn(prompt=prompt, mode=mode))
     await db.commit()
     return out
 
@@ -103,6 +111,20 @@ def check_harder(before: QuizDetailOut, after: QuizDetailOut) -> None:
     assert after.questions[1].id == two.id and three.id not in [q.id for q in after.questions]
     check_new(after.questions[1], kind="mcq", terms=("branch", "coverage", "decision"), old=two)
     check_new(after.questions[2], kind="short", terms=("branch", "coverage", "decision"))
+
+
+def check_added(before: QuizDetailOut, after: QuizDetailOut) -> None:
+    """The old questions untouched, two new ones at the end, drawn from the coverage notes."""
+    assert after.questions[:3] == before.questions and len(after.questions) == 5
+    for q in after.questions[3:]:
+        assert q.type == "mcq" and q.approved is False
+    assert COVERAGE in {q.source_file for q in after.questions[3:]}
+
+
+def check_chinese_plan(plan: PlanReply) -> None:
+    """The counts are read, and the words to search the materials with are English."""
+    assert (plan.mcq_count, plan.short_count) == (2, 0)
+    assert [t.lower() for t in plan.topics] == ["unit testing"] and [s.lower() for s in plan.sections] == ["week 5"]
 
 
 def check_only_material(before: QuizDetailOut, after: QuizDetailOut) -> None:

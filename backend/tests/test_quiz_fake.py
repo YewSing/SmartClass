@@ -102,6 +102,10 @@ async def test_draft_regenerate_and_refine_with_the_fake(shino_class, faked):
         assert len(texts) == 5 and texts[:3] == [q["text"] for q in again["questions"][:3]]
         assert refined["questions"][3]["type"] == "short" and texts[3] != again["questions"][3]["text"]
 
+        more = await _post(api, f"{url}/refine", {"prompt": "Give me 2 MCQ, not question 4", "mode": "add"}, 200)
+        assert more["questions"][:5] == refined["questions"] and len(more["questions"]) == 7
+        await _post(api, f"{url}/refine", {"prompt": "Make question 4 harder", "mode": "add"}, 422)
+
         # nothing named and nothing to add: the AI found nothing to change
         await _post(api, f"{url}/refine", {"prompt": "Make it nicer"}, 422)
 
