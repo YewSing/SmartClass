@@ -712,3 +712,8 @@ Tests: lecturer unit 95/95; Playwright dashboard, live-session, desktop pass. NO
 - Interface/schema changes: `POST /lecturer/quizzes/{id}/refine` takes `mode` (`change` by default, or `add`); new `POST /lecturer/quizzes/{id}/ai-undo`; `QuizDetailOut.can_undo_ai`; migration `d2e3f4a5b6c8` adds `m6_quizzes.ai_undo`. `docs/interfaces.md` and UC-601 updated.
 - Tests: new cases in `test_quiz_refine.py`, `test_quiz_fake.py`, `quiz.test.js`, live cases in English, Chinese and Malay; the quiz LLM recordings are new. Playwright `quiz-authoring.spec.js` 2 passed. `check.sh` passes: 2199 backend tests, both apps, 20 live M6 tests. Report test cases UTC-06-31 and ITC-06-33 to 35 are in `tests/cases/`.
 - Next: run `alembic upgrade head` after pulling. The ERD source has `ai_undo`; its image export is still the old one. A Malay instruction for regenerating one question is searched as written (only other scripts are translated first).
+
+### Test helpers and sample data renamed — 2026-12-21
+- Changed (tests only, Shino's request): no person's name in the test scripts. `shino_class` is now `test_class`, `build_shino_class` is `build_test_class`, `ShinoClass` is `ClassData`, `shino_llm` is `recorded_llm`, and `tests/shino_helpers.py` is `tests/class_helpers.py`. The sample people and courses are "Test Student 1", "Test Lecturer", "Test Course" and so on.
+- TEST-CHANGE: tests/test_shino_helpers.py (whole file) - renamed to tests/test_class_helpers.py; every test is kept, five have a new name (`test_class_has_roles...`, `test_recorded_llm_...`).
+- Yew Sing's `test_session_reopen.py` and others that use the class only follow the new name. Older entries in this log keep the old names.

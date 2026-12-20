@@ -116,8 +116,8 @@ async def three_choices(c, **over):
 
 
 @db
-async def test_choices_are_graded_on_submit_and_not_before(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_choices_are_graded_on_submit_and_not_before(test_class, clock):     # noqa: F811
+    c = test_class
     quiz = await three_choices(c)
     assert [(a.score, a.correct, a.graded_by) for a in await answers()] == [(None, None, None)] * 2
     clock.now += MINUTE
@@ -135,8 +135,8 @@ async def test_choices_are_graded_on_submit_and_not_before(shino_class, clock): 
 
 @db
 @pytest.mark.parametrize("touch", ["read", "start", "submit", "save", "sweep", "close"])
-async def test_choices_are_graded_however_the_attempt_ends(shino_class, clock, touch):     # noqa: F811
-    c = shino_class
+async def test_choices_are_graded_however_the_attempt_ends(test_class, clock, touch):     # noqa: F811
+    c = test_class
     quiz = await three_choices(c)
     clock.now = NOW + HOUR
     if touch == "sweep":
@@ -152,8 +152,8 @@ async def test_choices_are_graded_however_the_attempt_ends(shino_class, clock, t
 
 
 @db
-async def test_choices_are_graded_after_the_last_next(shino_class):
-    c = shino_class
+async def test_choices_are_graded_after_the_last_next(test_class):
+    c = test_class
     quiz = await quiz_with(c, mcq=2, timer_mode="question", timer_seconds=60, shuffle=True)
     out = await start(c, quiz["id"])
     while out["questions"]:
@@ -164,8 +164,8 @@ async def test_choices_are_graded_after_the_last_next(shino_class):
 
 
 @db
-async def test_closing_grades_every_student_and_only_that_quiz(shino_class):
-    c = shino_class
+async def test_closing_grades_every_student_and_only_that_quiz(test_class):
+    c = test_class
     quiz, other = await three_choices(c), await quiz_with(c, mcq=1)
     await start(c, quiz["id"], i=1)
     await choose(c, quiz["id"], (await quiz_ids(quiz["id"]))[0], 1, i=1)
@@ -176,8 +176,8 @@ async def test_closing_grades_every_student_and_only_that_quiz(shino_class):
 
 
 @db
-async def test_the_ai_is_not_asked_about_choices_or_running_attempts(shino_class, grader):
-    c = shino_class
+async def test_the_ai_is_not_asked_about_choices_or_running_attempts(test_class, grader):
+    c = test_class
     quiz = await three_choices(c)
     await submit(c, quiz["id"])
     await answered(c, "1 running", submitted=False)
@@ -188,8 +188,8 @@ async def test_the_ai_is_not_asked_about_choices_or_running_attempts(shino_class
 # ── short answers: the AI ────────────────────────────────────────────────────
 
 @db
-async def test_short_answers_are_graded_by_the_ai(shino_class, grader, clock):     # noqa: F811
-    c = shino_class
+async def test_short_answers_are_graded_by_the_ai(test_class, grader, clock):     # noqa: F811
+    c = test_class
     quiz = await answered(c, "1 full", "0.5 half", "0.25 bit", None)
     assert scores(await answers()) == [None] * 3
     clock.now += MINUTE
@@ -208,17 +208,17 @@ async def test_short_answers_are_graded_by_the_ai(shino_class, grader, clock):  
 
 
 @db
-async def test_the_ai_gets_nothing_about_the_student(shino_class, grader):
-    c = shino_class
+async def test_the_ai_gets_nothing_about_the_student(test_class, grader):
+    c = test_class
     await answered(c, "1 full")
     await quiz_grading.grade_pending()
     said = json.dumps(grader.calls).lower()
-    assert "shino" not in said and "sh000001" not in said and "siswa" not in said
+    assert "test student" not in said and "test.student" not in said and "sh000001" not in said and "siswa" not in said
 
 
 @db
-async def test_students_are_never_graded_in_one_call(shino_class, grader):
-    c = shino_class
+async def test_students_are_never_graded_in_one_call(test_class, grader):
+    c = test_class
     quiz = await answered(c, "1 a", "1 b")
     await answered(c, "0 c", "0 d", i=1, quiz=quiz)
     await quiz_grading.grade_pending()
@@ -228,8 +228,8 @@ async def test_students_are_never_graded_in_one_call(shino_class, grader):
 
 
 @db
-async def test_many_answers_take_several_calls_and_rounds(shino_class, grader, monkeypatch):
-    c = shino_class
+async def test_many_answers_take_several_calls_and_rounds(test_class, grader, monkeypatch):
+    c = test_class
     monkeypatch.setattr(settings, "QUIZ_GRADE_BATCH", 2)
     monkeypatch.setattr(settings, "QUIZ_GRADE_CONCURRENCY", 2)
     quiz = await answered(c, *["1 x"] * 3)
@@ -242,8 +242,8 @@ async def test_many_answers_take_several_calls_and_rounds(shino_class, grader, m
 
 @db
 @pytest.mark.parametrize(("confidence", "flagged"), [(0.69, True), (0.7, False), (0, True), (1, False)])
-async def test_a_score_the_ai_is_not_sure_of_is_flagged(shino_class, grader, confidence, flagged):
-    c = shino_class
+async def test_a_score_the_ai_is_not_sure_of_is_flagged(test_class, grader, confidence, flagged):
+    c = test_class
     grader.confidence = confidence
     quiz = await answered(c, "0.5 maybe")
     await quiz_grading.grade_pending()
@@ -253,8 +253,8 @@ async def test_a_score_the_ai_is_not_sure_of_is_flagged(shino_class, grader, con
 
 
 @db
-async def test_a_game_is_not_graded_here(shino_class, grader):
-    c = shino_class
+async def test_a_game_is_not_graded_here(test_class, grader):
+    c = test_class
     quiz = await create(c, game(c))
     [question] = await insert(question_row(quiz["id"], type="short", options=None, answer=None, approved=True,
                                            suggested_answer="Because"))
@@ -277,9 +277,9 @@ async def retext(answer_text, new):
 
 @db
 @pytest.mark.parametrize("failure", ["down", "quota"])
-async def test_an_outage_leaves_answers_pending_until_the_ai_is_back(shino_class, grader, clock,  # noqa: F811
+async def test_an_outage_leaves_answers_pending_until_the_ai_is_back(test_class, grader, clock,  # noqa: F811
                                                                      failure):
-    c = shino_class
+    c = test_class
     quiz = await answered(c, failure, "1 fine")
     for _ in range(3):
         assert await quiz_grading.grade_pending() is False      # nobody reached it
@@ -295,8 +295,8 @@ async def test_an_outage_leaves_answers_pending_until_the_ai_is_back(shino_class
 
 
 @db
-async def test_a_failed_answer_waits_and_new_ones_go_first(shino_class, grader, clock, monkeypatch):     # noqa: F811
-    c = shino_class
+async def test_a_failed_answer_waits_and_new_ones_go_first(test_class, grader, clock, monkeypatch):     # noqa: F811
+    c = test_class
     monkeypatch.setattr(settings, "QUIZ_GRADE_CONCURRENCY", 1)
     quiz = await answered(c, "down")
     assert await quiz_grading.grade_pending() is False
@@ -308,8 +308,8 @@ async def test_a_failed_answer_waits_and_new_ones_go_first(shino_class, grader, 
 
 
 @db
-async def test_one_student_failing_doesnt_stop_the_others(shino_class, grader):
-    c = shino_class
+async def test_one_student_failing_doesnt_stop_the_others(test_class, grader):
+    c = test_class
     quiz = await answered(c, "down")
     for i, t in enumerate(("1 fine", "junk", "crash"), start=1):
         await answered(c, t, i=i, quiz=quiz)
@@ -319,9 +319,9 @@ async def test_one_student_failing_doesnt_stop_the_others(shino_class, grader):
 
 @db
 @pytest.mark.parametrize("failure", ["junk", "crash"])
-async def test_an_unusable_grade_is_retried_alone_with_longer_waits(shino_class, grader, clock,  # noqa: F811
+async def test_an_unusable_grade_is_retried_alone_with_longer_waits(test_class, grader, clock,  # noqa: F811
                                                                    monkeypatch, failure):
-    c = shino_class
+    c = test_class
     monkeypatch.setattr(settings, "QUIZ_GRADE_RETRY_MAX_SECONDS", 200)
     await answered(c, "1 fine", failure, "0 bad")
     assert await quiz_grading.grade_pending() is True
@@ -344,8 +344,8 @@ async def test_an_unusable_grade_is_retried_alone_with_longer_waits(shino_class,
 
 
 @db
-async def test_a_corrected_reply_is_used(shino_class, monkeypatch):
-    c = shino_class
+async def test_a_corrected_reply_is_used(test_class, monkeypatch):
+    c = test_class
     good = {"grades": [{"number": 1, "score": 1, "reason": "Yes.", "confidence": 1}]}
     replies, calls = [{"grades": []}, good], []
 
@@ -397,8 +397,8 @@ async def test_unusable_grades_are_malformed_output(monkeypatch):
 # ── the lecturer ──────────────────────────────────────────────────────────
 
 @db
-async def test_the_lecturer_lists_the_short_answers(shino_class, grader, clock):     # noqa: F811
-    c = shino_class
+async def test_the_lecturer_lists_the_short_answers(test_class, grader, clock):     # noqa: F811
+    c = test_class
     quiz = await quiz_with(c, mcq=1, short=2)
     a, b, d = await quiz_ids(quiz["id"])
     for i, submitted in enumerate((True, True, False)):
@@ -418,7 +418,7 @@ async def test_the_lecturer_lists_the_short_answers(shino_class, grader, clock):
         (b, c.student_ids[0], "flagged"), (b, c.student_ids[1], "flagged"), (b, c.student_ids[2], "pending"),
         (d, c.student_ids[2], "pending")]
     assert got[0] == {
-        "id": got[0]["id"], "student_id": c.student_ids[0], "student_name": "Shino Student 1",
+        "id": got[0]["id"], "student_id": c.student_ids[0], "student_name": "Test Student 1",
         "matric_no": "SH000001", "question_id": b, "question_text": "Why 0?", "suggested_answer": "SHA-answer",
         "text": "0.1 x", "state": "flagged", "score": 0.1, "correct": False, "graded_by": "ai",
         "graded_at": NOW.isoformat(), "reason": "Because.", "confidence": 0.4, "feedback": None}
@@ -430,8 +430,8 @@ async def test_the_lecturer_lists_the_short_answers(shino_class, grader, clock):
 
 
 @db
-async def test_the_lecturer_changes_a_score_with_feedback(shino_class, grader, clock):     # noqa: F811
-    c = shino_class
+async def test_the_lecturer_changes_a_score_with_feedback(test_class, grader, clock):     # noqa: F811
+    c = test_class
     grader.confidence = 0.2
     quiz = await answered(c, "0.25 low")
     await quiz_grading.grade_pending()
@@ -458,8 +458,8 @@ async def test_the_lecturer_changes_a_score_with_feedback(shino_class, grader, c
 
 
 @db
-async def test_the_lecturer_scores_a_pending_answer_and_the_ai_leaves_it(shino_class, grader):
-    c = shino_class
+async def test_the_lecturer_scores_a_pending_answer_and_the_ai_leaves_it(test_class, grader):
+    c = test_class
     quiz = await answered(c, "0 x", "1 y")
     first = (await answers())[0]
 
@@ -475,8 +475,8 @@ async def test_the_lecturer_scores_a_pending_answer_and_the_ai_leaves_it(shino_c
 
 
 @db
-async def test_scoring_at_once_logs_a_chain(shino_class, grader):
-    c = shino_class
+async def test_scoring_at_once_logs_a_chain(test_class, grader):
+    c = test_class
     quiz = await answered(c, "0 x")
     await quiz_grading.grade_pending()
     [a] = await answers()
@@ -500,8 +500,8 @@ async def test_scoring_at_once_logs_a_chain(shino_class, grader):
     {"score": 1, "feedback": "x" * 1001}, {"score": 1, "feedback": "a\x00b"},
     {"score": 1, "feedback": "x", "flagged": True},
 ])
-async def test_a_score_change_is_validated(shino_class, grader, body):
-    c = shino_class
+async def test_a_score_change_is_validated(test_class, grader, body):
+    c = test_class
     quiz = await answered(c, "0.5 x")
     await quiz_grading.grade_pending()
     [a] = await answers()
@@ -510,8 +510,8 @@ async def test_a_score_change_is_validated(shino_class, grader, body):
 
 
 @db
-async def test_only_submitted_short_answers_of_the_quiz_can_be_scored(shino_class):
-    c = shino_class
+async def test_only_submitted_short_answers_of_the_quiz_can_be_scored(test_class):
+    c = test_class
     quiz, running = await three_choices(c), await answered(c, "x", submitted=False)
     await submit(c, quiz["id"])
     choice, short = (await answers())[0], (await answers())[-1]
@@ -523,8 +523,8 @@ async def test_only_submitted_short_answers_of_the_quiz_can_be_scored(shino_clas
 
 
 @db
-async def test_access(shino_class, users, grader):
-    c = shino_class
+async def test_access(test_class, users, grader):
+    c = test_class
     quiz = await answered(c, "0.5 x")
     await quiz_grading.grade_pending()
     [a] = await answers()
@@ -540,8 +540,8 @@ async def test_access(shino_class, users, grader):
 
 
 @db
-async def test_students_get_no_score_reason_or_feedback(shino_class, grader):
-    c = shino_class
+async def test_students_get_no_score_reason_or_feedback(test_class, grader):
+    c = test_class
     quiz = await answered(c, "0.5 x")
     await quiz_grading.grade_pending()
     [a] = await answers()
@@ -566,8 +566,8 @@ async def released_at(quiz):
 
 
 @db
-async def test_on_close_results_come_out_when_the_lecturer_closes(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_on_close_results_come_out_when_the_lecturer_closes(test_class, clock):     # noqa: F811
+    c = test_class
     quiz = await three_choices(c, release="on_close")
     await start(c, quiz["id"], i=1)
     await submit(c, quiz["id"], i=1)
@@ -587,8 +587,8 @@ async def test_on_close_results_come_out_when_the_lecturer_closes(shino_class, c
 
 
 @db
-async def test_on_close_results_come_out_at_the_closing_time(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_on_close_results_come_out_at_the_closing_time(test_class, clock):     # noqa: F811
+    c = test_class
     await three_choices(c, release="on_close", timer_seconds=14400, closes_at=(NOW + HOUR).isoformat())
     clock.now = NOW + HOUR - MINUTE
     assert await quiz_release.release_due() == 0
@@ -600,8 +600,8 @@ async def test_on_close_results_come_out_at_the_closing_time(shino_class, clock)
 
 
 @db
-async def test_results_wait_for_the_last_short_answer(shino_class, grader, clock):     # noqa: F811
-    c = shino_class
+async def test_results_wait_for_the_last_short_answer(test_class, grader, clock):     # noqa: F811
+    c = test_class
     quiz = await answered(c, "down", release="on_close")
     await answered(c, "1 fine", i=1, quiz=quiz)
     await act(c, quiz["id"], "close")
@@ -613,8 +613,8 @@ async def test_results_wait_for_the_last_short_answer(shino_class, grader, clock
 
 
 @db
-async def test_a_manual_release_is_never_automatic(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_a_manual_release_is_never_automatic(test_class, clock):     # noqa: F811
+    c = test_class
     quiz = await three_choices(c, release="manual", closes_at=(NOW + HOUR).isoformat())
     await act(c, quiz["id"], "close")
     clock.now = NOW + 2 * HOUR
@@ -631,8 +631,8 @@ async def test_a_manual_release_is_never_automatic(shino_class, clock):     # no
 
 
 @db
-async def test_games_drafts_and_open_quizzes_are_not_released(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_games_drafts_and_open_quizzes_are_not_released(test_class, clock):     # noqa: F811
+    c = test_class
     await create(c, game(c, release="on_close", closes_at=(NOW + HOUR).isoformat()))
     live = await create(c, game(c, release="on_close", closes_at=(NOW + HOUR).isoformat()))
     await insert(question_row(live["id"], approved=True))
@@ -646,8 +646,8 @@ async def test_games_drafts_and_open_quizzes_are_not_released(shino_class, clock
 
 
 @db
-async def test_only_active_enrolled_students_are_notified(shino_class):
-    c = shino_class
+async def test_only_active_enrolled_students_are_notified(test_class):
+    c = test_class
     quiz = await three_choices(c, release="on_close")
     for i in (1, 2):
         await start(c, quiz["id"], i=i)
@@ -662,9 +662,9 @@ async def test_only_active_enrolled_students_are_notified(shino_class):
 
 
 @db
-async def test_unpublishing_takes_the_release_back(shino_class):
+async def test_unpublishing_takes_the_release_back(test_class):
     """Only possible without attempts: nobody had a result."""
-    c = shino_class
+    c = test_class
     quiz = await quiz_with(c, release="on_close")
     await act(c, quiz["id"], "close")
     assert await quiz_release.release_due() == 1 and await graded_notes() == []
@@ -677,8 +677,8 @@ async def test_unpublishing_takes_the_release_back(shino_class):
 
 
 @db
-async def test_releasing_at_once_notifies_once(shino_class, monkeypatch):
-    c = shino_class
+async def test_releasing_at_once_notifies_once(test_class, monkeypatch):
+    c = test_class
     quiz = await three_choices(c, release="on_close")
     await act(c, quiz["id"], "close")
     sent = []
@@ -750,6 +750,6 @@ async def test_the_grading_loop_waits_longer_during_an_outage(monkeypatch):
     ("grade_mixed", cases.MIXED, cases.check_mixed),
     ("grade_injection", cases.INJECTED, cases.check_injected),
 ])
-async def test_replay(shino_llm, name, given, check):
-    shino_llm.use(name)
+async def test_replay(recorded_llm, name, given, check):
+    recorded_llm.use(name)
     check(await cases.run(given))

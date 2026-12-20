@@ -102,9 +102,9 @@ async def audits(course_id):
 
 
 @pytest.mark.db
-async def test_defaults_then_override_and_reset(shino_class):
+async def test_defaults_then_override_and_reset(test_class):
     from tests.test_analytics_views import get
-    c = shino_class
+    c = test_class
     d = (await get(c, rules_url(c))).json()
     assert (d["min_attendance"], d["consecutive_absences"], d["declining_quizzes"], d["participation_drop"],
             d["recent_sessions"]) == (80.0, 3, 3, 0.5, 2)
@@ -127,8 +127,8 @@ async def test_defaults_then_override_and_reset(shino_class):
 
 
 @pytest.mark.db
-async def test_every_change_is_audited_and_no_change_is_not(shino_class):
-    c = shino_class
+async def test_every_change_is_audited_and_no_change_is_not(test_class):
+    c = test_class
     await put(c, {"min_attendance": 75, "enabled": {"declining_scores": False}})
     await put(c, {"min_attendance": 75})                        # same value: nothing changes, nothing audited
     await put(c, {"min_attendance": None})
@@ -142,9 +142,9 @@ async def test_every_change_is_audited_and_no_change_is_not(shino_class):
 
 
 @pytest.mark.db
-async def test_views_use_the_course_settings(shino_class, clock):     # noqa: F811 (quiz attempts on the fake clock)
+async def test_views_use_the_course_settings(test_class, clock):     # noqa: F811 (quiz attempts on the fake clock)
     from tests.test_analytics_views import full_term, get, url
-    c = shino_class
+    c = test_class
     await full_term(c)
     s1 = c.student_ids[0]
     before = (await get(c, url(c, f"/students/{s1}"))).json()
@@ -164,18 +164,18 @@ async def test_views_use_the_course_settings(shino_class, clock):     # noqa: F8
 
 
 @pytest.mark.db
-async def test_settings_are_per_course(shino_class):
+async def test_settings_are_per_course(test_class):
     from tests.test_analytics_views import get
-    c = shino_class
+    c = test_class
     await put(c, {"min_attendance": 50})
     other = (await get(c, rules_url(c, c.other_occurrence_id), uid=c.other_lecturer_user_id)).json()
     assert (other["min_attendance"], other["overridden"]) == (80.0, [])
 
 
 @pytest.mark.db
-async def test_only_the_teaching_lecturer_changes_them(shino_class):
+async def test_only_the_teaching_lecturer_changes_them(test_class):
     from tests.test_analytics_views import admin_user_id, get
-    c = shino_class
+    c = test_class
     await put(c, {"min_attendance": 50}, 403, uid=c.other_lecturer_user_id)          # doesn't teach SH101
     await put(c, {"min_attendance": 50}, 403, occ=999999)                            # unknown class
     await put(c, {"min_attendance": 50}, 403, uid=c.student_user_ids[0], role="student")
@@ -196,7 +196,7 @@ async def test_only_the_teaching_lecturer_changes_them(shino_class):
     {"participation_drop": 1.0}, {"participation_drop": -0.1}, {"recent_sessions": 0},
     {"enabled": {"no_such_rule": False}}, {"enabled": {"attendance_rate": None}}, {"unknown_field": 1},
 ])
-async def test_bad_values_are_rejected(shino_class, body):
-    c = shino_class
+async def test_bad_values_are_rejected(test_class, body):
+    c = test_class
     await put(c, body, 422)
     assert await audits(c.course_id) == []

@@ -1,4 +1,4 @@
-"""One sample test per helper in tests/shino_helpers.py."""
+"""One sample test per helper in tests/class_helpers.py."""
 import json
 import smtplib
 from email.message import EmailMessage
@@ -15,14 +15,14 @@ from app.models.class_ import Enrollment
 from app.models.session import AttendanceSession
 from app.models.user import User
 from app.services.kb import llm
-from tests.shino_helpers import EXPO_PUSH_URL, LLMReplay, prompt_sha
+from tests.class_helpers import EXPO_PUSH_URL, LLMReplay, prompt_sha
 
-# ── shino_class ────────────────────────────────────────────────────────────────
+# ── test_class ────────────────────────────────────────────────────────────────
 
 
 @pytest.mark.db
-async def test_shino_class_has_roles_enrolment_and_an_open_session(shino_class):
-    c = shino_class
+async def test_class_has_roles_enrolment_and_an_open_session(test_class):
+    c = test_class
     assert len(c.student_user_ids) >= 4
     async with AsyncSessionLocal() as db:
         enrolled = set((await db.execute(
@@ -103,12 +103,12 @@ def test_fake_smtp_keeps_messages_fails_on_demand_and_never_keeps_passwords(fake
     assert fake_smtp.sent[1].subject == "retry" and fake_smtp.sent[1].used_tls
 
 
-# ── shino_llm ──────────────────────────────────────────────────────────────────
+# ── recorded_llm ──────────────────────────────────────────────────────────────────
 
 MESSAGES = [{"role": "user", "content": "Make one quiz question as JSON"}]
 
 
-async def test_shino_llm_replays_a_recording_through_chat_json(monkeypatch, tmp_path):
+async def test_recorded_llm_replays_a_recording_through_chat_json(monkeypatch, tmp_path):
     (tmp_path / "one_question.json").write_text(json.dumps({"name": "one_question", "calls": [
         {"prompt_sha256": prompt_sha(MESSAGES), "raw": '```json\n{"questions": [{"text": "Q1"}]}\n```'},
     ]}), encoding="utf-8")
@@ -119,7 +119,7 @@ async def test_shino_llm_replays_a_recording_through_chat_json(monkeypatch, tmp_
         await llm.chat(MESSAGES)
 
 
-async def test_shino_llm_records_only_a_passing_test(monkeypatch, tmp_path):
+async def test_recorded_llm_records_only_a_passing_test(monkeypatch, tmp_path):
     async def provider(messages, max_tokens=None, temperature=0.2):
         return '{"ok": true}'
 
@@ -136,10 +136,10 @@ async def test_shino_llm_records_only_a_passing_test(monkeypatch, tmp_path):
     assert saved["calls"] == [{"prompt_sha256": prompt_sha(MESSAGES), "raw": '{"ok": true}'}]
 
 
-def test_shino_llm_without_a_recording_fails_with_how_to_record(monkeypatch, tmp_path):
+def test_recorded_llm_without_a_recording_fails_with_how_to_record(monkeypatch, tmp_path):
     with pytest.raises(pytest.fail.Exception, match="--record-llm"):
         LLMReplay(monkeypatch, "replay", tmp_path).use("missing")
 
 
-def test_shino_llm_fixture_replays_by_default(shino_llm):
-    assert shino_llm.mode == "replay"
+def test_recorded_llm_fixture_replays_by_default(recorded_llm):
+    assert recorded_llm.mode == "replay"

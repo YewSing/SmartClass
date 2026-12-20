@@ -5,7 +5,7 @@ reactions and confusion are on until the student takes them back, the lecturer c
 ends; within its cooldown (confusion default 2 min) a repeat continues the same signal instead of
 counting again; the lecturer sees only counts, timeline and topics; a `confusion.spike` goes to the lecturer once per spike when the presses in the window reach the
 configured share of the class (defaults 2 min / 25%). The clock (`sessions.clock`) is
-monkeypatched; the class is started and ended through M3's own services (see shino_helpers).
+monkeypatched; the class is started and ended through M3's own services (see class_helpers).
 """
 import asyncio
 import json
@@ -63,7 +63,7 @@ async def close_interaction(c) -> None:
 def no_identity(c, payload) -> None:
     raw = json.dumps(payload)
     for i in range(1, 5):
-        assert f"Shino Student {i}" not in raw
+        assert f"Test Student {i}" not in raw
     for key in ("student_id", "user_id", "name", "author_name", "students", "matric_no"):
         assert f'"{key}"' not in raw
 
@@ -89,8 +89,8 @@ async def quick_list(c, uid, role):
     return (await call(c, "GET", qurl(c), uid, role)).json()
 
 
-async def test_quick_question_answers_list_for_lecturer_anonymous_to_class(shino_class, clock):
-    c = shino_class
+async def test_quick_question_answers_list_for_lecturer_anonymous_to_class(test_class, clock):
+    c = test_class
     s1, s2, s3 = c.student_user_ids[:3]
     q = await ask_quick(c, {"prompt": "  One word?  "})
     assert q["prompt"] == "One word?" and q["status"] == "open"
@@ -121,8 +121,8 @@ async def test_quick_question_answers_list_for_lecturer_anonymous_to_class(shino
     assert sorted(r.student_id for r in rows) == sorted(c.student_ids[:2])
 
 
-async def test_quick_answer_length_limit(shino_class, clock):
-    c = shino_class
+async def test_quick_answer_length_limit(test_class, clock):
+    c = test_class
     q = await ask_quick(c, {"prompt": "Short?", "max_chars": 10})
     assert q["max_chars"] == 10
     await answer(c, c.student_user_ids[0], q["id"], "x" * 11, expect=422)
@@ -138,12 +138,12 @@ async def test_quick_answer_length_limit(shino_class, clock):
     {"prompt": "Q", "max_chars": 501},
     {"prompt": "Q", "graded": True},
 ])
-async def test_quick_question_validation(shino_class, body):
-    await ask_quick(shino_class, body, expect=422)
+async def test_quick_question_validation(test_class, body):
+    await ask_quick(test_class, body, expect=422)
 
 
-async def test_quick_question_close_and_access(shino_class, clock):
-    c = shino_class
+async def test_quick_question_close_and_access(test_class, clock):
+    c = test_class
     s = c.student_user_ids[0]
     q = await ask_quick(c)
     # students can't ask or close; the lecturer can't answer; outsiders get 403
@@ -165,8 +165,8 @@ async def test_quick_question_close_and_access(shino_class, clock):
     await answer(c, s, q["id"], "late", expect=409)
 
 
-async def test_quick_writes_rejected_once_interaction_closed(shino_class, clock):
-    c = shino_class
+async def test_quick_writes_rejected_once_interaction_closed(test_class, clock):
+    c = test_class
     s = c.student_user_ids[0]
     q = await ask_quick(c)
     await answer(c, s, q["id"], "before")
@@ -196,8 +196,8 @@ async def counts(c):
                        c.lecturer_user_id, "lecturer")).json()
 
 
-async def test_reactions_running_counts_and_cooldown(shino_class, clock):
-    c = shino_class
+async def test_reactions_running_counts_and_cooldown(test_class, clock):
+    c = test_class
     s1, s2 = c.student_user_ids[:2]
     assert settings.INTERACTION_REACTION_COOLDOWN_SECONDS == 5
     ack = (await react(c, s1, "too_fast")).json()
@@ -232,8 +232,8 @@ async def mine(c, uid, role="student", expect=200):
     return (await call(c, "GET", f"/interaction/{c.session_id}/my-signals", uid, role, None, expect)).json()
 
 
-async def test_reaction_taken_back_and_switched(shino_class, clock):
-    c = shino_class
+async def test_reaction_taken_back_and_switched(test_class, clock):
+    c = test_class
     s1, s2 = c.student_user_ids[:2]
     await react(c, s1, "too_fast")
     await react(c, s2, "too_fast")
@@ -257,8 +257,8 @@ async def test_reaction_taken_back_and_switched(shino_class, clock):
     assert rows[0].ended_at - rows[0].created_at == timedelta(seconds=60)
 
 
-async def test_confusion_taken_back_and_again(shino_class, clock, monkeypatch):
-    c = shino_class
+async def test_confusion_taken_back_and_again(test_class, clock, monkeypatch):
+    c = test_class
     monkeypatch.setattr(settings, "INTERACTION_CONFUSION_SPIKE_SHARE", 1.0)
     s1, s2 = c.student_user_ids[:2]
     await press(c, s1, "Heaps")
@@ -279,8 +279,8 @@ async def test_confusion_taken_back_and_again(shino_class, clock, monkeypatch):
     no_identity(c, body)
 
 
-async def test_lecturer_clears_everyones_signals(shino_class, clock):
-    c = shino_class
+async def test_lecturer_clears_everyones_signals(test_class, clock):
+    c = test_class
     for uid in c.student_user_ids[:3]:
         await react(c, uid, "too_slow")
         await press(c, uid)
@@ -295,8 +295,8 @@ async def test_lecturer_clears_everyones_signals(shino_class, clock):
     await clear_all(c, "reactions")                                 # repeat: nothing to clear
 
 
-async def test_spike_is_over_when_students_take_it_back(shino_class, clock, monkeypatch):
-    c = shino_class
+async def test_spike_is_over_when_students_take_it_back(test_class, clock, monkeypatch):
+    c = test_class
     monkeypatch.setattr(settings, "INTERACTION_CONFUSION_SPIKE_SHARE", 0.5)     # 2 of 4
     s1, s2, s3, _ = c.student_user_ids
     await press(c, s1)
@@ -309,8 +309,8 @@ async def test_spike_is_over_when_students_take_it_back(shino_class, clock, monk
     assert (await view(c))["spike_active"] is False
 
 
-async def test_signals_go_down_with_the_class(shino_class, clock):
-    c = shino_class
+async def test_signals_go_down_with_the_class(test_class, clock):
+    c = test_class
     s1 = c.student_user_ids[0]
     await react(c, s1, "clear")
     await press(c, s1)
@@ -323,8 +323,8 @@ async def test_signals_go_down_with_the_class(shino_class, clock):
         assert (await db.scalar(select(ConfusionPress.ended_at))) is not None
 
 
-async def test_signal_access_and_closed(shino_class, clock):
-    c = shino_class
+async def test_signal_access_and_closed(test_class, clock):
+    c = test_class
     s1 = c.student_user_ids[0]
     for what in ("reactions", "confusion"):
         await cancel(c, c.lecturer_user_id, what, expect=403, role="lecturer")
@@ -341,16 +341,16 @@ async def test_signal_access_and_closed(shino_class, clock):
     assert (await mine(c, s1))["reaction"] == "clear"               # paused, not ended: still on
 
 
-async def test_concurrent_reactions_leave_one_on(shino_class, clock, monkeypatch):
-    c = shino_class
+async def test_concurrent_reactions_leave_one_on(test_class, clock, monkeypatch):
+    c = test_class
     monkeypatch.setattr(settings, "INTERACTION_REACTION_COOLDOWN_SECONDS", 0)
     s1 = c.student_user_ids[0]
     await asyncio.gather(*(react(c, s1, k) for k in ("clear", "too_fast", "too_slow", "thumbs_up")))
     assert (await counts(c))["active_total"] == 1
 
 
-async def test_reaction_validation_and_access(shino_class, clock):
-    c = shino_class
+async def test_reaction_validation_and_access(test_class, clock):
+    c = test_class
     s = c.student_user_ids[0]
     await react(c, s, "angry", expect=422)
     await react(c, c.lecturer_user_id, "clear", expect=403, role="lecturer")
@@ -362,8 +362,8 @@ async def test_reaction_validation_and_access(shino_class, clock):
         assert (await db.execute(select(Reaction))).first() is None
 
 
-async def test_reactions_rejected_once_closed(shino_class, clock):
-    c = shino_class
+async def test_reactions_rejected_once_closed(test_class, clock):
+    c = test_class
     await react(c, c.student_user_ids[0], "clear")
     await end_class(c.session_id)
     clock.advance(60)
@@ -391,8 +391,8 @@ async def view(c):
                        c.lecturer_user_id, "lecturer")).json()
 
 
-async def test_confusion_default_cooldown_two_minutes(shino_class, clock):
-    c = shino_class
+async def test_confusion_default_cooldown_two_minutes(test_class, clock):
+    c = test_class
     s = c.student_user_ids[0]
     assert settings.INTERACTION_CONFUSION_COOLDOWN_SECONDS == 120
     ack = (await press(c, s)).json()
@@ -407,8 +407,8 @@ async def test_confusion_default_cooldown_two_minutes(shino_class, clock):
     assert body["total"] == 2 and body["active"] == 1
 
 
-async def test_confusion_lecturer_sees_count_timeline_and_topics_only(shino_class, clock, monkeypatch):
-    c = shino_class
+async def test_confusion_lecturer_sees_count_timeline_and_topics_only(test_class, clock, monkeypatch):
+    c = test_class
     monkeypatch.setattr(settings, "INTERACTION_CONFUSION_SPIKE_SHARE", 1.0)   # no spike here
     s1, s2, s3 = c.student_user_ids[:3]
     start = clock.now
@@ -437,8 +437,8 @@ async def test_confusion_lecturer_sees_count_timeline_and_topics_only(shino_clas
     assert rows[0].topic == "Big O"
 
 
-async def test_confusion_validation_and_access(shino_class, clock):
-    c = shino_class
+async def test_confusion_validation_and_access(test_class, clock):
+    c = test_class
     s = c.student_user_ids[0]
     await press(c, s, "x" * 61, expect=422)
     await press(c, c.lecturer_user_id, expect=403, role="lecturer")
@@ -453,8 +453,8 @@ async def test_confusion_validation_and_access(shino_class, clock):
         assert (await db.execute(select(ConfusionPress.topic))).scalar_one() is None
 
 
-async def test_confusion_rejected_once_closed_view_still_works(shino_class, clock):
-    c = shino_class
+async def test_confusion_rejected_once_closed_view_still_works(test_class, clock):
+    c = test_class
     await press(c, c.student_user_ids[0])
     await close_interaction(c)
     await press(c, c.student_user_ids[1], expect=409)
@@ -480,8 +480,8 @@ def test_spike_threshold_rule(monkeypatch):
     assert signals.spike_reached(3, 10) and not signals.spike_reached(2, 10)    # 0.3*10 is exactly 3
 
 
-async def test_default_spike_notifies_lecturer_once(shino_class, clock):
-    c = shino_class                                                  # 4 students: 25% = 1 press
+async def test_default_spike_notifies_lecturer_once(test_class, clock):
+    c = test_class                                                  # 4 students: 25% = 1 press
     await press(c, c.student_user_ids[0])
     notes = await spikes()
     assert len(notes) == 1
@@ -494,8 +494,8 @@ async def test_default_spike_notifies_lecturer_once(shino_class, clock):
     assert (await view(c))["spike_active"] is True
 
 
-async def test_spike_once_per_spike_and_again_after_a_quiet_window(shino_class, clock, monkeypatch):
-    c = shino_class
+async def test_spike_once_per_spike_and_again_after_a_quiet_window(test_class, clock, monkeypatch):
+    c = test_class
     monkeypatch.setattr(settings, "INTERACTION_CONFUSION_SPIKE_SHARE", 0.5)   # 2 of 4 students
     s1, s2, s3, s4 = c.student_user_ids
     await press(c, s1)
@@ -522,8 +522,8 @@ async def test_spike_once_per_spike_and_again_after_a_quiet_window(shino_class, 
     assert notes[0].subject_key != notes[1].subject_key
 
 
-async def test_presses_outside_the_window_dont_add_up(shino_class, clock, monkeypatch):
-    c = shino_class
+async def test_presses_outside_the_window_dont_add_up(test_class, clock, monkeypatch):
+    c = test_class
     monkeypatch.setattr(settings, "INTERACTION_CONFUSION_SPIKE_SHARE", 0.5)
     await press(c, c.student_user_ids[0])
     clock.advance(121)
@@ -535,23 +535,23 @@ async def test_presses_outside_the_window_dont_add_up(shino_class, clock, monkey
     assert len(await spikes()) == 1
 
 
-async def test_concurrent_presses_raise_one_spike(shino_class, clock, monkeypatch):
-    c = shino_class
+async def test_concurrent_presses_raise_one_spike(test_class, clock, monkeypatch):
+    c = test_class
     monkeypatch.setattr(settings, "INTERACTION_CONFUSION_SPIKE_SHARE", 0.5)
     await asyncio.gather(*(press(c, uid) for uid in c.student_user_ids))
     assert len(await spikes()) == 1
     assert (await view(c))["spikes"] == 1
 
 
-async def test_no_spike_notification_when_press_rejected(shino_class, clock):
-    c = shino_class
+async def test_no_spike_notification_when_press_rejected(test_class, clock):
+    c = test_class
     await close_interaction(c)
     await press(c, c.student_user_ids[0], expect=409)
     assert await spikes() == []
 
 
-async def test_asking_a_quick_question_notifies_the_enrolled_students(shino_class, clock):
-    c = shino_class
+async def test_asking_a_quick_question_notifies_the_enrolled_students(test_class, clock):
+    c = test_class
     await ask_quick(c, {"prompt": "What is a heap?"})
     async with AsyncSessionLocal() as db:
         notes = list((await db.scalars(select(Notification).where(
@@ -561,8 +561,8 @@ async def test_asking_a_quick_question_notifies_the_enrolled_students(shino_clas
     assert "SH101" in notes[0].title
 
 
-async def test_asking_a_quick_question_closes_the_one_still_open(shino_class, clock):
-    c = shino_class
+async def test_asking_a_quick_question_closes_the_one_still_open(test_class, clock):
+    c = test_class
     first = await ask_quick(c, {"prompt": "First?"})
     second = await ask_quick(c, {"prompt": "Second?"})
     listed = {q["id"]: q["status"] for q in (await quick_list(c, c.lecturer_user_id, "lecturer"))["quick_questions"]}

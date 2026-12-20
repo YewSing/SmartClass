@@ -117,8 +117,8 @@ def nothing_secret(*seen_states) -> None:
 # ── starting ─────────────────────────────────────────────────────────────────
 
 @db
-async def test_start_opens_the_lobby_and_notifies_the_students(shino_class):
-    c = shino_class
+async def test_start_opens_the_lobby_and_notifies_the_students(test_class):
+    c = test_class
     quiz = await game_quiz(c)
     out = await start(c, quiz)
     created = await game_row(quiz)
@@ -139,8 +139,8 @@ async def test_start_opens_the_lobby_and_notifies_the_students(shino_class):
 
 
 @db
-async def test_starting_again_goes_on_with_the_running_game(shino_class):
-    c = shino_class
+async def test_starting_again_goes_on_with_the_running_game(test_class):
+    c = test_class
     quiz, _ = await playing(c)
     out = await start(c, quiz, expect=200)
     assert (out["phase"], out["current_number"], out["player_count"]) == ("question", 1, 1)
@@ -148,8 +148,8 @@ async def test_starting_again_goes_on_with_the_running_game(shino_class):
 
 
 @db
-async def test_starting_twice_at_once_makes_one_game(shino_class):
-    c = shino_class
+async def test_starting_twice_at_once_makes_one_game(test_class):
+    c = test_class
     quiz = await game_quiz(c)
 
     async def one():
@@ -161,8 +161,8 @@ async def test_starting_twice_at_once_makes_one_game(shino_class):
 
 
 @db
-async def test_only_an_open_published_game_can_be_started(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_only_an_open_published_game_can_be_started(test_class, clock):     # noqa: F811
+    c = test_class
     draft = await create(c, game(c))
     assert "Publish" in (await start(c, draft, expect=409))["detail"]
     marks = await create(c, graded(c))
@@ -180,8 +180,8 @@ async def test_only_an_open_published_game_can_be_started(shino_class, clock):  
 
 
 @db
-async def test_a_game_is_played_once(shino_class):
-    c = shino_class
+async def test_a_game_is_played_once(test_class):
+    c = test_class
     quiz, _ = await playing(c)
     await host(c, quiz, "end")
     assert "already been played" in (await start(c, quiz, expect=409))["detail"]
@@ -190,8 +190,8 @@ async def test_a_game_is_played_once(shino_class):
 
 
 @db
-async def test_only_approved_questions_are_asked(shino_class):
-    c = shino_class
+async def test_only_approved_questions_are_asked(test_class):
+    c = test_class
     quiz = await create(c, game(c))
     await insert(question_row(quiz["id"], 0, text="Not ready"), question_row(quiz["id"], 1, approved=True))
     await act(c, quiz["id"], "publish")
@@ -200,8 +200,8 @@ async def test_only_approved_questions_are_asked(shino_class):
 
 
 @db
-async def test_nothing_works_before_the_start(shino_class):
-    c = shino_class
+async def test_nothing_works_before_the_start(test_class):
+    c = test_class
     quiz = await game_quiz(c)
     question = (await quiz_ids(quiz["id"]))[0]
     await seen_by_host(c, quiz, expect=404)
@@ -217,8 +217,8 @@ async def test_nothing_works_before_the_start(shino_class):
 # ── access (NFR-04) ──────────────────────────────────────────────────────────
 
 @db
-async def test_only_the_courses_lecturers_run_it(shino_class):
-    c = shino_class
+async def test_only_the_courses_lecturers_run_it(test_class):
+    c = test_class
     quiz, _ = await playing(c)
     before = await game_row(quiz)
     for who in ({"uid": c.other_lecturer_user_id}, {"uid": c.student_user_ids[0], "role": "student"}):
@@ -233,8 +233,8 @@ async def test_only_the_courses_lecturers_run_it(shino_class):
 
 
 @db
-async def test_only_enrolled_students_play(shino_class):
-    c = shino_class
+async def test_only_enrolled_students_play(test_class):
+    c = test_class
     quiz, [q, *_] = await playing(c)
     for who in ({"uid": c.outsider_user_id}, {"uid": c.lecturer_user_id, "role": "lecturer"}):
         await seen(c, quiz, expect=403, **who)
@@ -249,8 +249,8 @@ async def test_only_enrolled_students_play(shino_class):
 
 
 @db
-async def test_a_graded_quiz_is_not_played_this_way(shino_class):
-    c = shino_class
+async def test_a_graded_quiz_is_not_played_this_way(test_class):
+    c = test_class
     quiz = await create(c, graded(c))
     [q] = await insert(question_row(quiz["id"], approved=True))
     await act(c, quiz["id"], "publish")
@@ -264,8 +264,8 @@ async def test_a_graded_quiz_is_not_played_this_way(shino_class):
 # ── releasing questions one at a time ────────────────────────────────────────
 
 @db
-async def test_release_shows_the_question_with_its_countdown(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_release_shows_the_question_with_its_countdown(test_class, clock):     # noqa: F811
+    c = test_class
     quiz, [q, *_] = await playing(c)
     clock.now += 5 * SEC
     shown = {"id": q, "number": 1, "type": "mcq", "text": "Question 0?",
@@ -280,8 +280,8 @@ async def test_release_shows_the_question_with_its_countdown(shino_class, clock)
 
 
 @db
-async def test_questions_come_one_at_a_time_in_order(shino_class):
-    c = shino_class
+async def test_questions_come_one_at_a_time_in_order(test_class):
+    c = test_class
     quiz, _ = await playing(c, mcq=2, release=False)
     await host(c, quiz, "release", 2, expect=409)
     await host(c, quiz, "reveal", 1, expect=409)
@@ -299,8 +299,8 @@ async def test_questions_come_one_at_a_time_in_order(shino_class):
 @db
 @pytest.mark.parametrize("body", [{"number": 0}, {"number": -1}, {"number": "1"}, {"number": None},
                                   {"number": True}, {}, {"number": 1, "to": 2}])
-async def test_the_question_meant_must_be_named(shino_class, body):
-    c = shino_class
+async def test_the_question_meant_must_be_named(test_class, body):
+    c = test_class
     quiz, _ = await playing(c, release=False)
     for action in ("release", "reveal", "pause", "resume", "skip"):
         await call(c, "POST", f"{URL}/{quiz['id']}/game/{action}", 422, json=body)
@@ -308,8 +308,8 @@ async def test_the_question_meant_must_be_named(shino_class, body):
 
 
 @db
-async def test_a_repeated_request_never_hits_the_next_question(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_a_repeated_request_never_hits_the_next_question(test_class, clock):     # noqa: F811
+    c = test_class
     quiz, _ = await playing(c)
     clock.now += 5 * SEC
     again = await host(c, quiz, "release", 1)
@@ -325,8 +325,8 @@ async def test_a_repeated_request_never_hits_the_next_question(shino_class, cloc
 
 
 @db
-async def test_two_devices_releasing_at_once_release_one_question(shino_class):
-    c = shino_class
+async def test_two_devices_releasing_at_once_release_one_question(test_class):
+    c = test_class
     quiz, _ = await playing(c, release=False)
 
     async def one():
@@ -338,8 +338,8 @@ async def test_two_devices_releasing_at_once_release_one_question(shino_class):
 
 
 @db
-async def test_shuffle_is_the_same_for_everyone_and_stays(shino_class, monkeypatch):
-    c = shino_class
+async def test_shuffle_is_the_same_for_everyone_and_stays(test_class, monkeypatch):
+    c = test_class
     import random
     monkeypatch.setattr(quiz_attempts, "_random", random.Random(3))
     quiz, questions = await playing(c, players=2, mcq=6, shuffle=True)
@@ -364,8 +364,8 @@ async def test_shuffle_is_the_same_for_everyone_and_stays(shino_class, monkeypat
 # ── the server's countdown ───────────────────────────────────────────────────
 
 @db
-async def test_the_time_is_up_at_the_deadline_itself(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_the_time_is_up_at_the_deadline_itself(test_class, clock):     # noqa: F811
+    c = test_class
     quiz, [q, *_] = await playing(c, players=2)
     clock.now = NOW + 20 * SEC - timedelta(milliseconds=1)
     await choose(c, quiz, q, 2)
@@ -376,8 +376,8 @@ async def test_the_time_is_up_at_the_deadline_itself(shino_class, clock):     # 
 
 
 @db
-async def test_a_late_answer_is_refused_however_late_the_sweep_is(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_a_late_answer_is_refused_however_late_the_sweep_is(test_class, clock):     # noqa: F811
+    c = test_class
     quiz, [q, *_] = await playing(c)
     clock.now = NOW + HOUR
     await choose(c, quiz, q, 2, expect=409)
@@ -386,8 +386,8 @@ async def test_a_late_answer_is_refused_however_late_the_sweep_is(shino_class, c
 
 @db
 @pytest.mark.parametrize("touch", ["student", "lecturer", "join", "start", "sweep"])
-async def test_a_question_whose_time_is_up_is_revealed(shino_class, clock, touch):     # noqa: F811
-    c = shino_class
+async def test_a_question_whose_time_is_up_is_revealed(test_class, clock, touch):     # noqa: F811
+    c = test_class
     quiz, [q, *_] = await playing(c)
     await choose(c, quiz, q, 2)
     clock.now = NOW + 20 * SEC
@@ -405,8 +405,8 @@ async def test_a_question_whose_time_is_up_is_revealed(shino_class, clock, touch
 
 
 @db
-async def test_the_sweep_leaves_everything_else(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_the_sweep_leaves_everything_else(test_class, clock):     # noqa: F811
+    c = test_class
     running, _ = await playing(c, seconds=60)
     paused, _ = await playing(c)
     await host(c, paused, "pause", 1)
@@ -420,8 +420,8 @@ async def test_the_sweep_leaves_everything_else(shino_class, clock):     # noqa:
 
 
 @db
-async def test_one_failing_game_doesnt_hold_up_the_others(shino_class, clock, monkeypatch):     # noqa: F811
-    c = shino_class
+async def test_one_failing_game_doesnt_hold_up_the_others(test_class, clock, monkeypatch):     # noqa: F811
+    c = test_class
     first, _ = await playing(c)
     second, _ = await playing(c)
     real = engine.reveal
@@ -438,9 +438,9 @@ async def test_one_failing_game_doesnt_hold_up_the_others(shino_class, clock, mo
 
 
 @db
-async def test_acting_on_a_question_whose_time_is_up(shino_class, clock):     # noqa: F811
+async def test_acting_on_a_question_whose_time_is_up(test_class, clock):     # noqa: F811
     """The lecturer presses a moment too late: the question is over already."""
-    c = shino_class
+    c = test_class
     quiz, _ = await playing(c)
     clock.now = NOW + 20 * SEC
     await host(c, quiz, "pause", 1, expect=409)
@@ -453,8 +453,8 @@ async def test_acting_on_a_question_whose_time_is_up(shino_class, clock):     # 
 
 
 @db
-async def test_the_next_question_has_its_whole_time(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_the_next_question_has_its_whole_time(test_class, clock):     # noqa: F811
+    c = test_class
     quiz, [_, q2, _] = await playing(c)
     clock.now += 5 * SEC
     await host(c, quiz, "reveal", 1)
@@ -469,8 +469,8 @@ async def test_the_next_question_has_its_whole_time(shino_class, clock):     # n
 # ── pause and resume ─────────────────────────────────────────────────────────
 
 @db
-async def test_a_pause_stops_the_countdown_and_the_answers(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_a_pause_stops_the_countdown_and_the_answers(test_class, clock):     # noqa: F811
+    c = test_class
     quiz, [q, *_] = await playing(c)
     clock.now = NOW + 5 * SEC
     state = await host(c, quiz, "pause", 1)
@@ -496,8 +496,8 @@ async def test_a_pause_stops_the_countdown_and_the_answers(shino_class, clock): 
 
 
 @db
-async def test_a_pause_at_the_last_moment_keeps_some_time(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_a_pause_at_the_last_moment_keeps_some_time(test_class, clock):     # noqa: F811
+    c = test_class
     quiz, _ = await playing(c)
     clock.now = NOW + 20 * SEC - timedelta(microseconds=10)
     assert (await host(c, quiz, "pause", 1))["remaining_seconds"] == 0.001
@@ -505,8 +505,8 @@ async def test_a_pause_at_the_last_moment_keeps_some_time(shino_class, clock):  
 
 
 @db
-async def test_only_a_running_question_can_be_paused(shino_class):
-    c = shino_class
+async def test_only_a_running_question_can_be_paused(test_class):
+    c = test_class
     quiz, _ = await playing(c, release=False)
     await host(c, quiz, "pause", 1, expect=409)
     await host(c, quiz, "release", 1)
@@ -522,8 +522,8 @@ async def test_only_a_running_question_can_be_paused(shino_class):
 # ── joining ──────────────────────────────────────────────────────────────────
 
 @db
-async def test_join(shino_class):
-    c = shino_class
+async def test_join(test_class):
+    c = test_class
     quiz = await game_quiz(c)
     await start(c, quiz)
     before = await seen(c, quiz)
@@ -538,8 +538,8 @@ async def test_join(shino_class):
 
 
 @db
-async def test_joining_twice_at_once(shino_class):
-    c = shino_class
+async def test_joining_twice_at_once(test_class):
+    c = test_class
     quiz, _ = await playing(c, players=0)
 
     async def one():
@@ -551,8 +551,8 @@ async def test_joining_twice_at_once(shino_class):
 
 
 @db
-async def test_a_late_joiner_enters_at_the_current_question(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_a_late_joiner_enters_at_the_current_question(test_class, clock):     # noqa: F811
+    c = test_class
     quiz, [q1, q2, q3] = await playing(c)
     await choose(c, quiz, q1, 2)
     await host(c, quiz, "reveal", 1)
@@ -571,8 +571,8 @@ async def test_a_late_joiner_enters_at_the_current_question(shino_class, clock):
 
 
 @db
-async def test_someone_who_lost_the_connection_is_back_where_the_game_is(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_someone_who_lost_the_connection_is_back_where_the_game_is(test_class, clock):     # noqa: F811
+    c = test_class
     quiz, [q, *_] = await playing(c)
     await choose(c, quiz, q, 1)
     clock.now += 5 * SEC
@@ -583,8 +583,8 @@ async def test_someone_who_lost_the_connection_is_back_where_the_game_is(shino_c
 
 
 @db
-async def test_without_joining_there_is_no_question(shino_class):
-    c = shino_class
+async def test_without_joining_there_is_no_question(test_class):
+    c = test_class
     quiz, [q, *_] = await playing(c)
     state = await seen(c, quiz, 1)
     assert (state["joined"], state["phase"], state["question"], state["answer"]) == (False, "question", None, None)
@@ -594,8 +594,8 @@ async def test_without_joining_there_is_no_question(shino_class):
 
 
 @db
-async def test_nobody_joins_a_game_that_is_over(shino_class):
-    c = shino_class
+async def test_nobody_joins_a_game_that_is_over(test_class):
+    c = test_class
     quiz, _ = await playing(c)
     await host(c, quiz, "end")
     assert "over" in (await join(c, quiz, 1, expect=409))["detail"]
@@ -606,8 +606,8 @@ async def test_nobody_joins_a_game_that_is_over(shino_class):
 # ── answering ────────────────────────────────────────────────────────────────
 
 @db
-async def test_the_first_answer_stands(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_the_first_answer_stands(test_class, clock):     # noqa: F811
+    c = test_class
     quiz, [q, *_] = await playing(c)
     out = await choose(c, quiz, q, 1)
     assert out["answer"]["option_index"] == 1
@@ -627,8 +627,8 @@ async def test_the_first_answer_stands(shino_class, clock):     # noqa: F811
 
 
 @db
-async def test_answering_twice_at_once_counts_once(shino_class):
-    c = shino_class
+async def test_answering_twice_at_once_counts_once(test_class):
+    c = test_class
     quiz, [q, *_] = await playing(c)
 
     async def one(option):
@@ -642,8 +642,8 @@ async def test_answering_twice_at_once_counts_once(shino_class):
 
 
 @db
-async def test_a_whole_class_answers_at_once(shino_class):
-    c = shino_class
+async def test_a_whole_class_answers_at_once(test_class):
+    c = test_class
     quiz, [q, *_] = await playing(c, players=4)
     await asyncio.gather(*(choose(c, quiz, q, i % 4, i) for i in range(4)))
     assert (await seen_by_host(c, quiz))["answered_count"] == 4
@@ -651,9 +651,9 @@ async def test_a_whole_class_answers_at_once(shino_class):
 
 
 @db
-async def test_answers_at_the_moment_of_the_reveal_are_graded_or_refused(shino_class):
+async def test_answers_at_the_moment_of_the_reveal_are_graded_or_refused(test_class):
     """Never stored ungraded, whoever comes first."""
-    c = shino_class
+    c = test_class
     quiz, [q, *_] = await playing(c, players=4)
 
     async def one(i):
@@ -667,9 +667,9 @@ async def test_answers_at_the_moment_of_the_reveal_are_graded_or_refused(shino_c
 
 
 @db
-async def test_ending_while_students_join_and_answer(shino_class):
+async def test_ending_while_students_join_and_answer(test_class):
     """No deadlock, and no attempt is left running."""
-    c = shino_class
+    c = test_class
     quiz, [q, *_] = await playing(c, players=2)
 
     async def send(method, path, i, body=None):
@@ -686,8 +686,8 @@ async def test_ending_while_students_join_and_answer(shino_class):
 
 
 @db
-async def test_bad_answers(shino_class):
-    c = shino_class
+async def test_bad_answers(test_class):
+    c = test_class
     quiz, [q, _, short] = await playing(c, mcq=2, short=1)
     for body in ({}, {"option_index": None}, {"option_index": 4}, {"option_index": -1}, {"text": "Y"},
                  {"option_index": "2"}, {"option_index": 2, "correct": True}):
@@ -708,8 +708,8 @@ async def test_bad_answers(shino_class):
 
 
 @db
-async def test_a_question_of_another_game_cant_be_answered(shino_class):
-    c = shino_class
+async def test_a_question_of_another_game_cant_be_answered(test_class):
+    c = test_class
     quiz, _ = await playing(c)
     _, [other, *_] = await playing(c)
     await choose(c, quiz, other, 2, expect=409)
@@ -718,8 +718,8 @@ async def test_a_question_of_another_game_cant_be_answered(shino_class):
 
 @db
 @pytest.mark.parametrize("phase", ["lobby", "revealed", "skipped", "ended"])
-async def test_only_a_running_question_takes_answers(shino_class, phase):
-    c = shino_class
+async def test_only_a_running_question_takes_answers(test_class, phase):
+    c = test_class
     quiz, [q, *_] = await playing(c, release=phase != "lobby")
     if phase == "ended":
         await host(c, quiz, "end")
@@ -732,8 +732,8 @@ async def test_only_a_running_question_takes_answers(shino_class, phase):
 # ── the reveal (FR-611, NFR-11) ──────────────────────────────────────────────
 
 @db
-async def test_the_reveal(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_the_reveal(test_class, clock):     # noqa: F811
+    c = test_class
     quiz, [q, *_] = await playing(c, players=4)
     await choose(c, quiz, q, 2, 0)
     clock.now += 10 * SEC
@@ -757,8 +757,8 @@ async def test_the_reveal(shino_class, clock):     # noqa: F811
 
 
 @db
-async def test_the_answer_is_never_sent_early(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_the_answer_is_never_sent_early(test_class, clock):     # noqa: F811
+    c = test_class
     quiz, [q, q2, _] = await playing(c, players=2, release=False)
     states = [await seen(c, quiz), await seen_by_host(c, quiz), await host(c, quiz, "release", 1)]
     states += [await choose(c, quiz, q, 2), await choose(c, quiz, q, 0, 1)]
@@ -782,15 +782,15 @@ async def test_the_answer_is_never_sent_early(shino_class, clock):     # noqa: F
 
 
 @db
-async def test_a_student_gets_nothing_of_the_others(shino_class):
-    c = shino_class
+async def test_a_student_gets_nothing_of_the_others(test_class):
+    c = test_class
     quiz, [q, *_] = await playing(c, players=3)
     await choose(c, quiz, q, 1, 1)
     mine = await seen(c, quiz)
     assert "answered_count" not in json.dumps(mine) and "player_count" not in mine
     await host(c, quiz, "reveal", 1)
     raw = json.dumps(await seen(c, quiz)) + json.dumps(await seen_by_host(c, quiz))
-    for word in ("Shino Student", "SH000", "student_id", "user_id"):
+    for word in ("Test Student", "SH000", "student_id", "user_id"):
         assert word not in raw
 
 
@@ -827,9 +827,9 @@ def test_the_points_are_settings(monkeypatch):
 
 @db
 @pytest.mark.parametrize(("bonus", "totals"), [(True, [350, 160, 100 + 100 + 5]), (False, [200, 100, 200])])
-async def test_a_game_by_hand(shino_class, clock, bonus, totals):     # noqa: F811
+async def test_a_game_by_hand(test_class, clock, bonus, totals):     # noqa: F811
     """Three players, two questions of 20 s: (seconds taken, option) per question."""
-    c = shino_class
+    c = test_class
     quiz, questions = await playing(c, players=3, mcq=2, speed_bonus=bonus, release=False)
     given = [[(0, 2), (10, 2)], [(8, 2), (3, 1)], [(19, 2), (20 - 0.000001, 2)]]
     for number, q in enumerate(questions, start=1):
@@ -849,8 +849,8 @@ async def test_a_game_by_hand(shino_class, clock, bonus, totals):     # noqa: F8
 
 @db
 @pytest.mark.parametrize("paused", [False, True])
-async def test_a_skipped_question_counts_for_nothing(shino_class, clock, paused):     # noqa: F811
-    c = shino_class
+async def test_a_skipped_question_counts_for_nothing(test_class, clock, paused):     # noqa: F811
+    c = test_class
     quiz, [q, q2, _] = await playing(c)
     await choose(c, quiz, q, 2)
     if paused:
@@ -871,8 +871,8 @@ async def test_a_skipped_question_counts_for_nothing(shino_class, clock, paused)
 
 
 @db
-async def test_skipping_drops_only_that_questions_answers(shino_class):
-    c = shino_class
+async def test_skipping_drops_only_that_questions_answers(test_class):
+    c = test_class
     quiz, [q, q2, _] = await playing(c)
     other, [theirs, *_] = await playing(c)
     await choose(c, other, theirs, 2)
@@ -886,8 +886,8 @@ async def test_skipping_drops_only_that_questions_answers(shino_class):
 
 
 @db
-async def test_a_revealed_question_cant_be_skipped(shino_class):
-    c = shino_class
+async def test_a_revealed_question_cant_be_skipped(test_class):
+    c = test_class
     quiz, [q, *_] = await playing(c)
     await choose(c, quiz, q, 2)
     await host(c, quiz, "reveal", 1)
@@ -898,8 +898,8 @@ async def test_a_revealed_question_cant_be_skipped(shino_class):
 # ── the end ──────────────────────────────────────────────────────────────────
 
 @db
-async def test_the_end_submits_the_players_and_closes_the_quiz(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_the_end_submits_the_players_and_closes_the_quiz(test_class, clock):     # noqa: F811
+    c = test_class
     quiz, [q, *_] = await playing(c, players=2)
     await choose(c, quiz, q, 2)
     await host(c, quiz, "reveal", 1)
@@ -925,8 +925,8 @@ async def test_the_end_submits_the_players_and_closes_the_quiz(shino_class, cloc
 
 @db
 @pytest.mark.parametrize("paused", [False, True])
-async def test_a_question_cut_off_by_the_end_counts_for_nothing(shino_class, paused):
-    c = shino_class
+async def test_a_question_cut_off_by_the_end_counts_for_nothing(test_class, paused):
+    c = test_class
     quiz, [q, q2, _] = await playing(c, players=2)
     await choose(c, quiz, q, 2)
     await host(c, quiz, "reveal", 1)
@@ -942,8 +942,8 @@ async def test_a_question_cut_off_by_the_end_counts_for_nothing(shino_class, pau
 
 
 @db
-async def test_a_question_whose_time_was_up_counts_at_the_end(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_a_question_whose_time_was_up_counts_at_the_end(test_class, clock):     # noqa: F811
+    c = test_class
     quiz, [q, *_] = await playing(c)
     await choose(c, quiz, q, 2)
     clock.now += 20 * SEC       # nothing has revealed it yet
@@ -953,16 +953,16 @@ async def test_a_question_whose_time_was_up_counts_at_the_end(shino_class, clock
 
 
 @db
-async def test_a_game_can_be_ended_from_the_lobby(shino_class):
-    c = shino_class
+async def test_a_game_can_be_ended_from_the_lobby(test_class):
+    c = test_class
     quiz, _ = await playing(c, release=False)
     assert (await host(c, quiz, "end"))["phase"] == "ended"
     assert (await row(quiz["id"], c.student_ids[0])).status == "submitted"
 
 
 @db
-async def test_closing_the_quiz_ends_its_game(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_closing_the_quiz_ends_its_game(test_class, clock):     # noqa: F811
+    c = test_class
     quiz, [q, *_] = await playing(c)
     await choose(c, quiz, q, 2)
     clock.now += 20 * SEC
@@ -976,9 +976,9 @@ async def test_closing_the_quiz_ends_its_game(shino_class, clock):     # noqa: F
 
 
 @db
-async def test_a_running_game_outlives_the_closing_time(shino_class, clock):     # noqa: F811
+async def test_a_running_game_outlives_the_closing_time(test_class, clock):     # noqa: F811
     """The closing time says until when a game can be started; the lecturer ends it."""
-    c = shino_class
+    c = test_class
     quiz, [q, *_] = await playing(c, release=False, closes_at=(NOW + HOUR).isoformat())
     clock.now = NOW + HOUR
     assert [(await cards(c, i))[0]["state"] for i in (0, 1)] == ["open", "open"]
@@ -990,8 +990,8 @@ async def test_a_running_game_outlives_the_closing_time(shino_class, clock):    
 
 
 @db
-async def test_unpublishing(shino_class):
-    c = shino_class
+async def test_unpublishing(test_class):
+    c = test_class
     quiz, _ = await playing(c, players=0)
     assert "End the game" in (await act(c, quiz["id"], "unpublish", expect=409))["detail"]
     await host(c, quiz, "end")
@@ -1008,8 +1008,8 @@ async def test_unpublishing(shino_class):
 
 
 @db
-async def test_a_game_left_alone_is_ended(shino_class, clock, monkeypatch):     # noqa: F811
-    c = shino_class
+async def test_a_game_left_alone_is_ended(test_class, clock, monkeypatch):     # noqa: F811
+    c = test_class
     monkeypatch.setattr(settings, "QUIZ_GAME_IDLE_SECONDS", 7200)
     quiz, [q, *_] = await playing(c)
     await choose(c, quiz, q, 2)
@@ -1031,8 +1031,8 @@ async def test_a_game_left_alone_is_ended(shino_class, clock, monkeypatch):     
 # ── short answers ────────────────────────────────────────────────────────────
 
 @db
-async def test_short_answers_are_graded_after_the_reveal_and_earn_points(shino_class, clock, grader):     # noqa: F811
-    c = shino_class
+async def test_short_answers_are_graded_after_the_reveal_and_earn_points(test_class, clock, grader):     # noqa: F811
+    c = test_class
     quiz, [q] = await playing(c, players=3, mcq=0, short=1)
     nothing_secret(await answer(c, quiz, q, {"text": "0.5 half"}))
     clock.now += 10 * SEC
@@ -1058,8 +1058,8 @@ async def test_short_answers_are_graded_after_the_reveal_and_earn_points(shino_c
 
 
 @db
-async def test_the_game_goes_on_when_the_ai_is_down(shino_class, clock, grader):     # noqa: F811
-    c = shino_class
+async def test_the_game_goes_on_when_the_ai_is_down(test_class, clock, grader):     # noqa: F811
+    c = test_class
     quiz, [q, q2] = await playing(c, mcq=0, short=2)
     await answer(c, quiz, q, {"text": "down"})
     await host(c, quiz, "reveal", 1)
@@ -1077,9 +1077,9 @@ async def test_the_game_goes_on_when_the_ai_is_down(shino_class, clock, grader):
 
 
 @db
-async def test_grading_a_graded_quiz_gives_no_points(shino_class, grader):     # noqa: F811
+async def test_grading_a_graded_quiz_gives_no_points(test_class, grader):     # noqa: F811
     from tests.test_quiz_attempts import quiz_with, save, start as begin, submit
-    c = shino_class
+    c = test_class
     quiz = await quiz_with(c, mcq=1, short=1)
     await begin(c, quiz["id"])
     first, second = await quiz_ids(quiz["id"])
@@ -1091,8 +1091,8 @@ async def test_grading_a_graded_quiz_gives_no_points(shino_class, grader):     #
 
 
 @db
-async def test_a_failing_listener_doesnt_undo_the_grades(shino_class, grader, monkeypatch):     # noqa: F811
-    c = shino_class
+async def test_a_failing_listener_doesnt_undo_the_grades(test_class, grader, monkeypatch):     # noqa: F811
+    c = test_class
     quiz, [q] = await playing(c, mcq=0, short=1)
     await answer(c, quiz, q, {"text": "1 yes"})
     await host(c, quiz, "reveal", 1)
@@ -1108,8 +1108,8 @@ async def test_a_failing_listener_doesnt_undo_the_grades(shino_class, grader, mo
 # ── what other modules read ──────────────────────────────────────────────────
 
 @db
-async def test_the_read_interface_of_a_real_game(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_the_read_interface_of_a_real_game(test_class, clock):     # noqa: F811
+    c = test_class
     quiz, [q1, q2, q3] = await playing(c, players=2)
     await choose(c, quiz, q1, 2)
     await choose(c, quiz, q1, 0, 1)
@@ -1142,8 +1142,8 @@ async def test_the_read_interface_of_a_real_game(shino_class, clock):     # noqa
 
 
 @db
-async def test_the_graded_sweep_and_release_leave_games_alone(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_the_graded_sweep_and_release_leave_games_alone(test_class, clock):     # noqa: F811
+    c = test_class
     quiz, _ = await playing(c, release=False, closes_at=(NOW + HOUR).isoformat())
     clock.now = NOW + 2 * HOUR
     assert await quiz_timer.sweep() == 0 and await quiz_release.release_due() == 0
@@ -1153,8 +1153,8 @@ async def test_the_graded_sweep_and_release_leave_games_alone(shino_class, clock
 # ── the table ────────────────────────────────────────────────────────────────
 
 @db
-async def test_the_table_has_one_game_per_quiz_and_goes_with_it(shino_class):
-    quiz, _ = await playing(shino_class)
+async def test_the_table_has_one_game_per_quiz_and_goes_with_it(test_class):
+    quiz, _ = await playing(test_class)
     with pytest.raises(IntegrityError):
         await insert(Game(quiz_id=quiz["id"], phase="lobby", position=-1, layout=[], started_at=NOW, updated_at=NOW))
     async with AsyncSessionLocal() as s:
@@ -1222,8 +1222,8 @@ async def refused(quiz, token) -> int:
 
 
 @db
-async def test_only_the_lecturer_and_enrolled_students_connect(shino_class):
-    c = shino_class
+async def test_only_the_lecturer_and_enrolled_students_connect(test_class):
+    c = test_class
     quiz, _ = await playing(c)
     me = c.student_user_ids[0]
     for token in (None, "", "junk", create_refresh_token(me), create_access_token(me, "lecturer"),
@@ -1241,8 +1241,8 @@ async def test_only_the_lecturer_and_enrolled_students_connect(shino_class):
 
 
 @db
-async def test_connecting_gives_the_state_at_once(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_connecting_gives_the_state_at_once(test_class, clock):     # noqa: F811
+    c = test_class
     quiz, _ = await playing(c)
     clock.now += 5 * SEC
     async with as_host(c, quiz) as lecturer, as_student(c, quiz) as player, as_student(c, quiz, 1) as outside:
@@ -1257,8 +1257,8 @@ async def test_connecting_gives_the_state_at_once(shino_class, clock):     # noq
 
 
 @db
-async def test_a_whole_game_is_pushed_without_the_answer_early(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_a_whole_game_is_pushed_without_the_answer_early(test_class, clock):     # noqa: F811
+    c = test_class
     quiz, [q, *_] = await playing(c, players=2, release=False)
     async with as_host(c, quiz) as lecturer, as_student(c, quiz) as a, as_student(c, quiz, 1) as b:
         everyone = (lecturer, a, b)
@@ -1306,8 +1306,8 @@ async def test_a_whole_game_is_pushed_without_the_answer_early(shino_class, cloc
 
 
 @db
-async def test_a_join_reaches_the_lecturer_and_the_student(shino_class):
-    c = shino_class
+async def test_a_join_reaches_the_lecturer_and_the_student(test_class):
+    c = test_class
     quiz, [q, *_] = await playing(c)
     async with as_host(c, quiz) as lecturer, as_student(c, quiz) as a, as_student(c, quiz, 1) as b:
         for ws in (lecturer, a, b):
@@ -1321,8 +1321,8 @@ async def test_a_join_reaches_the_lecturer_and_the_student(shino_class):
 
 
 @db
-async def test_nothing_is_pushed_before_the_commit_or_for_a_refusal(shino_class, monkeypatch):
-    c = shino_class
+async def test_nothing_is_pushed_before_the_commit_or_for_a_refusal(test_class, monkeypatch):
+    c = test_class
     quiz, _ = await playing(c, release=False)
     async with as_host(c, quiz) as lecturer:
         await lecturer.state()
@@ -1337,8 +1337,8 @@ async def test_nothing_is_pushed_before_the_commit_or_for_a_refusal(shino_class,
 
 
 @db
-async def test_closing_the_quiz_is_pushed(shino_class):
-    c = shino_class
+async def test_closing_the_quiz_is_pushed(test_class):
+    c = test_class
     quiz, _ = await playing(c)
     async with as_student(c, quiz) as player:
         await player.state()
@@ -1347,8 +1347,8 @@ async def test_closing_the_quiz_is_pushed(shino_class):
 
 
 @db
-async def test_the_points_of_a_short_answer_are_pushed_when_they_are_there(shino_class, grader):     # noqa: F811
-    c = shino_class
+async def test_the_points_of_a_short_answer_are_pushed_when_they_are_there(test_class, grader):     # noqa: F811
+    c = test_class
     quiz, [q] = await playing(c, mcq=0, short=1)
     await answer(c, quiz, q, {"text": "1 yes"})
     await host(c, quiz, "reveal", 1)
@@ -1360,8 +1360,8 @@ async def test_the_points_of_a_short_answer_are_pushed_when_they_are_there(shino
 
 
 @db
-async def test_other_games_hear_nothing(shino_class):
-    c = shino_class
+async def test_other_games_hear_nothing(test_class):
+    c = test_class
     quiz, _ = await playing(c, release=False)
     other, _ = await playing(c, release=False)
     async with as_student(c, other) as player:
@@ -1371,8 +1371,8 @@ async def test_other_games_hear_nothing(shino_class):
 
 
 @db
-async def test_reconnecting_gives_the_current_question(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_reconnecting_gives_the_current_question(test_class, clock):     # noqa: F811
+    c = test_class
     quiz, [_, q2, _] = await playing(c)
     async with as_student(c, quiz) as player:
         await player.state()
@@ -1385,8 +1385,8 @@ async def test_reconnecting_gives_the_current_question(shino_class, clock):     
 
 
 @db
-async def test_a_stalled_socket_is_dropped_and_the_others_get_the_state(shino_class, monkeypatch):
-    c = shino_class
+async def test_a_stalled_socket_is_dropped_and_the_others_get_the_state(test_class, monkeypatch):
+    c = test_class
     quiz, _ = await playing(c, release=False)
     monkeypatch.setattr(live, "SEND_TIMEOUT_SECONDS", 0.2)
 
@@ -1409,9 +1409,9 @@ async def test_a_stalled_socket_is_dropped_and_the_others_get_the_state(shino_cl
 
 
 @db
-async def test_the_pushed_states_never_go_backwards(shino_class):
+async def test_the_pushed_states_never_go_backwards(test_class):
     """Many changes at once: a socket's last state is the newest one."""
-    c = shino_class
+    c = test_class
     quiz, [q, *_] = await playing(c, players=4)
     async with as_host(c, quiz) as lecturer:
         await lecturer.state()

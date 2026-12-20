@@ -1,7 +1,7 @@
 """The game leaderboard (FR-613, FR-605)."""
 import pytest
 
-from tests.shino_helpers import build_shino_class
+from tests.class_helpers import build_test_class
 from tests.test_quiz_attempts import SEC, quiz_ids, quiz_with
 from tests.test_quiz_crud import call, create, graded
 from tests.test_quiz_games import _fixed, choose, game_quiz, host, join, start  # noqa: F401 (_fixed: fixture)
@@ -12,7 +12,7 @@ db = pytest.mark.db
 
 @pytest.fixture
 async def big_class():
-    return await build_shino_class(n_students=7)
+    return await build_test_class(n_students=7)
 
 
 async def board(c, quiz, i=None, expect=200, number=None, **kw):
@@ -25,7 +25,7 @@ async def board(c, quiz, i=None, expect=200, number=None, **kw):
 
 
 def name(i):
-    return f"Shino Student {i + 1}"
+    return f"Test Student {i + 1}"
 
 
 def rows(out):
@@ -53,8 +53,8 @@ async def a_game(c, players=4, **kw):
 # ── a game's leaderboard ─────────────────────────────────────────────────────
 
 @db
-async def test_ranked_by_points_with_shared_ranks_and_own_place(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_ranked_by_points_with_shared_ranks_and_own_place(test_class, clock):     # noqa: F811
+    c = test_class
     quiz = await a_game(c)
     question = (await quiz_ids(quiz["id"]))[0]
     await host(c, quiz, "release", 1)
@@ -78,8 +78,8 @@ async def test_ranked_by_points_with_shared_ranks_and_own_place(shino_class, clo
 
 
 @db
-async def test_after_each_question_and_for_an_earlier_one(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_after_each_question_and_for_an_earlier_one(test_class, clock):     # noqa: F811
+    c = test_class
     quiz = await a_game(c, players=2)
     await asked(c, quiz, 1, {0: 2, 1: 0}, clock)
     await asked(c, quiz, 2, {0: 0, 1: 2}, clock)
@@ -97,8 +97,8 @@ async def test_after_each_question_and_for_an_earlier_one(shino_class, clock):  
 
 
 @db
-async def test_a_running_question_counts_for_nothing_yet(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_a_running_question_counts_for_nothing_yet(test_class, clock):     # noqa: F811
+    c = test_class
     quiz = await a_game(c, players=2)
     await asked(c, quiz, 1, {0: 2}, clock)
     second = (await quiz_ids(quiz["id"]))[1]
@@ -119,8 +119,8 @@ async def test_a_running_question_counts_for_nothing_yet(shino_class, clock):   
 
 
 @db
-async def test_a_question_whose_time_ran_out_is_counted(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_a_question_whose_time_ran_out_is_counted(test_class, clock):     # noqa: F811
+    c = test_class
     quiz = await a_game(c, players=1)
     question = (await quiz_ids(quiz["id"]))[0]
     await host(c, quiz, "release", 1)
@@ -131,8 +131,8 @@ async def test_a_question_whose_time_ran_out_is_counted(shino_class, clock):    
 
 
 @db
-async def test_the_lobby_and_the_end(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_the_lobby_and_the_end(test_class, clock):     # noqa: F811
+    c = test_class
     quiz = await a_game(c, players=2)
     lobby = await board(c, quiz)
     assert (lobby["phase"], lobby["number"], lobby["player_count"]) == ("lobby", None, 2)
@@ -149,8 +149,8 @@ async def test_the_lobby_and_the_end(shino_class, clock):     # noqa: F811
 
 
 @db
-async def test_ended_after_a_reveal_or_a_skip_counts_that_question(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_ended_after_a_reveal_or_a_skip_counts_that_question(test_class, clock):     # noqa: F811
+    c = test_class
     revealed = await a_game(c, players=1)
     await asked(c, revealed, 1, {0: 2}, clock)
     await host(c, revealed, "end")
@@ -187,8 +187,8 @@ async def test_top_five_only_and_the_own_place_below(big_class, clock):     # no
 
 
 @db
-async def test_a_student_who_didnt_join_has_no_place(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_a_student_who_didnt_join_has_no_place(test_class, clock):     # noqa: F811
+    c = test_class
     quiz = await a_game(c, players=1)
     out = await board(c, quiz, 2)
     assert out["mine"] is None and out["player_count"] == 1
@@ -197,8 +197,8 @@ async def test_a_student_who_didnt_join_has_no_place(shino_class, clock):     # 
 # ── no leaderboard for graded quizzes; access ────────────────────────────────
 
 @db
-async def test_graded_quizzes_have_no_leaderboard(shino_class):
-    c = shino_class
+async def test_graded_quizzes_have_no_leaderboard(test_class):
+    c = test_class
     draft = await create(c, graded(c))
     assert "no leaderboard" in (await board(c, draft, expect=404))["detail"]
     marks = await quiz_with(c)
@@ -207,16 +207,16 @@ async def test_graded_quizzes_have_no_leaderboard(shino_class):
 
 
 @db
-async def test_not_before_the_start(shino_class):
-    c = shino_class
+async def test_not_before_the_start(test_class):
+    c = test_class
     quiz = await game_quiz(c)
     assert "hasn't started" in (await board(c, quiz, expect=404))["detail"]
     assert "hasn't started" in (await board(c, quiz, 0, expect=404))["detail"]
 
 
 @db
-async def test_access(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_access(test_class, clock):     # noqa: F811
+    c = test_class
     quiz = await a_game(c, players=1)
     for who in ({"uid": c.other_lecturer_user_id}, {"uid": c.outsider_user_id, "role": "student"}):
         role = who.get("role", "lecturer")

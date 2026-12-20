@@ -1,6 +1,6 @@
 """Interaction session tied to the M3 class session (FR-501, FR-502, NFR-04).
 
-The class session is started and ended through M3's own services (`shino_class` uses
+The class session is started and ended through M3's own services (`test_class` uses
 `session_schedule.start_now`; `end_class` uses `session_service.close_session`), never by M5.
 """
 import asyncio
@@ -73,8 +73,8 @@ async def require_open(session_id: int) -> None:
 
 # ── lifecycle ────────────────────────────────────────────────────────────────
 
-async def test_running_class_is_open_for_lecturer_and_students(shino_class):
-    c = shino_class
+async def test_running_class_is_open_for_lecturer_and_students(test_class):
+    c = test_class
     r = await get(c, c.lecturer_user_id, "lecturer")
     assert r.status_code == 200, r.text
     body = r.json()
@@ -96,8 +96,8 @@ async def test_running_class_is_open_for_lecturer_and_students(shino_class):
     await require_open(c.session_id)                      # writes are allowed
 
 
-async def test_lecturer_closes_early_and_reopens(shino_class, closed_events):
-    c = shino_class
+async def test_lecturer_closes_early_and_reopens(test_class, closed_events):
+    c = test_class
     r = await post(c, c.lecturer_user_id, "lecturer", "close")
     assert r.status_code == 200, r.text
     assert r.json()["status"] == "closed" and r.json()["closed_reason"] == "lecturer"
@@ -128,8 +128,8 @@ async def test_lecturer_closes_early_and_reopens(shino_class, closed_events):
     assert await audit_actions(c.session_id) == ["INTERACTION_CLOSED", "INTERACTION_OPENED"]
 
 
-async def test_ending_the_class_closes_interaction_at_once(shino_class, closed_events):
-    c = shino_class
+async def test_ending_the_class_closes_interaction_at_once(test_class, closed_events):
+    c = test_class
     assert (await get(c, c.lecturer_user_id, "lecturer")).json()["status"] == "open"
 
     await end_class(c.session_id)        # M3 ends the class; M5 code is not involved
@@ -160,8 +160,8 @@ async def test_ending_the_class_closes_interaction_at_once(shino_class, closed_e
     assert closed_events == [(c.session_id, "closed")]
 
 
-async def test_class_ended_after_lecturer_close_keeps_lecturer_reason(shino_class, closed_events):
-    c = shino_class
+async def test_class_ended_after_lecturer_close_keeps_lecturer_reason(test_class, closed_events):
+    c = test_class
     await post(c, c.lecturer_user_id, "lecturer", "close")
     await end_class(c.session_id)
     assert await sessions.sweep() == []               # nothing open to close
@@ -172,16 +172,16 @@ async def test_class_ended_after_lecturer_close_keeps_lecturer_reason(shino_clas
     assert row.status == "closed" and row.closed_reason == "lecturer"
 
 
-async def test_sweep_leaves_running_classes_alone(shino_class, closed_events):
-    c = shino_class
+async def test_sweep_leaves_running_classes_alone(test_class, closed_events):
+    c = test_class
     await get(c, c.lecturer_user_id, "lecturer")
     assert await sessions.sweep() == []
     assert (await interaction_row(c.session_id)).status == "open"
     assert closed_events == []
 
 
-async def test_class_not_started_is_closed(shino_class):
-    c = shino_class
+async def test_class_not_started_is_closed(test_class):
+    c = test_class
     async with AsyncSessionLocal() as db:   # a scheduled class that hasn't begun yet
         await db.execute(update(AttendanceSession).where(AttendanceSession.id == c.session_id)
                          .values(status="scheduled"))
@@ -195,8 +195,8 @@ async def test_class_not_started_is_closed(shino_class):
 
 
 @pytest.mark.parametrize("status", ["needs_confirmation", "cancelled"])
-async def test_other_non_open_class_states_close_it(shino_class, closed_events, status):
-    c = shino_class
+async def test_other_non_open_class_states_close_it(test_class, closed_events, status):
+    c = test_class
     await get(c, c.lecturer_user_id, "lecturer")
     async with AsyncSessionLocal() as db:
         await db.execute(update(AttendanceSession).where(AttendanceSession.id == c.session_id)
@@ -209,8 +209,8 @@ async def test_other_non_open_class_states_close_it(shino_class, closed_events, 
 
 # ── the row lock: a write and M3's close can't interleave ────────────────────
 
-async def test_write_check_holds_off_class_close(shino_class):
-    c = shino_class
+async def test_write_check_holds_off_class_close(test_class):
+    c = test_class
     async with AsyncSessionLocal() as writer:
         await sessions.require_open(writer, c.session_id)    # a write is in progress
 
@@ -226,8 +226,8 @@ async def test_write_check_holds_off_class_close(shino_class):
         await require_open(c.session_id)
 
 
-async def test_close_waiting_on_a_write_lands_after_it(shino_class):
-    c = shino_class
+async def test_close_waiting_on_a_write_lands_after_it(test_class):
+    c = test_class
     async with AsyncSessionLocal() as writer:
         await sessions.require_open(writer, c.session_id)
         closing = asyncio.create_task(end_class(c.session_id))
@@ -239,8 +239,8 @@ async def test_close_waiting_on_a_write_lands_after_it(shino_class):
         await require_open(c.session_id)
 
 
-async def test_lecturer_close_and_write_check_conflict(shino_class):
-    c = shino_class
+async def test_lecturer_close_and_write_check_conflict(test_class):
+    c = test_class
     lecturer = await _user(c.lecturer_user_id)
     async with AsyncSessionLocal() as writer:
         await sessions.require_open(writer, c.session_id)
@@ -259,8 +259,8 @@ async def _user(user_id: int) -> User:
 
 # ── access (FR-502, NFR-04) ──────────────────────────────────────────────────
 
-async def test_access_matrix(shino_class):
-    c = shino_class
+async def test_access_matrix(test_class):
+    c = test_class
     assert (await get(c, c.outsider_user_id, "student")).status_code == 403
     assert (await get(c, c.other_lecturer_user_id, "lecturer")).status_code == 403
     for action in ("open", "close"):
@@ -280,18 +280,18 @@ async def test_access_matrix(shino_class):
     assert await audit_actions(c.session_id) == []
 
 
-async def test_admin_cannot_join(shino_class):
-    c = shino_class
+async def test_admin_cannot_join(test_class):
+    c = test_class
     async with AsyncSessionLocal() as db:
-        admin = User(email="shino.admin@um.edu.my", password_hash="x", role="admin", name="Admin",
+        admin = User(email="test.admin@um.edu.my", password_hash="x", role="admin", name="Admin",
                      status="active")
         db.add(admin)
         await db.commit()
     assert (await get(c, admin.id, "admin")).status_code == 403
 
 
-async def test_inactive_enrolled_student_is_refused(shino_class):
-    c = shino_class
+async def test_inactive_enrolled_student_is_refused(test_class):
+    c = test_class
     async with AsyncSessionLocal() as db:
         await db.execute(update(User).where(User.id == c.student_user_ids[1]).values(status="inactive"))
         await db.commit()
@@ -299,13 +299,13 @@ async def test_inactive_enrolled_student_is_refused(shino_class):
     assert (await get(c, c.student_user_ids[0], "student")).status_code == 200
 
 
-async def test_other_class_session_is_not_reachable(shino_class):
+async def test_other_class_session_is_not_reachable(test_class):
     """A student enrolled in SH101 can't join a class session of SH202."""
     from app.models.class_ import ClassOccurrence
     from app.models.user import Lecturer
     from app.services import session_schedule
 
-    c = shino_class
+    c = test_class
     async with AsyncSessionLocal() as db:
         occ = await db.get(ClassOccurrence, c.other_occurrence_id)
         lec = await db.get(Lecturer, c.other_lecturer_id)

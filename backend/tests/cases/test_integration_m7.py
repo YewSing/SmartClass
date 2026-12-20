@@ -55,8 +55,8 @@ async def follow_up_first_alert(c, body):
     return await lecturer(c, "POST", analytics(c, f"/alerts/{alert['id']}/follow-up"), json=body)
 
 
-async def test_itc_07_01_anonymous_questions_are_not_counted_for_a_student(shino_class):
-    c = shino_class
+async def test_itc_07_01_anonymous_questions_are_not_counted_for_a_student(test_class):
+    c = test_class
     first_class, *_ = await term(c)
     me = c.student_ids[0]
     await events(first_class, (me, "question_asked", False), (me, "question_asked", True))
@@ -65,8 +65,8 @@ async def test_itc_07_01_anonymous_questions_are_not_counted_for_a_student(shino
     assert trend[0]["questions"] == 2      # both count for the class
 
 
-async def test_itc_07_02_course_dashboard_shows_the_main_figures(shino_class):
-    c = shino_class
+async def test_itc_07_02_course_dashboard_shows_the_main_figures(test_class):
+    c = test_class
     await full_term(c)
     dashboard = await lecturer(c, "GET", analytics(c))
     assert [s["rate"] for s in dashboard["attendance_trend"]] == [75.0, 75.0, 66.7, 75.0]
@@ -75,8 +75,8 @@ async def test_itc_07_02_course_dashboard_shows_the_main_figures(shino_class):
     assert dashboard["at_risk_count"] == 2
 
 
-async def test_itc_07_03_time_range_changes_the_figures(shino_class):
-    c = shino_class
+async def test_itc_07_03_time_range_changes_the_figures(test_class):
+    c = test_class
     classes = await term(c)
     everything = await lecturer(c, "GET", analytics(c))
     assert [s["session_id"] for s in everything["attendance_trend"]] == classes
@@ -84,16 +84,16 @@ async def test_itc_07_03_time_range_changes_the_figures(shino_class):
     assert [s["session_id"] for s in one_week["attendance_trend"]] == [classes[2]]
 
 
-async def test_itc_07_04_most_missed_topics_and_least_engaged_classes(shino_class):
-    c = shino_class
+async def test_itc_07_04_most_missed_topics_and_least_engaged_classes(test_class):
+    c = test_class
     classes = await full_term(c)
     dashboard = await lecturer(c, "GET", analytics(c))
     assert [t["topic"] for t in dashboard["most_missed_topics"]] == ["Topicword"]
     assert dashboard["lowest_engagement_sessions"][0]["session_id"] == classes[3]      # no activity at all
 
 
-async def test_itc_07_05_lecturer_can_view_one_student(shino_class):
-    c = shino_class
+async def test_itc_07_05_lecturer_can_view_one_student(test_class):
+    c = test_class
     await full_term(c)
     details = await lecturer(c, "GET", analytics(c, f"/students/{c.student_ids[0]}"))
     assert details["indicators"]["attendance"]["rate"] == 66.7
@@ -101,8 +101,8 @@ async def test_itc_07_05_lecturer_can_view_one_student(shino_class):
     assert "attendance_rate" in [hit["rule"] for hit in details["at_risk"]]
 
 
-async def test_itc_07_06_student_sees_only_their_own_insights(shino_class):
-    c = shino_class
+async def test_itc_07_06_student_sees_only_their_own_insights(test_class):
+    c = test_class
     await term(c)
     assert (await insights(c, 1))["attendance"]["rate"] == 66.7
     mine = await insights(c, 2)
@@ -112,8 +112,8 @@ async def test_itc_07_06_student_sees_only_their_own_insights(shino_class):
     assert asked_for_another == mine
 
 
-async def test_itc_07_07_unreleased_results_are_not_in_the_insights(shino_class):
-    c = shino_class
+async def test_itc_07_07_unreleased_results_are_not_in_the_insights(test_class):
+    c = test_class
     quiz = await quiz_with(c, mcq=2)
     await take(c, quiz, 2, 0)
     await act(c, quiz["id"], "close")
@@ -122,8 +122,8 @@ async def test_itc_07_07_unreleased_results_are_not_in_the_insights(shino_class)
     assert [s["percent"] for s in (await insights(c, 1))["graded"]["scores"]] == [50.0]
 
 
-async def test_itc_07_08_not_enough_data(shino_class):
-    c = shino_class
+async def test_itc_07_08_not_enough_data(test_class):
+    c = test_class
     for n in (1, 2):
         await week_session(c, n, "absent")
     assert (await insights(c, 1))["attendance"]["enough_data"] is False
@@ -131,8 +131,8 @@ async def test_itc_07_08_not_enough_data(shino_class):
     assert (row["attendance_enough_data"], row["at_risk"]) == (False, [])
 
 
-async def test_itc_07_09_analytics_can_be_exported(shino_class):
-    c = shino_class
+async def test_itc_07_09_analytics_can_be_exported(test_class):
+    c = test_class
     await full_term(c)
     csv_file = await as_user(c, c.lecturer_user_id, "lecturer", "GET", analytics(c, "/export.csv"),
                              params={"section": "attendance"})
@@ -143,8 +143,8 @@ async def test_itc_07_09_analytics_can_be_exported(shino_class):
     assert load_workbook(io.BytesIO(excel_file.content)).sheetnames == ["About", "Attendance", "Quizzes"]
 
 
-async def test_itc_07_10_thresholds_can_be_changed_and_a_rule_turned_off(shino_class):
-    c = shino_class
+async def test_itc_07_10_thresholds_can_be_changed_and_a_rule_turned_off(test_class):
+    c = test_class
     for n, status in enumerate(("present", "present", "present", "absent"), start=1):      # 75%
         await week_session(c, n, status)
     assert (await student_row(c, 1))["at_risk"] == ["attendance_rate"]
@@ -154,8 +154,8 @@ async def test_itc_07_10_thresholds_can_be_changed_and_a_rule_turned_off(shino_c
     assert (await student_row(c, 1))["at_risk"] == []
 
 
-async def test_itc_07_11_lecturer_is_alerted_once_and_can_follow_up(shino_class, eval_clock):     # noqa: F811
-    c = shino_class
+async def test_itc_07_11_lecturer_is_alerted_once_and_can_follow_up(test_class, eval_clock):     # noqa: F811
+    c = test_class
     await term(c)
     await alerts.run_due()
     eval_clock.now = T0 + timedelta(days=1)
@@ -165,13 +165,13 @@ async def test_itc_07_11_lecturer_is_alerted_once_and_can_follow_up(shino_class,
     assert (saved["follow_up"], saved["follow_up_note"]) == ("followed_up", "Met after class")
 
 
-async def test_itc_07_12_lecturer_cannot_open_a_class_they_do_not_teach(shino_class):
-    c = shino_class
+async def test_itc_07_12_lecturer_cannot_open_a_class_they_do_not_teach(test_class):
+    c = test_class
     await as_user(c, c.other_lecturer_user_id, "lecturer", "GET", analytics(c), 403)
 
 
-async def test_itc_07_13_indicators_match_the_recorded_data(shino_class):
-    c = shino_class
+async def test_itc_07_13_indicators_match_the_recorded_data(test_class):
+    c = test_class
     await full_term(c)
     details = (await lecturer(c, "GET", analytics(c, f"/students/{c.student_ids[0]}")))["indicators"]
     assert details["attendance"]["rate"] == 66.7                                # 2 of 3, the excused class left out
@@ -180,8 +180,8 @@ async def test_itc_07_13_indicators_match_the_recorded_data(shino_class):
     assert details["graded"]["average"] == 66.7
 
 
-async def test_itc_07_14_at_risk_students_are_found_after_a_class_ends(shino_class, eval_clock):     # noqa: F811
-    c = shino_class
+async def test_itc_07_14_at_risk_students_are_found_after_a_class_ends(test_class, eval_clock):     # noqa: F811
+    c = test_class
     for n in (1, 2):
         await week_session(c, n, "absent")
     await alerts.run_due()
@@ -193,8 +193,8 @@ async def test_itc_07_14_at_risk_students_are_found_after_a_class_ends(shino_cla
     assert "consecutive_absences" in (await at_risk(c))["SH000001"]
 
 
-async def test_itc_07_15_rules_are_checked_at_least_once_a_day(shino_class, eval_clock):     # noqa: F811
-    c = shino_class
+async def test_itc_07_15_rules_are_checked_at_least_once_a_day(test_class, eval_clock):     # noqa: F811
+    c = test_class
     assert c.course_id in [r.course_id for r in await alerts.run_due()]
     eval_clock.now = T0 + timedelta(hours=23)
     assert await alerts.run_due() == []
@@ -202,8 +202,8 @@ async def test_itc_07_15_rules_are_checked_at_least_once_a_day(shino_class, eval
     assert c.course_id in [r.course_id for r in await alerts.run_due()]
 
 
-async def test_itc_07_16_alert_is_cleared_and_raised_again(shino_class, eval_clock):     # noqa: F811
-    c = shino_class
+async def test_itc_07_16_alert_is_cleared_and_raised_again(test_class, eval_clock):     # noqa: F811
+    c = test_class
     await term(c)
     await alerts.run_due()
     assert "SH000001" in await at_risk(c)
@@ -218,8 +218,8 @@ async def test_itc_07_16_alert_is_cleared_and_raised_again(shino_class, eval_clo
     assert (await at_risk(c))["SH000001"] == ["attendance_rate"]
 
 
-async def test_itc_07_17_follow_ups_and_threshold_changes_are_in_the_audit_log(shino_class, eval_clock):     # noqa: F811
-    c = shino_class
+async def test_itc_07_17_follow_ups_and_threshold_changes_are_in_the_audit_log(test_class, eval_clock):     # noqa: F811
+    c = test_class
     await term(c)
     await alerts.run_due()
     await follow_up_first_alert(c, {"status": "acknowledged"})

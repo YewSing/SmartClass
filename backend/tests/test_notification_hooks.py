@@ -15,8 +15,8 @@ async def notes(user_id: int, event: str) -> list[Notification]:
             Notification.user_id == user_id, Notification.event == event).order_by(Notification.id))).scalars())
 
 
-async def test_a_student_flag_notifies_the_class_lecturer(shino_class):
-    c = shino_class
+async def test_a_student_flag_notifies_the_class_lecturer(test_class):
+    c = test_class
     async with c.client(c.student_user_ids[0], "student") as client:
         r = await client.post(f"/student/me/sessions/{c.session_id}/flag")
     assert r.status_code == 201, r.text
@@ -27,8 +27,8 @@ async def test_a_student_flag_notifies_the_class_lecturer(shino_class):
     assert await notes(c.student_user_ids[0], "attendance.flagged") == []
 
 
-async def test_a_pending_face_enrolment_notifies_the_students_lecturers(shino_class):
-    c = shino_class
+async def test_a_pending_face_enrolment_notifies_the_students_lecturers(test_class):
+    c = test_class
     async with AsyncSessionLocal() as db:
         await hooks.face_enrolment_pending(db, c.student_ids[0], 77)
         await db.commit()
@@ -39,8 +39,8 @@ async def test_a_pending_face_enrolment_notifies_the_students_lecturers(shino_cl
 
 
 @pytest.mark.parametrize("approved, word", [(True, "approved"), (False, "rejected")])
-async def test_the_review_decision_notifies_the_student(shino_class, approved, word):
-    c = shino_class
+async def test_the_review_decision_notifies_the_student(test_class, approved, word):
+    c = test_class
     async with AsyncSessionLocal() as db:
         hooks.face_enrolment_decided(db, c.student_user_ids[1], 79, approved=approved)
         await db.commit()

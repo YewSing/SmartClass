@@ -39,8 +39,8 @@ async def my_review(c, quiz, i=0, expect=200):
 
 # ── going on by itself ───────────────────────────────────────────────────────
 
-async def test_without_auto_advance_the_game_waits_for_the_lecturer(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_without_auto_advance_the_game_waits_for_the_lecturer(test_class, clock):     # noqa: F811
+    c = test_class
     quiz, _ = await playing(c)
     clock.now = NOW + 20 * SEC
     await engine.sweep()
@@ -51,8 +51,8 @@ async def test_without_auto_advance_the_game_waits_for_the_lecturer(shino_class,
         "revealed", 1, False, None)
 
 
-async def test_with_auto_advance_the_next_question_comes_after_the_reveal(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_with_auto_advance_the_next_question_comes_after_the_reveal(test_class, clock):     # noqa: F811
+    c = test_class
     quiz, [q, *_] = await playing(c, release=False)
     assert (await auto(c, quiz, True))["auto_advance"] is True
     await host(c, quiz, "release", 1)
@@ -72,8 +72,8 @@ async def test_with_auto_advance_the_next_question_comes_after_the_reveal(shino_
     assert state["remaining_seconds"] == 20                         # the next question has its whole time
 
 
-async def test_a_skipped_question_also_gives_way_by_itself(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_a_skipped_question_also_gives_way_by_itself(test_class, clock):     # noqa: F811
+    c = test_class
     quiz, _ = await playing(c, release=False)
     await auto(c, quiz, True)
     await host(c, quiz, "release", 1)
@@ -83,8 +83,8 @@ async def test_a_skipped_question_also_gives_way_by_itself(shino_class, clock): 
     assert (await seen_by_host(c, quiz))["current_number"] == 2
 
 
-async def test_after_the_last_question_the_game_ends_by_itself(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_after_the_last_question_the_game_ends_by_itself(test_class, clock):     # noqa: F811
+    c = test_class
     quiz, _ = await playing(c, mcq=1, release=False)
     await auto(c, quiz, True)
     await host(c, quiz, "release", 1)
@@ -99,8 +99,8 @@ async def test_after_the_last_question_the_game_ends_by_itself(shino_class, cloc
     assert statuses == ["submitted"]
 
 
-async def test_turning_it_on_or_off_during_a_reveal(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_turning_it_on_or_off_during_a_reveal(test_class, clock):     # noqa: F811
+    c = test_class
     quiz, _ = await playing(c)
     await host(c, quiz, "reveal", 1)
     clock.now = NOW + 3 * SEC
@@ -114,8 +114,8 @@ async def test_turning_it_on_or_off_during_a_reveal(shino_class, clock):     # n
     assert (released["phase"], released["current_number"], released["advance_at"]) == ("question", 2, None)
 
 
-async def test_who_may_turn_it_on(shino_class):
-    c = shino_class
+async def test_who_may_turn_it_on(test_class):
+    c = test_class
     quiz, _ = await playing(c)
     await auto(c, quiz, True, expect=403, uid=c.other_lecturer_user_id)
     await auto(c, quiz, True, expect=403, uid=c.student_user_ids[0], role="student")
@@ -128,8 +128,8 @@ async def test_who_may_turn_it_on(shino_class):
 
 # ── the review ───────────────────────────────────────────────────────────────
 
-async def test_the_review_opens_when_the_game_is_over(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_the_review_opens_when_the_game_is_over(test_class, clock):     # noqa: F811
+    c = test_class
     quiz, [q1, q2, q3] = await playing(c, players=2)
     await review(c, quiz, expect=409)
     await my_review(c, quiz, expect=409)
@@ -160,8 +160,8 @@ async def test_the_review_opens_when_the_game_is_over(shino_class, clock):     #
     assert best["questions"][0]["my_correct"] is True
 
 
-async def test_review_access(shino_class):
-    c = shino_class
+async def test_review_access(test_class):
+    c = test_class
     quiz, _ = await playing(c)
     await host(c, quiz, "end")
     await review(c, quiz, expect=403, uid=c.other_lecturer_user_id)

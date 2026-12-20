@@ -2,16 +2,16 @@
 
 Fixtures (made available to every test through `tests/conftest.py`):
 
-- `shino_class` — course SH101 with one teaching lecturer, four enrolled students, a student
+- `test_class` — course SH101 with one teaching lecturer, four enrolled students, a student
   who is not enrolled, a second lecturer who teaches another course, and an *open*
   `AttendanceSession` started through M3's own service (`session_schedule.start_now`), never
-  by raw SQL. Returns a `ShinoClass` with plain ids and `client(user_id, role)`.
+  by raw SQL. Returns a `ClassData` with plain ids and `client(user_id, role)`.
 - `fake_expo_push` — a respx fake of the Expo Push API (`EXPO_PUSH_URL`): records every
   message, answers `DeviceNotRegistered` for chosen tokens, can simulate a network failure.
   Any other outgoing HTTP call in the test fails (respx blocks unmatched requests).
 - `fake_smtp` — replaces `smtplib.SMTP` / `smtplib.SMTP_SSL` with an in-memory sink that keeps
   each sent message; can fail the next N sends. Passwords are never kept.
-- `shino_llm` — record/replay for the Module 6 LLM prompts in `tests/fixtures/llm/m6/<name>.json`.
+- `recorded_llm` — record/replay for the Module 6 LLM prompts in `tests/fixtures/llm/m6/<name>.json`.
   Normal tests replay the recording (no network). Live tests (`@pytest.mark.live`) call the real
   LLM; with `--record-llm` their responses are saved, but only when the test passed.
 """
@@ -39,13 +39,13 @@ from app.services.kb import llm as kb_llm
 
 M6_LLM_DIR = Path(__file__).resolve().parent / "fixtures" / "llm" / "m6"
 EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send"
-SHINO_PASSWORD = "Shino@1234"
+CLASS_PASSWORD = "Test@1234"
 
 
 # ── a class with an open session ────────────────────────────────────────────────
 
 @dataclass
-class ShinoClass:
+class ClassData:
     course_id: int
     occurrence_id: int
     session_id: int                      # the open AttendanceSession
@@ -71,22 +71,22 @@ class ShinoClass:
                                  headers=headers)
 
 
-async def build_shino_class(n_students: int = 4, open_session: bool = True) -> ShinoClass:
+async def build_test_class(n_students: int = 4, open_session: bool = True) -> ClassData:
     """Create the SH101 class (see module docstring). Emails/codes don't clash with conftest's
     `users`/`classroom` fixtures, so a test may use both."""
     from app.services import session_schedule
 
     async with AsyncSessionLocal() as db:
-        pw = hash_password(SHINO_PASSWORD)
+        pw = hash_password(CLASS_PASSWORD)
 
         def user(email: str, role: str, name: str) -> User:
             return User(email=email, password_hash=pw, role=role, name=name, status="active")
 
-        lec_u = user("shino.lecturer@um.edu.my", "lecturer", "Shino Lecturer")
-        other_lec_u = user("shino.other@um.edu.my", "lecturer", "Other Shino Lecturer")
-        stu_us = [user(f"shino.student{i}@siswa.um.edu.my", "student", f"Shino Student {i}")
+        lec_u = user("test.lecturer@um.edu.my", "lecturer", "Test Lecturer")
+        other_lec_u = user("test.other@um.edu.my", "lecturer", "Other Test Lecturer")
+        stu_us = [user(f"test.student{i}@siswa.um.edu.my", "student", f"Test Student {i}")
                   for i in range(1, n_students + 1)]
-        out_u = user("shino.outsider@siswa.um.edu.my", "student", "Outsider Student")
+        out_u = user("test.outsider@siswa.um.edu.my", "student", "Outsider Student")
         db.add_all([lec_u, other_lec_u, *stu_us, out_u])
         await db.flush()
 
@@ -98,8 +98,8 @@ async def build_shino_class(n_students: int = 4, open_session: bool = True) -> S
         db.add_all([lec, other_lec, *students, outsider])
         await db.flush()
 
-        course = Course(code="SH101", name="Shino Test Course")
-        other_course = Course(code="SH202", name="Shino Other Course")
+        course = Course(code="SH101", name="Test Course")
+        other_course = Course(code="SH202", name="Other Course")
         db.add_all([course, other_course])
         await db.flush()
         occ = ClassOccurrence(course_id=course.id, type="LECTURE", day_of_week="Mon",
@@ -120,7 +120,7 @@ async def build_shino_class(n_students: int = 4, open_session: bool = True) -> S
             session_id = session.id
         await db.commit()
 
-        return ShinoClass(
+        return ClassData(
             course_id=course.id, occurrence_id=occ.id, session_id=session_id,
             lecturer_user_id=lec_u.id, lecturer_id=lec.id,
             student_user_ids=[u.id for u in stu_us], student_ids=[s.id for s in students],
@@ -143,8 +143,8 @@ def second_session_time():
 
 
 @pytest.fixture
-async def shino_class() -> ShinoClass:
-    return await build_shino_class()
+async def test_class() -> ClassData:
+    return await build_test_class()
 
 
 # ── fake Expo Push API ──────────────────────────────────────────────────────────
@@ -341,7 +341,7 @@ class LLMReplay:
     def use(self, name: str) -> LLMReplay:
         """Route this test's LLM calls through the recording `name` (one per test)."""
         if self._name is not None:
-            raise RuntimeError(f"shino_llm already uses {self._name!r}; one recording per test")
+            raise RuntimeError(f"recorded_llm already uses {self._name!r}; one recording per test")
         self._name = name
         real_chat = kb_llm.chat
 
@@ -388,18 +388,18 @@ class LLMReplay:
 
 @pytest.hookimpl(hookwrapper=True)
 def pytest_runtest_makereport(item, call):
-    """Remember whether the test body passed, so `shino_llm` records only passing live tests."""
+    """Remember whether the test body passed, so `recorded_llm` records only passing live tests."""
     outcome = yield
     if call.when == "call":
-        item._shino_call_passed = outcome.get_result().outcome == "passed"
+        item._call_passed = outcome.get_result().outcome == "passed"
 
 
 @pytest.fixture
-def shino_llm(request, monkeypatch):
+def recorded_llm(request, monkeypatch):
     if request.node.get_closest_marker("live") is None:
         mode = "replay"
     else:
         mode = "record" if request.config.getoption("--record-llm") else "live"
     replay = LLMReplay(monkeypatch, mode)
     yield replay
-    replay.finish(passed=getattr(request.node, "_shino_call_passed", False))
+    replay.finish(passed=getattr(request.node, "_call_passed", False))

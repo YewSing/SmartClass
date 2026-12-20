@@ -25,8 +25,8 @@ async def export(c, section=None, expect=200, **params):
     return await get(c, url(c, "/export.csv"), expect, **params)
 
 
-async def test_default_and_everything_are_the_per_student_file(shino_class, clock):  # noqa: F811
-    c = shino_class
+async def test_default_and_everything_are_the_per_student_file(test_class, clock):  # noqa: F811
+    c = test_class
     await full_term(c)
     default, everything, students = await export(c), await export(c, "everything"), await export(c, "students")
     assert default.text == everything.text == students.text
@@ -36,8 +36,8 @@ async def test_default_and_everything_are_the_per_student_file(shino_class, cloc
     assert 'filename="analytics_SH101_students.csv"' in students.headers["content-disposition"]
 
 
-async def test_attendance_section_one_row_per_class(shino_class, clock):  # noqa: F811
-    c = shino_class
+async def test_attendance_section_one_row_per_class(test_class, clock):  # noqa: F811
+    c = test_class
     await full_term(c)
     r = await export(c, "attendance")
     assert 'filename="analytics_SH101_attendance.csv"' in r.headers["content-disposition"]
@@ -52,8 +52,8 @@ async def test_attendance_section_one_row_per_class(shino_class, clock):  # noqa
     assert 'filename="analytics_SH101_attendance_20261019_20261026.csv"' in r.headers["content-disposition"]
 
 
-async def test_participation_section_class_level_only(shino_class, clock):  # noqa: F811
-    c = shino_class
+async def test_participation_section_class_level_only(test_class, clock):  # noqa: F811
+    c = test_class
     await full_term(c)
     got = rows(await export(c, "participation"))
     assert len(got) == 4
@@ -63,8 +63,8 @@ async def test_participation_section_class_level_only(shino_class, clock):  # no
     assert not any("matric" in h.lower() for h in w1)          # no identity: confusion only per session (FR-515)
 
 
-async def test_quizzes_section_graded_games_and_topics_apart(shino_class, clock):  # noqa: F811
-    c = shino_class
+async def test_quizzes_section_graded_games_and_topics_apart(test_class, clock):  # noqa: F811
+    c = test_class
     await full_term(c)
     got = rows(await export(c, "quizzes"))
     kinds = [x["Kind"] for x in got]
@@ -78,8 +78,8 @@ async def test_quizzes_section_graded_games_and_topics_apart(shino_class, clock)
     assert topic[("Game topic", "Other")]["Enough data"] == "no"
 
 
-async def test_at_risk_section_is_the_working_list(shino_class, eval_clock, clock):  # noqa: F811
-    c = shino_class
+async def test_at_risk_section_is_the_working_list(test_class, eval_clock, clock):  # noqa: F811
+    c = test_class
     s1, s2, *_ = c.student_ids
     empty = rows(await export(c, "at_risk"))
     assert empty == []
@@ -102,14 +102,14 @@ async def test_at_risk_section_is_the_working_list(shino_class, eval_clock, cloc
     assert [x["Matric no"] for x in rows(await export(c, "at_risk"))] == ["SH000001"]
 
 
-async def test_unknown_section_is_422(shino_class):
-    c = shino_class
+async def test_unknown_section_is_422(test_class):
+    c = test_class
     await export(c, "grades", 422)
 
 
 @pytest.mark.parametrize("section", ["attendance", "participation", "quizzes", "students", "at_risk"])
-async def test_every_section_only_for_the_teaching_lecturer(shino_class, section):
-    c = shino_class
+async def test_every_section_only_for_the_teaching_lecturer(test_class, section):
+    c = test_class
     path = url(c, "/export.csv")
     await get(c, path, 403, uid=c.other_lecturer_user_id, section=section)
     await get(c, path, 403, uid=c.student_user_ids[0], role="student", section=section)

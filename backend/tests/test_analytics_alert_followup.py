@@ -43,8 +43,8 @@ async def with_alerts(c):
     return {a.student_id: a for a in await course_alerts(c.course_id)}
 
 
-async def test_the_list_shows_each_at_risk_student_with_rules_and_evidence(shino_class):
-    c = shino_class
+async def test_the_list_shows_each_at_risk_student_with_rules_and_evidence(test_class):
+    c = test_class
     s1, s2, *_ = c.student_ids
     assert (await at_risk(c))["students"] == []                        # nothing evaluated yet
     rows = await with_alerts(c)
@@ -64,8 +64,8 @@ async def test_the_list_shows_each_at_risk_student_with_rules_and_evidence(shino
     assert [s["name"] for s in d["students"]] == sorted(s["name"] for s in d["students"])
 
 
-async def test_acknowledge_follow_up_and_dismiss_with_notes_are_audited(shino_class):
-    c = shino_class
+async def test_acknowledge_follow_up_and_dismiss_with_notes_are_audited(test_class):
+    c = test_class
     s1, s2, *_ = c.student_ids
     rows = await with_alerts(c)
     a1 = rows[s1].id
@@ -100,9 +100,9 @@ async def test_acknowledge_follow_up_and_dismiss_with_notes_are_audited(shino_cl
     assert json.loads(logs[2].new_val) == {"follow_up": "dismissed", "note": "Transferred to another section"}
 
 
-async def test_follow_up_does_not_change_the_evaluation_and_cleared_alerts_stay_in_history(shino_class):
+async def test_follow_up_does_not_change_the_evaluation_and_cleared_alerts_stay_in_history(test_class):
     from datetime import timedelta
-    c = shino_class
+    c = test_class
     now = alerts.clock                                  # the eval_clock fixture's controlled clock
     s1 = c.student_ids[0]
     rows = await with_alerts(c)
@@ -139,8 +139,8 @@ async def test_follow_up_does_not_change_the_evaluation_and_cleared_alerts_stay_
     assert [x["id"] for x in s["alerts"]] == [a["id"], first]                  # newest first
 
 
-async def test_only_the_teaching_lecturer_reads_and_follows_up(shino_class):
-    c = shino_class
+async def test_only_the_teaching_lecturer_reads_and_follows_up(test_class):
+    c = test_class
     s1 = c.student_ids[0]
     a1 = (await with_alerts(c))[s1].id
     admin = await admin_user_id()
@@ -167,12 +167,12 @@ async def test_only_the_teaching_lecturer_reads_and_follows_up(shino_class):
     {}, {"status": "resolved"}, {"status": None}, {"status": "acknowledged", "note": "x" * 1001},
     {"status": "acknowledged", "extra": 1},
 ])
-async def test_bad_follow_ups_are_rejected(shino_class, body):
-    c = shino_class
+async def test_bad_follow_ups_are_rejected(test_class, body):
+    c = test_class
     a1 = (await with_alerts(c))[c.student_ids[0]].id
     await mark(c, a1, body, 422)
     assert await audits() == []
 
 
-async def test_bad_state_filter_is_rejected(shino_class):
-    await at_risk(shino_class, 422, state="open")
+async def test_bad_state_filter_is_rejected(test_class):
+    await at_risk(test_class, 422, state="open")

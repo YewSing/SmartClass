@@ -55,29 +55,29 @@ async def register(sc, user_id):
 
 # ── GET / PUT ─────────────────────────────────────────────────────────────────
 
-async def test_defaults_general_off_and_urgent_important_on(shino_class):
-    async with shino_class.client(shino_class.student_user_ids[0], "student") as c:
+async def test_defaults_general_off_and_urgent_important_on(test_class):
+    async with test_class.client(test_class.student_user_ids[0], "student") as c:
         r = await c.get(URL)
     assert r.status_code == 200 and r.json() == DEFAULTS
 
 
-async def test_put_general_is_saved_per_user(shino_class):
-    a, b = shino_class.student_user_ids[:2]
-    r = await put(shino_class, a, {"push": {"general": True}, "email": {"general": True}})
+async def test_put_general_is_saved_per_user(test_class):
+    a, b = test_class.student_user_ids[:2]
+    r = await put(test_class, a, {"push": {"general": True}, "email": {"general": True}})
     assert r.status_code == 200
     assert r.json()["push"]["general"] is True and r.json()["email"]["general"] is True
-    async with shino_class.client(a, "student") as c:
+    async with test_class.client(a, "student") as c:
         assert (await c.get(URL)).json()["push"] == {"urgent": True, "important": True, "general": True}
-    async with shino_class.client(b, "student") as c:
+    async with test_class.client(b, "student") as c:
         assert (await c.get(URL)).json() == DEFAULTS       # other users untouched
 
 
-async def test_partial_put_keeps_the_other_channel(shino_class):
-    me = shino_class.lecturer_user_id
-    await put(shino_class, me, {"push": {"general": True}, "email": {"general": True}}, role="lecturer")
-    r = await put(shino_class, me, {"email": {"general": False}}, role="lecturer")
+async def test_partial_put_keeps_the_other_channel(test_class):
+    me = test_class.lecturer_user_id
+    await put(test_class, me, {"push": {"general": True}, "email": {"general": True}}, role="lecturer")
+    r = await put(test_class, me, {"email": {"general": False}}, role="lecturer")
     assert r.json()["push"]["general"] is True and r.json()["email"]["general"] is False
-    r = await put(shino_class, me, {}, role="lecturer")
+    r = await put(test_class, me, {}, role="lecturer")
     assert r.json()["push"]["general"] is True and r.json()["email"]["general"] is False
 
 
@@ -87,11 +87,11 @@ async def test_partial_put_keeps_the_other_channel(shino_class):
     {"email": {"urgent": False}},
     {"email": {"important": False, "general": True}},
 ])
-async def test_urgent_and_important_cannot_be_turned_off(shino_class, body):
-    me = shino_class.student_user_ids[0]
-    r = await put(shino_class, me, body)
+async def test_urgent_and_important_cannot_be_turned_off(test_class, body):
+    me = test_class.student_user_ids[0]
+    r = await put(test_class, me, body)
     assert r.status_code == 422
-    async with shino_class.client(me, "student") as c:
+    async with test_class.client(me, "student") as c:
         assert (await c.get(URL)).json() == DEFAULTS      # nothing half-saved
 
 
@@ -101,11 +101,11 @@ async def test_urgent_and_important_cannot_be_turned_off(shino_class, body):
     {"sms": {"general": True}},
     {"push": {"general": True, "quiz": False}},
 ])
-async def test_bad_bodies_are_422(shino_class, body):
-    assert (await put(shino_class, shino_class.student_user_ids[0], body)).status_code == 422
+async def test_bad_bodies_are_422(test_class, body):
+    assert (await put(test_class, test_class.student_user_ids[0], body)).status_code == 422
 
 
-async def test_preferences_need_sign_in(shino_class):
+async def test_preferences_need_sign_in(test_class):
     from httpx import ASGITransport, AsyncClient
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
@@ -117,50 +117,50 @@ async def test_preferences_need_sign_in(shino_class):
 
 # ── effect on delivery ────────────────────────────────────────────────────────
 
-async def test_general_not_pushed_or_emailed_by_default(shino_class, channels_on):
+async def test_general_not_pushed_or_emailed_by_default(test_class, channels_on):
     smtp, expo = channels_on
-    me = shino_class.student_user_ids[0]
-    await register(shino_class, me)
-    await emit("poll.started", [me], general_payload(shino_class))
+    me = test_class.student_user_ids[0]
+    await register(test_class, me)
+    await emit("poll.started", [me], general_payload(test_class))
     assert expo.messages == [] and smtp.sent == []
 
 
-async def test_general_push_on_pushes_general_to_that_user_only(shino_class, channels_on):
+async def test_general_push_on_pushes_general_to_that_user_only(test_class, channels_on):
     smtp, expo = channels_on
-    a, b = shino_class.student_user_ids[:2]
-    await register(shino_class, a)
-    await put(shino_class, a, {"push": {"general": True}})
-    await emit("poll.started", [a, b], general_payload(shino_class))
+    a, b = test_class.student_user_ids[:2]
+    await register(test_class, a)
+    await put(test_class, a, {"push": {"general": True}})
+    await emit("poll.started", [a, b], general_payload(test_class))
     assert expo.tokens == [TOK]
     assert smtp.sent == []                           # email still off for general
 
 
-async def test_general_email_on_emails_only_opted_in_user(shino_class, channels_on):
+async def test_general_email_on_emails_only_opted_in_user(test_class, channels_on):
     smtp, expo = channels_on
-    a, b = shino_class.student_user_ids[:2]
-    await put(shino_class, a, {"email": {"general": True}})
-    await emit("poll.started", [a, b], general_payload(shino_class))
+    a, b = test_class.student_user_ids[:2]
+    await put(test_class, a, {"email": {"general": True}})
+    await emit("poll.started", [a, b], general_payload(test_class))
     async with AsyncSessionLocal() as db:
         email_a = await db.scalar(select(User.email).where(User.id == a))
     assert [r for m in smtp.sent for r in m.recipients] == [email_a]
     assert expo.messages == []
 
 
-async def test_turning_general_back_off_stops_it(shino_class, channels_on):
+async def test_turning_general_back_off_stops_it(test_class, channels_on):
     smtp, expo = channels_on
-    me = shino_class.student_user_ids[0]
-    await register(shino_class, me)
-    await put(shino_class, me, {"push": {"general": True}, "email": {"general": True}})
-    await put(shino_class, me, {"push": {"general": False}, "email": {"general": False}})
-    await emit("poll.started", [me], general_payload(shino_class))
+    me = test_class.student_user_ids[0]
+    await register(test_class, me)
+    await put(test_class, me, {"push": {"general": True}, "email": {"general": True}})
+    await put(test_class, me, {"push": {"general": False}, "email": {"general": False}})
+    await emit("poll.started", [me], general_payload(test_class))
     assert expo.messages == [] and smtp.sent == []
 
 
-async def test_urgent_important_still_delivered_with_general_off(shino_class, channels_on):
+async def test_urgent_important_still_delivered_with_general_off(test_class, channels_on):
     smtp, expo = channels_on
-    me = shino_class.student_user_ids[0]
-    await register(shino_class, me)
-    await put(shino_class, me, {"push": {"general": False}, "email": {"general": False}})
+    me = test_class.student_user_ids[0]
+    await register(test_class, me)
+    await put(test_class, me, {"push": {"general": False}, "email": {"general": False}})
     await emit("quiz.published", [me], QUIZ)
     assert expo.tokens == [TOK] and len(smtp.sent) == 1
 
@@ -178,8 +178,8 @@ async def _count() -> int:
         return await db.scalar(select(func.count()).select_from(Notification))
 
 
-async def test_purge_deletes_only_older_than_retention(shino_class, monkeypatch):
-    me = shino_class.student_user_ids[0]
+async def test_purge_deletes_only_older_than_retention(test_class, monkeypatch):
+    me = test_class.student_user_ids[0]
     now = datetime(2026, 11, 22, 3, 0)
     monkeypatch.setattr(settings, "NOTIFICATION_RETENTION_DAYS", 90)
     await _emit_at(monkeypatch, now - timedelta(days=120), me, 1)
@@ -187,17 +187,17 @@ async def test_purge_deletes_only_older_than_retention(shino_class, monkeypatch)
     await _emit_at(monkeypatch, now - timedelta(days=89, hours=23), me, 3)
     await _emit_at(monkeypatch, now - timedelta(days=1), me, 4)
     # read or unread makes no difference
-    async with shino_class.client(me, "student") as c:
+    async with test_class.client(me, "student") as c:
         await c.post("/notifications/read-all")
     monkeypatch.setattr(retention, "clock", lambda: now)
     assert await retention.purge() == 2
-    async with shino_class.client(me, "student") as c:
+    async with test_class.client(me, "student") as c:
         items = (await c.get("/notifications")).json()["items"]
     assert sorted(i["created_at"][:10] for i in items) == ["2026-08-24", "2026-11-21"]
 
 
-async def test_purge_uses_configured_days(shino_class, monkeypatch):
-    me = shino_class.student_user_ids[0]
+async def test_purge_uses_configured_days(test_class, monkeypatch):
+    me = test_class.student_user_ids[0]
     now = datetime(2026, 11, 22, 3, 0)
     await _emit_at(monkeypatch, now - timedelta(days=10), me, 1)
     await _emit_at(monkeypatch, now - timedelta(days=3), me, 2)
@@ -208,8 +208,8 @@ async def test_purge_uses_configured_days(shino_class, monkeypatch):
     assert await retention.purge() == 0             # idempotent
 
 
-async def test_zero_or_negative_retention_deletes_nothing(shino_class, monkeypatch):
-    me = shino_class.student_user_ids[0]
+async def test_zero_or_negative_retention_deletes_nothing(test_class, monkeypatch):
+    me = test_class.student_user_ids[0]
     now = datetime(2026, 11, 22, 3, 0)
     await _emit_at(monkeypatch, now - timedelta(days=400), me, 1)
     monkeypatch.setattr(retention, "clock", lambda: now)
@@ -218,10 +218,10 @@ async def test_zero_or_negative_retention_deletes_nothing(shino_class, monkeypat
     assert await _count() == 1
 
 
-async def test_daily_loop_purges_then_sleeps_a_day(shino_class, monkeypatch):
+async def test_daily_loop_purges_then_sleeps_a_day(test_class, monkeypatch):
     import asyncio
 
-    me = shino_class.student_user_ids[0]
+    me = test_class.student_user_ids[0]
     now = datetime(2026, 11, 22, 3, 0)
     await _emit_at(monkeypatch, now - timedelta(days=200), me, 1)
     monkeypatch.setattr(retention, "clock", lambda: now)

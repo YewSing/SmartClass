@@ -3,7 +3,7 @@
 Every student action through the M5 API leaves one `m5_events` row (type, student, session, time);
 `app.services.interaction_read` turns them into per-student counts (anonymous questions never
 counted for the individual) and per-session class totals (anonymous questions counted without
-identity). Nothing is graded. The actions go through the real API on the SH101 class (shino_helpers).
+identity). Nothing is graded. The actions go through the real API on the SH101 class (class_helpers).
 """
 import dataclasses
 from datetime import timedelta
@@ -16,7 +16,7 @@ from app.core.timezone import now_myt
 from app.models.interaction import EVENT_TYPES, InteractionEvent
 from app.services import interaction_read, session_schedule
 from app.services.interaction import events, sessions
-from tests.shino_helpers import second_session_time
+from tests.class_helpers import second_session_time
 
 pytestmark = pytest.mark.db
 
@@ -89,8 +89,8 @@ async def run_class(c, clock):
     return {"named": named["id"], "anon": anon["id"], "anon2": anon2["id"], "poll": poll["id"], "quick": quick["id"]}
 
 
-async def test_every_action_is_logged_with_type_student_session_time(shino_class, clock):
-    c = shino_class
+async def test_every_action_is_logged_with_type_student_session_time(test_class, clock):
+    c = test_class
     start = clock.now
     ids = await run_class(c, clock)
     async with AsyncSessionLocal() as db:
@@ -120,8 +120,8 @@ async def test_every_action_is_logged_with_type_student_session_time(shino_class
     assert {e.type for e in rows} == set(EVENT_TYPES)
 
 
-async def test_rejected_actions_leave_no_event(shino_class, clock):
-    c = shino_class
+async def test_rejected_actions_leave_no_event(test_class, clock):
+    c = test_class
     sid = c.session_id
     s1 = c.student_user_ids[0]
     await call(c, "POST", f"/interaction/{sid}/reactions", s1, "student", {"kind": "clear"}, 201)
@@ -140,8 +140,8 @@ def test_record_rejects_unknown_type():
         events.record(None, "graded_answer", 1, 1, now_myt())
 
 
-async def test_per_student_counts_exclude_anonymous_questions(shino_class, clock):
-    c = shino_class
+async def test_per_student_counts_exclude_anonymous_questions(test_class, clock):
+    c = test_class
     await run_class(c, clock)
     s1, s2, s3, s4 = c.student_ids
     async with AsyncSessionLocal() as db:
@@ -153,7 +153,7 @@ async def test_per_student_counts_exclude_anonymous_questions(shino_class, clock
     assert c.outsider_student_id not in by
     r1, r2, r3, r4 = by[s1], by[s2], by[s3], by[s4]
     assert (r1.questions, r1.polls_answered, r1.reactions, r1.upvotes, r1.confusion) == (1, 1, 2, 0, 0)
-    assert r1.sessions_active == 1 and r1.course_code == "SH101" and r1.name == "Shino Student 1"
+    assert r1.sessions_active == 1 and r1.course_code == "SH101" and r1.name == "Test Student 1"
     # s2 only asked anonymously: no question counted for them (FR-713)
     assert (r2.questions, r2.upvotes, r2.polls_answered) == (0, 1, 1)
     assert (r3.quick_answers, r3.reactions, r3.confusion, r3.upvotes) == (1, 1, 2, 1)
@@ -162,8 +162,8 @@ async def test_per_student_counts_exclude_anonymous_questions(shino_class, clock
     assert len(mine) == 1 and mine[0] == r1
 
 
-async def test_anonymous_only_student_has_no_trace_in_individual_figures(shino_class, clock):
-    c = shino_class
+async def test_anonymous_only_student_has_no_trace_in_individual_figures(test_class, clock):
+    c = test_class
     s4 = c.student_user_ids[3]
     await call(c, "POST", f"/interaction/{c.session_id}/questions", s4, "student",
                {"text": "Secret", "anonymous": True}, 201)
@@ -175,8 +175,8 @@ async def test_anonymous_only_student_has_no_trace_in_individual_figures(shino_c
     assert totals.questions == 1 and totals.anonymous_questions == 1
 
 
-async def test_class_totals_include_anonymous_questions_without_identity(shino_class, clock):
-    c = shino_class
+async def test_class_totals_include_anonymous_questions_without_identity(test_class, clock):
+    c = test_class
     await run_class(c, clock)
     async with AsyncSessionLocal() as db:
         t = await interaction_read.session_totals(db, c.session_id)
@@ -191,8 +191,8 @@ async def test_class_totals_include_anonymous_questions_without_identity(shino_c
     assert not fields & {"student_id", "student_ids", "name", "matric_no", "students"}
 
 
-async def test_course_reads_join_sessions_filter_dates_and_isolate_courses(shino_class, clock):
-    c = shino_class
+async def test_course_reads_join_sessions_filter_dates_and_isolate_courses(test_class, clock):
+    c = test_class
     s1 = c.student_user_ids[0]
     await call(c, "POST", f"/interaction/{c.session_id}/reactions", s1, "student", {"kind": "clear"}, 201)
     # end this class, start a second one for the same class
@@ -229,13 +229,13 @@ async def test_course_reads_join_sessions_filter_dates_and_isolate_courses(shino
     assert other == [] and other_course == []
 
 
-async def test_backfill_migration_matches_live_logging(shino_class, clock):
+async def test_backfill_migration_matches_live_logging(test_class, clock):
     """The migration's backfill SQL rebuilds the same counts from the question, poll and signal tables."""
     from pathlib import Path
 
     from sqlalchemy import delete, text
 
-    c = shino_class
+    c = test_class
     await run_class(c, clock)
     async with AsyncSessionLocal() as db:
         before = await interaction_read.course_student_counts(db, c.course_id)

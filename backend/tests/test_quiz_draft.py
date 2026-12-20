@@ -113,8 +113,8 @@ async def saved() -> tuple[int, int]:
 # ── a saved draft ────────────────────────────────────────────────────────────
 
 @pytest.mark.db
-async def test_draft_is_saved_unapproved_with_topic_source_and_origin(shino_class, script, search):
-    c = shino_class
+async def test_draft_is_saved_unapproved_with_topic_source_and_origin(test_class, script, search):
+    c = test_class
     fake, found = script(plan(), questions(mcq(), short())), search(passage(1, start=3, end=5))
     quiz = await post(c)
     assert (quiz["status"], quiz["title"], quiz["type"]) == ("draft", "Boundary values", "graded")
@@ -128,36 +128,36 @@ async def test_draft_is_saved_unapproved_with_topic_source_and_origin(shino_clas
     assert second["origin"] == "extended" and second["source_file"] is None and second["options"] is None
     assert not any(q["approved"] for q in quiz["questions"])
     assert found.calls == [(c.course_id, "boundary values", draft.SEARCH_K)]
-    assert len(fake.calls) == 2 and "SH101 Shino Test Course" in fake.calls[1][0]["content"]
+    assert len(fake.calls) == 2 and "SH101 Test Course" in fake.calls[1][0]["content"]
     async with c.client(c.lecturer_user_id, "lecturer") as api:
         assert (await api.get(f"/lecturer/quizzes/{quiz['id']}")).json() == quiz
 
 
 @pytest.mark.db
-async def test_an_extended_question_names_the_material_it_relates_to(shino_class, script, search):
+async def test_an_extended_question_names_the_material_it_relates_to(test_class, script, search):
     script(plan(short_count=0), questions(mcq(origin="extended")))
     search(passage(1))
-    [q] = (await post(shino_class))["questions"]
+    [q] = (await post(test_class))["questions"]
     assert q["origin"] == "extended" and q["source_file"] == "Week 5 Testing.pptx"
     assert q["explanation"].endswith("(Related material: Week 5 Testing.pptx, slide 3)")
 
 
 @pytest.mark.db
-async def test_the_prompt_fills_in_the_settings(shino_class, script, search):
+async def test_the_prompt_fills_in_the_settings(test_class, script, search):
     script(plan(timer_mode="quiz", timer_seconds=900, opens_at="2026-11-30T09:00:00",
                 closes_at="2026-11-30T11:00:00", shuffle=True), questions(mcq(), short()))
     search(passage(1))
-    quiz = await post(shino_class)
+    quiz = await post(test_class)
     assert (quiz["timer_mode"], quiz["timer_seconds"], quiz["shuffle"]) == ("quiz", 900, True)
     assert (quiz["opens_at"], quiz["closes_at"]) == ("2026-11-30T09:00:00", "2026-11-30T11:00:00")
 
 
 @pytest.mark.db
-async def test_settings_the_prompt_does_not_give_get_the_defaults(shino_class, script, search):
+async def test_settings_the_prompt_does_not_give_get_the_defaults(test_class, script, search):
     script(plan(type=None, title=None, mcq_count=None, short_count=None),
            questions(*(mcq(f"Question {i}?") for i in range(settings.QUIZ_DRAFT_DEFAULT_QUESTIONS))))
     search(passage(1))
-    quiz = await post(shino_class)
+    quiz = await post(test_class)
     assert quiz["type"] == "graded" and quiz["title"] == "SH101 quiz"
     assert (quiz["timer_mode"], quiz["timer_seconds"]) == ("quiz", settings.QUIZ_DEFAULT_QUIZ_SECONDS)
     assert quiz["question_count"] == settings.QUIZ_DRAFT_DEFAULT_QUESTIONS
@@ -170,10 +170,10 @@ async def test_settings_the_prompt_does_not_give_get_the_defaults(shino_class, s
     ({"timer_mode": None, "timer_seconds": 20}, 20),                  # a game's time is per question
     ({"timer_mode": "quiz", "timer_seconds": 100000}, settings.QUIZ_DEFAULT_QUESTION_SECONDS),
 ])
-async def test_a_game_always_gets_a_timer_per_question(shino_class, script, search, timer, seconds):
+async def test_a_game_always_gets_a_timer_per_question(test_class, script, search, timer, seconds):
     script(plan(type="game", **timer), questions(mcq(), short()))
     search(passage(1))
-    quiz = await post(shino_class)
+    quiz = await post(test_class)
     assert (quiz["type"], quiz["timer_mode"], quiz["timer_seconds"]) == ("game", "question", seconds)
 
 
@@ -183,18 +183,18 @@ async def test_a_game_always_gets_a_timer_per_question(shino_class, script, sear
     ({"opens_at": "2026-11-30T11:00:00", "closes_at": "2026-11-30T09:00:00"}, "closing time"),
     ({"mcq_count": 21, "short_count": 0}, "at most 20 questions"),
 ])
-async def test_settings_that_do_not_work_are_422_before_drafting(shino_class, script, search, over, message):
+async def test_settings_that_do_not_work_are_422_before_drafting(test_class, script, search, over, message):
     fake, found = script(plan(**over)), search(passage(1))
-    assert message in (await post(shino_class, 422))["detail"]
+    assert message in (await post(test_class, 422))["detail"]
     assert len(fake.calls) == 1 and found.calls == [] and await saved() == (0, 0)
 
 
 @pytest.mark.db
-async def test_relative_dates_are_read_from_the_current_time(shino_class, script, search, monkeypatch):
+async def test_relative_dates_are_read_from_the_current_time(test_class, script, search, monkeypatch):
     monkeypatch.setattr(quiz_store, "clock", lambda: datetime(2026, 11, 25, 10, 5))
     fake = script(plan(), questions(mcq(), short()))
     search(passage(1))
-    await post(shino_class)
+    await post(test_class)
     assert "Wednesday 2026-11-25 10:05" in fake.calls[0][1]["content"]
 
 
@@ -266,10 +266,10 @@ def test_every_problem_is_named_for_the_correction():
 
 
 @pytest.mark.db
-async def test_a_bad_reply_gets_one_corrected_try(shino_class, script, search):
+async def test_a_bad_reply_gets_one_corrected_try(test_class, script, search):
     fake = script(plan(), questions(mcq(answer=2), short()), questions(mcq(), short()))
     search(passage(1))
-    quiz = await post(shino_class)
+    quiz = await post(test_class)
     assert quiz["question_count"] == 2 and quiz["questions"][0]["answer"] == 1
     correction = fake.calls[2][-1]["content"]
     assert "Question 1" in correction and "same option" in correction
@@ -277,10 +277,10 @@ async def test_a_bad_reply_gets_one_corrected_try(shino_class, script, search):
 
 
 @pytest.mark.db
-async def test_bad_settings_reply_gets_one_corrected_try(shino_class, script, search):
+async def test_bad_settings_reply_gets_one_corrected_try(test_class, script, search):
     fake = script(plan(type="exam"), plan(), questions(mcq(), short()))
     search(passage(1))
-    await post(shino_class)
+    await post(test_class)
     assert "type" in fake.calls[1][-1]["content"]
 
 
@@ -296,10 +296,10 @@ async def test_bad_settings_reply_gets_one_corrected_try(shino_class, script, se
     [plan(), {"items": []}, {"items": []}],
     [plan(), questions(mcq(answer=9), short()), "not json"],
 ], ids=["plan-json", "plan-type", "plan-timer", "json", "invalid", "too-few", "none", "shape", "bad-then-json"])
-async def test_an_unusable_reply_is_502_and_saves_nothing(shino_class, script, search, replies):
+async def test_an_unusable_reply_is_502_and_saves_nothing(test_class, script, search, replies):
     fake = script(*replies)
     search(passage(1))
-    assert "usable quiz" in (await post(shino_class, 502))["detail"]
+    assert "usable quiz" in (await post(test_class, 502))["detail"]
     assert fake.replies == [] and await saved() == (0, 0)
 
 
@@ -307,10 +307,10 @@ async def test_an_unusable_reply_is_502_and_saves_nothing(shino_class, script, s
 @pytest.mark.parametrize("error", [llm.LLMUnavailable("down: secret-host"), llm.LLMQuotaExhausted("quota")])
 @pytest.mark.parametrize("before", [[], [plan()], [plan(), questions(mcq(answer=9), short())]],
                          ids=["settings", "questions", "correction"])
-async def test_llm_down_is_503_and_saves_nothing(shino_class, script, search, error, before):
+async def test_llm_down_is_503_and_saves_nothing(test_class, script, search, error, before):
     script(*before, error)
     search(passage(1))
-    detail = (await post(shino_class, 503))["detail"]
+    detail = (await post(test_class, 503))["detail"]
     assert "unavailable" in detail and "secret-host" not in detail
     assert await saved() == (0, 0)
 
@@ -318,34 +318,34 @@ async def test_llm_down_is_503_and_saves_nothing(shino_class, script, search, er
 # ── only the material (FR-602) ───────────────────────────────────────────────
 
 @pytest.mark.db
-async def test_only_the_material_never_saves_an_extended_question(shino_class, script, search):
+async def test_only_the_material_never_saves_an_extended_question(test_class, script, search):
     both = plan(only_material=True)
     fake = script(both, questions(mcq(), short()), questions(mcq(), short(origin="from_material", source=1)))
     search(passage(1))
-    quiz = await post(shino_class)
+    quiz = await post(test_class)
     assert [q["origin"] for q in quiz["questions"]] == ["from_material", "from_material"]
     assert "ONLY the material" in fake.calls[1][0]["content"]
     assert "only the material" in fake.calls[2][-1]["content"]
 
     script(both, questions(mcq(), short()), questions(mcq(), short()))
-    await post(shino_class, 502)
+    await post(test_class, 502)
     assert await saved() == (1, 2)
 
 
 @pytest.mark.db
-async def test_only_the_material_that_does_not_cover_the_topic_is_422(shino_class, script, search):
+async def test_only_the_material_that_does_not_cover_the_topic_is_422(test_class, script, search):
     script(plan(only_material=True), questions())
     search(passage(1))
-    assert "doesn't cover" in (await post(shino_class, 422))["detail"]
+    assert "doesn't cover" in (await post(test_class, 422))["detail"]
     assert await saved() == (0, 0)
 
 
 @pytest.mark.db
-async def test_only_the_material_too_short_for_the_count_is_422(shino_class, script, search):
+async def test_only_the_material_too_short_for_the_count_is_422(test_class, script, search):
     thin = questions(mcq())
     script(plan(only_material=True, mcq_count=3, short_count=0), thin, thin)
     search(passage(1))
-    assert "too short" in (await post(shino_class, 422))["detail"]
+    assert "too short" in (await post(test_class, 422))["detail"]
     assert await saved() == (0, 0)
 
 
@@ -411,10 +411,10 @@ def test_in_section(section, name, expected):
 
 
 @pytest.mark.db
-async def test_a_course_without_materials_is_422(shino_class, script, search):
+async def test_a_course_without_materials_is_422(test_class, script, search):
     script(plan())
     search()
-    assert "no indexed materials" in (await post(shino_class, 422))["detail"]
+    assert "no indexed materials" in (await post(test_class, 422))["detail"]
     assert await saved() == (0, 0)
 
 
@@ -429,8 +429,8 @@ def test_the_prompt_tells_the_model_that_passages_are_data():
 # ── access and input ─────────────────────────────────────────────────────────
 
 @pytest.mark.db
-async def test_only_lecturers_of_the_course_may_draft(shino_class, script, search):
-    c = shino_class
+async def test_only_lecturers_of_the_course_may_draft(test_class, script, search):
+    c = test_class
     fake, searched = script(), search()
     await post(c, 403, uid=c.other_lecturer_user_id)
     await post(c, 403, uid=c.student_user_ids[0], role="student")
@@ -441,8 +441,8 @@ async def test_only_lecturers_of_the_course_may_draft(shino_class, script, searc
 
 
 @pytest.mark.db
-async def test_losing_the_course_while_the_llm_works_saves_nothing(shino_class, script, search, monkeypatch):
-    c = shino_class
+async def test_losing_the_course_while_the_llm_works_saves_nothing(test_class, script, search, monkeypatch):
+    c = test_class
     script(plan(), questions(mcq(), short()))
 
     async def search_and_lose(course_id, query, k=8):
@@ -458,9 +458,9 @@ async def test_losing_the_course_while_the_llm_works_saves_nothing(shino_class, 
 
 
 @pytest.mark.db
-async def test_no_transaction_is_held_while_the_llm_works(shino_class, search, monkeypatch):
+async def test_no_transaction_is_held_while_the_llm_works(test_class, search, monkeypatch):
     """A draft takes up to a minute; it must not keep a pooled connection all that time."""
-    c = shino_class
+    c = test_class
     states = []
     replies = [plan(), questions(mcq(), short())]
     async with AsyncSessionLocal() as db:
@@ -483,47 +483,47 @@ async def test_no_transaction_is_held_while_the_llm_works(shino_class, search, m
     {"material_ids": []}, {"material_ids": [0]}, {"material_ids": ["x"]}, {"material_ids": [1] * 51},
     {"course_id": 0}, {"extra": 1},
 ])
-async def test_bad_input_is_422(shino_class, script, search, over):
+async def test_bad_input_is_422(test_class, script, search, over):
     fake = script()
     search()
-    await post(shino_class, 422, **over)
+    await post(test_class, 422, **over)
     assert fake.calls == []
 
 
 @pytest.mark.db
-async def test_selected_materials_reach_the_search_filter(shino_class, script, search):
+async def test_selected_materials_reach_the_search_filter(test_class, script, search):
     script(plan(short_count=0), questions(mcq()))
     search(passage(1, material_id=1, title="Other.pdf"), passage(2, material_id=2, title="Chosen.pdf"))
-    [q] = (await post(shino_class, material_ids=[2]))["questions"]
+    [q] = (await post(test_class, material_ids=[2]))["questions"]
     assert q["source_file"] == "Chosen.pdf"
 
 
 # ── replay of the real LLM's replies (recorded by the live tests) ────────────
 
 @pytest.mark.db
-async def test_replay_game(synthetic_kb, users, db_session, shino_llm, monkeypatch):
-    shino_llm.use("draft_game")
+async def test_replay_game(synthetic_kb, users, db_session, recorded_llm, monkeypatch):
+    recorded_llm.use("draft_game")
     await cases.check_game(db_session, await cases.run_draft(monkeypatch, db_session, users, synthetic_kb, cases.GAME))
 
 
 @pytest.mark.db
-async def test_replay_only_material(synthetic_kb, users, db_session, shino_llm, monkeypatch):
-    shino_llm.use("draft_only_material")
+async def test_replay_only_material(synthetic_kb, users, db_session, recorded_llm, monkeypatch):
+    recorded_llm.use("draft_only_material")
     quiz = await cases.run_draft(monkeypatch, db_session, users, synthetic_kb, cases.ONLY_MATERIAL)
     await cases.check_only_material(db_session, quiz)
 
 
 @pytest.mark.db
-async def test_replay_selected_material(synthetic_kb, users, db_session, shino_llm, monkeypatch):
-    shino_llm.use("draft_selected")
+async def test_replay_selected_material(synthetic_kb, users, db_session, recorded_llm, monkeypatch):
+    recorded_llm.use("draft_selected")
     quiz = await cases.run_draft(monkeypatch, db_session, users, synthetic_kb, cases.SELECTED,
                                  ("equivalence-partitioning",))
     await cases.check_selected(db_session, quiz)
 
 
 @pytest.mark.db
-async def test_replay_not_covered(synthetic_kb, users, db_session, shino_llm, monkeypatch):
-    shino_llm.use("draft_not_covered")
+async def test_replay_not_covered(synthetic_kb, users, db_session, recorded_llm, monkeypatch):
+    recorded_llm.use("draft_not_covered")
     with pytest.raises(HTTPException) as refused:
         await cases.run_draft(monkeypatch, db_session, users, synthetic_kb, cases.NOT_COVERED)
     assert refused.value.status_code == 422 and await cases.count_quizzes(db_session) == 0

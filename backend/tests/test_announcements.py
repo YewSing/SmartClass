@@ -132,8 +132,8 @@ async def _row(announcement_id) -> Announcement:
 
 # ── sending + notifications ──────────────────────────────────────────────────
 
-async def test_lecturer_announcement_notifies_enrolled_students_as_important(shino_class, moodle):
-    sc = shino_class
+async def test_lecturer_announcement_notifies_enrolled_students_as_important(test_class, moodle):
+    sc = test_class
     async with sc.client(sc.lecturer_user_id, "lecturer") as c:
         resp = await _send(c, sc.occurrence_id, title="Test 1 moved",
                            message="Test 1 is now on Friday.\nBring your matric card.")
@@ -141,7 +141,7 @@ async def test_lecturer_announcement_notifies_enrolled_students_as_important(shi
     body = resp.json()
     assert body["occurrence_id"] == sc.occurrence_id and body["course_code"] == "SH101"
     assert body["title"] == "Test 1 moved" and body["recipient_count"] == 4
-    assert body["author_name"] == "Shino Lecturer"
+    assert body["author_name"] == "Test Lecturer"
     assert body["moodle"]["status"] == "not_requested" and body["moodle"]["attempts"] == 0
 
     notes = await _notifications()
@@ -160,8 +160,8 @@ async def test_lecturer_announcement_notifies_enrolled_students_as_important(shi
     assert "Friday" not in (audit.new_val or "")      # the audit log keeps no message text
 
 
-async def test_long_message_is_delivered_in_full(shino_class, moodle):
-    sc = shino_class
+async def test_long_message_is_delivered_in_full(test_class, moodle):
+    sc = test_class
     message = ("Line one of a long announcement. " * 20 + "\n" + "x" * 300)[:1000]
     async with sc.client(sc.lecturer_user_id, "lecturer") as c:
         resp = await _send(c, sc.occurrence_id, title="  Room   change\tfor Week 9  ", message=message)
@@ -172,8 +172,8 @@ async def test_long_message_is_delivered_in_full(shino_class, moodle):
     assert all(n.title == "Room change for Week 9" for n in notes)
 
 
-async def test_inactive_students_are_not_notified(shino_class, moodle):
-    sc = shino_class
+async def test_inactive_students_are_not_notified(test_class, moodle):
+    sc = test_class
     async with AsyncSessionLocal() as db:
         await db.execute(update(User).where(User.id == sc.student_user_ids[0]).values(status="inactive"))
         await db.commit()
@@ -183,16 +183,16 @@ async def test_inactive_students_are_not_notified(shino_class, moodle):
     assert sorted(n.user_id for n in await _notifications()) == sorted(sc.student_user_ids[1:])
 
 
-async def test_two_announcements_are_two_notifications(shino_class, moodle):
-    sc = shino_class
+async def test_two_announcements_are_two_notifications(test_class, moodle):
+    sc = test_class
     async with sc.client(sc.lecturer_user_id, "lecturer") as c:
         assert (await _send(c, sc.occurrence_id)).status_code == 201
         assert (await _send(c, sc.occurrence_id)).status_code == 201   # same text, new announcement
     assert len(await _notifications()) == 8
 
 
-async def test_only_the_teaching_lecturer_can_send_or_list(shino_class, moodle):
-    sc = shino_class
+async def test_only_the_teaching_lecturer_can_send_or_list(test_class, moodle):
+    sc = test_class
     for user_id, role in [(sc.other_lecturer_user_id, "lecturer"), (sc.student_user_ids[0], "student"),
                           (sc.outsider_user_id, "student")]:
         async with sc.client(user_id, role) as c:
@@ -218,8 +218,8 @@ async def test_only_the_teaching_lecturer_can_send_or_list(shino_class, moodle):
     {"title": 5},
     {"priority": "urgent"},           # the priority is set by the event, never by the caller
 ])
-async def test_invalid_bodies_are_rejected(shino_class, moodle, body):
-    sc = shino_class
+async def test_invalid_bodies_are_rejected(test_class, moodle, body):
+    sc = test_class
     async with sc.client(sc.lecturer_user_id, "lecturer") as c:
         resp = await _send(c, sc.occurrence_id, **body)
     assert resp.status_code == 422, resp.text
@@ -228,8 +228,8 @@ async def test_invalid_bodies_are_rejected(shino_class, moodle, body):
 
 # ── posting to Moodle ────────────────────────────────────────────────────────
 
-async def test_post_to_moodle_goes_to_the_course_news_forum(shino_class, moodle):
-    sc = shino_class
+async def test_post_to_moodle_goes_to_the_course_news_forum(test_class, moodle):
+    sc = test_class
     async with sc.client(sc.lecturer_user_id, "lecturer") as c:
         resp = await _send(c, sc.occurrence_id, title="Lab <3> moved",
                            message="Lab is in <b>DK2</b> & starts 9am.\nSee you.", post_to_moodle=True)
@@ -242,7 +242,7 @@ async def test_post_to_moodle_goes_to_the_course_news_forum(shino_class, moodle)
     assert form["forumid"] == str(NEWS_FORUM_ID)                  # the news forum, not Q&A
     assert form["subject"] == "Lab <3> moved"
     assert "Lab is in &lt;b&gt;DK2&lt;/b&gt; &amp; starts 9am.<br>See you." in form["message"]
-    assert "Shino Lecturer" in form["message"]
+    assert "Test Lecturer" in form["message"]
     assert announcements.marker(item["id"]) in form["message"]
     assert item["moodle"]["status"] == "posted" and item["moodle"]["attempts"] == 1
     assert item["moodle"]["error"] is None and item["moodle"]["next_try_at"] is None
@@ -251,8 +251,8 @@ async def test_post_to_moodle_goes_to_the_course_news_forum(shino_class, moodle)
     assert len(await _notifications()) == 4                       # students are notified as well
 
 
-async def test_known_moodle_course_id_skips_the_lookup(shino_class, moodle):
-    sc = shino_class
+async def test_known_moodle_course_id_skips_the_lookup(test_class, moodle):
+    sc = test_class
     async with AsyncSessionLocal() as db:
         await db.execute(update(Course).where(Course.id == sc.course_id).values(moodle_course_id=MOODLE_COURSE_ID))
         await db.commit()
@@ -263,8 +263,8 @@ async def test_known_moodle_course_id_skips_the_lookup(shino_class, moodle):
     assert (await _row(resp.json()["id"])).moodle_status == "posted"
 
 
-async def test_failed_post_is_retried_with_backoff_until_posted(shino_class, moodle, clock):
-    sc = shino_class
+async def test_failed_post_is_retried_with_backoff_until_posted(test_class, moodle, clock):
+    sc = test_class
     moodle.fail_next = 2
     async with sc.client(sc.lecturer_user_id, "lecturer") as c:
         resp = await _send(c, sc.occurrence_id, post_to_moodle=True)
@@ -296,8 +296,8 @@ async def test_failed_post_is_retried_with_backoff_until_posted(shino_class, moo
     assert len(await _notifications()) == 4                 # retries never re-notify students
 
 
-async def test_post_gives_up_after_the_last_try(shino_class, moodle, clock, monkeypatch):
-    sc = shino_class
+async def test_post_gives_up_after_the_last_try(test_class, moodle, clock, monkeypatch):
+    sc = test_class
     monkeypatch.setattr(settings, "ANNOUNCEMENT_MOODLE_MAX_ATTEMPTS", 3)
     moodle.fail_next = 99
     async with sc.client(sc.lecturer_user_id, "lecturer") as c:
@@ -317,8 +317,8 @@ async def test_backoff_is_capped(clock, monkeypatch):
     assert [announcements.retry_delay(n).total_seconds() for n in (1, 2, 3, 4, 10)] == [30, 60, 100, 100, 100]
 
 
-async def test_lost_reply_is_not_posted_twice(shino_class, moodle, clock):
-    sc = shino_class
+async def test_lost_reply_is_not_posted_twice(test_class, moodle, clock):
+    sc = test_class
     moodle.lose_reply_next = 1
     async with sc.client(sc.lecturer_user_id, "lecturer") as c:
         aid = (await _send(c, sc.occurrence_id, post_to_moodle=True)).json()["id"]
@@ -331,9 +331,9 @@ async def test_lost_reply_is_not_posted_twice(shino_class, moodle, clock):
     assert (await _row(aid)).moodle_discussion_id == moodle.discussions[0]["discussion"]
 
 
-async def test_marker_of_another_announcement_does_not_count(shino_class, moodle, clock):
+async def test_marker_of_another_announcement_does_not_count(test_class, moodle, clock):
     """#1's retry must not mistake #12's post (or any other) for its own."""
-    sc = shino_class
+    sc = test_class
     moodle.fail_next = 1
     async with sc.client(sc.lecturer_user_id, "lecturer") as c:
         aid = (await _send(c, sc.occurrence_id, post_to_moodle=True)).json()["id"]
@@ -348,8 +348,8 @@ async def test_marker_of_another_announcement_does_not_count(shino_class, moodle
     (lambda m: setattr(m, "forums", [f for f in m.forums if f["type"] != "news"]), "has no announcements forum"),
     (lambda m: setattr(m, "course_exists", False), "is not in Moodle"),
 ])
-async def test_course_problems_are_shown_to_the_lecturer(shino_class, moodle, setup, error):
-    sc = shino_class
+async def test_course_problems_are_shown_to_the_lecturer(test_class, moodle, setup, error):
+    sc = test_class
     setup(moodle)
     async with sc.client(sc.lecturer_user_id, "lecturer") as c:
         await _send(c, sc.occurrence_id, post_to_moodle=True)
@@ -359,8 +359,8 @@ async def test_course_problems_are_shown_to_the_lecturer(shino_class, moodle, se
     assert moodle.added() == []
 
 
-async def test_network_failure_logs_and_stores_no_token_or_url(shino_class, moodle, caplog):
-    sc = shino_class
+async def test_network_failure_logs_and_stores_no_token_or_url(test_class, moodle, caplog):
+    sc = test_class
     moodle.network_down = True
     caplog.set_level(logging.DEBUG)
     async with sc.client(sc.lecturer_user_id, "lecturer") as c:
@@ -372,8 +372,8 @@ async def test_network_failure_logs_and_stores_no_token_or_url(shino_class, mood
     assert "Test 1 is now on Friday" not in caplog.text
 
 
-async def test_without_moodle_token_the_first_failure_is_final(shino_class, monkeypatch, clock):
-    sc = shino_class
+async def test_without_moodle_token_the_first_failure_is_final(test_class, monkeypatch, clock):
+    sc = test_class
     monkeypatch.setattr(settings, "MOODLE_TOKEN", "")
     with respx.mock(assert_all_called=False):                 # any Moodle call would fail the test
         async with sc.client(sc.lecturer_user_id, "lecturer") as c:
@@ -391,10 +391,10 @@ async def test_without_moodle_token_the_first_failure_is_final(shino_class, monk
     assert len(await _notifications("announcement.failed")) == 1
 
 
-async def test_pending_post_survives_a_restart(shino_class, moodle, clock, monkeypatch):
+async def test_pending_post_survives_a_restart(test_class, moodle, clock, monkeypatch):
     """The queue is the table: a row left pending (server stopped before its first try) is
     posted by the retry loop."""
-    sc = shino_class
+    sc = test_class
     monkeypatch.setattr(announcements, "schedule", lambda _id: None)    # "crash" before the try
     async with sc.client(sc.lecturer_user_id, "lecturer") as c:
         aid = (await _send(c, sc.occurrence_id, post_to_moodle=True)).json()["id"]
@@ -404,8 +404,8 @@ async def test_pending_post_survives_a_restart(shino_class, moodle, clock, monke
 
 # ── listing ──────────────────────────────────────────────────────────────────
 
-async def test_list_is_newest_first_and_per_class(shino_class, moodle):
-    sc = shino_class
+async def test_list_is_newest_first_and_per_class(test_class, moodle):
+    sc = test_class
     async with sc.client(sc.lecturer_user_id, "lecturer") as c:
         first = (await _send(c, sc.occurrence_id, title="First")).json()["id"]
         second = (await _send(c, sc.occurrence_id, title="Second", post_to_moodle=True)).json()["id"]
@@ -424,10 +424,10 @@ async def test_list_is_newest_first_and_per_class(shino_class, moodle):
 # ── against the local Moodle (SPeCTRUM simulation) ───────────────────────────
 
 @pytest.mark.moodle
-async def test_local_moodle_post_lands_in_the_news_forum(shino_class, monkeypatch):
+async def test_local_moodle_post_lands_in_the_news_forum(test_class, monkeypatch):
     from app.services.kb.moodle_client import MoodleClient
 
-    sc = shino_class
+    sc = test_class
     async with AsyncSessionLocal() as db:         # post through the seeded WIA0000 course
         await db.execute(update(Course).where(Course.id == sc.course_id).values(code="WIA0000"))
         await db.commit()
@@ -448,10 +448,10 @@ async def test_local_moodle_post_lands_in_the_news_forum(shino_class, monkeypatc
 
 # ── a whole course (the Moodle forum is the course's) ────────────────────────
 
-async def test_course_announcement_reaches_every_class_of_the_course(shino_class, moodle):
+async def test_course_announcement_reaches_every_class_of_the_course(test_class, moodle):
     from app.models.class_ import ClassOccurrence, Enrollment
 
-    sc = shino_class
+    sc = test_class
     async with AsyncSessionLocal() as db:
         course_id = (await db.get(ClassOccurrence, sc.occurrence_id)).course_id
         tutorial = ClassOccurrence(course_id=course_id, type="TUTORIAL", label="T1", lecturer_id=sc.other_lecturer_id)
@@ -469,10 +469,10 @@ async def test_course_announcement_reaches_every_class_of_the_course(shino_class
     assert resp.json()["moodle"]["status"] == "pending"
 
 
-async def test_course_announcement_only_for_a_lecturer_of_the_course(shino_class, moodle):
+async def test_course_announcement_only_for_a_lecturer_of_the_course(test_class, moodle):
     from app.models.class_ import ClassOccurrence
 
-    sc = shino_class
+    sc = test_class
     async with AsyncSessionLocal() as db:
         course_id = (await db.get(ClassOccurrence, sc.occurrence_id)).course_id
     body = {"title": "t", "message": "m", "post_to_moodle": True}

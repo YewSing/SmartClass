@@ -60,8 +60,8 @@ async def ask_ai_for_a_quiz(c, prompt, expect=201, **body):
                           json={"course_id": c.course_id, "prompt": prompt, **body})
 
 
-async def test_itc_06_01_ai_drafts_questions_from_the_selected_material(shino_class, script, search):     # noqa: F811
-    c = shino_class
+async def test_itc_06_01_ai_drafts_questions_from_the_selected_material(test_class, script, search):     # noqa: F811
+    c = test_class
     script(plan(mcq_count=5, short_count=0, topics=["sorting"]),
            ai_questions(*(ai_question(f"Sorting question {n}?") for n in range(5))))
     search(passage(1, material_id=1, title="Other.pdf"), passage(2, material_id=2, title="Sorting.pdf"))
@@ -72,23 +72,23 @@ async def test_itc_06_01_ai_drafts_questions_from_the_selected_material(shino_cl
         assert question["topic"] and question["explanation"]
 
 
-async def test_itc_06_02_settings_are_read_from_the_prompt(shino_class, script, search):     # noqa: F811
-    c = shino_class
+async def test_itc_06_02_settings_are_read_from_the_prompt(test_class, script, search):     # noqa: F811
+    c = test_class
     script(plan(type="game", timer_mode="question", timer_seconds=20, short_count=0), ai_questions(ai_question()))
     search(passage(1))
     quiz = await ask_ai_for_a_quiz(c, "Game quiz, 20 seconds per question")
     assert (quiz["type"], quiz["timer_mode"], quiz["timer_seconds"]) == ("game", "question", 20)
 
 
-async def test_itc_06_03_question_can_be_added_by_hand(shino_class):
-    c = shino_class
+async def test_itc_06_03_question_can_be_added_by_hand(test_class):
+    c = test_class
     quiz = await create(c)
     quiz = await add(c, quiz["id"], mcq("What is a heap?"))
     assert texts(quiz) == ["What is a heap?"]
 
 
-async def test_itc_06_04_questions_can_be_edited_regenerated_reordered_and_deleted(shino_class, script, search):     # noqa: F811
-    c = shino_class
+async def test_itc_06_04_questions_can_be_edited_regenerated_reordered_and_deleted(test_class, script, search):     # noqa: F811
+    c = test_class
     quiz = await draft_of(c, "First?", "Second?", "Third?")
     first, second, third = ids(quiz)
     assert texts(await edit(c, quiz["id"], first, mcq("First, edited?"))) == ["First, edited?", "Second?", "Third?"]
@@ -99,8 +99,8 @@ async def test_itc_06_04_questions_can_be_edited_regenerated_reordered_and_delet
     assert ids(await remove(c, quiz["id"], first)) == [third, second]
 
 
-async def test_itc_06_05_draft_can_be_refined_with_a_prompt(shino_class, script, search):     # noqa: F811
-    c = shino_class
+async def test_itc_06_05_draft_can_be_refined_with_a_prompt(test_class, script, search):     # noqa: F811
+    c = test_class
     quiz = await draft_of(c, "First?", "Second?", "Third?")
     script(about(3), changes(replace(3, ai_question("Third, harder?"))))
     search(passage(1))
@@ -108,24 +108,24 @@ async def test_itc_06_05_draft_can_be_refined_with_a_prompt(shino_class, script,
     assert texts(after) == ["First?", "Second?", "Third, harder?"]
 
 
-async def test_itc_06_06_publishing_needs_an_approved_question(shino_class):
-    c = shino_class
+async def test_itc_06_06_publishing_needs_an_approved_question(test_class):
+    c = test_class
     quiz = await draft_of(c, "First?")
     await lecturer(c, "POST", f"/lecturer/quizzes/{quiz['id']}/publish", 422)
     await approve(c, quiz["id"], ids(quiz))
     assert (await lecturer(c, "POST", f"/lecturer/quizzes/{quiz['id']}/publish"))["status"] == "published"
 
 
-async def test_itc_06_07_published_quiz_reaches_the_enrolled_students(shino_class):
-    c = shino_class
+async def test_itc_06_07_published_quiz_reaches_the_enrolled_students(test_class):
+    c = test_class
     quiz = await quiz_with(c)
     [card] = await cards(c)
     assert (card["id"], card["state"]) == (quiz["id"], "open")
     assert [n.user_id for n in await notifications("quiz.published")] == sorted(c.student_user_ids)
 
 
-async def test_itc_06_08_quiz_cannot_be_started_before_it_opens(shino_class):
-    c = shino_class
+async def test_itc_06_08_quiz_cannot_be_started_before_it_opens(test_class):
+    c = test_class
     tomorrow = (NOW + timedelta(days=1)).isoformat()
     quiz = await quiz_with(c, opens_at=tomorrow)
     await start(c, 1, quiz, expect=409)
@@ -133,23 +133,23 @@ async def test_itc_06_08_quiz_cannot_be_started_before_it_opens(shino_class):
     assert (card["state"], card["opens_at"]) == ("upcoming", tomorrow)
 
 
-async def test_itc_06_09_quiz_with_attempts_cannot_go_back_to_draft(shino_class):
-    c = shino_class
+async def test_itc_06_09_quiz_with_attempts_cannot_go_back_to_draft(test_class):
+    c = test_class
     quiz = await quiz_with(c)
     await start(c, 1, quiz)
     await act(c, quiz["id"], "unpublish", expect=409)
 
 
-async def test_itc_06_10_only_one_attempt_is_allowed(shino_class):
-    c = shino_class
+async def test_itc_06_10_only_one_attempt_is_allowed(test_class):
+    c = test_class
     quiz = await quiz_with(c)
     await start(c, 1, quiz)
     await student(c, 1, "POST", attempt(quiz, "/submit"))
     await start(c, 1, quiz, expect=409)
 
 
-async def test_itc_06_11_resumed_quiz_keeps_answers_and_does_not_extend_the_time(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_itc_06_11_resumed_quiz_keeps_answers_and_does_not_extend_the_time(test_class, clock):     # noqa: F811
+    c = test_class
     quiz = await quiz_with(c, timer_seconds=600)
     question = (await start(c, 1, quiz))["questions"][0]["id"]
     await student(c, 1, "PUT", attempt(quiz, f"/answers/{question}"), json={"option_index": 1})
@@ -159,8 +159,8 @@ async def test_itc_06_11_resumed_quiz_keeps_answers_and_does_not_extend_the_time
     assert resumed["remaining_seconds"] == 480
 
 
-async def test_itc_06_12_quiz_is_submitted_when_the_time_is_up(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_itc_06_12_quiz_is_submitted_when_the_time_is_up(test_class, clock):     # noqa: F811
+    c = test_class
     quiz = await quiz_with(c, timer_seconds=600)
     await start(c, 1, quiz)
     clock.now += 10 * MINUTE
@@ -169,8 +169,8 @@ async def test_itc_06_12_quiz_is_submitted_when_the_time_is_up(shino_class, cloc
     assert (ended["status"], ended["auto_submitted"]) == ("submitted", True)
 
 
-async def test_itc_06_13_multiple_choice_is_marked_automatically(shino_class):
-    c = shino_class
+async def test_itc_06_13_multiple_choice_is_marked_automatically(test_class):
+    c = test_class
     quiz = await quiz_with(c, mcq=4)
     await take(c, quiz, RIGHT, RIGHT, RIGHT, WRONG)
     await act(c, quiz["id"], "close")
@@ -178,8 +178,8 @@ async def test_itc_06_13_multiple_choice_is_marked_automatically(shino_class):
     assert (await result(c, quiz))["marks"]["percent"] == 75.0
 
 
-async def test_itc_06_14_ai_grades_and_the_lecturer_can_change_the_score(shino_class, grader):     # noqa: F811
-    c = shino_class
+async def test_itc_06_14_ai_grades_and_the_lecturer_can_change_the_score(test_class, grader):     # noqa: F811
+    c = test_class
     quiz = await quiz_with(c, mcq=0, short=1)
     await take(c, quiz, "0.5 partly right")
     await quiz_grading.grade_pending()
@@ -190,8 +190,8 @@ async def test_itc_06_14_ai_grades_and_the_lecturer_can_change_the_score(shino_c
     assert (changed["score"], changed["graded_by"], changed["feedback"]) == (0.75, "lecturer", "Good point")
 
 
-async def test_itc_06_15_students_see_only_what_is_released(shino_class):
-    c = shino_class
+async def test_itc_06_15_students_see_only_what_is_released(test_class):
+    c = test_class
     quiz = await quiz_with(c, mcq=2)
     await take(c, quiz, RIGHT, WRONG)
     await act(c, quiz["id"], "close")
@@ -205,8 +205,8 @@ async def test_itc_06_15_students_see_only_what_is_released(shino_class):
     assert [q["correct_option_index"] for q in everything["questions"]] == [RIGHT, RIGHT]
 
 
-async def test_itc_06_16_results_summary_is_correct(shino_class):
-    c = shino_class
+async def test_itc_06_16_results_summary_is_correct(test_class):
+    c = test_class
     quiz = await quiz_with(c, mcq=10)
     for n, correct in enumerate((5, 7, 9)):
         await take(c, quiz, *[RIGHT] * correct, *[WRONG] * (10 - correct), i=n)
@@ -217,8 +217,8 @@ async def test_itc_06_16_results_summary_is_correct(shino_class):
     assert summary["most_missed"][0] == last_question      # nobody got it right
 
 
-async def test_itc_06_17_students_can_join_a_live_game_and_answer(shino_class):
-    c = shino_class
+async def test_itc_06_17_students_can_join_a_live_game_and_answer(test_class):
+    c = test_class
     quiz, [first, *_] = await playing(c, players=2)
     for n in (0, 1):
         screen = await seen(c, quiz, n)
@@ -227,16 +227,16 @@ async def test_itc_06_17_students_can_join_a_live_game_and_answer(shino_class):
     assert (await seen_by_host(c, quiz))["answered_count"] == 2
 
 
-async def test_itc_06_18_answer_is_hidden_until_the_reveal(shino_class):
-    c = shino_class
+async def test_itc_06_18_answer_is_hidden_until_the_reveal(test_class):
+    c = test_class
     quiz, _ = await playing(c)
     assert (await seen(c, quiz))["reveal"] is None
     await host(c, quiz, "reveal", 1)
     assert (await seen(c, quiz))["reveal"]["correct_option_index"] == RIGHT
 
 
-async def test_itc_06_19_game_can_be_paused_resumed_and_skipped(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_itc_06_19_game_can_be_paused_resumed_and_skipped(test_class, clock):     # noqa: F811
+    c = test_class
     quiz, [first, *_] = await playing(c)
     await choose(c, quiz, first, RIGHT)
     clock.now += 5 * SECOND
@@ -251,8 +251,8 @@ async def test_itc_06_19_game_can_be_paused_resumed_and_skipped(shino_class, clo
     assert (screen["phase"], screen["points"]) == ("skipped", 0)
 
 
-async def test_itc_06_20_reconnecting_returns_to_the_current_question(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_itc_06_20_reconnecting_returns_to_the_current_question(test_class, clock):     # noqa: F811
+    c = test_class
     quiz, [_, second, _] = await playing(c)
     await host(c, quiz, "reveal", 1)
     await host(c, quiz, "release", 2)
@@ -264,14 +264,14 @@ async def test_itc_06_20_reconnecting_returns_to_the_current_question(shino_clas
     assert (screen["question"]["id"], screen["remaining_seconds"]) == (second, 16)
 
 
-async def test_itc_06_21_student_cannot_open_a_quiz_of_another_course(shino_class):
-    c = shino_class
+async def test_itc_06_21_student_cannot_open_a_quiz_of_another_course(test_class):
+    c = test_class
     quiz = await quiz_with(c)
     await as_user(c, c.outsider_user_id, "student", "POST", attempt(quiz), 403)
 
 
-async def test_itc_06_22_correct_answers_are_not_sent_during_an_attempt(shino_class):
-    c = shino_class
+async def test_itc_06_22_correct_answers_are_not_sent_during_an_attempt(test_class):
+    c = test_class
     quiz = await quiz_with(c, mcq=1)
     started = await start(c, 1, quiz)
     question = started["questions"][0]["id"]
@@ -283,16 +283,16 @@ async def test_itc_06_22_correct_answers_are_not_sent_during_an_attempt(shino_cl
         assert "correct" not in sent
 
 
-async def test_itc_06_23_no_quiz_is_saved_when_the_ai_is_unavailable(shino_class, script, search):     # noqa: F811
-    c = shino_class
+async def test_itc_06_23_no_quiz_is_saved_when_the_ai_is_unavailable(test_class, script, search):     # noqa: F811
+    c = test_class
     script(plan(), llm.LLMUnavailable("down"))
     search(passage(1))
     await ask_ai_for_a_quiz(c, "5 MCQ on sorting", expect=503)
     assert (await lecturer(c, "GET", "/lecturer/quizzes"))["quizzes"] == []
 
 
-async def test_itc_06_24_short_answers_wait_while_the_ai_is_unavailable(shino_class, clock, monkeypatch):     # noqa: F811
-    c = shino_class
+async def test_itc_06_24_short_answers_wait_while_the_ai_is_unavailable(test_class, clock, monkeypatch):     # noqa: F811
+    c = test_class
     quiz = await quiz_with(c, mcq=0, short=1)
     await take(c, quiz, "A tree")
     url = f"/lecturer/quizzes/{quiz['id']}/short-answers"
@@ -313,8 +313,8 @@ async def test_itc_06_24_short_answers_wait_while_the_ai_is_unavailable(shino_cl
     assert (graded["state"], graded["score"]) == ("graded", 1)
 
 
-async def test_itc_06_25_score_change_is_in_the_audit_log(shino_class, grader):     # noqa: F811
-    c = shino_class
+async def test_itc_06_25_score_change_is_in_the_audit_log(test_class, grader):     # noqa: F811
+    c = test_class
     quiz = await quiz_with(c, mcq=0, short=1)
     await take(c, quiz, "0.5 partly right")
     await quiz_grading.grade_pending()
@@ -326,8 +326,8 @@ async def test_itc_06_25_score_change_is_in_the_audit_log(shino_class, grader): 
     assert (json.loads(entry.old_val)["score"], json.loads(entry.new_val)["score"]) == (0.5, 0.75)
 
 
-async def test_itc_06_26_results_are_released_automatically(shino_class):
-    c = shino_class
+async def test_itc_06_26_results_are_released_automatically(test_class):
+    c = test_class
     quiz = await quiz_with(c, mcq=1, release="on_close")
     await take(c, quiz, RIGHT)
     await act(c, quiz["id"], "close")
@@ -336,8 +336,8 @@ async def test_itc_06_26_results_are_released_automatically(shino_class):
     assert [n.user_id for n in await notifications("quiz.graded")] == [c.student_user_ids[0]]
 
 
-async def test_itc_06_27_late_student_joins_at_the_current_question(shino_class):
-    c = shino_class
+async def test_itc_06_27_late_student_joins_at_the_current_question(test_class):
+    c = test_class
     quiz, [_, second, _] = await playing(c)
     await host(c, quiz, "reveal", 1)
     await host(c, quiz, "release", 2)
@@ -345,8 +345,8 @@ async def test_itc_06_27_late_student_joins_at_the_current_question(shino_class)
     assert (screen["current_number"], screen["question"]["id"]) == (2, second)
 
 
-async def test_itc_06_28_game_goes_on_by_itself(shino_class, clock, monkeypatch):     # noqa: F811
-    c = shino_class
+async def test_itc_06_28_game_goes_on_by_itself(test_class, clock, monkeypatch):     # noqa: F811
+    c = test_class
     monkeypatch.setattr(settings, "QUIZ_GAME_REVEAL_SECONDS", 8)
     quiz, _ = await playing(c)
     await auto(c, quiz, True)
@@ -357,8 +357,8 @@ async def test_itc_06_28_game_goes_on_by_itself(shino_class, clock, monkeypatch)
     assert (screen["phase"], screen["current_number"]) == ("question", 2)
 
 
-async def test_itc_06_29_points_and_leaderboard_are_updated_after_a_question(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_itc_06_29_points_and_leaderboard_are_updated_after_a_question(test_class, clock):     # noqa: F811
+    c = test_class
     quiz, [first, *_] = await playing(c, players=3)
     await choose(c, quiz, first, RIGHT, 0)      # all of the time left: 200 points
     clock.now += 10 * SECOND
@@ -367,11 +367,11 @@ async def test_itc_06_29_points_and_leaderboard_are_updated_after_a_question(shi
     await host(c, quiz, "reveal", 1)
     ranking = (await board(c, quiz))["top"]
     assert [(row["rank"], row["name"], row["points"]) for row in ranking] == [
-        (1, "Shino Student 1", 200), (2, "Shino Student 2", 150), (3, "Shino Student 3", 0)]
+        (1, "Test Student 1", 200), (2, "Test Student 2", 150), (3, "Test Student 3", 0)]
 
 
-async def test_itc_06_30_answers_are_provided_to_the_ai_assistant(shino_class):
-    c = shino_class
+async def test_itc_06_30_answers_are_provided_to_the_ai_assistant(test_class):
+    c = test_class
     quiz = await quiz_with(c, mcq=1)
     await take(c, quiz, WRONG)
     async with AsyncSessionLocal() as db:
@@ -380,8 +380,8 @@ async def test_itc_06_30_answers_are_provided_to_the_ai_assistant(shino_class):
     assert (answer.quiz_type, answer.correct) == ("graded", False)
 
 
-async def test_itc_06_31_ai_assistant_knows_a_graded_quiz_is_running(shino_class):
-    c = shino_class
+async def test_itc_06_31_ai_assistant_knows_a_graded_quiz_is_running(test_class):
+    c = test_class
     quiz = await quiz_with(c)
 
     async def running():
@@ -395,8 +395,8 @@ async def test_itc_06_31_ai_assistant_knows_a_graded_quiz_is_running(shino_class
     assert await running() is False
 
 
-async def test_itc_06_32_scores_and_topics_are_provided_for_analytics(shino_class):
-    c = shino_class
+async def test_itc_06_32_scores_and_topics_are_provided_for_analytics(test_class):
+    c = test_class
     quiz = await quiz_with(c, mcq=2)
     await take(c, quiz, RIGHT, WRONG)
     async with AsyncSessionLocal() as db:
@@ -406,8 +406,8 @@ async def test_itc_06_32_scores_and_topics_are_provided_for_analytics(shino_clas
     assert (topic.topic, topic.question_count, topic.correct_count) == ("Topicword", 2, 1)
 
 
-async def test_itc_06_33_add_questions_keeps_the_existing_ones(shino_class, script, search):     # noqa: F811
-    c = shino_class
+async def test_itc_06_33_add_questions_keeps_the_existing_ones(test_class, script, search):     # noqa: F811
+    c = test_class
     quiz = await draft_of(c, "First?", "Second?", "Third?")
     quiz = await approve(c, quiz["id"], ids(quiz))
     script(about(), changes(new(ai_question("Fourth?")), new(ai_question("Fifth?"))))
@@ -417,8 +417,8 @@ async def test_itc_06_33_add_questions_keeps_the_existing_ones(shino_class, scri
     assert [(q["text"], q["approved"]) for q in after["questions"][3:]] == [("Fourth?", False), ("Fifth?", False)]
 
 
-async def test_itc_06_34_last_ai_change_can_be_undone(shino_class, script, search):     # noqa: F811
-    c = shino_class
+async def test_itc_06_34_last_ai_change_can_be_undone(test_class, script, search):     # noqa: F811
+    c = test_class
     quiz = await draft_of(c, "First?", "Second?", "Third?")
     quiz = await approve(c, quiz["id"], ids(quiz))
     script(about(1, 2), changes(replace(1, ai_question("First, harder?")), drop(2)))
@@ -428,8 +428,8 @@ async def test_itc_06_34_last_ai_change_can_be_undone(shino_class, script, searc
     assert (await undo(c, quiz))["questions"] == quiz["questions"]
 
 
-async def test_itc_06_35_undo_is_refused_after_a_change_by_hand(shino_class, script, search):     # noqa: F811
-    c = shino_class
+async def test_itc_06_35_undo_is_refused_after_a_change_by_hand(test_class, script, search):     # noqa: F811
+    c = test_class
     quiz = await draft_of(c, "First?", "Second?")
     script(about(1), changes(replace(1, ai_question("First, harder?"))))
     search(passage(1))

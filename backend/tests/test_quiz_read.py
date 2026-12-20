@@ -78,8 +78,8 @@ async def tutorial_for(c, student_id):
 
 # ── has_active_graded_attempt (FR-609) ───────────────────────────────────────
 
-async def test_active_while_a_graded_attempt_runs(shino_class):
-    c = shino_class
+async def test_active_while_a_graded_attempt_runs(test_class):
+    c = test_class
     quiz = await quiz_with(c)
     assert await active(c) is False
     await start(c, quiz["id"])
@@ -90,8 +90,8 @@ async def test_active_while_a_graded_attempt_runs(shino_class):
     assert await active(c) is False
 
 
-async def test_active_is_per_course(shino_class):
-    c = shino_class
+async def test_active_is_per_course(test_class):
+    c = test_class
     quiz = await quiz_with(c)
     await start(c, quiz["id"])
     async with AsyncSessionLocal() as db:
@@ -100,8 +100,8 @@ async def test_active_is_per_course(shino_class):
     assert await active(c) is True and await active(c, course_id=other) is False
 
 
-async def test_not_active_at_the_deadline_even_before_the_sweep(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_not_active_at_the_deadline_even_before_the_sweep(test_class, clock):     # noqa: F811
+    c = test_class
     quiz = await quiz_with(c, timer_seconds=600)
     await start(c, quiz["id"])
     clock.now = NOW + 10 * MINUTE - SEC
@@ -111,8 +111,8 @@ async def test_not_active_at_the_deadline_even_before_the_sweep(shino_class, clo
     assert (await row(quiz["id"], c.student_ids[0])).status == "in_progress"       # it only reads
 
 
-async def test_active_ends_with_the_quizs_closing_time(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_active_ends_with_the_quizs_closing_time(test_class, clock):     # noqa: F811
+    c = test_class
     quiz = await quiz_with(c, timer_seconds=600, closes_at=(NOW + 5 * MINUTE).isoformat())
     await start(c, quiz["id"])
     clock.now = NOW + 5 * MINUTE - SEC
@@ -121,8 +121,8 @@ async def test_active_ends_with_the_quizs_closing_time(shino_class, clock):     
     assert await active(c) is False
 
 
-async def test_active_with_a_timer_per_question(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_active_with_a_timer_per_question(test_class, clock):     # noqa: F811
+    c = test_class
     quiz = await quiz_with(c, mcq=3, timer_mode="question", timer_seconds=60)
     await start(c, quiz["id"])
     clock.now = NOW + 2 * MINUTE + 30 * SEC     # in the last question, untouched so far
@@ -138,24 +138,24 @@ async def test_active_with_a_timer_per_question(shino_class, clock):     # noqa:
     assert await active(c, i=1) is False
 
 
-async def test_closing_the_quiz_ends_it(shino_class):
-    c = shino_class
+async def test_closing_the_quiz_ends_it(test_class):
+    c = test_class
     quiz = await quiz_with(c)
     await start(c, quiz["id"])
     await act(c, quiz["id"], "close")
     assert await active(c) is False
 
 
-async def test_a_running_game_is_not_active(shino_class):
-    c = shino_class
+async def test_a_running_game_is_not_active(test_class):
+    c = test_class
     quiz = await game_with(c, "Sums")
     await play(quiz, c.student_ids[0], None, status="in_progress")
     assert await active(c) is False
 
 
-async def test_any_running_attempt_counts(shino_class):
+async def test_any_running_attempt_counts(test_class):
     """One quiz done, another one running."""
-    c = shino_class
+    c = test_class
     done, running = await quiz_with(c), await quiz_with(c)
     await start(c, running["id"])
     await start(c, done["id"])
@@ -165,13 +165,13 @@ async def test_any_running_attempt_counts(shino_class):
 
 # ── answers (FR-618) ─────────────────────────────────────────────────────────
 
-async def test_answers_carry_topic_source_and_type(shino_class, grader):     # noqa: F811
-    c = shino_class
+async def test_answers_carry_topic_source_and_type(test_class, grader):     # noqa: F811
+    c = test_class
     quiz = await taken(c)
     a, b, d, e = await quiz_ids(quiz["id"])
     got = await ask("student_answers", c.student_ids[0], audience="lecturer")
     common = {
-        "student_id": c.student_ids[0], "matric_no": "SH000001", "name": "Shino Student 1", "course_id": c.course_id,
+        "student_id": c.student_ids[0], "matric_no": "SH000001", "name": "Test Student 1", "course_id": c.course_id,
         "course_code": "SH101", "quiz_id": quiz["id"], "quiz_title": "Week 5", "quiz_type": "graded",
         "submitted_at": NOW, "topic": "Topicword", "source_file": "filename.pdf", "source_type": "slide",
         "source_page": 3, "origin": "from_material", "explanation": "Secret explanation", "pending": False}
@@ -192,8 +192,8 @@ async def test_answers_carry_topic_source_and_type(shino_class, grader):     # n
         got[0].correct = False
 
 
-async def test_game_answers_have_only_answered_questions(shino_class):
-    c = shino_class
+async def test_game_answers_have_only_answered_questions(test_class):
+    c = test_class
     quiz = await game_with(c, "A", "B", "C")
     await play(quiz, c.student_ids[0], None, 1, 0)      # a late joiner
     for audience in BOTH_AUDIENCES:
@@ -203,8 +203,8 @@ async def test_game_answers_have_only_answered_questions(shino_class):
 
 
 @pytest.mark.parametrize("audience", BOTH_AUDIENCES)
-async def test_nothing_of_a_running_attempt(shino_class, audience):
-    c = shino_class
+async def test_nothing_of_a_running_attempt(test_class, audience):
+    c = test_class
     quiz, played = await quiz_with(c, mcq=1), await game_with(c, "A")
     await take(c, quiz, 2, done=False)
     await play(played, c.student_ids[0], 1, status="in_progress")
@@ -216,8 +216,8 @@ async def test_nothing_of_a_running_attempt(shino_class, audience):
     assert await ask("student_game_participation", sid) == []
 
 
-async def test_a_pending_answer_is_neither_right_nor_wrong(shino_class, grader):     # noqa: F811
-    c = shino_class
+async def test_a_pending_answer_is_neither_right_nor_wrong(test_class, grader):     # noqa: F811
+    c = test_class
     quiz = await quiz_with(c, mcq=0, short=2)
     await take(c, quiz, "1 full", None)
     [waiting, empty] = await ask("course_answers", c.course_id)
@@ -233,8 +233,8 @@ async def test_a_pending_answer_is_neither_right_nor_wrong(shino_class, grader):
     assert (changed.correct, changed.score) == (False, 0.25)
 
 
-async def test_unapproved_questions_are_left_out(shino_class):
-    c = shino_class
+async def test_unapproved_questions_are_left_out(test_class):
+    c = test_class
     quiz = await create(c, graded(c))
     await insert(question_row(quiz["id"], 0, text="Not ready"), question_row(quiz["id"], 1, approved=True))
     await act(c, quiz["id"], "publish")
@@ -243,8 +243,8 @@ async def test_unapproved_questions_are_left_out(shino_class):
     assert (only.question_text, only.question_number) == ("2+2?", 1)
 
 
-async def test_the_questions_keep_the_quizs_own_order_when_shuffled(shino_class):
-    c = shino_class
+async def test_the_questions_keep_the_quizs_own_order_when_shuffled(test_class):
+    c = test_class
     quiz = await quiz_with(c, mcq=8, shuffle=True)
     for i in range(2):
         await start(c, quiz["id"], i=i)
@@ -254,8 +254,8 @@ async def test_the_questions_keep_the_quizs_own_order_when_shuffled(shino_class)
     assert [x.question_number for x in got] == 2 * list(range(1, 9))
 
 
-async def test_choices_are_the_questions_own_options_when_shuffled(shino_class):
-    c = shino_class
+async def test_choices_are_the_questions_own_options_when_shuffled(test_class):
+    c = test_class
     quiz = await quiz_with(c, mcq=1, shuffle=True)
     await start(c, quiz["id"])
     await choose(c, quiz["id"], (await quiz_ids(quiz["id"]))[0], 2)
@@ -264,8 +264,8 @@ async def test_choices_are_the_questions_own_options_when_shuffled(shino_class):
     assert (x.options[x.option_index], x.correct) == ("Y", True)
 
 
-async def test_whose_answers(shino_class):
-    c = shino_class
+async def test_whose_answers(test_class):
+    c = test_class
     quiz = await quiz_with(c, mcq=1)
     await take(c, quiz, 0, i=1)
     await take(c, quiz, 2, i=0)
@@ -279,8 +279,8 @@ async def test_whose_answers(shino_class):
     assert await ask("course_answers", 999999) == []
 
 
-async def test_a_student_who_left_the_course_is_left_out(shino_class):
-    c = shino_class
+async def test_a_student_who_left_the_course_is_left_out(test_class):
+    c = test_class
     sid = c.student_ids[0]
     quiz, played = await quiz_with(c, mcq=1), await game_with(c, "A")
     await take(c, quiz, 2)
@@ -307,8 +307,8 @@ async def other_course_quiz(c, i=0):
     return other
 
 
-async def test_the_course_filter(shino_class):
-    c = shino_class
+async def test_the_course_filter(test_class):
+    c = test_class
     await take(c, await quiz_with(c, mcq=1), 2)
     other = await other_course_quiz(c)
     sid = c.student_ids[0]
@@ -324,8 +324,8 @@ async def test_the_course_filter(shino_class):
 
 @pytest.mark.parametrize(("parts", "score", "full"), [
     (None, False, False), (NEITHER, False, False), (MARKS, True, False), (ANSWERS, False, False), (BOTH, True, True)])
-async def test_the_student_audience_gets_what_is_released(shino_class, grader, parts, score, full):     # noqa: F811
-    c = shino_class
+async def test_the_student_audience_gets_what_is_released(test_class, grader, parts, score, full):     # noqa: F811
+    c = test_class
     quiz = await taken(c)
     if parts:
         await release(c, quiz, parts)
@@ -339,8 +339,8 @@ async def test_the_student_audience_gets_what_is_released(shino_class, grader, p
     assert len(await ask("student_topic_results", sid, audience="lecturer")) == 1
 
 
-async def test_results_taken_back_are_hidden_again(shino_class, grader):     # noqa: F811
-    c = shino_class
+async def test_results_taken_back_are_hidden_again(test_class, grader):     # noqa: F811
+    c = test_class
     quiz = await taken(c)
     await release(c, quiz, BOTH)
     await release(c, quiz, NEITHER)
@@ -348,8 +348,8 @@ async def test_results_taken_back_are_hidden_again(shino_class, grader):     # n
         assert await ask(name, c.student_ids[0], audience="student") == []
 
 
-async def test_each_quiz_is_released_on_its_own(shino_class, grader):     # noqa: F811
-    c = shino_class
+async def test_each_quiz_is_released_on_its_own(test_class, grader):     # noqa: F811
+    c = test_class
     out, hidden = await quiz_with(c, mcq=1, title="Out"), await quiz_with(c, mcq=1, title="Hidden")
     for quiz in (out, hidden):
         await take(c, quiz, 2)
@@ -361,25 +361,25 @@ async def test_each_quiz_is_released_on_its_own(shino_class, grader):     # noqa
 
 
 @pytest.mark.parametrize("name", ["student_answers", "student_graded_scores", "student_topic_results"])
-async def test_the_audience_must_be_chosen(shino_class, name):
+async def test_the_audience_must_be_chosen(test_class, name):
     """No default: a caller can't show a student unreleased results by forgetting about it."""
     with pytest.raises(TypeError):
-        await ask(name, shino_class.student_ids[0])
+        await ask(name, test_class.student_ids[0])
     with pytest.raises(ValueError, match="audience"):
-        await ask(name, shino_class.student_ids[0], audience="admin")
+        await ask(name, test_class.student_ids[0], audience="admin")
     with pytest.raises(TypeError):
-        await ask(name, shino_class.student_ids[0], None, "lecturer")
+        await ask(name, test_class.student_ids[0], None, "lecturer")
     assert inspect.signature(getattr(quiz_read, name)).parameters["audience"].default is inspect.Parameter.empty
 
 
 # ── graded scores with dates (FR-619) ────────────────────────────────────────
 
-async def test_graded_scores(shino_class, grader, clock):     # noqa: F811
-    c = shino_class
+async def test_graded_scores(test_class, grader, clock):     # noqa: F811
+    c = test_class
     quiz = await taken(c)
     [x] = await ask("student_graded_scores", c.student_ids[0], audience="lecturer")
     assert vars(x) == {
-        "student_id": c.student_ids[0], "matric_no": "SH000001", "name": "Shino Student 1", "course_id": c.course_id,
+        "student_id": c.student_ids[0], "matric_no": "SH000001", "name": "Test Student 1", "course_id": c.course_id,
         "course_code": "SH101", "quiz_id": quiz["id"], "quiz_title": "Week 5", "date": TODAY, "submitted_at": NOW,
         "score": 1.5, "max_score": 4, "percent": 37.5, "pending_count": 0}
     assert await ask("course_graded_scores", c.course_id) == [x]
@@ -390,8 +390,8 @@ async def test_graded_scores(shino_class, grader, clock):     # noqa: F811
     assert (await results(c, quiz))["submissions"][0]["marks"] == mine
 
 
-async def test_a_score_that_is_not_complete_says_so(shino_class, grader):     # noqa: F811
-    c = shino_class
+async def test_a_score_that_is_not_complete_says_so(test_class, grader):     # noqa: F811
+    c = test_class
     quiz = await quiz_with(c, mcq=1, short=1)
     await take(c, quiz, 2, "0.5 half")
     [x] = await ask("course_graded_scores", c.course_id)
@@ -401,15 +401,15 @@ async def test_a_score_that_is_not_complete_says_so(shino_class, grader):     # 
     assert (x.score, x.percent, x.pending_count) == (1.5, 75.0, 0)
 
 
-async def test_nothing_answered_scores_zero(shino_class):
-    c = shino_class
+async def test_nothing_answered_scores_zero(test_class):
+    c = test_class
     await take(c, await quiz_with(c, mcq=2), None, None)
     [x] = await ask("course_graded_scores", c.course_id)
     assert (x.score, x.max_score, x.percent) == (0.0, 2, 0.0)
 
 
-async def test_scores_are_in_the_order_they_were_submitted(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_scores_are_in_the_order_they_were_submitted(test_class, clock):     # noqa: F811
+    c = test_class
     first, second = await quiz_with(c, mcq=1, title="First"), await quiz_with(c, mcq=1, title="Second")
     await take(c, second, 2)
     await take(c, first, 2, i=1)
@@ -423,8 +423,8 @@ async def test_scores_are_in_the_order_they_were_submitted(shino_class, clock): 
     assert [x.quiz_title for x in mine] == ["Second", "First"]
 
 
-async def test_games_have_no_graded_score(shino_class):
-    c = shino_class
+async def test_games_have_no_graded_score(test_class):
+    c = test_class
     await play(await game_with(c, "A"), c.student_ids[0], 1)
     assert await ask("course_graded_scores", c.course_id) == []
     for audience in BOTH_AUDIENCES:
@@ -433,8 +433,8 @@ async def test_games_have_no_graded_score(shino_class):
 
 # ── date ranges ──────────────────────────────────────────────────────────────
 
-async def test_date_ranges_are_inclusive(shino_class, clock):     # noqa: F811
-    c = shino_class
+async def test_date_ranges_are_inclusive(test_class, clock):     # noqa: F811
+    c = test_class
     sid = c.student_ids[0]
     clock.now = NOW.replace(hour=23, minute=59)
     await take(c, await quiz_with(c, mcq=1), 2)
@@ -452,9 +452,9 @@ async def test_date_ranges_are_inclusive(shino_class, clock):     # noqa: F811
         assert len(await ask("course_game_participation", c.course_id, lo, hi)) == 4 * n
 
 
-async def test_a_range_the_wrong_way_round(shino_class):
+async def test_a_range_the_wrong_way_round(test_class):
     days = {"from_date": date(2026, 12, 2), "to_date": date(2026, 12, 1)}
-    sid, cid = shino_class.student_ids[0], shino_class.course_id
+    sid, cid = test_class.student_ids[0], test_class.course_id
     for name in ("student_answers", "student_graded_scores", "student_topic_results"):
         with pytest.raises(ValueError, match="from_date"):
             await ask(name, sid, audience="student", **days)
@@ -466,8 +466,8 @@ async def test_a_range_the_wrong_way_round(shino_class):
 
 # ── topics (FR-619, FR-702) ──────────────────────────────────────────────────
 
-async def test_topics_keep_graded_and_game_apart(shino_class, grader):     # noqa: F811
-    c = shino_class
+async def test_topics_keep_graded_and_game_apart(test_class, grader):     # noqa: F811
+    c = test_class
     quiz = await quiz_with(c, mcq=4, short=1)
     await set_topics(quiz, "Sums", "Sums", "Sums", "Sets", None)
     await take(c, quiz, 2, 0, None, 2, "1 pending")
@@ -478,15 +478,15 @@ async def test_topics_keep_graded_and_game_apart(shino_class, grader):     # noq
         ("game", "Sets", 1, 1, 0, 0, 0.0), ("game", "Sums", 1, 1, 1, 0, 1.0),
         ("graded", "Sets", 1, 1, 1, 0, 1.0), ("graded", "Sums", 3, 2, 1, 0, 0.333), ("graded", None, 1, 1, 0, 1, None)]
     assert {(x.student_id, x.matric_no, x.name, x.course_id, x.course_code) for x in got} == {
-        (c.student_ids[0], "SH000001", "Shino Student 1", c.course_id, "SH101")}
+        (c.student_ids[0], "SH000001", "Test Student 1", c.course_id, "SH101")}
     assert await ask("student_topic_results", c.student_ids[0], audience="lecturer") == got
     # the student: the game only, until the quiz is released
     seen = await ask("student_topic_results", c.student_ids[0], audience="student")
     assert seen == [x for x in got if x.quiz_type == "game"]
 
 
-async def test_topics_add_up_over_quizzes_and_are_per_student(shino_class):
-    c = shino_class
+async def test_topics_add_up_over_quizzes_and_are_per_student(test_class):
+    c = test_class
     for options in ((2, 0), (2, 2)):
         quiz = await quiz_with(c, mcq=1)
         await take(c, quiz, options[0])
@@ -498,8 +498,8 @@ async def test_topics_add_up_over_quizzes_and_are_per_student(shino_class):
 
 # ── game participation (FR-619, FR-702) ──────────────────────────────────────
 
-async def test_game_participation(shino_class):
-    c = shino_class
+async def test_game_participation(test_class):
+    c = test_class
     quiz = await game_with(c, "A", "B", "C", title="Live")
     await game_with(c, "A")                             # published, never played
     await play(quiz, c.student_ids[0], 1, 0, None)      # nobody answers the third question
@@ -509,7 +509,7 @@ async def test_game_participation(shino_class):
         ("SH000001", True, 2, 2, 1), ("SH000002", True, 2, 0, 0), ("SH000003", False, 2, 0, 0),
         ("SH000004", False, 2, 0, 0)]
     assert vars(got[0]) == {
-        "student_id": c.student_ids[0], "matric_no": "SH000001", "name": "Shino Student 1", "course_id": c.course_id,
+        "student_id": c.student_ids[0], "matric_no": "SH000001", "name": "Test Student 1", "course_id": c.course_id,
         "course_code": "SH101", "quiz_id": quiz["id"], "quiz_title": "Live", "date": TODAY, "played": True,
         "questions_asked": 2, "questions_answered": 2, "correct_count": 1}
     for i, expected in enumerate(got):
@@ -517,8 +517,8 @@ async def test_game_participation(shino_class):
     assert await ask("student_game_participation", c.outsider_student_id) == []
 
 
-async def test_games_are_oldest_first_and_once_per_student(shino_class):
-    c = shino_class
+async def test_games_are_oldest_first_and_once_per_student(test_class):
+    c = test_class
     sid = c.student_ids[0]
     late, early = await game_with(c, "A", title="Late"), await game_with(c, "A", title="Early")
     await play(late, sid, 1, at=NOW + DAY)
@@ -528,8 +528,8 @@ async def test_games_are_oldest_first_and_once_per_student(shino_class):
     assert [(x.quiz_title, x.date) for x in got] == [("Early", TODAY), ("Late", TODAY + DAY)]
 
 
-async def test_game_participation_is_per_course(shino_class):
-    c = shino_class
+async def test_game_participation_is_per_course(test_class):
+    c = test_class
     sid = c.student_ids[0]
     other = await other_course_quiz(c)
     await play(await game_with(c, "A"), sid, 1)
@@ -540,9 +540,9 @@ async def test_game_participation_is_per_course(shino_class):
 
 # ── the interface itself ─────────────────────────────────────────────────────
 
-async def test_reads_see_changes_of_the_same_transaction(shino_class, grader):     # noqa: F811
+async def test_reads_see_changes_of_the_same_transaction(test_class, grader):     # noqa: F811
     """M7 evaluates after a grade in the same session: no stale rows."""
-    c = shino_class
+    c = test_class
     quiz = await quiz_with(c, mcq=1)
     await take(c, quiz, 0)
     async with AsyncSessionLocal() as db:

@@ -3,7 +3,7 @@
 Lecturer creates (2–6 options, single/multiple), starts and closes; students vote once and may
 change their vote until the poll closes; the lecturer sees live counts and chooses whether
 students see them; starting a poll sends `poll.started` to the enrolled students. The class is
-started and ended through M3's own services (see shino_helpers).
+started and ended through M3's own services (see class_helpers).
 """
 import asyncio
 import json
@@ -15,7 +15,7 @@ from app.core.database import AsyncSessionLocal
 from app.models.interaction import PollVote
 from app.models.notification import Notification
 from app.services import session_service
-from tests.shino_helpers import second_session_time
+from tests.class_helpers import second_session_time
 
 pytestmark = pytest.mark.db
 
@@ -79,8 +79,8 @@ def counts(poll) -> list:
 
 # ── create / validation / access ─────────────────────────────────────────────
 
-async def test_lecturer_creates_draft(shino_class):
-    c = shino_class
+async def test_lecturer_creates_draft(test_class):
+    c = test_class
     p = await create(c, {"question": "  Ready?  ", "options": [" Yes ", "No"], "multiple": True})
     assert p["question"] == "Ready?" and p["status"] == "draft" and p["multiple"] is True
     assert [o["text"] for o in p["options"]] == ["Yes", "No"] and counts(p) == [0, 0]
@@ -104,17 +104,17 @@ async def test_lecturer_creates_draft(shino_class):
     {"question": "Q", "options": ["A", "x" * 121]},
     {"question": "Q", "options": ["A", "B"], "graded": True},
 ])
-async def test_create_validation(shino_class, body):
-    await create(shino_class, body, expect=422)
+async def test_create_validation(test_class, body):
+    await create(test_class, body, expect=422)
 
 
-async def test_six_options_and_limits_allowed(shino_class):
-    p = await create(shino_class, {"question": "x" * 300, "options": [f"o{i}" for i in range(5)] + ["x" * 120]})
+async def test_six_options_and_limits_allowed(test_class):
+    p = await create(test_class, {"question": "x" * 300, "options": [f"o{i}" for i in range(5)] + ["x" * 120]})
     assert len(p["options"]) == 6
 
 
-async def test_access_matrix(shino_class):
-    c = shino_class
+async def test_access_matrix(test_class):
+    c = test_class
     p = await started(c)
     oid = p["options"][0]["id"]
     s = c.student_user_ids[0]
@@ -141,8 +141,8 @@ async def test_access_matrix(shino_class):
 
 # ── lifecycle ────────────────────────────────────────────────────────────────
 
-async def test_start_and_close_lifecycle(shino_class):
-    c = shino_class
+async def test_start_and_close_lifecycle(test_class):
+    c = test_class
     p = await create(c)
     await lecturer_post(c, p["id"], "close", expect=409)          # a draft can't be closed
     opened = await lecturer_post(c, p["id"], "start")
@@ -160,8 +160,8 @@ async def test_start_and_close_lifecycle(shino_class):
     await lecturer_post(c, p["id"] + 999, "start", expect=404)
 
 
-async def test_poll_of_another_class_session_is_404(shino_class):
-    c = shino_class
+async def test_poll_of_another_class_session_is_404(test_class):
+    c = test_class
     p = await started(c)
     await end_class(c.session_id)
     from app.models.class_ import ClassOccurrence
@@ -186,8 +186,8 @@ async def test_poll_of_another_class_session_is_404(shino_class):
 
 # ── voting ───────────────────────────────────────────────────────────────────
 
-async def test_single_choice_vote_once_and_change(shino_class):
-    c = shino_class
+async def test_single_choice_vote_once_and_change(test_class):
+    c = test_class
     s1, s2, s3 = c.student_user_ids[:3]
     p = await started(c)
     a, b, d = (o["id"] for o in p["options"])
@@ -217,8 +217,8 @@ async def test_single_choice_vote_once_and_change(shino_class):
     assert sorted(rows) == sorted([(c.student_ids[0], b), (c.student_ids[1], a)])
 
 
-async def test_multiple_choice_vote_and_change(shino_class):
-    c = shino_class
+async def test_multiple_choice_vote_and_change(test_class):
+    c = test_class
     s1, s2 = c.student_user_ids[:2]
     p = await started(c, {"question": "Which do you use?", "options": ["Vim", "VS Code", "Emacs"],
                           "multiple": True})
@@ -234,8 +234,8 @@ async def test_multiple_choice_vote_and_change(shino_class):
     await vote(c, s1, p["id"], [code, code], expect=422)
 
 
-async def test_concurrent_votes_leave_one_choice(shino_class):
-    c = shino_class
+async def test_concurrent_votes_leave_one_choice(test_class):
+    c = test_class
     s1 = c.student_user_ids[0]
     p = await started(c)
     ids = [o["id"] for o in p["options"]]
@@ -253,8 +253,8 @@ async def test_concurrent_votes_leave_one_choice(shino_class):
 
 # ── results visibility (FR-509) ──────────────────────────────────────────────
 
-async def test_lecturer_sees_live_results_and_chooses_for_students(shino_class):
-    c = shino_class
+async def test_lecturer_sees_live_results_and_chooses_for_students(test_class):
+    c = test_class
     s1, s2 = c.student_user_ids[:2]
     p = await started(c)
     a = p["options"][0]["id"]
@@ -283,14 +283,14 @@ async def test_lecturer_sees_live_results_and_chooses_for_students(shino_class):
     assert counts(await poll_as(c, s2, "student", q["id"])) == [0, 0]
 
 
-async def test_no_voter_identity_in_responses(shino_class):
-    c = shino_class
+async def test_no_voter_identity_in_responses(test_class):
+    c = test_class
     p = await started(c, {"question": "Q", "options": ["A", "B"], "show_results": True})
     await vote(c, c.student_user_ids[0], p["id"], [p["options"][0]["id"]])
     payloads = [await listing(c, uid, role) for uid, role in
                 [(c.lecturer_user_id, "lecturer"), (c.student_user_ids[1], "student")]]
     raw = json.dumps(payloads)
-    assert "Shino Student 1" not in raw
+    assert "Test Student 1" not in raw
     for key in ("student_id", "user_id", "voters", "name"):
         assert f'"{key}"' not in raw
 
@@ -303,8 +303,8 @@ async def _notes():
                                       .order_by(Notification.user_id))).scalars())
 
 
-async def test_start_notifies_enrolled_students_only(shino_class):
-    c = shino_class
+async def test_start_notifies_enrolled_students_only(test_class):
+    c = test_class
     p = await create(c)
     assert await _notes() == []                                    # a draft sends nothing
     await lecturer_post(c, p["id"], "start")
@@ -318,8 +318,8 @@ async def test_start_notifies_enrolled_students_only(shino_class):
     assert len(await _notes()) == len(c.student_user_ids)          # close sends nothing more
 
 
-async def test_failed_start_sends_nothing(shino_class):
-    c = shino_class
+async def test_failed_start_sends_nothing(test_class):
+    c = test_class
     p = await create(c)
     async with c.client(c.lecturer_user_id, "lecturer") as api:
         assert (await api.post(f"/lecturer/interaction/{c.session_id}/close")).status_code == 200
@@ -329,8 +329,8 @@ async def test_failed_start_sends_nothing(shino_class):
 
 # ── closed interaction ───────────────────────────────────────────────────────
 
-async def test_writes_rejected_once_closed_but_list_still_works(shino_class):
-    c = shino_class
+async def test_writes_rejected_once_closed_but_list_still_works(test_class):
+    c = test_class
     s1, s2 = c.student_user_ids[:2]
     p = await started(c)
     a, b = p["options"][0]["id"], p["options"][1]["id"]
@@ -360,8 +360,8 @@ async def test_writes_rejected_once_closed_but_list_still_works(shino_class):
     assert mine["status"] == "closed" and counts(mine) == [1, 1, 0]
 
 
-async def test_starting_a_poll_closes_the_one_still_open(shino_class):
-    c = shino_class
+async def test_starting_a_poll_closes_the_one_still_open(test_class):
+    c = test_class
     first = await started(c)
     draft = await create(c)
     second = await started(c)
