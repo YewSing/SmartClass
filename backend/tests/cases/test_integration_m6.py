@@ -433,8 +433,9 @@ async def test_itc_06_35_undo_is_refused_after_a_change_by_hand(shino_class, scr
     quiz = await draft_of(c, "First?", "Second?")
     script(about(1), changes(replace(1, ai_question("First, harder?"))))
     search(passage(1))
-    await refine_(c, quiz)
-    await edit(c, quiz["id"], ids(quiz)[1], mcq("Second, edited?"))
+    assert (await refine_(c, quiz))["can_undo_ai"] is True
+    edited = await edit(c, quiz["id"], ids(quiz)[1], mcq("Second, edited?"))
+    assert edited["can_undo_ai"] is False       # the app hides its Undo button
     await undo(c, quiz, expect=409)
     after = await lecturer(c, "GET", f"/lecturer/quizzes/{quiz['id']}")
     assert texts(after) == ["First, harder?", "Second, edited?"]
