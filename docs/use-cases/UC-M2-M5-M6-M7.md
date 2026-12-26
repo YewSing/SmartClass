@@ -1,7 +1,7 @@
 # Use Cases: Modules 2, 5, 6, 7 — Dashboard and Notifications, Classroom Interaction, AI Quiz, Learning Analytics
 
 **Modules:** 2 (Dashboard and Notifications), 5 (Classroom Interaction), 6 (AI-Powered Quiz and Assessment), 7 (Learning Analytics and Early Warning) | **Owner:** Shino
-**Requirements:** FR-201–FR-218, FR-301, FR-316, FR-501–FR-519, FR-601–FR-619, FR-701–FR-716, NFR-04, NFR-06, NFR-10–NFR-12, NFR-19–NFR-22, NFR-27–NFR-31, NFR-37–NFR-41, NFR-45, NFR-46, NFR-48
+**Requirements:** FR-201–FR-221, FR-501–FR-519, FR-601–FR-619, FR-701–FR-716, NFR-04, NFR-06, NFR-10–NFR-12, NFR-19–NFR-22, NFR-27–NFR-31, NFR-37–NFR-41, NFR-42, NFR-45, NFR-46, NFR-48
 
 Use case IDs follow the module: UC-2xx = Module 2, UC-5xx = Module 5, and so on.
 
@@ -85,7 +85,7 @@ Module 2 is the front door of both apps and the messenger for every other module
 
 - **Actor:** Student, Lecturer
 - **Description:** The lecturer views the details of a class, and the student views the page of a course.
-- **Related requirements:** FR-204, FR-301, FR-316
+- **Related requirements:** FR-204, FR-219, FR-221
 - **Preconditions:** The user is logged in, and takes or teaches the course.
 - **Postconditions:** None, the details are read-only.
 
@@ -97,6 +97,33 @@ Module 2 is the front door of both apps and the messenger for every other module
 
 **Exception Flows:**
 - **E3.1:** The page or student list cannot be loaded, so the app says so and lets the user try again.
+
+---
+
+## UC-205: Open or close a class session
+
+- **Actor:** System; Lecturer for manual changes
+- **Description:** The system opens and closes one class session as a lifecycle, automatically from the schedule or through the lecturer's dashboard controls.
+- **Related requirements:** FR-219, FR-220, FR-221
+- **Preconditions:** The class has a weekly schedule, or the lecturer chooses to start an unscheduled or make-up class.
+- **Postconditions:** The session is open, closed, or waiting for the lecturer to confirm whether an empty session was held.
+
+**Main Flow:**
+1. At the configured time before the scheduled class (default 15 minutes), the system opens the class session and links it to the room's camera device.
+2. The lecturer can open the live session view from the dashboard and monitor that the session is running.
+3. At the scheduled end, or when the lecturer ends the class early, the system closes the session and hands finalisation to Module 3.
+4. The system stops the interaction, the room's capture path and prevents new attendance recognition once the session is closed.
+
+**Alternative Flows:**
+- **A1.1:** The lecturer taps "Start now" at the actual start time. The Late clock follows the actual start, and the change does not alter the weekly schedule.
+- **A1.2:** The lecturer taps "Extend" to move the effective end later.
+- **A1.3:** The lecturer starts an unscheduled or make-up class with "Start now".
+- **A1.4:** The lecturer confirms that a session was held or not held when the scheduler cannot determine this from recorded activity.
+- **A1.5:** The lecturer edits the weekly schedule. The change applies to the next class and not to a class already in progress.
+
+**Exception Flows:**
+- **E1.1:** The room's camera device is offline. The session still opens, and the system warns the lecturer and suggests the backup webcam.
+- **E3.1:** The scheduled end arrives with no recognitions and no lecturer action. The system leaves the session waiting for confirmation; it marks nobody Absent and sends nothing to Moodle until the lecturer confirms whether the class was held.
 
 ---
 
@@ -113,7 +140,7 @@ Module 5 covers everything that happens live while a class is running. Students 
 - **Postconditions:** Enrolled students can join, or the session is closed and read-only.
 
 **Main Flow:**
-1. The class session starts in Module 3, and the system treats its interaction session as open.
+1. The class session starts through UC-205, and the system treats its interaction session as open.
 2. The system shows "Join live class" on the dashboards of the course's students.
 3. The lecturer opens the live interaction screen from the dashboard and students join from theirs.
 4. Lecturer and students use questions, polls, quick questions and reactions (UC-502 to UC-505).

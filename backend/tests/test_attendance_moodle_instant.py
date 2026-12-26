@@ -1,5 +1,5 @@
 """T38b: events go out only after the change commits, and a closed or overridden session is sent to
-Moodle at once in the background with its new sync status broadcast (FR-311, FR-312, NFR-32).
+Moodle at once in the background with its new sync status broadcast (FR-310, FR-311, NFR-32).
 
 Moodle is the respx fake from the T35 tests. conftest turns the sync off (interval 0); tests here
 turn it on with `sync_on`.

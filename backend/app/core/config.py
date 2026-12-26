@@ -82,22 +82,22 @@ class Settings(BaseSettings):
     KB_CHUNK_MAX_TOKENS: int = 500
     KB_CHUNK_OVERLAP_TOKENS: int = 50
 
-    # Class sessions from the timetable (FR-301, FR-315–FR-317)
-    SESSION_EARLY_OPEN_MINUTES: int = 15          # FR-301: sessions open this long before the scheduled start
+    # Class sessions from the timetable (FR-219–FR-221, FR-317)
+    SESSION_EARLY_OPEN_MINUTES: int = 15          # FR-219: sessions open this long before the scheduled start
     SESSION_SCHEDULER_INTERVAL_SECONDS: int = 60  # 0 disables the schedule job (the E2E backends turn it off)
     SESSION_DEFAULT_MINUTES: int = 120            # length of a "start now" class that has no schedule
-    ATTENDANCE_LATE_AFTER_MINUTES: int = 15       # FR-302: a first recognition later than this after the effective start is Late
+    ATTENDANCE_LATE_AFTER_MINUTES: int = 15       # FR-301: a first recognition later than this after the effective start is Late
 
     # Moodle (UM SPeCTRUM simulation) – source of courses and materials
     MOODLE_URL: str = "http://localhost:8080"
     MOODLE_TOKEN: str = ""
     KB_SYNC_INTERVAL_SECONDS: int = 300       # 0 disables; also disabled when MOODLE_TOKEN is empty
     MOODLE_SYNC_INTERVAL_SECONDS: int = 900   # courses + enrolments (FR-104); same rules as above
-    # Closed sessions -> Moodle Attendance (FR-311, NFR-32); same rules as above
+    # Closed sessions -> Moodle Attendance (FR-310, NFR-32); same rules as above
     MOODLE_ATTENDANCE_SYNC_INTERVAL_SECONDS: int = 30
     MOODLE_ATTENDANCE_RETRY_BASE_SECONDS: int = 60     # first retry after a failure; doubles each time
     MOODLE_ATTENDANCE_RETRY_MAX_SECONDS: int = 3600    # backoff cap; retries never stop
-    MOODLE_ATTENDANCE_CHECK_INTERVAL_SECONDS: int = 10800  # re-read synced sessions in Moodle this often (FR-320)
+    MOODLE_ATTENDANCE_CHECK_INTERVAL_SECONDS: int = 10800  # re-read synced sessions in Moodle this often (FR-316)
     MOODLE_ATTENDANCE_CHECK_DAYS: int = 30             # ...for sessions closed within this many days
     # M2 Moodle snapshot (FR-203): announcements + deadlines, at login with the user's token
     MOODLE_SNAPSHOT_TIMEOUT_SECONDS: float = 8.0       # whole refresh; past it login goes on, old snapshot kept

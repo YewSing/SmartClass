@@ -1,4 +1,4 @@
-"""Closed sessions -> Moodle Attendance (`mod_attendance`) (FR-311, NFR-32, NFR-34).
+"""Closed sessions -> Moodle Attendance (`mod_attendance`) (FR-310, NFR-32, NFR-34).
 
 Rules:
 - Closing a session (session_service.close_session) queues it: `moodle_sync_status = "pending"`.
@@ -16,7 +16,7 @@ Rules:
 - Any failure makes the session `failed`, keeps what was already sent, and schedules the next try
   after RETRY_BASE * 2^(attempts-1) seconds, capped at RETRY_MAX. Retries never stop (NFR-32).
 
-T36 (FR-312, FR-320):
+T36 (FR-311, FR-316):
 - An override on a queued session (queue_resync) sets it back to `pending`.
 - Every sync first reads the students' statuses in Moodle. A student whose Moodle status is neither
   the last one sent nor SmartClass's current one was changed in Moodle: it is never overwritten,
@@ -59,7 +59,7 @@ log = logging.getLogger(__name__)
 # SmartClass status -> mod_attendance status acronym (the plugin's default status set)
 STATUS_ACRONYMS = {"present": "P", "late": "L", "excused": "E", "absent": "A"}
 DUE_STATUSES = ("pending", "failed")
-CHECKED_STATUSES = ("synced", "conflict")   # re-read on a schedule (FR-320)
+CHECKED_STATUSES = ("synced", "conflict")   # re-read on a schedule (FR-316)
 
 _run_lock = asyncio.Lock()
 _background: set[asyncio.Task] = set()   # keeps background syncs alive until they finish
@@ -184,7 +184,7 @@ def _clear_conflict(rec: AttendanceRecord) -> None:
 
 
 async def _send(db: AsyncSession, client: MoodleClient, session: AttendanceSession) -> tuple[int, int]:
-    """Read Moodle, then push the session's records that are safe to send (FR-320).
+    """Read Moodle, then push the session's records that are safe to send (FR-316).
     Returns (students skipped for having no Moodle account, students in conflict)."""
     occ = await db.get(ClassOccurrence, session.occurrence_id)
     course = await db.get(Course, occ.course_id)
@@ -283,7 +283,7 @@ async def sync_session(db: AsyncSession, session_id: int, client: MoodleClient,
 
 def queue_resync(session: AttendanceSession, now: datetime) -> None:
     """Queue a session already handed to the sync (closed) to be sent again now, e.g. after an
-    override (FR-312). Open sessions and sessions never queued are left alone."""
+    override (FR-311). Open sessions and sessions never queued are left alone."""
     if session.moodle_sync_status is None:
         return
     session.moodle_sync_status = "pending"
@@ -294,7 +294,7 @@ def queue_resync(session: AttendanceSession, now: datetime) -> None:
 
 async def resolve_conflict(db: AsyncSession, session: AttendanceSession, record: AttendanceRecord, keep: str,
                            actor_id: int, now: datetime) -> None:
-    """The lecturer's choice for a student changed in Moodle (FR-320): keep SmartClass's value (it
+    """The lecturer's choice for a student changed in Moodle (FR-316): keep SmartClass's value (it
     overwrites Moodle on the next sync, unless Moodle changes again) or take Moodle's. Audited, then
     the session is queued. The caller checks the record is in conflict and Moodle's value is usable."""
     old = {"smartclass": record.status, "moodle": record.moodle_status_found}
@@ -326,7 +326,7 @@ async def sync_now(db: AsyncSession, session_id: int, now: datetime | None = Non
 
 async def due_session_ids(db: AsyncSession, now: datetime) -> list[int]:
     """Sessions to send (pending/failed whose next try has come), then synced or conflicting sessions
-    closed in the last MOODLE_ATTENDANCE_CHECK_DAYS whose scheduled Moodle check is due (FR-320)."""
+    closed in the last MOODLE_ATTENDANCE_CHECK_DAYS whose scheduled Moodle check is due (FR-316)."""
     to_send = list((await db.execute(
         select(AttendanceSession.id)
         .where(AttendanceSession.moodle_sync_status.in_(DUE_STATUSES),

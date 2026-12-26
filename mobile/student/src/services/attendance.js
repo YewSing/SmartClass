@@ -1,4 +1,4 @@
-// Pure helpers for the student attendance screens (FR-308, FR-309).
+// Pure helpers for the student attendance screens (FR-307, FR-308).
 // No React or React Native here, so they run under `npm test`.
 
 export const STATUSES = ['present', 'late', 'excused', 'absent']
@@ -112,7 +112,7 @@ export function findSession(courses, courseId, sessionId) {
   return null
 }
 
-// ─── "I'm here" flags (FR-318, FR-319, FR-406) ───────────────────────────────
+// ─── "I'm here" flags (FR-314, FR-315, FR-406) ───────────────────────────────
 
 // The flag button: the class is open now, the student has no record and hasn't flagged it
 export function canFlag(session, flag) {

@@ -11,7 +11,7 @@ FLAG_STATUSES = ("pending", "confirmed", "rejected")
 
 
 class AttendanceFlag(Base):
-    """A student's "I'm here but wasn't recognised" flag for one session (FR-318, FR-319)."""
+    """A student's "I'm here but wasn't recognised" flag for one session (FR-314, FR-315)."""
     __tablename__ = "attendance_flags"
     __table_args__ = (
         UniqueConstraint("session_id", "student_id", name="uq_attendance_flags_session_student"),

@@ -1,4 +1,4 @@
-"""T35: closed sessions sync to Moodle Attendance (FR-311, NFR-32, NFR-34).
+"""T35: closed sessions sync to Moodle Attendance (FR-310, NFR-32, NFR-34).
 
 Moodle is mocked with respx (FakeAttendanceMoodle); the `moodle` test at the bottom runs end to
 end against the local SPeCTRUM simulation (backend/moodle, after setup.sh + seed.sh).

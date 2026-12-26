@@ -1,4 +1,4 @@
-"""Attendance rate and history (FR-307–FR-309). One formula for every reader (M3 screens, T33 reports, T37's read interface for M7)."""
+"""Attendance rate and history (FR-306–FR-308). One formula for every reader (M3 screens, T33 reports, T37's read interface for M7)."""
 from dataclasses import dataclass
 from datetime import date, datetime
 
@@ -35,7 +35,7 @@ class StatusCounts:
 
     @property
     def counted_sessions(self) -> int:
-        return self.closed_sessions - self.excused   # Excused is left out (FR-308, decision T00d)
+        return self.closed_sessions - self.excused   # Excused is left out (FR-307, decision T00d)
 
     @property
     def rate(self) -> float | None:
@@ -64,7 +64,7 @@ def session_label(sess: AttendanceSession) -> str:
 def resolve_date_range(
     from_: date | None, to: date | None, from_date: date | None = None, to_date: date | None = None,
 ) -> tuple[date | None, date | None]:
-    """`from`/`to` (FR-310), with the older `from_date`/`to_date` names still accepted.
+    """`from`/`to` (FR-309), with the older `from_date`/`to_date` names still accepted.
     Raises ValueError when from is after to."""
     start = from_ or from_date
     end = to or to_date
@@ -74,7 +74,7 @@ def resolve_date_range(
 
 
 async def student_course_history(db: AsyncSession, student_id: int) -> list[dict]:
-    """Per-course counts, rate and session history for one student (FR-309)."""
+    """Per-course counts, rate and session history for one student (FR-308)."""
     occurrences = (await db.execute(
         select(ClassOccurrence)
         .options(selectinload(ClassOccurrence.course))

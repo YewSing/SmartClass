@@ -1,7 +1,7 @@
 """Student "I'm here but wasn't recognised" flags and the unmatched faces kept for them (T43).
 
-FR-318: during an open session, an enrolled student with no record flags once; the lecturer's live
-channel is told. FR-319: the lecturer confirms (Present or Late from the flag time, source
+FR-314: during an open session, an enrolled student with no record flags once; the lecturer's live
+channel is told. FR-315: the lecturer confirms (Present or Late from the flag time, source
 `student_flag`, audited, re-sent to Moodle when the session was already synced) or rejects with a
 reason; the student sees the result. A flag still pending at close leaves the student Absent and
 stays in the lecturer's list.
@@ -124,14 +124,14 @@ async def unmatched_face_cleanup_loop() -> None:
         await asyncio.sleep(settings.FACE_UNMATCHED_CLEANUP_INTERVAL_SECONDS)
 
 
-# ── Flags (FR-318, FR-319) ───────────────────────────────────────────────────
+# ── Flags (FR-314, FR-315) ───────────────────────────────────────────────────
 
 def _conflict(detail: str) -> HTTPException:
     return HTTPException(status_code=status.HTTP_409_CONFLICT, detail=detail)
 
 
 async def create_flag(db: AsyncSession, student: Student, session_id: int) -> AttendanceFlag:
-    """The student flags that they are in class but weren't recognised (FR-318)."""
+    """The student flags that they are in class but weren't recognised (FR-314)."""
     session = await db.get(AttendanceSession, session_id)
     if session is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session not found")
@@ -178,7 +178,7 @@ def _absent_from_close(record: AttendanceRecord) -> bool:
 
 async def confirm_flag(db: AsyncSession, flag: AttendanceFlag, session: AttendanceSession,
                        actor: User) -> AttendanceRecord:
-    """Record Present or Late from the flag time, source `student_flag` (FR-319). The caller checks access."""
+    """Record Present or Late from the flag time, source `student_flag` (FR-315). The caller checks access."""
     if flag.status != "pending":
         raise _conflict(f"This flag is already {flag.status}")
     record = await db.scalar(select(AttendanceRecord).where(
@@ -207,7 +207,7 @@ async def confirm_flag(db: AsyncSession, flag: AttendanceFlag, session: Attendan
     await write_log(db, actor.id, "ATTENDANCE_FLAG_CONFIRM", "attendance_flag", flag.id,
                     old_val={"status": old_status},
                     new_val={"status": record.status, "record_id": record.id, "student_id": flag.student_id})
-    attendance_moodle_sync.queue_resync(session, now)   # FR-312: a synced session is sent again
+    attendance_moodle_sync.queue_resync(session, now)   # FR-311: a synced session is sent again
     await _delete_evidence(db, session, crop[0] if crop else None)
     await db.flush()
     if session.moodle_sync_status == "pending":
@@ -217,7 +217,7 @@ async def confirm_flag(db: AsyncSession, flag: AttendanceFlag, session: Attendan
 
 async def reject_flag(db: AsyncSession, flag: AttendanceFlag, session: AttendanceSession,
                       actor: User, reason: str) -> None:
-    """Reject with a reason the student sees (FR-319). The caller checks access."""
+    """Reject with a reason the student sees (FR-315). The caller checks access."""
     if flag.status != "pending":
         raise _conflict(f"This flag is already {flag.status}")
     crop = await closest_crop(db, flag.session_id, flag.student_id)

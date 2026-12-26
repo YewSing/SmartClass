@@ -1,4 +1,4 @@
-"""T36: re-sync after override, Moodle mismatch check, conflict choice, retry now (FR-312, FR-320).
+"""T36: re-sync after override, Moodle mismatch check, conflict choice, retry now (FR-311, FR-316).
 
 Moodle is the respx fake from the T35 tests (`fake.log[moodle session id][moodle user id] = status id`).
 """
@@ -46,7 +46,7 @@ def fixed_clock(monkeypatch):
     monkeypatch.setattr(sync, "clock", lambda: at(13))
 
 
-# ── re-sync after an override (FR-312) ──────────────────────────────────────
+# ── re-sync after an override (FR-311) ──────────────────────────────────────
 
 async def test_override_of_a_synced_session_requeues_and_sends_only_that_student(
         fake_moodle, classroom, linked, db_session, lecturer_client):
@@ -102,7 +102,7 @@ async def test_override_of_a_failed_session_retries_now_without_waiting_for_back
     assert (s.moodle_sync_status, s.moodle_sync_attempts, s.moodle_sync_next_at) == ("pending", 0, at(12, 1))
 
 
-# ── changed in Moodle: never overwritten, session becomes `conflict` (FR-320) ──
+# ── changed in Moodle: never overwritten, session becomes `conflict` (FR-316) ──
 
 async def test_a_status_changed_in_moodle_is_not_overwritten_by_a_resync(fake_moodle, classroom, linked,
                                                                          db_session, lecturer_client):

@@ -139,7 +139,7 @@ test('a synced session still shows students that were not sent', () => {
   assert.match(info.detail, /Last sent 10:01 · 2 student\(s\) have no Moodle account/)
 })
 
-// ─── Flags (FR-318, FR-319, FR-407) ──────────────────────────────────────────
+// ─── Flags (FR-314, FR-315, FR-407) ──────────────────────────────────────────
 
 const flag = (id, status, flaggedAt) => ({
   id, status, flagged_at: flaggedAt, name: `Student ${id}`, matric_no: `M${id}`,

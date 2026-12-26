@@ -24,7 +24,7 @@ import { C } from '../theme'
 // (whole semester, a week or month stepped with ‹ ›, or a custom range). Tabs: Overview (KPI cards and one small
 // chart per category), Attendance, Participation, Quizzes (FR-703), Students with a drill-down (FR-704), At risk with
 // follow-up (FR-712) and Thresholds (FR-709). The top bar's one Export opens a sheet with M3's attendance report
-// (FR-310, unchanged) and the CSV of the tab being viewed (FR-707).
+// (FR-309, unchanged) and the CSV of the tab being viewed (FR-707).
 
 function Row({ title, sub, right, testID, onPress }) {
   const Wrap = onPress ? TouchableOpacity : View

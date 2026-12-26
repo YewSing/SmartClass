@@ -1,4 +1,4 @@
-"""T30: four attendance statuses (FR-302–FR-304).
+"""T30: four attendance statuses (FR-301–FR-303).
 
 Present / Late / Excused / Absent. A face recognition is Present, or Late when it comes more
 than ATTENDANCE_LATE_AFTER_MINUTES after the session's effective start. Only the first
@@ -123,7 +123,7 @@ async def recognise(client, db, session_id: int, student_id: int, now: datetime,
             "already_present": outcome["outcome"] == "already_recorded"}
 
 
-# ── The clock rule (FR-302) ──────────────────────────────────────────────────
+# ── The clock rule (FR-301) ──────────────────────────────────────────────────
 
 def test_status_for_recognition_boundaries():
     session = AttendanceSession(starts_at=at(8, 0), opened_at=at(7, 45))

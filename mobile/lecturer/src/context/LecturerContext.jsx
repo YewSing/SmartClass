@@ -223,7 +223,7 @@ export function LecturerProvider({ children }) {
     } catch (e) { showToast(e.message, 'error'); throw e }
   }, [showToast])
 
-  // Runs a call that returns the updated session, keeps it in state and shows `done` (FR-312–FR-320)
+  // Runs a call that returns the updated session, keeps it in state and shows `done` (FR-311–FR-316)
   const sessionAction = useCallback(async (call, done) => {
     try {
       const session = await call()
@@ -263,7 +263,7 @@ export function LecturerProvider({ children }) {
     } catch (e) { showToast(e.message, 'error') }
   }, [showToast])
 
-  // The session's "Says they're here" flags (FR-318, FR-319)
+  // The session's "Says they're here" flags (FR-314, FR-315)
   const loadFlags = useCallback(async (sessionId) => {
     try {
       const flags = await api.getSessionFlags(sessionId)
@@ -297,7 +297,7 @@ export function LecturerProvider({ children }) {
     }
   }, [showToast, loadFlags, state.selectedSession])
 
-  // Any of the four statuses with an optional reason (FR-305)
+  // Any of the four statuses with an optional reason (FR-304)
   const overrideStudent = useCallback(async (recordId, newStatus, studentId, reason) => {
     const sessionId = state.selectedSession?.id
     try {
@@ -308,7 +308,7 @@ export function LecturerProvider({ children }) {
                    status: result.status, overridden: true },
       })
       showToast(`Marked ${statusLabel(newStatus)}`, 'success')
-      // An override on a closed class re-queues the Moodle sync (FR-312)
+      // An override on a closed class re-queues the Moodle sync (FR-311)
       if (state.selectedSession && !state.selectedSession.open) {
         api.getSessions()
           .then(list => { const s = list.find(x => x.id === sessionId); if (s) dispatch({ type: 'UPDATE_SESSION', payload: s }) })
@@ -495,7 +495,7 @@ export function LecturerProvider({ children }) {
         if (data.counts) {
           dispatch({ type: 'PATCH_SESSION', payload: { id: sessionId, ...pickCounts(data.counts) } })
         }
-        if (data.moodle_sync_status) {   // an override on a closed class re-queues the sync (FR-312)
+        if (data.moodle_sync_status) {   // an override on a closed class re-queues the sync (FR-311)
           dispatch({ type: 'PATCH_SESSION', payload: { id: sessionId, moodle_sync_status: data.moodle_sync_status } })
         }
         // A face matched after an unidentified entry was resolved: the event has counts only

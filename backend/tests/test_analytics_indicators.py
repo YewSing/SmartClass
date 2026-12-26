@@ -61,7 +61,7 @@ def build(**kw):
     return build_student(**WHO, **COURSE, minimums=MINS, **args)
 
 
-# ── attendance (FR-702: rate, absences, consecutive absences; FR-308) ─────────
+# ── attendance (FR-702: rate, absences, consecutive absences; FR-307) ─────────
 
 def test_late_counts_as_attended_and_excused_is_not_an_absence():
     statuses = ("present", "late", "excused", "absent", "late")

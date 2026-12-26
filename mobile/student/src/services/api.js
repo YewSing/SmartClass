@@ -199,7 +199,7 @@ export const getEnrolledClasses = async () => {
 
 // ─── Attendance ───────────────────────────────────────────────────────────────
 
-// Per-course rate, counts and session history (FR-309, T32)
+// Per-course rate, counts and session history (FR-308, T32)
 export const getAttendanceCourses = async () => {
   const [courses, classes] = await Promise.all([
     apiCall('GET', '/student/me/attendance/courses'),
@@ -210,11 +210,11 @@ export const getAttendanceCourses = async () => {
   return courses.map(c => toCourseView(c, occLookup))
 }
 
-// "I'm here but wasn't recognised" (FR-318): once per open session with no record
+// "I'm here but wasn't recognised" (FR-314): once per open session with no record
 export const flagNotRecognised = (sessionId) =>
   apiCall('POST', `/student/me/sessions/${sessionId}/flag`)
 
-// The student's own flags, newest first (FR-319)
+// The student's own flags, newest first (FR-315)
 export const getMyFlags = (sessionId) =>
   apiCall('GET', sessionId != null ? `/student/me/flags?session_id=${sessionId}` : '/student/me/flags')
 

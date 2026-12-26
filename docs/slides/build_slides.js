@@ -235,7 +235,7 @@ function notes(slide, say, qa) {
     "are written down in docs/requests-for-shino.md.",
     [
       ["How do the modules depend on each other?", "M7 reads attendance through my read " +
-        "interface (FR-313). M6 retrieves course passages through my retrieval interface " +
+        "interface (FR-312). M6 retrieves course passages through my retrieval interface " +
         "(FR-814). Five M8 features (FR-820 to FR-824) need M6 quiz results, so they wait."],
       ["How do you avoid merge conflicts?", "I work on a separate branch and merge to main " +
         "only finished, checked work through a pull request."],
@@ -313,7 +313,7 @@ function notes(slide, say, qa) {
     ["62", "Done", "built with automated tests", P.tealMid],
     ["1", "In progress", "FR-401 Raspberry Pi field run pending", "6E9CC4"],
     ["1", "Partly", "FR-114 push notice waits for M2", P.amber],
-    ["2", "Not done", "FR-314 PDF export, FR-411 offline buffer (both Could Have)", P.coral],
+    ["2", "Not done", "FR-313 PDF export, FR-411 offline buffer (both Could Have)", P.coral],
     ["5", "Deferred on M6", "FR-820 to FR-824 need quiz results", P.grey],
   ];
   const sx = M + 7.7;
@@ -333,7 +333,7 @@ function notes(slide, say, qa) {
       ["Why are FR-820 to FR-824 not done?", "They use quiz results (weak topics, " +
         "recommendations, blocking help during a graded quiz). The quiz is Shino's Module 6, " +
         "so I built the retrieval interface she calls and will add these once quiz data exists."],
-      ["Why no PDF export?", "FR-314 is Could Have; CSV covers the need and opens in Excel."],
+      ["Why no PDF export?", "FR-313 is Could Have; CSV covers the need and opens in Excel."],
       ["What does 'Done' mean?", "Built, with automated tests, the fast checks passing and a " +
         "separate review; for screens, an end-to-end flow too."],
     ]);
@@ -373,29 +373,29 @@ const FR_LISTS = {
       ] },
     ] },
   M3: { name: "Attendance Management",
-    note: "FR-314: reports export as CSV only; PDF is a Could Have.",
+    note: "FR-313: reports export as CSV only; PDF is a Could Have.",
     groups: [
       { label: null, rows: [
-        ["FR-301", "Sessions open and close from the schedule", D],
-        ["FR-302", "Present, or Late after the threshold", D],
-        ["FR-303", "Absent for the rest when the session closes", D],
-        ["FR-304", "Four statuses incl. Excused", D],
-        ["FR-305", "Lecturer override with reason, logged", D],
-        ["FR-306", "Live session view without refresh", D],
-        ["FR-307", "Attendance history per student and session", D],
-        ["FR-308", "Attendance rate: Late counts, Excused not", D],
-        ["FR-309", "Student sees own history and rate", D],
-        ["FR-310", "Session and date-range reports, CSV export", D],
-        ["FR-311", "Closed sessions copied to Moodle Attendance", D],
-        ["FR-312", "Re-sync after override, status shown live", D],
-        ["FR-313", "Read interface for Module 7", D],
-        ["FR-314", "PDF export of reports", ND],
-        ["FR-315", "Lecturer sets the weekly schedule", D],
-        ["FR-316", "Start now, extend, end early", D],
+        ["FR-219", "Sessions open and close from the schedule", D],
+        ["FR-301", "Present, or Late after the threshold", D],
+        ["FR-302", "Absent for the rest when the session closes", D],
+        ["FR-303", "Four statuses incl. Excused", D],
+        ["FR-304", "Lecturer override with reason, logged", D],
+        ["FR-305", "Live session view without refresh", D],
+        ["FR-306", "Attendance history per student and session", D],
+        ["FR-307", "Attendance rate: Late counts, Excused not", D],
+        ["FR-308", "Student sees own history and rate", D],
+        ["FR-309", "Session and date-range reports, CSV export", D],
+        ["FR-310", "Closed sessions copied to Moodle Attendance", D],
+        ["FR-311", "Re-sync after override, status shown live", D],
+        ["FR-312", "Read interface for Module 7", D],
+        ["FR-313", "PDF export of reports", ND],
+        ["FR-220", "Lecturer sets the weekly schedule", D],
+        ["FR-221", "Start now, extend, end early", D],
         ["FR-317", "Empty session waits for held / not held", D],
-        ["FR-318", "Student flags \"I'm here\" if not recognised", D],
-        ["FR-319", "Lecturer confirms or rejects a flag", D],
-        ["FR-320", "Moodle-side changes never overwritten", D],
+        ["FR-314", "Student flags \"I'm here\" if not recognised", D],
+        ["FR-315", "Lecturer confirms or rejects a flag", D],
+        ["FR-316", "Moodle-side changes never overwritten", D],
       ] },
     ] },
   M4: { name: "Face Recognition",
@@ -509,8 +509,8 @@ frSlide("M3",
   "the live view, reports, and the copy to Moodle Attendance. PDF export is the one not built; " +
   "CSV covers the need.",
   [
-    ["Why no PDF export?", "FR-314 is Could Have; the CSV opens in Excel."],
-    ["What stops a Moodle change being overwritten?", "FR-320: SmartClass compares synced " +
+    ["Why no PDF export?", "FR-313 is Could Have; the CSV opens in Excel."],
+    ["What stops a Moodle change being overwritten?", "FR-316: SmartClass compares synced " +
       "sessions with Moodle every few hours and asks the lecturer to choose when they differ."],
   ]);
 frSlide("M4",
@@ -785,13 +785,13 @@ evidenceSlide("M1 · Review, accounts and Moodle sync (lecturer web and admin ar
 evidenceSlide("M3 · Running a class (lecturer web app)", [
   { kind: "web", screen: "Class detail",
     show: "Weekly schedule, and the Start now, Extend and End early controls",
-    fr: "FR-315, FR-316" },
+    fr: "FR-220, FR-221" },
   { kind: "web", screen: "Live session",
     show: "Present, Late and not-yet-recognised students with counts, updating without a refresh",
-    fr: "FR-302, FR-304, FR-306" },
+    fr: "FR-301, FR-303, FR-305" },
   { kind: "web", screen: "Override a status",
     show: "Change a student to Excused with a reason; the sync status chip shows pending, then synced",
-    fr: "FR-305, FR-312" },
+    fr: "FR-304, FR-311" },
 ],
   "Show a class from start to finish: the schedule, a session going live as students are " +
   "recognised, and an override with its reason.",
@@ -804,16 +804,16 @@ evidenceSlide("M3 · Running a class (lecturer web app)", [
 evidenceSlide("M3 · History, reports and Moodle sync", [
   { kind: "phone", screen: "Student attendance",
     show: "Own history per session and the attendance rate per course",
-    fr: "FR-307, FR-308, FR-309" },
+    fr: "FR-306, FR-307, FR-308" },
   { kind: "web", screen: "Attendance report",
     show: "A session or date-range report with the CSV export",
-    fr: "FR-310" },
+    fr: "FR-309" },
   { kind: "web", screen: "Moodle Attendance page",
     show: "The same session in the local Moodle (SPeCTRUM), with the statuses copied across",
-    fr: "FR-311, FR-312" },
+    fr: "FR-310, FR-311" },
   { kind: "web", screen: "Sync conflict",
     show: "A status changed in Moodle shown next to SmartClass's value; the lecturer chooses",
-    fr: "FR-320" },
+    fr: "FR-316" },
 ],
   "Left to right: what the student sees, what the lecturer exports, and the proof that the " +
   "attendance reached Moodle.",
@@ -851,10 +851,10 @@ evidenceSlide("M4 · Feedback and the \"I'm here\" flag", [
     fr: "FR-406" },
   { kind: "phone", screen: "\"I'm here\" flag",
     show: "A student who was not recognised flags during an open session",
-    fr: "FR-318" },
+    fr: "FR-314" },
   { kind: "web", screen: "Lecturer flag alert",
     show: "The flag with the student's name and matric number, and the closest unmatched face with its similarity; Confirm or Reject with a reason",
-    fr: "FR-319, FR-407" },
+    fr: "FR-315, FR-407" },
 ],
   "This is the safety net for a missed recognition: the student flags, the lecturer checks the " +
   "evidence in the room and decides. The lecturer never has to identify a face from memory.",
@@ -970,8 +970,8 @@ evidenceSlide("M8 · Study tools and lecturer view", [
     ["FR-101, NFR-36", "Sign in while Moodle is down", "503, no account created", chip("Pass", "ok")],
     ["FR-116, NFR-03", "Student withdraws face consent", "Embeddings deleted, audited",
       chip("Pass", "ok")],
-    ["FR-302", "Recognised after the late threshold", "Status Late", chip("Pass", "ok")],
-    ["FR-311, NFR-32", "Moodle down during attendance sync", "Retried with backoff until synced",
+    ["FR-301", "Recognised after the late threshold", "Status Late", chip("Pass", "ok")],
+    ["FR-310, NFR-32", "Moodle down during attendance sync", "Retried with backoff until synced",
       chip("Pass", "ok")],
     ["FR-403", "Real face of a student not in the course", "Not recorded", chip("Pass", "ok")],
     ["FR-813, NFR-09", "Topic asked by only 2 students", "Hidden from lecturer trends",

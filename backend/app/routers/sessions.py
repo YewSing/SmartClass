@@ -128,7 +128,7 @@ async def open_session(
     db: AsyncSession = Depends(get_db),
     actor: User = Depends(_lecturer),
 ):
-    """Start the class now (FR-316)."""
+    """Start the class now (FR-221)."""
     occ_result = await db.execute(
         select(ClassOccurrence)
         .options(selectinload(ClassOccurrence.course))
@@ -157,7 +157,7 @@ async def close_session(
     db: AsyncSession = Depends(get_db),
     actor: User = Depends(_lecturer),
 ):
-    """End the class early (FR-315)."""
+    """End the class early (FR-220)."""
     session = await _get_taught_session(db, actor, session_id)
     if session.status == "closed":
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Session already closed")
@@ -202,7 +202,7 @@ async def extend_session(
     db: AsyncSession = Depends(get_db),
     actor: User = Depends(_lecturer),
 ):
-    """Push the class's end out by a few minutes (FR-315)."""
+    """Push the class's end out by a few minutes (FR-220)."""
     session = await _get_taught_session(db, actor, session_id)
     await session_schedule.extend(db, session, body.minutes, session_schedule.clock(), actor.id)
     return await _session_to_out(session, db)
@@ -227,7 +227,7 @@ async def retry_moodle_sync(
     db: AsyncSession = Depends(get_db),
     actor: User = Depends(_lecturer),
 ):
-    """Send the session to Moodle now instead of waiting for the next try (FR-312, NFR-32)."""
+    """Send the session to Moodle now instead of waiting for the next try (FR-311, NFR-32)."""
     session = await _get_taught_session(db, actor, session_id)
     if session.moodle_sync_status is None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT,
@@ -252,7 +252,7 @@ async def resolve_moodle_conflict(
     db: AsyncSession = Depends(get_db),
     actor: User = Depends(_lecturer),
 ):
-    """Keep SmartClass's value or take Moodle's for a student changed in Moodle (FR-320)."""
+    """Keep SmartClass's value or take Moodle's for a student changed in Moodle (FR-316)."""
     session = await _get_taught_session(db, actor, session_id)
     record = await db.get(AttendanceRecord, record_id)
     if not record or record.session_id != session.id:

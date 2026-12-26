@@ -10,7 +10,7 @@ if TYPE_CHECKING:
     from app.models.session import AttendanceSession
     from app.models.user import Student, User
 
-ATTENDANCE_STATUSES = ("present", "late", "excused", "absent")   # FR-304
+ATTENDANCE_STATUSES = ("present", "late", "excused", "absent")   # FR-303
 ATTENDED_STATUSES = ("present", "late")                          # Late counts as attended
 
 
@@ -34,9 +34,9 @@ class AttendanceRecord(Base):
     camera_id: Mapped[Optional[int]] = mapped_column(ForeignKey("cameras.id", ondelete="SET NULL"), nullable=True)  # device that recognised the student (FR-405)
     override_by: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"))
     override_at: Mapped[Optional[datetime]] = mapped_column()
-    source: Mapped[Optional[str]] = mapped_column(String(20))  # 'student_flag' for a confirmed flag (FR-319); NULL otherwise
-    moodle_status_sent: Mapped[Optional[str]] = mapped_column(String(20))  # last status sent to Moodle (FR-311)
-    # FR-320 conflict: Moodle's value when it was changed there (a status, 'none' = no mark, 'other' = a
+    source: Mapped[Optional[str]] = mapped_column(String(20))  # 'student_flag' for a confirmed flag (FR-315); NULL otherwise
+    moodle_status_sent: Mapped[Optional[str]] = mapped_column(String(20))  # last status sent to Moodle (FR-310)
+    # FR-316 conflict: Moodle's value when it was changed there (a status, 'none' = no mark, 'other' = a
     # status SmartClass doesn't have). NULL = no conflict.
     moodle_status_found: Mapped[Optional[str]] = mapped_column(String(20))
     moodle_overwrite_ok: Mapped[bool] = mapped_column(nullable=False, server_default="false")  # keep SmartClass's

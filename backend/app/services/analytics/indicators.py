@@ -2,9 +2,9 @@
 Documented in docs/interfaces.md ("Learning analytics indicators").
 
 Rules:
-- Reads only through the three read interfaces: `attendance_read` (M3, FR-313), `interaction_read`
+- Reads only through the three read interfaces: `attendance_read` (M3, FR-312), `interaction_read`
   (M5, FR-517) and `quiz_read` (M6, FR-619). Never writes, never commits (FR-701).
-- Attendance follows FR-308 as `attendance_read` does: Late counts as attended, Excused is neither
+- Attendance follows FR-307 as `attendance_read` does: Late counts as attended, Excused is neither
   attended nor an absence, only closed sessions count.
 - Participation is counted per closed class session the student was expected at (their records,
   Excused ones left out), so it lines up with attendance; a running class counts once it is closed.

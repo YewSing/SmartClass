@@ -128,7 +128,7 @@ test('findSession finds a session by course and session id as strings', () => {
   assert.equal(findSession([], 7, '11'), null)
 })
 
-// ─── Flags (FR-318, FR-319, FR-406) ──────────────────────────────────────────
+// ─── Flags (FR-314, FR-315, FR-406) ──────────────────────────────────────────
 
 const FLAG = {
   id: 1, session_id: 12, class_code: 'WIA1002', class_name: 'Data Structures',
