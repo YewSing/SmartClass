@@ -1,4 +1,4 @@
-"""The weekly class schedule (FR-301, FR-316). Changing or cancelling one class was removed in T38b."""
+"""The weekly class schedule (FR-219, FR-221). Changing or cancelling one class was removed in T38b."""
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession

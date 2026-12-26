@@ -3,9 +3,9 @@
 **Project:** Smart Classroom Management System (SmartClass) — UM FYP
 **Source of scope:** `docs/private/PROJECT PROPOSAL PAPER.pdf` (local only, git-ignored) (revised scope, Nov 2026)
 **Module ownership:** M1, M3, M4, M8 → Yong Yew Sing | M2, M5, M6, M7 → Chow Shino
-**Last revised:** 2026-11-20 (M1, M3, M4, M8 rewritten 2026-11-08; M2, M5, M6, M7 written by Shino, last revised 2026-12-15)
+**Last revised:** 2026-12-26 (M1, M3, M4, M8 rewritten 2026-11-08; M2, M5, M6, M7 written by Shino, last revised 2026-12-26)
 
-IDs are numbered per module: `FR-1xx` = Module 1, `FR-3xx` = Module 3, and so on.
+IDs are numbered per module: `FR-1xx` = Module 1, `FR-2xx` = Module 2, `FR-3xx` = Module 3, and so on.
 Priorities use MoSCoW. **Deferred** = in scope of the proposal but blocked on another module; not built until that module exists.
 
 ---
@@ -88,32 +88,37 @@ Role-based dashboards, and in-app, push and email notifications.
 | FR-217 | The system shall let a lecturer send an announcement to all students of a course and post it to Moodle. | Should Have | Lecturer |
 | FR-218 | The system shall delete notifications after a configurable retention period. | Could Have | System |
 
+### 2C. Class session lifecycle
+
+| ID | Description | Priority | Actor |
+|----|-------------|----------|-------|
+| FR-219 | The system shall open each class's session automatically at its scheduled time, starting a configurable time before the class (default 15 minutes), and close it at the scheduled end. | Must Have | System |
+| FR-220 | The system shall let a lecturer set the weekly schedule (day, time, room) of the classes they teach. Moodle doesn't supply a timetable, so the schedule is kept in SmartClass. | Must Have | Lecturer |
+| FR-221 | The system shall let the lecturer start a class now, extend it, or end it early. These actions are audited and don't alter the weekly schedule. A change to the weekly schedule applies from the next class (at most one scheduled session per class per day); Start now covers an extra class. A class that didn't happen is confirmed "Not held" (FR-317). | Must Have | Lecturer |
+
 ---
 
 ## Module 3 — Attendance Management (Owner: Yew Sing)
 
 | ID | Description | Priority | Actor |
 |----|-------------|----------|-------|
-| FR-301 | The system shall open each class's attendance session automatically at its scheduled time, starting a configurable time before the class (default 15 minutes), and close it at the scheduled end. | Must Have | System |
-| FR-302 | The system shall record a student as **Present**, with a timestamp, when Module 4 submits a verified recognition for that student during an open session. If that recognition comes more than a configurable time (default 15 minutes) after the class's effective start time, the status is **Late** instead. Only the first recognition counts. | Must Have | System |
-| FR-303 | The system shall mark every enrolled student without a Present or Late record as **Absent** when the session closes. | Must Have | System |
-| FR-304 | The system shall use four attendance statuses: Present, Late, Excused and Absent. Excused is set only by a lecturer's override (for example, for a medical certificate). | Must Have | System |
-| FR-305 | The system shall let the lecturer manually override a student's status for a session, with an optional reason. Each override shall be logged with actor, old status, new status, reason (if given) and timestamp. | Must Have | Lecturer |
-| FR-306 | The system shall show the lecturer a live view of an open session: who is present or late, who is not yet recognised, and the counts. It shall update without a manual refresh. | Must Have | Lecturer |
-| FR-307 | The system shall keep the attendance history of every student for every session of each course. | Must Have | System |
-| FR-308 | The system shall calculate each student's attendance rate per course ((Present + Late sessions) ÷ (closed sessions − Excused sessions)), so Late counts as attended and Excused doesn't count against the student. | Must Have | System |
-| FR-309 | The system shall let a student view their own attendance history and attendance rate per course. | Must Have | Student |
-| FR-310 | The system shall let a lecturer generate attendance reports for a session, or for a course over a date range, and export them as CSV. | Should Have | Lecturer |
-| FR-311 | The system shall copy the finalised attendance of a closed session to the matching session of the course's Moodle Attendance activity (`mod_attendance`). Failed syncs shall be retried automatically. | Must Have | System |
-| FR-312 | The system shall re-sync a session to Moodle when its attendance is overridden after the first sync, and shall show the lecturer each session's sync status (pending, synced, failed). A closed or overridden session is sent at once and its new status appears on the lecturer's screen without a refresh; the queue and retries remain for when Moodle is down. | Should Have | Lecturer |
-| FR-313 | The system shall expose attendance records and rates through an internal read interface for Module 7 (Learning Analytics). | Must Have | System |
-| FR-314 | The system shall export attendance reports as PDF. | Could Have | Lecturer |
-| FR-315 | The system shall let a lecturer set the weekly schedule (day, time, room) of the classes they teach. Moodle doesn't supply a timetable, so the schedule is kept in SmartClass. | Must Have | Lecturer |
-| FR-316 | The system shall let the lecturer start a class now, extend it, or end it early. These actions are audited and don't alter the weekly schedule. A change to the weekly schedule applies from the next class (at most one scheduled session per class per day); Start now covers an extra class. A class that didn't happen is confirmed "Not held" (FR-317). (Changing or cancelling one class was removed by Yew Sing on 2026-11-12.) | Must Have | Lecturer |
+| FR-301 | The system shall record a student as **Present**, with a timestamp, when Module 4 submits a verified recognition for that student during an open session. If that recognition comes more than a configurable time (default 15 minutes) after the class's effective start time, the status is **Late** instead. Only the first recognition counts. | Must Have | System |
+| FR-302 | The system shall mark every enrolled student without a Present or Late record as **Absent** when the session closes. | Must Have | System |
+| FR-303 | The system shall use four attendance statuses: Present, Late, Excused and Absent. Excused is set only by a lecturer's override (for example, for a medical certificate). | Must Have | System |
+| FR-304 | The system shall let the lecturer manually override a student's status for a session, with an optional reason. Each override shall be logged with actor, old status, new status, reason (if given) and timestamp. | Must Have | Lecturer |
+| FR-305 | The system shall show the lecturer a live view of an open session: who is present or late, who is not yet recognised, and the counts. It shall update without a manual refresh. | Must Have | Lecturer |
+| FR-306 | The system shall keep the attendance history of every student for every session of each course. | Must Have | System |
+| FR-307 | The system shall calculate each student's attendance rate per course ((Present + Late sessions) ÷ (closed sessions − Excused sessions)), so Late counts as attended and Excused doesn't count against the student. | Must Have | System |
+| FR-308 | The system shall let a student view their own attendance history and attendance rate per course. | Must Have | Student |
+| FR-309 | The system shall let a lecturer generate attendance reports for a session, or for a course over a date range, and export them as CSV. | Should Have | Lecturer |
+| FR-310 | The system shall copy the finalised attendance of a closed session to the matching session of the course's Moodle Attendance activity (`mod_attendance`). Failed syncs shall be retried automatically. | Must Have | System |
+| FR-311 | The system shall re-sync a session to Moodle when its attendance is overridden after the first sync, and shall show the lecturer each session's sync status (pending, synced, failed). A closed or overridden session is sent at once and its new status appears on the lecturer's screen without a refresh; the queue and retries remain for when Moodle is down. | Should Have | Lecturer |
+| FR-312 | The system shall expose attendance records and rates through an internal read interface for Module 7 (Learning Analytics). | Must Have | System |
+| FR-313 | The system shall export attendance reports as PDF. | Could Have | Lecturer |
+| FR-314 | The system shall let an enrolled student with no attendance record flag in the app, during an open session, that they are in class but weren't recognised, and shall alert the lecturer in the app. | Must Have | Student |
+| FR-315 | The system shall let the lecturer confirm a flag, recording Present or Late from the flag time, or reject it with a reason. The decision is audited and shown to the student. An unresolved flag leaves the student Absent and stays in the lecturer's list. | Must Have | Lecturer |
+| FR-316 | The system shall compare synced sessions with Moodle and never silently overwrite a status changed there. It shall show the lecturer both values and let them choose. Student self-marking in Moodle stays off for these sessions. | Should Have | Lecturer |
 | FR-317 | When a session reaches its end with no recognitions and no lecturer action, the system shall not mark anyone Absent or sync to Moodle until the lecturer confirms whether the class was held. | Must Have | System, Lecturer |
-| FR-318 | The system shall let an enrolled student with no attendance record flag in the app, during an open session, that they are in class but weren't recognised, and shall alert the lecturer in the app. | Must Have | Student |
-| FR-319 | The system shall let the lecturer confirm a flag, recording Present or Late from the flag time, or reject it with a reason. The decision is audited and shown to the student. An unresolved flag leaves the student Absent and stays in the lecturer's list. | Must Have | Lecturer |
-| FR-320 | The system shall compare synced sessions with Moodle and never silently overwrite a status changed there. It shall show the lecturer both values and let them choose. Student self-marking in Moodle stays off for these sessions. | Should Have | Lecturer |
 
 ---
 
@@ -127,7 +132,7 @@ Role-based dashboards, and in-app, push and email notifications.
 | FR-404 | The system shall confirm a student only after they are matched consistently across a configurable number of consecutive frames (default 3). | Must Have | System |
 | FR-405 | The system shall submit each confirmed recognition, with timestamp and device ID, to Module 3 to record attendance. | Must Have | System |
 | FR-406 | The system shall give feedback on recognition: the student is told on their phone that attendance was recorded, and the lecturer's live session view shows them as present or late. | Must Have | Student, Lecturer |
-| FR-407 | The system shall keep faces that are detected but not matched as supporting evidence, not as a task for the lecturer. When a student flags (FR-318), the lecturer sees the closest unmatched face with its similarity. Lecturers are never asked to identify a face from memory. | Must Have | Lecturer |
+| FR-407 | The system shall keep faces that are detected but not matched as supporting evidence, not as a task for the lecturer. When a student flags (FR-314), the lecturer sees the closest unmatched face with its similarity. Lecturers are never asked to identify a face from memory. | Must Have | Lecturer |
 | FR-408 | The system shall let administrators register camera devices, assign each to a room, and regenerate a device's key. Each device's online or offline status (heartbeat) shall be shown. | Should Have | Admin |
 | FR-409 | The system shall support a USB webcam (Logitech) on a laptop as a backup capture device, using the same pipeline. | Should Have | System |
 | FR-410 | The system shall delete unrecognised-face crops once they are resolved, or after a retention period. | Should Have | System |
@@ -290,12 +295,12 @@ Module 8 turns each course's lecturer materials into a course knowledge base. St
 ## Notes and assumptions
 
 - **Moodle simulation:** FR-101 uses the simulated SPeCTRUM's username and password. Real SPeCTRUM uses Microsoft 365 SSO, so signing in against the live system would need Microsoft OAuth and approval from UM IT. This is recorded as a scope limitation and future work.
-- **Face privacy:** selfies and card photos are used only for verification and are then deleted. Only embeddings are kept (NFR-01, NFR-02). Lecturers never approve a face from memory: FR-113 always shows the card next to the selfie, and attendance flags (FR-319) are checked in the room.
+- **Face privacy:** selfies and card photos are used only for verification and are then deleted. Only embeddings are kept (NFR-01, NFR-02). Lecturers never approve a face from memory: FR-113 always shows the card next to the selfie, and attendance flags (FR-315) are checked in the room.
 - **Attendance statuses:** Present, Late, Excused and Absent (FR-304), which map one-to-one to Moodle's Attendance plugin.
 - **No liveness detection** (proposal §4.9). The camera is at the entrance under the lecturer's supervision.
 - **Assistant language:** English only. An LLM API is required (provider set in configuration). Answers prefer course materials (FR-805) over general knowledge (FR-806).
 - **Thresholds** (face similarity, consecutive frames, card-match similarity, aggregate minimum group size, retention periods, attendance minimum, consecutive absences, decline window, cooldowns, quiz reminder times, scoring points and speed bonus) are configuration values, not hard-coded.
-- **Interfaces to other modules:** M2 receives events from FR-113, FR-114, FR-318, FR-406 (Yew Sing's modules). M5 and M6 feed M7. M6 reads M8's retrieval (FR-814) and exposes FR-609 and FR-618 to M8.
+- **Interfaces to other modules:** M2 receives events from FR-113, FR-114, FR-314, FR-406 (Yew Sing's modules). M5 and M6 feed M7. M6 reads M8's retrieval (FR-814) and exposes FR-609 and FR-618 to M8.
 - **Anonymity (M5):** anonymous questions are hidden from lecturers, but their author is stored for class totals only.
 - **iOS push:** per proposal §4.9, iOS gets in-app and email notifications only.
 - **Quizzes are not synced to Moodle.** Proposal §4.6 says the quiz set syncs back to Moodle. This is dropped by decision (2026-11-20), because students play and are graded in SmartClass. Record it as a scope change.

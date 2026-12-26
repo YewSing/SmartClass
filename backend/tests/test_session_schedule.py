@@ -1,4 +1,4 @@
-"""T29: sessions open from the class schedule (FR-301, FR-315–FR-317).
+"""T29: sessions open from the class schedule (FR-219–FR-221, FR-317).
 
 T38b removed changing or cancelling one class; rows those endpoints left behind (`scheduled`,
 `cancelled`) are inserted directly by `legacy_row` and must still load and behave.
@@ -537,7 +537,7 @@ async def test_legacy_cancelled_rows_still_load(lecturer_client, classroom, db_s
 
 
 async def test_one_class_change_and_cancel_are_gone(lecturer_client, classroom):
-    """FR-316 (T38b): no endpoint changes or cancels a single class any more."""
+    """FR-221 (T38b): no endpoint changes or cancels a single class any more."""
     resp = await lecturer_client.put(date_url(classroom["occurrence_id"]),
                                      json={"start_time": "09:00", "end_time": "11:00"})
     assert resp.status_code in (404, 405), resp.text

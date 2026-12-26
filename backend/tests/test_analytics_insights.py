@@ -36,7 +36,7 @@ async def test_own_attendance_engagement_quizzes_and_topics(test_class):
     d = (await get(c)).json()
     assert (d["course_code"], d["course_name"], d["course_id"]) == ("SH101", "Test Course", c.course_id)
 
-    # attendance: late counts as attended, excused isn't an absence (FR-308)
+    # attendance: late counts as attended, excused isn't an absence (FR-307)
     a = d["attendance"]
     assert (a["rate"], a["absences"], a["excused"], a["counted_sessions"]) == (66.7, 1, 1, 3)
     marks = [(m["session_id"], m["status"]) for m in d["attendance_by_session"]]

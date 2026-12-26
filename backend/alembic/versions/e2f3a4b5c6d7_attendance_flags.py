@@ -1,7 +1,7 @@
 """attendance_flags
 
-T43: students flag "I'm here but wasn't recognised" (FR-318) and the lecturer confirms or rejects
-(FR-319); unmatched face crops are kept per session as evidence (FR-407, FR-410, NFR-02).
+T43: students flag "I'm here but wasn't recognised" (FR-314) and the lecturer confirms or rejects
+(FR-315); unmatched face crops are kept per session as evidence (FR-407, FR-410, NFR-02).
 `attendance_records.source` is 'student_flag' for a record made by confirming a flag.
 
 Revision ID: e2f3a4b5c6d7

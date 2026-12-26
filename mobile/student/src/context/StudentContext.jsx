@@ -21,7 +21,7 @@ const initialState = {
   classes: [],
   attendanceCourses: null,
   attendanceError: null,
-  flags: {},      // session_id -> the student's flag for it (FR-319)
+  flags: {},      // session_id -> the student's flag for it (FR-315)
   banner: null,   // the global "Attendance recorded for …" banner (FR-406)
   modal: null,
   toasts: [],
@@ -279,7 +279,7 @@ export function StudentProvider({ children }) {
     }
   }, [showToast])
 
-  // The student's own flag for one session (FR-319)
+  // The student's own flag for one session (FR-315)
   const loadFlag = useCallback(async (sessionId) => {
     try {
       const flags = await api.getMyFlags(sessionId)
@@ -292,7 +292,7 @@ export function StudentProvider({ children }) {
     }
   }, [showToast])
 
-  // "I'm here — not recognised" (FR-318)
+  // "I'm here — not recognised" (FR-314)
   const sendFlag = useCallback(async (sessionId) => {
     try {
       const flag = await api.flagNotRecognised(sessionId)
@@ -314,7 +314,7 @@ export function StudentProvider({ children }) {
   const loadCoursesRef = useRef(loadAttendanceCourses)
   loadCoursesRef.current = loadAttendanceCourses
 
-  // The student's own channel: a recognition banner (FR-406) and a flag result (FR-319) arrive
+  // The student's own channel: a recognition banner (FR-406) and a flag result (FR-315) arrive
   // without polling. Phones drop sockets in the background, so a return to the app reconnects.
   useEffect(() => {
     if (!state.isLoggedIn) return undefined

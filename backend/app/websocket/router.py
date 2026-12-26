@@ -106,7 +106,7 @@ async def student_ws(
     token: str = Query(...),
 ):
     """
-    A student's own live events: attendance_recorded (FR-406), attendance_flag_resolved (FR-319).
+    A student's own live events: attendance_recorded (FR-406), attendance_flag_resolved (FR-315).
     Authenticate via ?token=<JWT>. Only an active student may connect.
     """
     payload = decode_token(token)

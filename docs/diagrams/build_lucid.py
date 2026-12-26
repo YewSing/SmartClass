@@ -139,7 +139,7 @@ def page_modules():
         ("mod_m1", 120, 380, GREEN, "M1 User Management", ["Moodle login, accounts,", "PDPA consent, face enrolment"]),
         ("mod_m8", 480, 380, GREEN, "M8 AI Learning Assistant", ["cited Q&A over materials,", "study tools, trends"]),
         ("mod_m2", 1080, 140, PURPLE, "M2 Dashboard + Notifications", ["consumes events", "(notify.emit)"]),
-        ("mod_m7", 1440, 140, PURPLE, "M7 Learning Analytics", ["reads attendance", "(FR-313 interface)"]),
+        ("mod_m7", 1440, 140, PURPLE, "M7 Learning Analytics", ["reads attendance", "(FR-312 interface)"]),
         ("mod_m6", 1080, 380, PURPLE, "M6 AI Quiz", ["uses retrieval (FR-814);", "quiz lock for chat"]),
         ("mod_m5", 1440, 380, PURPLE, "M5 Classroom Interaction", ["participation", "(UI mock in apps)"]),
     ]

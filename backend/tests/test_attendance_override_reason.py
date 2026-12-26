@@ -1,4 +1,4 @@
-"""FR-305 / NFR-06: an attendance override may carry a reason (optional) and is fully audited."""
+"""FR-304 / NFR-06: an attendance override may carry a reason (optional) and is fully audited."""
 import json
 
 import pytest

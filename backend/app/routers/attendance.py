@@ -85,7 +85,7 @@ async def get_session_attendance(
 def _announce_override(db: AsyncSession, session_id: int, counts: dict, student: dict,
                        session: AttendanceSession) -> None:
     """After the override commits: tell the session's screens, and re-send a closed session to
-    Moodle at once (FR-312, T38b)."""
+    Moodle at once (FR-311, T38b)."""
     payload = {"event": "attendance_override", "session_id": session_id, "counts": counts, "student": student}
     if session.moodle_sync_status is not None:
         payload["moodle_sync_status"] = session.moodle_sync_status
@@ -105,7 +105,7 @@ async def override_attendance(
     db: AsyncSession = Depends(get_db),
     actor: User = Depends(_lecturer),
 ):
-    """Override one record's status. An optional reason (FR-305) is audited."""
+    """Override one record's status. An optional reason (FR-304) is audited."""
     if body.status not in ATTENDANCE_STATUSES:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
                             detail="Status must be one of: present, late, excused, absent")
@@ -130,7 +130,7 @@ async def override_attendance(
     record.status = body.status
     record.override_by = actor.id
     record.override_at = now_myt()
-    attendance_moodle_sync.queue_resync(session, record.override_at)  # FR-312
+    attendance_moodle_sync.queue_resync(session, record.override_at)  # FR-311
     await db.flush()
 
     counts = await get_session_counts(record.session_id, db)
@@ -162,7 +162,7 @@ async def override_session_attendance(
 ):
     """Create-or-update an attendance record for a student who has no existing record (not_recorded → any of the four statuses).
 
-    An optional reason (FR-305) is audited.
+    An optional reason (FR-304) is audited.
     """
     if body.status not in ATTENDANCE_STATUSES:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
@@ -205,7 +205,7 @@ async def override_session_attendance(
 
     await write_log(db, actor.id, "ATTENDANCE_OVERRIDE", "attendance_record", record.id,
         old_val={"status": old_status}, new_val={"status": body.status, "reason": body.reason})
-    attendance_moodle_sync.queue_resync(session, now)  # FR-312
+    attendance_moodle_sync.queue_resync(session, now)  # FR-311
     await db.flush()
 
     counts = await get_session_counts(session_id, db)

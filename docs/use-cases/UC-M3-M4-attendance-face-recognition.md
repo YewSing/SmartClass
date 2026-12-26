@@ -1,28 +1,9 @@
 # Use Cases: Modules 3 & 4 — Attendance Management and Facial Recognition Verification
 
 **Modules:** 3 (Attendance Management), 4 (Facial Recognition Attendance Verification) | **Owner:** Yew Sing
-**Requirements:** FR-301–FR-320, FR-401–FR-411, NFR-02, NFR-06, NFR-07, NFR-13–NFR-16, NFR-23, NFR-32, NFR-34–NFR-42
+**Requirements:** FR-301–FR-317, FR-401–FR-411, NFR-02, NFR-06, NFR-07, NFR-13–NFR-16, NFR-23, NFR-32, NFR-34–NFR-42
 
----
-
-## UC-301: A class session opens from its schedule
-
-- **Actor:** System; Lecturer for changes
-- **Preconditions:** The class has a weekly schedule (FR-315).
-- **Postconditions:** Session is open; the room's camera device starts capturing (UC-401).
-
-**Main Flow:**
-1. At the configured time before the class (default 15 minutes), system opens the session (FR-301) and links it to the room's camera device.
-2. Lecturer can open the live session view at any time (UC-303).
-
-**Alternative Flows:**
-- *Class starts at another time today:* lecturer taps "Start now" when it begins; the Late clock follows that start (FR-316). Editing the weekly schedule applies from the next class.
-- *Unscheduled or make-up class:* lecturer taps "Start now".
-- *Class cancelled:* nothing is recognised, so at the end the session waits for the lecturer, who confirms "Not held"; nobody is marked Absent and nothing goes to Moodle (FR-317).
-
-**Exception Flows:**
-- *Room's device offline:* session opens anyway; warn the lecturer and suggest the backup webcam (FR-409, NFR-35).
-
+The class session lifecycle — opening, closing, scheduling and manual start/extend/end controls — belongs to Module 2 (UC-205).
 
 ---
 
@@ -58,8 +39,8 @@
 - **Postconditions:** Present or Late record with timestamp and device ID; student and lecturer informed.
 
 **Main Flow:**
-1. System writes Present, or Late if past the configured time (FR-302), for the student and session, unless one already exists (FR-302, NFR-34).
-2. Lecturer's live view updates without refresh (FR-306).
+1. System writes Present, or Late if past the configured time (FR-301), for the student and session, unless one already exists (FR-301, NFR-34).
+2. Lecturer's live view updates without refresh (FR-305).
 3. Student is told on their phone "Attendance recorded for <course>" (FR-406). This is delivered through Module 2's notification event; until M2 exists, it shows as a live update in the student app.
 
 **Exception Flows:**
@@ -67,26 +48,26 @@
 
 ---
 
-## UC-303: Monitor a live session
+## UC-302: Monitor a live session
 
 - **Actor:** Lecturer
 - **Main Flow:**
 1. Lecturer opens the live session view.
-2. System shows Present, Late and Not-yet-recognised students, counts, device status, and pending student flags. These update live (FR-306).
+2. System shows Present, Late and Not-yet-recognised students, counts, device status, and pending student flags. These update live (FR-305).
 
 ---
 
 ## UC-404: Student flags "not recognised"; lecturer resolves
 
 - **Actor:** Student, Lecturer
-- **Preconditions:** Session is open; the student is enrolled and has no record (FR-318).
+- **Preconditions:** Session is open; the student is enrolled and has no record (FR-314).
 - **Postconditions:** Flag confirmed (Present or Late) or rejected; any matching crop deleted (FR-410, NFR-02).
 
 **Main Flow:**
 1. Student taps "I'm here but wasn't recognised".
 2. Lecturer gets an alert in the live view, showing the student's name, matric number and the closest unmatched face, if any.
 3. Lecturer checks in the room, for example by asking the student to raise a hand or show their matric card.
-4. Lecturer confirms. System records Present or Late from the flag time, with "student flag" as the source, and writes an audit entry (FR-319).
+4. Lecturer confirms. System records Present or Late from the flag time, with "student flag" as the source, and writes an audit entry (FR-315).
 5. Student sees the result.
 
 **Alternative Flows:**
@@ -97,24 +78,7 @@
 
 ---
 
-## UC-304: Close the session
-
-- **Actor:** System; Lecturer if ending early
-- **Postconditions:** Every enrolled student has a status (Present, Late, Excused or Absent); Moodle sync queued (UC-306).
-
-**Main Flow:**
-1. The scheduled end arrives, or the lecturer taps "End attendance".
-2. System marks every enrolled student without a Present or Late record as Absent (FR-303).
-3. The device stops capturing.
-4. System queues the Moodle sync (FR-311).
-
-**Exception Flows:**
-- *No recognitions and no lecturer action:* nobody is marked Absent and nothing syncs. Lecturer is asked whether the class was held (FR-317).
-
-
----
-
-## UC-305: Override attendance
+## UC-303: Override attendance
 
 - **Actor:** Lecturer
 - **Preconditions:** Session belongs to the lecturer's course (open or closed).
@@ -122,42 +86,42 @@
 
 **Main Flow:**
 1. Lecturer selects a student in a session and changes their status to Present, Late, Excused or Absent.
-2. Lecturer may add a reason (optional, FR-305).
+2. Lecturer may add a reason (optional, FR-304).
 3. System saves the change and audits actor, old status, new status, reason (if given) and time (NFR-06).
-4. If the session was already synced, system queues a re-sync (FR-312).
+4. If the session was already synced, system queues a re-sync (FR-311).
 
 ---
 
-## UC-306: Sync finalised attendance to Moodle
+## UC-304: Sync finalised attendance to Moodle
 
 - **Actor:** System
 - **Preconditions:** Session closed; the Moodle course has an Attendance activity.
 - **Postconditions:** The Moodle Attendance session holds the same statuses; SmartClass marks the sync "synced".
 
 **Main Flow:**
-1. System finds, or creates, the Moodle Attendance session for this class date and time (FR-311).
+1. System finds, or creates, the Moodle Attendance session for this class date and time (FR-310).
 2. System maps the four statuses one-to-one to the activity's statuses and sends each student's status.
-3. System marks the session "synced" with a timestamp (FR-312).
+3. System marks the session "synced" with a timestamp (FR-311).
 
 **Exception Flows:**
 - *Moodle unreachable or error:* mark "failed", retry with backoff (NFR-32); lecturer sees the status and can "Retry now".
 - *Student unknown to Moodle:* skip them and report them in the sync result.
-- *Status changed in Moodle:* don't overwrite it; show the lecturer both values and let them choose (FR-320).
+- *Status changed in Moodle:* don't overwrite it; show the lecturer both values and let them choose (FR-316).
 
 ---
 
-## UC-307: View attendance history and reports
+## UC-305: View attendance history and reports
 
 - **Actor:** Student (own records), Lecturer (their courses)
 
 **Main Flow (Student):**
 1. Student opens Attendance.
-2. System shows each course's attendance rate and session-by-session history (FR-308, FR-309).
+2. System shows each course's attendance rate and session-by-session history (FR-307, FR-308).
 
 **Main Flow (Lecturer):**
-1. Lecturer opens Reports and picks a session or a course and date range (FR-310).
+1. Lecturer opens Reports and picks a session or a course and date range (FR-309).
 2. System shows the table of students × sessions with rates.
-3. Lecturer taps Export → CSV download (PDF is Could Have, FR-314).
+3. Lecturer taps Export → CSV download (PDF is Could Have, FR-313).
 
 ---
 

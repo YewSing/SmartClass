@@ -173,7 +173,7 @@ async def promote_review_entry(
             ))
         session = await db.get(AttendanceSession, entry.session_id)
         if session:
-            attendance_moodle_sync.queue_resync(session, now)  # FR-312
+            attendance_moodle_sync.queue_resync(session, now)  # FR-311
             if session.moodle_sync_status == "pending":
                 attendance_moodle_sync.sync_soon(db, session.id)
 

@@ -1,6 +1,6 @@
 """moodle_attendance_sync
 
-T35 (FR-311, NFR-32, NFR-34): sync state of closed sessions to Moodle Attendance.
+T35 (FR-310, NFR-32, NFR-34): sync state of closed sessions to Moodle Attendance.
 Sessions closed before this migration keep a NULL sync status, so they are never sent.
 
 Revision ID: c9d0e1f2a3b4

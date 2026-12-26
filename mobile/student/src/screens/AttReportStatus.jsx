@@ -21,7 +21,7 @@ const REVIEW = {
   rejected:  { dot: C.red,     icon: 'close' },
 }
 
-// The real state of the student's "I'm here" flag (FR-319). The context's SET_FLAG, from the
+// The real state of the student's "I'm here" flag (FR-315). The context's SET_FLAG, from the
 // student's own websocket, re-renders this screen live when the lecturer decides.
 export default function AttReportStatus({ route, navigation }) {
   const { state, loadFlag } = useStudent()

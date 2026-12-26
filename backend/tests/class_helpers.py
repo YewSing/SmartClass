@@ -114,7 +114,7 @@ async def build_test_class(n_students: int = 4, open_session: bool = True) -> Cl
 
         session_id = 0
         if open_session:
-            # M3's own "Start now" (FR-316): the same row, status and audit a real class gets.
+            # M3's own "Start now" (FR-221): the same row, status and audit a real class gets.
             session = await session_schedule.start_now(db, occ, lec, session_schedule.clock(),
                                                        duration_minutes=120)
             session_id = session.id

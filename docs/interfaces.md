@@ -8,7 +8,7 @@ expect from it. Fields may be added; names are not changed without a note in
 Contents:
 
 - **Access checks** every caller uses first (NFR-04) — below.
-- **Attendance read interface for Module 7 (FR-313)** — below.
+- **Attendance read interface for Module 7 (FR-312)** — below.
 - **Course knowledge base retrieval for Module 6 (FR-814, T88)** — below.
 - **Notification hook for Module 2 (FR-406, T44)** and the live WebSocket channels — below.
 - **Module 2** (notifications, dashboards, announcements), **Module 5** (interaction), **Module 6** (quizzes,
@@ -32,7 +32,7 @@ when `actor.role == "lecturer"`. The interfaces below do no permission checks of
 
 ---
 
-## Attendance read interface for Module 7 (FR-313)
+## Attendance read interface for Module 7 (FR-312)
 
 `app/services/attendance_read.py` gives M7 attendance records, attendance rates and
 consecutive absences, so M7 does not have to count `AttendanceRecord` rows itself.
@@ -53,7 +53,7 @@ The functions take an `AsyncSession` and read only; they never commit.
 
 ### Rules
 
-These are the same rules the student app and the lecturer reports use (FR-308):
+These are the same rules the student app and the lecturer reports use (FR-307):
 
 - Only **closed** sessions count. Open, scheduled, cancelled and `needs_confirmation` sessions
   are left out.
@@ -139,7 +139,7 @@ Fields may be added, but never renamed or removed without a note in
 
 `app/routers/analytics.py` (M7) counts only `present` (around lines 75–76, 151–152 and 206) and
 still treats the removed `unidentified` status as absent. Since T30, Late counts as attended
-(FR-308), so in M7 Late students look absent and its rate disagrees with the student app's
+(FR-307), so in M7 Late students look absent and its rate disagrees with the student app's
 `/student/me/attendance/courses`. Suggested fix: build the counts from `student_rates`,
 `course_rates` or `course_records` instead of counting `AttendanceRecord` rows directly.
 Yew Sing did not edit `analytics.py` because M7 belongs to Shino.
@@ -445,7 +445,7 @@ course whose shortname is the course code, not stored). 404 when the course has 
     class_type, class_label, session_status, date, starts_at, enrolled, present, late, excused, absent,
     not_recorded, rate}`. Open: counts from M3's `session_service.get_session_counts` (`absent` = marked
     absent, `not_recorded` = not seen yet, `rate` null). Closed: counts from `attendance_read.course_records`
-    for that session (`not_recorded` 0, rate as FR-308).
+    for that session (`not_recorded` 0, rate as FR-307).
 - Both: `priority_notifications` = unread urgent and important notifications of the last
   `DASHBOARD_ATTENTION_DAYS` (7), newest first (urgent first at the same time); older unread ones stay
   in the feed only. `unread_count` = all unread, general included.
@@ -1144,7 +1144,7 @@ Frozen dataclasses; fields only ever added.
 - `StudentIndicators`: `student_id, matric_no, name, course_id, course_code, attendance, participation, graded, games,
   topics_graded, topics_game`.
 - `attendance`: `present, late, excused, absent, counted_sessions, rate` (percent or None), `absences` (= absent),
-  `consecutive_absences, longest_absences, last_attended, enough_data`. Late = attended; Excused is neither (FR-308).
+  `consecutive_absences, longest_absences, last_attended, enough_data`. Late = attended; Excused is neither (FR-307).
 - `participation`: `sessions` (closed sessions of the student's classes, Excused ones left out), `polls_answered,
   questions` (named only, FR-713), `reactions, quick_answers, upvotes, confusion, participation` (= polls + questions +
   reactions), `per_session`, `by_session` (oldest first: `session_id, date, status, polls_answered, questions,

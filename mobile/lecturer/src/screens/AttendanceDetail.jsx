@@ -59,7 +59,7 @@ function ConfirmHeld({ session }) {
   )
 }
 
-// SPeCTRUM (Moodle) sync status, Retry, and the conflict choice (FR-312, FR-320)
+// SPeCTRUM (Moodle) sync status, Retry, and the conflict choice (FR-311, FR-316)
 function SyncStatus({ session }) {
   const { doRetrySync, doResolveConflict } = useLecturer()
   const [busy, setBusy] = useState(null)
@@ -107,7 +107,7 @@ function SyncStatus({ session }) {
   )
 }
 
-// Students who say they are in class but the camera didn't recognise them (FR-318, FR-319, FR-407)
+// Students who say they are in class but the camera didn't recognise them (FR-314, FR-315, FR-407)
 function FlagList({ flags }) {
   const { doConfirmFlag, doRejectFlag } = useLecturer()
   const [busy, setBusy] = useState(null)

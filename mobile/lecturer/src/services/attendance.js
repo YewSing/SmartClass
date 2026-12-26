@@ -1,4 +1,4 @@
-// Pure helpers for the live session, class controls and Moodle sync screens (FR-301–FR-320).
+// Pure helpers for the live session, class controls and Moodle sync screens (FR-219–FR-316).
 // No React here, so they run under `npm test`.
 
 export const STATUSES = ['present', 'late', 'excused', 'absent']
@@ -15,7 +15,7 @@ export const statusBadge = (s) => STATUS_BADGES[s] ?? 'gray'
 
 export const OVERRIDE_REASON_MAX = 500
 
-// The reason is optional (FR-305); blank counts as none, the server rejects more than 500 chars
+// The reason is optional (FR-304); blank counts as none, the server rejects more than 500 chars
 export function overrideReasonError(reason) {
   return (reason ?? '').trim().length > OVERRIDE_REASON_MAX
     ? `Keep the reason under ${OVERRIDE_REASON_MAX} characters.`
@@ -152,7 +152,7 @@ export function sessionStateBadge(status) {
   return { open: 'green', needs_confirmation: 'yellow', cancelled: 'gray', closed: 'gray' }[status] ?? 'gray'
 }
 
-// ─── Moodle sync (FR-312, FR-320) ─────────────────────────────────────────────
+// ─── Moodle sync (FR-311, FR-316) ─────────────────────────────────────────────
 
 export function syncInfo(session) {
   const st = session?.moodle_sync_status
@@ -193,7 +193,7 @@ export const moodleValueLabel = (v) => MOODLE_VALUE_LABELS[v] ?? statusLabel(v)
 // Only a status SmartClass has can be taken from Moodle (the server answers 409 otherwise)
 export const canTakeMoodle = (conflict) => STATUSES.includes(conflict.moodle_status)
 
-// ─── Flags (FR-318, FR-319, FR-407) ──────────────────────────────────────────
+// ─── Flags (FR-314, FR-315, FR-407) ──────────────────────────────────────────
 
 // The toast when a student flags from their app (keep it lowercase: the card title differs)
 export function flagAlertText(flag) {

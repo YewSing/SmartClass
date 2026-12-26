@@ -357,7 +357,7 @@ export const openSession = async (classId) => {
   return sessionAdapter(s)
 }
 
-// End the class early (FR-315)
+// End the class early (FR-220)
 export const closeSession = async (sessionId) => {
   const s = await apiCall('PUT', `/lecturer/sessions/${sessionId}/close`)
   return sessionAdapter(s)
@@ -370,15 +370,15 @@ export const extendSession = async (sessionId, minutes) =>
 export const confirmSession = async (sessionId, held) =>
   sessionAdapter(await apiCall('POST', `/lecturer/sessions/${sessionId}/confirm`, { held }))
 
-// Moodle sync now instead of at the next try (FR-312)
+// Moodle sync now instead of at the next try (FR-311)
 export const retryMoodleSync = async (sessionId) =>
   sessionAdapter(await apiCall('POST', `/lecturer/sessions/${sessionId}/moodle-sync`))
 
-// keep: 'smartclass' | 'moodle' (FR-320)
+// keep: 'smartclass' | 'moodle' (FR-316)
 export const resolveMoodleConflict = async (sessionId, recordId, keep) =>
   sessionAdapter(await apiCall('POST', `/lecturer/sessions/${sessionId}/moodle-conflicts/${recordId}`, { keep }))
 
-// ─── Class schedule (FR-301) ──────────────────────────────────────────
+// ─── Class schedule (FR-219) ──────────────────────────────────────────
 
 // All of day/start/end, or all null to clear the weekly slot. Moodle sync never overwrites it.
 export const setWeeklySchedule = async (classId, { day, start, end, room }) => {
@@ -398,7 +398,7 @@ export const getStudents = async (sessionId, { sessionOpen = false } = {}) => {
   return list.map((s, i) => studentAdapter(s, i, sessionOpen))
 }
 
-// "Says they're here" flags of one session, pending first (FR-318, FR-319)
+// "Says they're here" flags of one session, pending first (FR-314, FR-315)
 export const getSessionFlags = (sessionId) => apiCall('GET', `/lecturer/flags?session_id=${sessionId}`)
 
 export const confirmFlag = (flagId) => apiCall('POST', `/lecturer/flags/${flagId}/confirm`)
@@ -409,7 +409,7 @@ export const rejectFlag = (flagId, reason) =>
 // The closest unmatched crop (FR-407); needs the token, so it goes through AuthImage
 export const flagCropPath = (flagId) => `/lecturer/flags/${flagId}/crop`
 
-// Any of the four statuses, with an optional reason that is audited (FR-305)
+// Any of the four statuses, with an optional reason that is audited (FR-304)
 export const overrideAttendance = async (recordId, newStatus, sessionId, studentId, reason) => {
   const body = { status: newStatus, reason: cleanReason(reason) }
   if (recordId) {
@@ -433,7 +433,7 @@ export const exportOccurrenceCsv = async (occId, filename, dateParams = {}) => {
   return saveCsv(csvText, filename)
 }
 
-// Students × closed sessions of one class over an optional { from, to } range (FR-310)
+// Students × closed sessions of one class over an optional { from, to } range (FR-309)
 export const getClassAttendanceReport = async (occId, { from, to } = {}) => {
   const qs = [from && `from=${encodeURIComponent(from)}`, to && `to=${encodeURIComponent(to)}`].filter(Boolean).join('&')
   return apiCall('GET', `/lecturer/classes/${occId}/attendance/report${qs ? `?${qs}` : ''}`)
