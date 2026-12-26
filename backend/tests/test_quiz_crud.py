@@ -235,7 +235,7 @@ async def test_database_refuses_a_game_with_a_whole_quiz_timer(test_class):
     q = await create(test_class, game(test_class))
     async with AsyncSessionLocal() as db:
         with pytest.raises(IntegrityError):
-            await db.execute(text("UPDATE m6_quizzes SET timer_mode='quiz', timer_seconds=600 WHERE id=:i"),
+            await db.execute(text("UPDATE quizzes SET timer_mode='quiz', timer_seconds=600 WHERE id=:i"),
                              {"i": q["id"]})
 
 
@@ -380,7 +380,7 @@ async def test_question_positions_are_unique_but_can_be_swapped(test_class):
         await insert(question_row(q["id"], 1))
     async with AsyncSessionLocal() as db:
         for qid, pos in ((a, 1), (b, 0)):
-            await db.execute(text("UPDATE m6_questions SET position=:p WHERE id=:i"), {"p": pos, "i": qid})
+            await db.execute(text("UPDATE quiz_questions SET position=:p WHERE id=:i"), {"p": pos, "i": qid})
         await db.commit()
 
 
@@ -400,14 +400,14 @@ async def test_one_attempt_per_student_and_one_answer_per_question(test_class):
 
 @pytest.mark.db
 async def test_models_and_migration_agree(test_class):
-    """The migrated m6_ tables have exactly the models' columns, nullability, checks and indexes."""
+    """The migrated quiz tables have exactly the models' columns, nullability, checks and indexes."""
     from alembic.autogenerate import compare_metadata
     from alembic.migration import MigrationContext
     from sqlalchemy import inspect
 
     from app.core.database import Base, engine
 
-    tables = ("m6_quizzes", "m6_questions", "m6_attempts", "m6_answers")
+    tables = ("quizzes", "quiz_questions", "attempts", "answers")
 
     def check(conn):
         ctx = MigrationContext.configure(conn, opts={

@@ -14,7 +14,7 @@ PRIORITIES = ("urgent", "important", "general")   # FR-207
 
 
 class Notification(Base):
-    __tablename__ = "m2_notifications"
+    __tablename__ = "notifications"
     __table_args__ = (
         CheckConstraint("priority IN ('urgent','important','general')", name="ck_m2_notifications_priority"),
         Index("ix_m2_notifications_user_created", "user_id", "created_at"),

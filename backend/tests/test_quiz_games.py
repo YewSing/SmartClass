@@ -1158,7 +1158,7 @@ async def test_the_table_has_one_game_per_quiz_and_goes_with_it(test_class):
     with pytest.raises(IntegrityError):
         await insert(Game(quiz_id=quiz["id"], phase="lobby", position=-1, layout=[], started_at=NOW, updated_at=NOW))
     async with AsyncSessionLocal() as s:
-        await s.execute(text("DELETE FROM m6_quizzes"))
+        await s.execute(text("DELETE FROM quizzes"))
         await s.commit()
     assert await count(Game) == 0
 

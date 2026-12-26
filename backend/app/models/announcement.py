@@ -17,7 +17,7 @@ MOODLE_STATUSES = ("not_requested", "pending", "posted", "failed")
 
 
 class Announcement(Base):
-    __tablename__ = "m2_announcements"
+    __tablename__ = "announcements"
     __table_args__ = (
         CheckConstraint("moodle_status IN ('not_requested','pending','posted','failed')",
                         name="ck_m2_announcements_moodle_status"),

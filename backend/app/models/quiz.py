@@ -53,7 +53,7 @@ class Quiz(Base):
     draft from (`schemas.quiz.AiScope`), so later AI changes keep to it; null = no limit.
     `ai_undo` is the draft before the last AI change (`quiz/refine.py`); null = nothing to undo.
     `released_at` is set by `quiz_release.release`."""
-    __tablename__ = "m6_quizzes"
+    __tablename__ = "quizzes"
     __table_args__ = (
         CheckConstraint("type IN ('game','graded')", name="ck_m6_quizzes_type"),
         CheckConstraint("status IN ('draft','published','closed')", name="ck_m6_quizzes_status"),
@@ -96,7 +96,7 @@ class QuizQuestion(Base):
     """An MCQ has `options` and `answer` (index of the correct one); a short answer has
     `suggested_answer`. `from_material` questions name their source file and page (FR-603, NFR-27).
     Never sent to students as is (NFR-11): `answer`, `suggested_answer`, `explanation` are hidden."""
-    __tablename__ = "m6_questions"
+    __tablename__ = "quiz_questions"
     __table_args__ = (
         # deferred, so a reorder may pass through duplicates inside its transaction
         UniqueConstraint("quiz_id", "position", name="uq_m6_questions_quiz_position",
@@ -120,7 +120,7 @@ class QuizQuestion(Base):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    quiz_id: Mapped[int] = mapped_column(ForeignKey("m6_quizzes.id", ondelete="CASCADE"), nullable=False)
+    quiz_id: Mapped[int] = mapped_column(ForeignKey("quizzes.id", ondelete="CASCADE"), nullable=False)
     position: Mapped[int] = mapped_column(nullable=False)               # 0-based order in the quiz
     type: Mapped[str] = mapped_column(String(16), nullable=False)
     text: Mapped[str] = mapped_column(Text, nullable=False)
@@ -148,7 +148,7 @@ class QuizAttempt(Base):
     `quiz_timer.settle`. `layout` is the attempt's own order, fixed when it starts:
     `[{"question_id": 5, "options": [2, 0, 1]}, ...]` (`options`: stored option indexes in the order
     shown, null for a short answer). A game's attempt has none of these: the `Game` keeps the time."""
-    __tablename__ = "m6_attempts"
+    __tablename__ = "attempts"
     __table_args__ = (
         UniqueConstraint("quiz_id", "student_id", name="uq_m6_attempts_quiz_student"),
         CheckConstraint("status IN ('in_progress','submitted')", name="ck_m6_attempts_status"),
@@ -158,7 +158,7 @@ class QuizAttempt(Base):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    quiz_id: Mapped[int] = mapped_column(ForeignKey("m6_quizzes.id", ondelete="CASCADE"), nullable=False)
+    quiz_id: Mapped[int] = mapped_column(ForeignKey("quizzes.id", ondelete="CASCADE"), nullable=False)
     student_id: Mapped[int] = mapped_column(ForeignKey("students.id", ondelete="CASCADE"), nullable=False)
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="in_progress")
     started_at: Mapped[datetime] = mapped_column(nullable=False)        # naive MYT
@@ -181,7 +181,7 @@ class QuizAnswer(Base):
     In a game (FR-612) `points_possible` is what the answer earns if it is right, fixed when it arrives
     (the speed bonus depends on that moment). `points` is what it earned: null until it is graded, and that
     never happens before its question is revealed."""
-    __tablename__ = "m6_answers"
+    __tablename__ = "answers"
     __table_args__ = (
         UniqueConstraint("attempt_id", "question_id", name="uq_m6_answers_attempt_question"),
         CheckConstraint("score IS NULL OR score BETWEEN 0 AND 1", name="ck_m6_answers_score"),
@@ -200,8 +200,8 @@ class QuizAnswer(Base):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    attempt_id: Mapped[int] = mapped_column(ForeignKey("m6_attempts.id", ondelete="CASCADE"), nullable=False)
-    question_id: Mapped[int] = mapped_column(ForeignKey("m6_questions.id", ondelete="CASCADE"), nullable=False)
+    attempt_id: Mapped[int] = mapped_column(ForeignKey("attempts.id", ondelete="CASCADE"), nullable=False)
+    question_id: Mapped[int] = mapped_column(ForeignKey("quiz_questions.id", ondelete="CASCADE"), nullable=False)
     option_index: Mapped[Optional[int]] = mapped_column()
     text: Mapped[Optional[str]] = mapped_column(Text)
     correct: Mapped[Optional[bool]] = mapped_column()
@@ -228,7 +228,7 @@ class Game(Base):
     `paused_left_ms` to go), revealed or skipped, and in the end ended. `position` is the current question's
     place in `layout` (-1 in the lobby). `layout` is as in `QuizAttempt`, the same for every player.
     A running question may be past its time: `engine.settle` brings it up to now."""
-    __tablename__ = "m6_games"
+    __tablename__ = "games"
     __table_args__ = (
         UniqueConstraint("quiz_id", name="uq_m6_games_quiz"),
         CheckConstraint("phase IN ('lobby','question','paused','revealed','skipped','ended')",
@@ -245,7 +245,7 @@ class Game(Base):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    quiz_id: Mapped[int] = mapped_column(ForeignKey("m6_quizzes.id", ondelete="CASCADE"), nullable=False)
+    quiz_id: Mapped[int] = mapped_column(ForeignKey("quizzes.id", ondelete="CASCADE"), nullable=False)
     started_by_user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     phase: Mapped[str] = mapped_column(String(16), nullable=False, default="lobby")
     position: Mapped[int] = mapped_column(nullable=False, default=-1)

@@ -2,7 +2,7 @@
 Documented in docs/interfaces.md ("Interaction read interface for Module 7").
 
 Rules:
-- Counts come from `m5_events` (one row per student action). Repeats are folded the way a person
+- Counts come from `events` (one row per student action). Repeats are folded the way a person
   would count them: a poll counts once per student however often they changed their vote, a quick
   question once per student however often they replaced their answer.
 - Anonymous questions (FR-504, FR-713) never appear in a per-student figure: `questions` counts only

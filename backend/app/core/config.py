@@ -190,7 +190,7 @@ class Settings(BaseSettings):
     ANALYTICS_MIN_GAMES: int = 2               # games held in the course (game participation)
     ANALYTICS_MIN_TOPIC_QUESTIONS: int = 3     # graded answers on one topic (topic mastery)
     ANALYTICS_TREND_FLAT_POINTS: float = 2.0   # a score trend under this many points per quiz is "flat"
-    # At-risk rule defaults (FR-708); per-course overrides are in `m7_rule_settings`.
+    # At-risk rule defaults (FR-708); per-course overrides are in `rule_settings`.
     ANALYTICS_RISK_MIN_ATTENDANCE: float = 80.0     # (a) attendance rate below this percent
     ANALYTICS_RISK_CONSECUTIVE_ABSENCES: int = 3    # (b) this many absences in a row
     ANALYTICS_RISK_DECLINING_QUIZZES: int = 3       # (c) this many graded scores in a row, each lower

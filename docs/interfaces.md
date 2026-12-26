@@ -185,7 +185,7 @@ async def emit(event: str, user_ids: Iterable[int], payload: dict) -> None
 ```
 
 Yew Sing's modules raise a notification event here and Module 2 delivers it (push, in-app or
-email). Since S10 it **stores an in-app notification** per recipient (`m2_notifications`, see
+email). Since S10 it **stores an in-app notification** per recipient (`notifications`, see
 "Module 2 notification events" below) and sends urgent and important ones by push and email. It **never raises**, so a
 notification can never fail the request that raised it. `user_ids` are `users.id`, not
 `students.id` or `lecturers.id`. The payload is never logged: it holds names and matric numbers
@@ -296,7 +296,7 @@ Nothing is queued or replayed for closed connections: on (re)connect the client 
 
 - `POST /me/push-tokens {token, platform}` — any signed-in active user (FR-212). `token` must be an
   Expo push token (`ExponentPushToken[...]` / `ExpoPushToken[...]`), `platform` `android` | `ios`,
-  else 422. One row per device (`m2_push_tokens.token` is unique): 201 when new, 200 when it
+  else 422. One row per device (`push_tokens.token` is unique): 201 when new, 200 when it
   already exists (refreshes `last_seen_at`; a token last used by another account moves to the caller).
   Returns `{token, platform, created_at, last_seen_at}`.
 - `DELETE /me/push-tokens/{token}` (URL-encode the brackets) — on logout. 204; someone else's or an
@@ -334,7 +334,7 @@ Nothing is queued or replayed for closed connections: on (re)connect the client 
 - `PUT /me/notification-preferences` — same shape, every key optional (omitted = unchanged), strict
   booleans, unknown keys → 422. `urgent`/`important` set to `false` → **422** (nothing saved). Turning
   `general` on makes general notifications go out on that channel too; off stops them.
-  Stored in `m2_notification_preferences` (one row per user, no row = defaults).
+  Stored in `notification_preferences` (one row per user, no row = defaults).
 - Retention (FR-218): a daily job (`services/notifications/retention.py`, started in `main.py`)
   deletes notifications older than `NOTIFICATION_RETENTION_DAYS` (default 90), read or not.
   `NOTIFICATION_RETENTION_INTERVAL_SECONDS` (default 86400; ≤ 0 turns the job off); a retention of
@@ -351,7 +351,7 @@ Nothing is queued or replayed for closed connections: on (re)connect the client 
   course calendar events from now to `MOODLE_SNAPSHOT_DEADLINE_DAYS` ahead
   (`core_calendar_get_calendar_events`; these three are in the `smartclass` service allowlist in
   `backend/moodle/scripts/configure_moodle.php`; real SPeCTRUM needs the same).
-- Saved all at once in `m2_moodle_snapshot` (one row per user: `announcements`, `deadlines` JSON
+- Saved all at once in `moodle_snapshot` (one row per user: `announcements`, `deadlines` JSON
   lists, `refreshed_at` naive MYT). Any error, Moodle warning, bad shape or timeout
   (`MOODLE_SNAPSHOT_TIMEOUT_SECONDS`, default 8) keeps the previous row. Course syncs never refresh it.
 - Item: `{course_id (Moodle id), course_code, course_name, id, title (plain text), date (ISO with
@@ -405,7 +405,7 @@ course whose shortname is the course code, not stored). 404 when the course has 
   line, 1–200 chars; message 1–1000 chars, line breaks kept; extra fields → 422.
 - Notifies the class's active enrolled students with `announcement.posted` (important), the
   lecturer's title/message in full, link `/announcements/{id}`; audit `ANNOUNCEMENT_SEND`.
-- `post_to_moodle`: queued in `m2_announcements` (`moodle_status` `not_requested | pending | posted |
+- `post_to_moodle`: queued in `announcements` (`moodle_status` `not_requested | pending | posted |
   failed`). One try in the background after commit, then `announcement_moodle_loop` retries after
   `ANNOUNCEMENT_MOODLE_RETRY_BASE_SECONDS` (30) doubling up to `..._RETRY_MAX_SECONDS` (1800), at most
   `ANNOUNCEMENT_MOODLE_MAX_ATTEMPTS` (5) tries, then `failed`. Without `MOODLE_TOKEN` or with
@@ -476,7 +476,7 @@ The apps can also listen on WebSockets directly. Each message is JSON with an `e
 ## Module 5 — Classroom interaction session (S30, Shino)
 
 Keyed to M3's class session (`attendance_session_id`); M5 never opens, extends or closes it and no
-M3 code calls M5. Table `m5_interaction_sessions` (one row per class session: `status` open|closed,
+M3 code calls M5. Table `interaction_sessions` (one row per class session: `status` open|closed,
 `closed_reason` lecturer|class_ended, opened/closed times).
 
 - **Effective state:** open only while the class session is `open` and the lecturer hasn't closed
@@ -506,8 +506,8 @@ M3 code calls M5. Table `m5_interaction_sessions` (one row per class session: `s
 
 ### Live questions (S31, FR-503–FR-506)
 
-Tables `m5_questions` (session, asker `student_id`, text ≤ 500, anonymous, answered_at, pinned,
-hidden, created_at) and `m5_question_votes` (one per question and student). The asker is stored
+Tables `interaction_questions` (session, asker `student_id`, text ≤ 500, anonymous, answered_at, pinned,
+hidden, created_at) and `question_votes` (one per question and student). The asker is stored
 even when anonymous (class totals, FR-713) but never leaves the service for an anonymous question.
 
 - `GET /interaction/{id}/questions` (lecturer or student) → `{attendance_session_id, status,
@@ -525,9 +525,9 @@ even when anonymous (class totals, FR-713) but never leaves the service for an a
 
 ### Live polls (S32, FR-507–FR-509)
 
-Tables `m5_polls` (session, question ≤ 300, multiple, status draft|open|closed, show_results,
-created_by, created/started/closed times), `m5_poll_options` (2–6 per poll, text ≤ 120, position)
-and `m5_poll_votes` (one row per chosen option; a student's vote is replaced as a whole).
+Tables `polls` (session, question ≤ 300, multiple, status draft|open|closed, show_results,
+created_by, created/started/closed times), `poll_options` (2–6 per poll, text ≤ 120, position)
+and `poll_votes` (one row per chosen option; a student's vote is replaced as a whole).
 
 - `GET /interaction/{id}/polls` (lecturer or student) → `{attendance_session_id, status, polls:
   [PollOut]}`, newest first. Students never get drafts. Works after the class too.
@@ -544,14 +544,14 @@ and `m5_poll_votes` (one row per chosen option; a student's vote is replaced as 
   is open (single choice: exactly one; duplicates or another poll's option → 422; draft → 404;
   closed poll → 409).
 - Every write calls `require_open` (409 when the interaction is closed). Votes are logged in
-  `m5_events` (S34); the websocket for live results is S35.
+  `events` (S34); the websocket for live results is S35.
 
 ### Quick questions, reactions and confusion (S33, FR-510–FR-515)
 
-Tables `m5_quick_questions` (session, prompt ≤ 300, max_chars 1–500, status open|closed,
-created_by, created/closed times), `m5_quick_answers` (one per student per quick question, text ≤
-max_chars, replaced while open), `m5_reactions` (session, student, kind, created_at, ended_at),
-`m5_confusion_presses` (session, student, optional topic ≤ 60, created_at, ended_at) and `m5_confusion_spikes`
+Tables `quick_questions` (session, prompt ≤ 300, max_chars 1–500, status open|closed,
+created_by, created/closed times), `quick_answers` (one per student per quick question, text ≤
+max_chars, replaced while open), `reactions` (session, student, kind, created_at, ended_at),
+`confusion_presses` (session, student, optional topic ≤ 60, created_at, ended_at) and `confusion_spikes`
 (session, started_at, last_at, peak_students, class_size). Student ids are stored for M7 (S34) but
 never returned.
 
@@ -579,7 +579,7 @@ never returned.
 - On/off (S38g, migration `c9d0e1f2a3b5`): a row is on while `ended_at` is null (unique per session and
   student). Turning on is never refused (no 429): within `INTERACTION_REACTION_COOLDOWN_SECONDS` (5) /
   `INTERACTION_CONFUSION_COOLDOWN_SECONDS` (120) of the last start it continues that row, so it is one
-  signal and one `m5_events` row; later it is a new one. Everything goes down when the class ends (the
+  signal and one `events` row; later it is a new one. Everything goes down when the class ends (the
   sweep sets `ended_at`), not on a pause. Student `GET /interaction/{id}/my-signals` →
   `{attendance_session_id, reaction, confused, topic}` (own only).
 - Spike (FR-514): after each press, if the distinct students whose press is still on and was made in the last
@@ -592,7 +592,7 @@ never returned.
 
 ### Interaction event log and M7 read interface (S34, FR-513, FR-517, FR-713)
 
-Table `m5_events` (session, `student_id`, `type`, `ref_id`, `anonymous`, `created_at`): one row per
+Table `events` (session, `student_id`, `type`, `ref_id`, `anonymous`, `created_at`): one row per
 student action, written in the same transaction as the action (`app.services.interaction.events.record`).
 Types: `question_asked` (ref = question, `anonymous` copied), `question_upvoted` (ref = question; a
 repeat upvote adds nothing), `poll_voted` (ref = poll; every change of vote), `quick_answered` (ref =
@@ -734,7 +734,7 @@ reactions|confusion` (Questions first); the CSV button (`ix-summary-csv`) stays 
 
 ## Module 6 — Quizzes (S40, Shino)
 
-Tables `m6_quizzes`, `m6_questions`, `m6_attempts`, `m6_answers` (`app/models/quiz.py`). Service
+Tables `quizzes`, `quiz_questions`, `attempts`, `answers` (`app/models/quiz.py`). Service
 `app/services/quiz_store.py`; AI code goes in `app/services/quiz/` (S41).
 
 - **Access:** lecturers assigned to any class of the quiz's course; everyone else and unknown ids → 403.
@@ -803,12 +803,12 @@ By hand: `app/services/quiz_questions.py`; with the AI: `app/services/quiz/refin
   the course); left out, the draft keeps its choice.
 - `POST /ai-undo`: the questions and AI scope as before the last AI change (regenerate or refine), one step. Only
   while `QuizDetailOut.can_undo_ai` is true, else 409: an edit, a new order, an added or deleted question ends it;
-  approving doesn't. Questions the AI didn't touch keep their current approval. Kept in `m6_quizzes.ai_undo`.
+  approving doesn't. Questions the AI didn't touch keep their current approval. Kept in `quizzes.ai_undo`.
 - Prompts may be in any language, and questions are in the language asked for. The words the materials are searched
   with are always English, since the search only knows English.
 - All need a draft without attempts (409), and a question of another quiz is 404. At most
   `QUIZ_MAX_QUESTIONS` (50) per quiz (422).
-- AI changes keep to `m6_quizzes.ai_scope` (`AiScope`: only_material, material_ids, sections), saved with the
+- AI changes keep to `quizzes.ai_scope` (`AiScope`: only_material, material_ids, sections), saved with the
   draft; a refine prompt that says "only the material" (or that questions may go beyond it) changes that for
   the quiz. Quizzes made by hand have none.
 - AI errors as for a draft (422/502/503, nothing saved), plus 409 when the question (regenerate) or any
@@ -873,8 +873,8 @@ and unknown ids); a game is 409; all but the first are 404 before the start. Eve
 - **For code:** read a running attempt through `quiz_timer.settle` (its stored question is as of the last touch);
   `quiz_timer.submit` is the only place an attempt ends, and its callers then call `quiz_grading.on_submit` (S45) in
   the same transaction. Lock order: quiz, then attempt.
-- **Shuffle** (`m6_attempts.layout`, fixed at the start): question order and option order, per student. Options
-  that refer to each other ("All of the above", "Both A and B") keep their order. `m6_answers.option_index` is
+- **Shuffle** (`attempts.layout`, fixed at the start): question order and option order, per student. Options
+  that refer to each other ("All of the above", "Both A and B") keep their order. `answers.option_index` is
   always the question's own option index.
 
 ### Grading and release (S45, FR-615)
@@ -882,7 +882,7 @@ and unknown ids); a game is 409; all but the first are 404 before the start. Eve
 `app/services/quiz_grading.py` (rules, queue, lecturer), `app/services/quiz/grading.py` (the LLM call),
 `app/services/quiz_release.py`. Graded quizzes only.
 
-- `m6_answers`: `score` 0–1 (share of the question's mark), `correct`, `graded_by` auto|ai|lecturer, `graded_at`,
+- `answers`: `score` 0–1 (share of the question's mark), `correct`, `graded_by` auto|ai|lecturer, `graded_at`,
   `reason` and `confidence` (the AI's), `flagged`, `feedback` (the lecturer's). A question without an answer has no
   row and scores 0. A short answer is `correct` from 0.5 (`models.quiz.SHORT_CORRECT_FROM`).
 - Multiple choice is graded in the transaction that submits the attempt. Short answers are **pending** (`score` null in
@@ -898,7 +898,7 @@ and unknown ids); a game is 409; all but the first are 404 before the start. Eve
 - `PUT /lecturer/quizzes/{id}/short-answers/{answer_id}/score {score 0–1, feedback 1–1000}` → `ShortAnswerOut`. Works
   on a pending answer too, clears the flag, and the AI never grades it again. 404 for anything but a submitted short
   answer of the quiz. Audited `QUIZ_SCORE_CHANGE` (target `m6_answer`) with the old and new score.
-- **Release:** `m6_quizzes.released_at`. `quiz_release.release(db, quiz, now)` (quiz locked) is the only way: it sets it
+- **Release:** `quizzes.released_at`. `quiz_release.release(db, quiz, now)` (quiz locked) is the only way: it sets it
   once and, after the commit, sends `quiz.graded` to the active enrolled students who took the quiz. A loop
   (`QUIZ_RELEASE_SECONDS`) calls it for `release: on_close` quizzes once they are closed (by hand or by `closes_at`) and
   nothing is pending. Unpublishing clears it. Releasing by hand and what students see: below.
@@ -1061,7 +1061,7 @@ caller checks NFR-04 first (a student only ever gets their own id). `student_id`
 ### Live games (S48, FR-610–FR-612)
 
 `app/services/game/` (`engine.py` rules and timers, `state.py` what each viewer sees, `live.py` websocket, `play.py`
-access and actions). Table `m6_games`, one game per quiz: it is played once. Lecturers of the quiz's course run it, students
+access and actions). Table `games`, one game per quiz: it is played once. Lecturers of the quiz's course run it, students
 enrolled in the course play (403 for everyone else, unknown ids and, for students, drafts); a graded quiz is 409; 404 before
 the start. Every request answers with the caller's own state.
 
@@ -1104,7 +1104,7 @@ the start. Every request answers with the caller's own state.
   - lecturer: `+ player_count, answered_count`. Student: `+ joined, points` (total so far), `answer {option_index,
     answer_text, pending, correct, points}` (the last three null until revealed).
 - **Points** (FR-612): `QUIZ_GAME_BASE_POINTS` (100) for a right answer, plus `QUIZ_GAME_SPEED_POINTS` (100) × the share of
-  the question's time left when the server got it, rounded down, when `speed_bonus` is on. `m6_answers.points_possible` is
+  the question's time left when the server got it, rounded down, when `speed_bonus` is on. `answers.points_possible` is
   fixed then; `points` is set at the reveal (0 when wrong). A total is the sum of `points` (S49).
 - **Short answers** are graded by the AI once revealed (S45's queue; `grade_after` marks them) and earn their points then:
   `pending` until that. Right from 0.5, as in a graded quiz. Viewers get the new state when they are graded.
@@ -1121,9 +1121,9 @@ the start. Every request answers with the caller's own state.
 - **Game:** `GET /lecturer/quizzes/{id}/game/leaderboard` · `GET /student/me/quizzes/{id}/game/leaderboard`, both
   `?number=N` (optional) → `{game_id, quiz_id, phase, number, question_count, final, player_count, top, mine}`. The board
   after question `number` (default: the last one that is over, revealed or skipped; null in the lobby); a later one is 422.
-  A question still running when the game ended was never over (`m6_games.ended_in` keeps the phase it ended in).
+  A question still running when the game ended was never over (`games.ended_in` keeps the phase it ended in).
   404 before the start. A question whose time ran out is revealed first. Everyone who joined is ranked by the sum of
-  `m6_answers.points` of questions 1..N; entries `{rank, name, points, gained (on question N), me}`. `top` = the
+  `answers.points` of questions 1..N; entries `{rank, name, points, gained (on question N), me}`. `top` = the
   first five; `mine` = the student's own entry (null for a lecturer or a student who didn't join). `final` once ended.
   Clients fetch it when the state's phase becomes revealed, skipped or ended (it isn't pushed).
 - **Ranks:** most points first, equal points share a rank (1, 2, 2, 4), ties listed by student id.
@@ -1225,7 +1225,7 @@ quiz results included). Optional `?from=&to=` (inclusive dates; 422 if from > to
 
 ### At-risk thresholds per course (S63, FR-708, FR-709, FR-715)
 
-Table `m7_rule_settings` (one row per course, migration `f8a9b0c1d2e4`): nullable thresholds `min_attendance,
+Table `rule_settings` (one row per course, migration `f8a9b0c1d2e4`): nullable thresholds `min_attendance,
 consecutive_absences, declining_quizzes, participation_drop, recent_sessions` (NULL = the `ANALYTICS_RISK_*`
 default) and `attendance_rate_on, consecutive_absences_on, declining_scores_on, participation_drop_on` (default
 true), `updated_by`, `updated_at`. No row = all defaults, every rule on. In code:
@@ -1247,14 +1247,14 @@ frozenset); `rules.evaluate` never runs a rule that is off. S64 evaluation shoul
 `app/services/analytics/alerts.py`; migration `a9b0c1d2e3f5`. No M3/M6 code calls it: the background job `run_due()`
 (started in `main.py`, every `ANALYTICS_EVAL_SECONDS`, default 60, ≤ 0 = off) observes their state through a
 per-course *trigger key*: closed `attendance_sessions` (count + latest `closed_at`), scored graded-quiz answers
-(count + latest `m6_answers.graded_at`) and `m7_rule_settings.updated_at`. A course is evaluated when its key changed
+(count + latest `answers.graded_at`) and `rule_settings.updated_at`. A course is evaluated when its key changed
 since the last evaluation (a session finalised or re-closed, a quiz graded or re-graded, thresholds changed) or its
-last evaluation is `ANALYTICS_EVAL_DAILY_HOURS` (24) old. `m7_eval_state(course_id, trigger_key, evaluated_at)`
+last evaluation is `ANALYTICS_EVAL_DAILY_HOURS` (24) old. `eval_state(course_id, trigger_key, evaluated_at)`
 keeps what was seen.
 
 `evaluate_course(db, course_id, now=None) -> Evaluation(course_id, raised, kept, cleared)` (alert ids; doesn't
 commit; one evaluation per course at a time, advisory lock) runs `rules.evaluate` with `rule_settings.for_course` on
-`indicators.course_indicators` and keeps table `m7_alerts`: `id, course_id, student_id (students.id), rule
+`indicators.course_indicators` and keeps table `alerts`: `id, course_id, student_id (students.id), rule
 (attendance_rate | consecutive_absences | declining_scores | participation_drop), state (active | cleared), value,
 threshold, detail` (the latest evidence, as `RuleHit`), `raised_at, last_seen_at, cleared_at` (naive MYT). At most one
 active alert per (course, student, rule). A rule that starts to hold → new active alert and, after commit,
@@ -1267,7 +1267,7 @@ later is a new alert and a new notification. S65 adds the lecturer's follow-up o
 ### At-risk list and follow-up (S65, FR-712, FR-715)
 
 `app/routers/analytics.py` over `app/services/analytics/alert_followup.py`; migration `b0c1d2e3f4a6` adds to
-`m7_alerts`: `follow_up` (null | acknowledged | followed_up | dismissed), `follow_up_note`, `follow_up_by` (users.id),
+`alerts`: `follow_up` (null | acknowledged | followed_up | dismissed), `follow_up_note`, `follow_up_by` (users.id),
 `follow_up_at` (naive MYT). Latest follow-up only; every change is in the audit log.
 
 - `GET /lecturer/classes/{occurrence_id}/analytics/alerts?state=active|cleared|all&include_dismissed=false`

@@ -1,6 +1,6 @@
 """The interaction event log (FR-517) and the M7 read interface (FR-702, FR-713, FR-513).
 
-Every student action through the M5 API leaves one `m5_events` row (type, student, session, time);
+Every student action through the M5 API leaves one `events` row (type, student, session, time);
 `app.services.interaction_read` turns them into per-student counts (anonymous questions never
 counted for the individual) and per-session class totals (anonymous questions counted without
 identity). Nothing is graded. The actions go through the real API on the SH101 class (class_helpers).
@@ -243,6 +243,18 @@ async def test_backfill_migration_matches_live_logging(test_class, clock):
         await db.execute(delete(InteractionEvent))
         src = (Path(__file__).resolve().parents[1] / "alembic" / "versions" / "b8c9d0e1f2a4_m5_events.py").read_text()
         sql = src.split('op.execute("""', 1)[1].split('""")', 1)[0]
+        for old_name, new_name in (
+            ("m5_events", "events"),
+            ("m5_questions", "interaction_questions"),
+            ("m5_question_votes", "question_votes"),
+            ("m5_poll_votes", "poll_votes"),
+            ("m5_polls", "polls"),
+            ("m5_quick_answers", "quick_answers"),
+            ("m5_quick_questions", "quick_questions"),
+            ("m5_reactions", "reactions"),
+            ("m5_confusion_presses", "confusion_presses"),
+        ):
+            sql = sql.replace(old_name, new_name)
         await db.execute(text(sql))
         await db.commit()
     async with AsyncSessionLocal() as db:
