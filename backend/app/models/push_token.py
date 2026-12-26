@@ -13,7 +13,7 @@ PLATFORMS = ("android", "ios")
 
 
 class PushToken(Base):
-    __tablename__ = "m2_push_tokens"
+    __tablename__ = "push_tokens"
     __table_args__ = (
         CheckConstraint("platform IN ('android','ios')", name="ck_m2_push_tokens_platform"),
         Index("ix_m2_push_tokens_user", "user_id"),

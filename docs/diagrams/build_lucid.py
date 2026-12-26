@@ -310,13 +310,13 @@ ERD_COLUMNS = [
     ["kb_materials", "kb_chunks"],
     ["ai_chat_sessions", "ai_chat_messages"],
     # Shino's modules
-    ["m2_notifications", "m2_push_tokens", "m2_notification_preferences", "m2_moodle_snapshot", "m2_announcements"],
-    ["m5_interaction_sessions", "m5_events", "m5_questions", "m5_question_votes"],
-    ["m5_polls", "m5_poll_options", "m5_poll_votes", "m5_quick_questions", "m5_quick_answers"],
-    ["m5_reactions", "m5_confusion_presses", "m5_confusion_spikes"],
-    ["m6_quizzes", "m6_questions"],
-    ["m6_attempts", "m6_answers", "m6_games"],
-    ["m7_rule_settings", "m7_alerts", "m7_eval_state"],
+    ["notifications", "push_tokens", "notification_preferences", "moodle_snapshot", "announcements"],
+    ["interaction_sessions", "events", "interaction_questions", "question_votes"],
+    ["polls", "poll_options", "poll_votes", "quick_questions", "quick_answers"],
+    ["reactions", "confusion_presses", "confusion_spikes"],
+    ["quizzes", "quiz_questions"],
+    ["attempts", "answers", "games"],
+    ["rule_settings", "alerts", "eval_state"],
 ]
 
 

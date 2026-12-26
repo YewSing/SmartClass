@@ -8,7 +8,7 @@ own commit. With the user's own transient token (never stored or logged, NFR-05)
 - deadlines: course events from now to `MOODLE_SNAPSHOT_DEADLINE_DAYS` ahead, which include
   assignment due dates (`core_calendar_get_calendar_events`).
 
-The result replaces the user's row in `m2_moodle_snapshot` all at once. Any Moodle failure,
+The result replaces the user's row in `moodle_snapshot` all at once. Any Moodle failure,
 warning, timeout or DB error keeps the previous snapshot and never fails the login. Manual and
 scheduled course syncs never call this. Read side: `get_snapshot` (dashboard).
 

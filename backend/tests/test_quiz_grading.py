@@ -271,7 +271,7 @@ async def test_a_game_is_not_graded_here(test_class, grader):
 
 async def retext(answer_text, new):
     async with AsyncSessionLocal() as s:
-        await s.execute(text("UPDATE m6_answers SET text = :new WHERE text = :old"), {"new": new, "old": answer_text})
+        await s.execute(text("UPDATE answers SET text = :new WHERE text = :old"), {"new": new, "old": answer_text})
         await s.commit()
 
 
