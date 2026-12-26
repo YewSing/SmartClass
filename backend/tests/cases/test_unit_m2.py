@@ -7,7 +7,10 @@ from pydantic import ValidationError
 
 from app.core.config import settings
 from app.schemas.announcement import AnnouncementIn
+from app.schemas.class_ import WeeklyScheduleRequest
 from app.schemas.notification import NotificationPrefsIn
+from app.schemas.session import ExtendRequest
+from app.services import session_schedule
 from app.services.dashboard import lecturer_extras, moodle_course, moodle_snapshot, reads
 from app.services.notifications import feed, live, mailer, push, registry, reminders, retention
 
@@ -210,3 +213,24 @@ async def test_utc_02_19_old_notifications_are_deleted(monkeypatch):
     assert await retention.purge() == 1
     cutoff = datetime(2026, 12, 21, 12, 0) - timedelta(days=90)
     assert list(statements[0].compile().params.values()) == [cutoff]
+
+
+# ── Class session lifecycle (FR-219 to FR-221) ──────────────────────────────
+
+def test_utc_02_20_weekly_slot_gives_the_class_times_on_its_day():
+    occ = _class(1, "Mon", "09:00", "11:00")
+    assert session_schedule.scheduled_times(occ, MONDAY) == (
+        datetime(2026, 12, 21, 9, 0), datetime(2026, 12, 21, 11, 0))
+    assert session_schedule.scheduled_times(occ, MONDAY + timedelta(days=1)) is None
+
+
+def test_utc_02_21_end_time_must_be_after_start_time():
+    with pytest.raises(ValidationError):
+        WeeklyScheduleRequest(day_of_week="Mon", start_time="11:00", end_time="10:00")
+
+
+def test_utc_02_22_extension_must_be_1_to_240_minutes():
+    assert ExtendRequest(minutes=15).minutes == 15
+    for minutes in (0, 241):
+        with pytest.raises(ValidationError):
+            ExtendRequest(minutes=minutes)

@@ -26,6 +26,8 @@ from tests.test_quiz_publish import clock as quiz_clock  # noqa: F401 (fixture)
 from tests.test_quiz_results import release, take
 from tests.test_reminders import NOW as REMINDER_TIME
 from tests.test_reminders import _quiz as quiz_closing_in
+from tests.test_session_schedule import (at, fixed_clock, records_for, rows_for,  # noqa: F401 (fixed_clock: fixture)
+                                         run_tick, schedule_url)
 
 pytestmark = pytest.mark.db
 
@@ -316,3 +318,51 @@ async def test_itc_02_24_attendance_and_face_enrolment_events_notify_the_right_u
     assert [n.user_id for n in await notifications("attendance.recorded")] == [c.student_user_ids[0]]
     assert [n.user_id for n in await notifications("attendance.flagged")] == [c.lecturer_user_id]
     assert [n.user_id for n in await notifications("face_enrolment.result")] == [c.student_user_ids[2]]
+
+
+# ── Class session lifecycle (FR-219 to FR-221) ──────────────────────────────
+# The `classroom` class is Mondays 08:00 to 10:00 with 3 students.
+
+async def open_scheduled(classroom, db_session):
+    await run_tick(at(7, 45))
+    [row] = await rows_for(db_session, classroom["occurrence_id"])
+    return row
+
+
+async def test_itc_02_25_session_opens_15_minutes_before_class(lecturer_client, classroom, db_session):
+    await run_tick(at(7, 44))
+    assert await rows_for(db_session, classroom["occurrence_id"]) == []
+    row = await open_scheduled(classroom, db_session)
+    assert (row.status, row.starts_at, row.ends_at) == ("open", at(8, 0), at(10, 0))
+
+
+async def test_itc_02_26_session_closes_at_the_scheduled_end(lecturer_client, classroom, db_session):
+    row = await open_scheduled(classroom, db_session)
+    await record(row.id, classroom["student_ids"][0], "present")
+    await run_tick(at(10, 0))
+    [row] = await rows_for(db_session, classroom["occurrence_id"])
+    assert row.status == "closed"
+    assert sorted(r.status for r in await records_for(db_session, row.id)) == ["absent", "absent", "present"]
+
+
+async def test_itc_02_27_lecturer_sets_the_weekly_schedule(lecturer_client, classroom, db_session):
+    body = {"day_of_week": "Wed", "start_time": "14:00", "end_time": "16:00", "room": "DK3"}
+    assert (await lecturer_client.put(schedule_url(classroom["occurrence_id"]), json=body)).status_code == 200
+    classes = (await lecturer_client.get("/classes?full=true")).json()
+    occ = next(o for o in classes if o["id"] == classroom["occurrence_id"])
+    assert {k: occ[k] for k in body} == body
+
+
+async def test_itc_02_28_lecturer_starts_a_class_now(lecturer_client, classroom, fixed_clock):
+    fixed_clock(at(6, 0))
+    reply = await lecturer_client.post("/lecturer/sessions", json={"occurrence_id": classroom["occurrence_id"]})
+    assert reply.status_code == 201
+    assert (reply.json()["status"], datetime.fromisoformat(reply.json()["starts_at"])) == ("open", at(6, 0))
+
+
+async def test_itc_02_29_lecturer_ends_a_class_early(lecturer_client, classroom, db_session, fixed_clock):
+    row = await open_scheduled(classroom, db_session)
+    fixed_clock(at(8, 40))
+    reply = await lecturer_client.put(f"/lecturer/sessions/{row.id}/close")
+    assert reply.status_code == 200
+    assert (reply.json()["status"], reply.json()["absent"]) == ("closed", 3)
