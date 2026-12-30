@@ -659,3 +659,12 @@ Interface: none. No schema change.
 - TEST-CHANGE: test_fr_counts_match_the_report - replaced by test_fr_counts_match_the_chart: Yew Sing keeps the AP2 deck as presented (62 of 71) while the report follows the new FR numbers, so the deck is now checked against its own chart. test_docs_report.py still checks the report's counts.
 Tests: 2251 backend tests pass (db and face included; the 12 `test_replay_*` used a stand-in embedder), ruff clean.
 Next: Yew Sing runs the Pi measurement and the live test; T110/T111 after the mock-up is approved.
+
+### T110 + T111 — learning help from quizzes in both apps (FR-821 to FR-824) — 2026-12-30
+Changed: student Assistant shows a "From your quizzes" card when the course has weak topics; it opens the new `QuizHelp.jsx` (sections to read again, related videos, missed questions with "Why was I wrong?"). Source chips, the general-knowledge tag and related videos moved from `Assistant.jsx` to `components/AssistantParts.jsx`. Lecturer `BeforeClass.jsx` has a "Most missed in quizzes" card, loaded apart from the AI summary, so it still shows when the AI is down.
+Fixed: `MaterialSection` had no `open_page`, so the apps couldn't tell which page to open; it now extends `Citation`.
+Interface: weak-topics gains `questions: [{quiz_id, quiz_title, question_id, question_text}]` per topic; sections in weak-topics and most-missed gain `open_page`. No schema change.
+Decisions: UI approved by Yew Sing from a mock-up. The button on Shino's `QuizResult.jsx` is not built; asked in `docs/requests-for-shino.md`.
+Tests: backend suite passes; Playwright `most-missed.spec.js` and `assistant.spec.js` pass. The student flow was checked in a browser with the seeded data. NOT RUN: Maestro `quiz-feedback.yaml` (no emulator in this session), so T110 stays `[~]`.
+- TEST-CHANGE: test_test_counts_match_the_report - the deck's 16 flows and 11 specs are now fixed numbers, because the report counts the new flow and spec and the deck stays as presented. The backend total is still compared.
+Next: run `bash scripts/e2e-mobile.sh student quiz-feedback` and the live test; then T109 and T110 are done and the report's FR-821 to FR-824 can say Done.

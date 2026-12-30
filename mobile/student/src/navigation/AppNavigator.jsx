@@ -30,6 +30,7 @@ import Profile from '../screens/Profile'
 import Insights from '../screens/Insights'
 import Assistant from '../screens/Assistant'
 import AssistantPdf from '../screens/AssistantPdf'
+import QuizHelp from '../screens/QuizHelp'
 import Flashcards from '../screens/Flashcards'
 import Practice from '../screens/Practice'
 import FaceEnrolment from '../screens/FaceEnrolment'
@@ -98,6 +99,7 @@ function AssistantStack() {
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="AssistantScreen" component={Assistant} />
       <Stack.Screen name="AssistantPdf"    component={AssistantPdf} />
+      <Stack.Screen name="QuizHelp"        component={QuizHelp} />
       <Stack.Screen name="Flashcards"      component={Flashcards} />
       <Stack.Screen name="Practice"        component={Practice} />
     </Stack.Navigator>

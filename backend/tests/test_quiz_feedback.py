@@ -113,6 +113,8 @@ def test_missed_questions_are_newest_first_and_once_each():
             ans(quiz=3, question=1, text="Old?", correct=False)]
     [weak] = find_weak_topics(rows)
     assert weak.missed_questions == ["Old?", "New?"]
+    assert [(q["quiz_id"], q["question_id"], q["question_text"]) for q in weak.questions] == \
+        [(3, 1, "Old?"), (2, 1, "New?")]        # the ids of the newest try, for "Why was I wrong?"
 
 
 # ── FR-822: sections per weak topic ──────────────────────────────────────────

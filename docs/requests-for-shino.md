@@ -203,3 +203,18 @@ The docs, code comments, `.claude/plans/`, your AP2 report and your AP2 slides (
 FYI, no request. Attendance reports can now also be saved as PDF (FR-313). The class report is only reachable from your `components/AnalyticsExportSheet.jsx`, so its "Export Attendance" part has one more button, "Export PDF", under "Export CSV" (`testID="analytics-attendance-pdf"`). It calls the context's new `exportPdf`. Your Analytics part and `saveXlsx.js` are unchanged.
 
 **Status / reply:** open (for information)
+
+## Request — "Why was I wrong?" on your QuizResult screen (M6) — opened 2026-12-30
+
+**Why:** a student looking at a released result is where they'd most want to know why an answer was wrong (FR-823).
+The button already works on the Assistant's own "From your quizzes" screen (T110), but only for weak topics.
+
+**Asked:** OK to add one button to `mobile/student/src/screens/QuizResult.jsx`, under a wrong question once its answers
+are released? It calls `explainQuizAnswer(courseId, quizId, questionId)` in `services/api.js` and shows the explanation
+with its sources in the same card. Nothing else on the screen changes. The result response has the course code but may
+not have the course id, which the button needs: is adding `course_id` to it fine with you?
+
+**What Yew Sing's side provides:** `POST /student/assistant/courses/{course_id}/quizzes/{quiz_id}/questions/{question_id}/explain`
+(docs/interfaces.md): only the student's own released wrong answers, and refused (423) during a graded quiz.
+
+**Status / reply:** open

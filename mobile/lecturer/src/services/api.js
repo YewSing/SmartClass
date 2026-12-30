@@ -563,6 +563,10 @@ export const sendLecturerMessage = async (sessionId, content) =>
   apiCall('POST', `/lecturer/assistant/sessions/${sessionId}/messages`, { content })
 
 // "Before next class" summary (FR-816)
+// The topics and questions the class most often gets wrong (FR-824): counts only, no names
+export const getMostMissed = async (courseId) =>
+  apiCall('GET', `/lecturer/assistant/courses/${courseId}/most-missed`)
+
 export const getBeforeClass = async (courseId) =>
   apiCall('GET', `/lecturer/assistant/before-class/${courseId}`)
 

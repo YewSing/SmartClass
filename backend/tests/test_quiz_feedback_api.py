@@ -72,14 +72,17 @@ async def class_took_a_quiz(c, parts=(True, True)) -> dict:
 
 async def test_weak_topics_with_sections(test_class, fake_search):
     c = test_class
-    await class_took_a_quiz(c)
+    quiz = await class_took_a_quiz(c)
     body = await as_student(c, "GET", WEAK.format(course=c.course_id))
     [topic] = body["topics"]
     assert topic["topic"] == "Topicword"
     assert (topic["missed"], topic["answered"], topic["correct_rate"]) == (2, 3, 0.333)
     assert topic["missed_questions"] == ["Question 1?", "Question 0?"]
+    ids = await quiz_ids(quiz["id"])
+    assert [(q["quiz_id"], q["question_id"]) for q in topic["questions"]] == [(quiz["id"], ids[1]), (quiz["id"], ids[0])]
     [section] = topic["sections"]
     assert section["material_id"] == 99 and section["file_url"].endswith("/materials/99/file")
+    assert (section["location_type"], section["open_page"]) == ("page", 2)      # where the apps open the file
     assert fake_search[0].startswith("Topicword")
 
 
@@ -163,7 +166,7 @@ async def test_lecturer_sees_most_missed_topics_and_questions(test_class):
     body = await call(c, "GET", MISSED.format(course=c.course_id), 200)
     [topic] = body["topics"]
     assert (topic["topic"], topic["students_missed"], topic["students_answered"]) == ("Topicword", 2, 2)
-    assert topic["sections"][0]["material_id"] == 99
+    assert (topic["sections"][0]["material_id"], topic["sections"][0]["open_page"]) == (99, 2)
     [question] = body["questions"]                                # only question 2 was missed by two students
     assert (question["quiz_id"], question["question_number"], question["wrong"], question["answered"]) == \
         (quiz["id"], 2, 2, 2)

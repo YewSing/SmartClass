@@ -5,44 +5,30 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   View, Text, TextInput, TouchableOpacity, FlatList, ScrollView, StyleSheet, ActivityIndicator,
-  KeyboardAvoidingView, Keyboard, Modal, Image, Linking, useWindowDimensions,
+  KeyboardAvoidingView, Keyboard, Modal, useWindowDimensions,
 } from 'react-native'
 import { useFocusEffect } from '@react-navigation/native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import MarkdownText from '../components/MarkdownText'
+import { CitationChips, GeneralTag, RelatedVideos } from '../components/AssistantParts'
 import {
   Sheet, ModalTitle, BtnOutline, BtnDanger, BtnPrimary, BtnRow, SheetOption, modalStyles,
 } from '../components/Modals'
 import { useStudent } from '../context/StudentContext'
 import {
   getAssistantCourses, getChatSessions, getChatMessages, createChatSession, sendChatMessage,
-  runChatTool, getRelatedVideos, renameChatSession, deleteChatSession,
+  runChatTool, getRelatedVideos, renameChatSession, deleteChatSession, getWeakTopics,
 } from '../services/api'
 import {
-  TOOLS, toolFor, inputPlaceholder, scoreLabel, canFindVideos, videoTopic, youtubeSearchUrl,
-  courseLabel, timeAgo, isNearBottom,
+  TOOLS, toolFor, inputPlaceholder, scoreLabel, canFindVideos, videoTopic,
+  courseLabel, timeAgo, isNearBottom, weakTopicsLabel,
 } from '../services/assistantView'
 import { bubbleTextWidth } from '../services/bubbleWidth'
-import { openAtLabel, openCitation as openCitationFile } from '../services/openSource'
+import { openCitation as openCitationFile } from '../services/openSource'
 import { C } from '../theme'
 
 // ── messages ────────────────────────────────────────────────────────────────
-
-function CitationChips({ citations, onOpen }) {
-  if (!citations?.length) return null
-  return (
-    <View style={styles.chips}>
-      {citations.map(c => (
-        <TouchableOpacity key={c.n} style={styles.chip} onPress={() => onOpen(c)}>
-          <Text style={styles.chipNum}>[{c.n}]</Text>
-          <Text style={styles.chipText} numberOfLines={1}>{c.title} · {openAtLabel(c)}</Text>
-          <Ionicons name="open-outline" size={13} color={C.primary} />
-        </TouchableOpacity>
-      ))}
-    </View>
-  )
-}
 
 function UserMessage({ msg }) {
   const { width: windowWidth } = useWindowDimensions()
@@ -62,62 +48,6 @@ function UserMessage({ msg }) {
       >
         {tool ? msg.content.replace(/^[^:]+:\s*/, '') : msg.content}
       </Text>
-    </View>
-  )
-}
-
-function GeneralTag() {
-  return (
-    <View style={styles.generalTag}>
-      <Ionicons name="globe-outline" size={12} color={C.orangeDk} />
-      <Text style={styles.generalText}>General knowledge · not from your course materials</Text>
-    </View>
-  )
-}
-
-function RelatedVideos({ state, onFind }) {
-  if (!state) {
-    return (
-      <TouchableOpacity style={styles.findVideos} onPress={onFind} testID="find-videos">
-        <Ionicons name="logo-youtube" size={15} color={C.red} />
-        <Text style={styles.findVideosText}>Find related videos</Text>
-      </TouchableOpacity>
-    )
-  }
-  if (state.loading) {
-    return (
-      <View style={styles.findVideos}>
-        <ActivityIndicator size="small" color={C.red} />
-        <Text style={styles.findVideosText}>Finding videos…</Text>
-      </View>
-    )
-  }
-  const { videos = [], keywords = [] } = state.data ?? {}
-  return (
-    <View style={styles.videos} testID="related-videos">
-      {videos.map(v => (
-        <TouchableOpacity key={v.video_id} style={styles.video} onPress={() => Linking.openURL(v.url)}>
-          {v.thumbnail_url
-            ? <Image source={{ uri: v.thumbnail_url }} style={styles.thumb} />
-            : <View style={[styles.thumb, styles.thumbEmpty]}><Ionicons name="play" size={16} color={C.red} /></View>}
-          <View style={styles.flex}>
-            <Text style={styles.videoTitle} numberOfLines={2}>{v.title}</Text>
-            {v.channel ? <Text style={styles.videoChannel} numberOfLines={1}>{v.channel}</Text> : null}
-          </View>
-        </TouchableOpacity>
-      ))}
-      {keywords.length ? (
-        <>
-          <Text style={styles.keywordsLabel}>{videos.length ? 'Search YouTube for more:' : 'Search YouTube for:'}</Text>
-          <View style={styles.keywords}>
-            {keywords.map(k => (
-              <TouchableOpacity key={k} style={styles.keyword} onPress={() => Linking.openURL(youtubeSearchUrl(k))}>
-                <Text style={styles.keywordText}>{k}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </>
-      ) : null}
     </View>
   )
 }
@@ -281,6 +211,7 @@ export default function Assistant({ navigation }) {
   const [chatSheet, setChatSheet] = useState(null)   // { mode: 'options' | 'rename' | 'delete', session }
   const [newTitle, setNewTitle] = useState('')
   const [atBottom, setAtBottom] = useState(true)     // false shows the jump-to-latest button
+  const [weakTopics, setWeakTopics] = useState([])
   const listRef = useRef(null)
   const nearBottomRef = useRef(true)
   const inputRef = useRef(null)
@@ -296,6 +227,15 @@ export default function Assistant({ navigation }) {
       })
       .catch(e => { setCourses([]); showToast(e.message, 'error') })
   }, [showToast])
+
+  // Topics to go over from the student's released quizzes (FR-821). An extra: no message if it can't load.
+  useFocusEffect(useCallback(() => {
+    if (!courseId) return undefined
+    let current = true
+    setWeakTopics([])
+    getWeakTopics(courseId).then(list => { if (current) setWeakTopics(list) }).catch(() => {})
+    return () => { current = false }
+  }, [courseId]))
 
   // Coming back from flashcards/practice: reload the chat, so a new practice score shows
   useFocusEffect(useCallback(() => {
@@ -482,6 +422,21 @@ export default function Assistant({ navigation }) {
                 ? `Ask anything about ${course.code}. Answers come from ${course.indexed_materials} materials on SPeCTRUM.`
                 : 'No materials yet for this course, so answers are general knowledge only.'}
             </Text>
+            {weakTopics.length ? (
+              <TouchableOpacity
+                style={styles.quizHelp}
+                onPress={() => navigation.navigate('QuizHelp', { courseId, courseCode: course?.code })}
+                accessibilityRole="button"
+                testID="assistant-quiz-help"
+              >
+                <View style={styles.quizHelpIcon}><Ionicons name="school-outline" size={20} color={C.primary} /></View>
+                <View style={styles.flex}>
+                  <Text style={styles.quizHelpTitle}>From your quizzes</Text>
+                  <Text style={styles.quizHelpSub}>{weakTopicsLabel(weakTopics.length)}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={C.textSub} />
+              </TouchableOpacity>
+            ) : null}
           </View>
         ) : loadingChat ? (
           <ActivityIndicator style={{ marginTop: 60 }} color={C.primary} />
@@ -661,6 +616,15 @@ const styles = StyleSheet.create({
   },
   bigCourseText: { fontSize: 15, fontWeight: '600', color: C.text, flexShrink: 1 },
   hint: { fontSize: 13, color: C.textSub, textAlign: 'center', lineHeight: 19 },
+  quizHelp: {
+    flexDirection: 'row', alignItems: 'center', gap: 12, alignSelf: 'stretch', minHeight: 60, padding: 12,
+    borderRadius: 12, backgroundColor: C.card, borderWidth: 1, borderColor: C.border,
+  },
+  quizHelpIcon: {
+    width: 36, height: 36, borderRadius: 18, backgroundColor: C.blueLt, alignItems: 'center', justifyContent: 'center',
+  },
+  quizHelpTitle: { fontSize: 14, fontWeight: '600', color: C.text },
+  quizHelpSub: { fontSize: 12, color: C.textSub, marginTop: 2 },
   list: { padding: 12, paddingBottom: 20, flexGrow: 1 },
   listWhileSending: { paddingBottom: 64 },
   bubble: { maxWidth: '88%', borderRadius: 14, padding: 12, marginBottom: 10 },
@@ -674,23 +638,11 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start', width: '88%', backgroundColor: C.card, borderBottomLeftRadius: 4,
     borderWidth: 1, borderColor: C.border,
   },
-  generalTag: {
-    flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start',
-    backgroundColor: C.orangeLt, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3, marginBottom: 8,
-  },
-  generalText: { fontSize: 11, fontWeight: '600', color: C.orangeDk },
   kindTag: {
     flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start',
     backgroundColor: C.blueLt, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3, marginBottom: 6,
   },
   kindTagText: { fontSize: 11, fontWeight: '600', color: C.primary },
-  chips: { marginTop: 10, gap: 6 },
-  chip: {
-    flexDirection: 'row', alignItems: 'center', gap: 6,
-    backgroundColor: C.blueLt, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 6,
-  },
-  chipNum: { fontSize: 12, fontWeight: '700', color: C.primary },
-  chipText: { flex: 1, fontSize: 12, color: C.blueDk },
   toolHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   toolTitle: { fontSize: 15, fontWeight: '700', color: C.text },
   toolTopic: { fontSize: 13, color: C.textSub, marginTop: 2 },
@@ -700,22 +652,6 @@ const styles = StyleSheet.create({
     paddingVertical: 9, alignItems: 'center',
   },
   toolBtnText: { fontSize: 14, fontWeight: '600', color: C.primary },
-  findVideos: {
-    flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start',
-    marginTop: 10, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 16,
-    borderWidth: 1, borderColor: C.border,
-  },
-  findVideosText: { fontSize: 12, fontWeight: '600', color: C.textSub },
-  videos: { marginTop: 10, gap: 8 },
-  video: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  thumb: { width: 96, height: 54, borderRadius: 6, backgroundColor: C.gray100 },
-  thumbEmpty: { alignItems: 'center', justifyContent: 'center' },
-  videoTitle: { fontSize: 13, fontWeight: '600', color: C.text },
-  videoChannel: { fontSize: 11, color: C.textSub, marginTop: 2 },
-  keywordsLabel: { fontSize: 12, color: C.textSub },
-  keywords: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  keyword: { borderRadius: 12, backgroundColor: C.gray100, paddingHorizontal: 9, paddingVertical: 4 },
-  keywordText: { fontSize: 12, color: C.text },
   thinking: {
     position: 'absolute', bottom: 12, alignSelf: 'center',
     flexDirection: 'row', alignItems: 'center', gap: 8,

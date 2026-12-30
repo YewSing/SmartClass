@@ -86,6 +86,7 @@ class WeakTopic:
     answered: int               # questions graded on this topic (not pending)
     correct_rate: float         # weighted: a game answer counts GAME_WEIGHT
     missed_questions: list[str] = field(default_factory=list)
+    questions: list[dict] = field(default_factory=list)     # the same questions with their ids, for FR-823
     sections: list[dict] = field(default_factory=list)
 
 
@@ -106,9 +107,15 @@ def find_weak_topics(answers: list[StudentQuizAnswer]) -> list[WeakTopic]:
         rate = (total - lost) / total
         if lost >= MIN_MISSED_WEIGHT and rate < WEAK_BELOW:
             missed = [a for a in rows if _missed(a)]
-            texts = list(dict.fromkeys(a.question_text for a in reversed(missed)))     # newest first, once each
-            weak.append(WeakTopic(topic=names[key], missed=len(missed), answered=len(rows),
-                                  correct_rate=round(rate, 3), missed_questions=texts[:MISSED_QUESTIONS_SHOWN]))
+            newest: dict[str, StudentQuizAnswer] = {}       # newest first, once each
+            for a in reversed(missed):
+                newest.setdefault(a.question_text, a)
+            shown = list(newest.values())[:MISSED_QUESTIONS_SHOWN]
+            weak.append(WeakTopic(
+                topic=names[key], missed=len(missed), answered=len(rows), correct_rate=round(rate, 3),
+                missed_questions=[a.question_text for a in shown],
+                questions=[{"quiz_id": a.quiz_id, "quiz_title": a.quiz_title, "question_id": a.question_id,
+                            "question_text": a.question_text} for a in shown]))
     weak.sort(key=lambda t: (t.correct_rate, -t.missed, t.topic.lower()))
     return weak
 

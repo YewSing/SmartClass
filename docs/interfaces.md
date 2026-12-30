@@ -1324,7 +1324,7 @@ for what a student sees, after checking enrolment / teaching (NFR-04):
 
 | Endpoint | Who | Returns |
 |---|---|---|
-| `GET /student/assistant/courses/{course_id}/weak-topics` (FR-821, FR-822) | enrolled student | `{course_id, topics: [{topic, missed, answered, correct_rate, missed_questions, sections}]}`; `[]` while a graded quiz of the course runs |
+| `GET /student/assistant/courses/{course_id}/weak-topics` (FR-821, FR-822) | enrolled student | `{course_id, topics: [{topic, missed, answered, correct_rate, missed_questions, questions: [{quiz_id, quiz_title, question_id, question_text}], sections}]}` (`questions` are the `missed_questions` with their ids, for the explain endpoint); `[]` while a graded quiz of the course runs |
 | `POST /student/assistant/courses/{course_id}/quizzes/{quiz_id}/questions/{question_id}/explain` (FR-823) | enrolled student | `{quiz_id, question_id, question_text, your_answer, correct_answer, content, citations, source_type}`; 404 unless it is the student's own released wrong answer; 423 during a graded quiz; 503 LLM down |
 | `GET /lecturer/assistant/courses/{course_id}/most-missed` (FR-824) | the course's lecturer, admin | `{course_id, topics: [{topic, students_missed, students_answered, wrong_rate, sections}], questions: [{quiz_id, quiz_title, question_number, question_text, topic, correct_answer, wrong, answered, wrong_rate}]}`; only what at least 2 students missed; no names |
 

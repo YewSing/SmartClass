@@ -192,22 +192,15 @@ class YoutubeOut(BaseModel):
 
 # ── Learning help from quiz results (FR-821 to FR-824) ───────────────────────
 
-class MaterialSection(BaseModel):
-    """A course material section to study; the same fields as a Citation, so the apps open it alike."""
-    n: int
-    material_id: int
-    title: str
-    section: Optional[str] = None
-    location: str
-    location_type: str
-    location_start: int
-    location_end: int
-    snippet: str
+class MaterialSection(Citation):
+    """A course material section to study: the same fields as a citation, so the apps open it alike."""
 
-    @computed_field
-    @property
-    def file_url(self) -> str:
-        return f"/student/assistant/materials/{self.material_id}/file"
+
+class MissedByStudent(BaseModel):
+    quiz_id: int
+    quiz_title: str
+    question_id: int
+    question_text: str
 
 
 class WeakTopicOut(BaseModel):
@@ -216,6 +209,7 @@ class WeakTopicOut(BaseModel):
     answered: int
     correct_rate: float
     missed_questions: list[str] = []
+    questions: list[MissedByStudent] = []
     sections: list[MaterialSection] = []
 
 
