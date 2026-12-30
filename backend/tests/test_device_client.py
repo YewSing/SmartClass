@@ -13,6 +13,7 @@ from device_client.config import Config, parse_args
 from device_client.crops import crop_faces, expand_box, rotate_frame
 from device_client.detector import HaarDetector
 from device_client.runner import CameraError, DeviceRunner
+from device_client.timing import Timing, p95
 
 
 class FakeClock:
@@ -428,3 +429,35 @@ def test_cli_without_key_exits_2(monkeypatch, capsys):
 
 def test_haar_detector_loads_and_finds_nothing_in_noise():
     assert HaarDetector().detect(np.zeros((480, 640, 3), np.uint8)) == []
+
+
+# ── Speed (NFR-14) ───────────────────────────────────────────────────────────
+
+def test_capture_prints_the_speed_when_the_session_closes():
+    clock = FakeClock()
+    camera = FakeCamera([frame()] * 50, clock, frame_dt=0.1)
+
+    class SlowDetector(FakeDetector):
+        def detect(self, image):
+            clock.t += 0.05
+            return super().detect(image)
+
+    reply = {"session_id": 7, "results": []}
+    api = FakeApi(sessions=[7], faces_replies=[reply] * 10 + [None])
+    logs = []
+    DeviceRunner(api, lambda: camera, SlowDetector([(100, 100, 100, 100)]), cfg(fps=100, poll_seconds=100),
+                 clock=clock, sleep=clock.sleep, log=logs.append).capture(7)
+
+    timing = [line for line in logs if line.startswith("[timing]")]
+    assert "frames analysed: 11 in 1.5 s = 6.7 fps" in timing[0]      # 0.1 s to read + 0.05 s to detect
+    assert "face detection: average 50 ms, 95th percentile 50 ms (11 times)" in timing[1]
+    assert "send + server reply" in timing[2]
+
+
+def test_speed_needs_at_least_two_frames():
+    assert Timing().summary(4.0) == ["[timing] not enough frames to measure"]
+
+
+def test_p95_is_the_nearest_rank():
+    assert p95([float(n) for n in range(1, 101)]) == 95
+    assert p95([3.0]) == 3

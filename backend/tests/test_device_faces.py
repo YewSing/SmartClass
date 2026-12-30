@@ -4,6 +4,7 @@ The InsightFace model is replaced with a fake: `recognition_service.embed_crop` 
 registered for the crop's bytes in `VECS`. Everything else (pgvector matching, voting, records,
 broadcast) is the real code. `test_device_faces_real.py` runs the real model.
 """
+import csv
 import logging
 from datetime import date, datetime, timedelta
 
@@ -19,7 +20,8 @@ from app.models.attendance import AttendanceRecord
 from app.models.face import FaceEmbedding
 from app.models.session import AttendanceSession
 from app.models.user import Student, User
-from app.services import attendance_service, recognition_service, session_schedule
+from app.services import attendance_service, device_timing, recognition_service, session_schedule
+from scripts.device_timing import summarise
 
 pytestmark = pytest.mark.db
 
@@ -412,3 +414,44 @@ async def test_recording_broadcasts_to_the_lecturer_channel(
     assert channel_session_id == session_id
     assert payload["student"]["id"] == student_id
     assert payload["student"]["status"] == "present"
+
+
+# ── Recognition time (NFR-13) ────────────────────────────────────────────────
+
+async def test_recognition_times_are_logged_for_every_frame(
+        client, classroom, device, db_session, fixed_clock, monkeypatch, tmp_path):
+    log = tmp_path / "timing.csv"
+    monkeypatch.setattr(settings, "DEVICE_TIMING_LOG", str(log))
+    student_id = classroom["student_ids"][0]
+    await enrol_faces(db_session, {student_id: 0})
+    VECS[b"A"] = unit(0)
+    session_id = await open_session(classroom, device["id"])
+
+    for second in (0, 1, 2):
+        fixed_clock(at(8, 5, second))
+        assert (await post(client, device, b"A")).status_code == 200
+
+    with log.open(newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    assert list(rows[0]) == ["at", "session_id", "crops", "ms", "recorded"]   # times only: no student, no face
+    assert [r["recorded"] for r in rows] == ["0", "0", "1"]
+    assert {r["session_id"] for r in rows} == {str(session_id)}
+    assert all(float(r["ms"]) > 0 for r in rows)
+
+
+async def test_recognition_times_are_off_by_default(client, classroom, device, monkeypatch, fixed_clock):
+    monkeypatch.setattr(settings, "DEVICE_TIMING_LOG", "")
+    monkeypatch.setattr(device_timing, "write", lambda *a: pytest.fail("logged while off"))
+    VECS[b"A"] = unit(0)
+    await open_session(classroom, device["id"])
+    fixed_clock(at(8, 5))
+    assert (await post(client, device, b"A")).status_code == 200
+
+
+def test_timing_summary_uses_the_95th_percentile():
+    rows = [{"ms": str(ms), "recorded": "1" if ms > 90 else "0"} for ms in range(1, 101)]
+    recorded, every = summarise(rows)
+    assert recorded.startswith("Frames that wrote an attendance record: 10, average 96 ms, 95th percentile 100 ms")
+    assert "100, average 50 ms, 95th percentile 95 ms, slowest 100 ms (meets NFR-13)" in every
+    assert "misses NFR-13" in summarise([{"ms": "2500", "recorded": "1"}])[0]
+    assert summarise([]) == ["Frames that wrote an attendance record: none", "All frames with a face: none"]

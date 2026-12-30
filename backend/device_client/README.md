@@ -57,6 +57,15 @@ DEVICE_KEY=scd_... SMARTCLASS_API_URL=http://<server>:8000 python -m device_clie
 
 Flags override the environment. No `.env` file is read.
 
+## Measuring speed (NFR-13, NFR-14)
+
+When a session closes, or on Ctrl-C, the client prints `[timing]` lines: frames analysed per second,
+face detection time, and the round trip to the server. Run it with `--fps 10`, so the limit doesn't
+hide what the Pi can do.
+
+For the recognition time, start the server with `DEVICE_TIMING_LOG=timing.csv`, then run
+`python scripts/device_timing.py timing.csv` in `backend`. The file holds times only, no student.
+
 ## Not built yet
 
 FR-411 offline buffering: while the server is unreachable frames are dropped (the client logs,

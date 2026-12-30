@@ -1,12 +1,14 @@
 """Endpoints called by camera devices, authenticated by their own `X-Device-Key` (FR-408, NFR-07)."""
+import time
+
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.core.database import get_db
+from app.core.database import after_commit, get_db
 from app.models.camera import Camera
 from app.schemas.device import DeviceFacesResponse, DeviceSessionOut
-from app.services import device_service, recognition_service
+from app.services import device_service, device_timing, recognition_service
 
 router = APIRouter(prefix="/device", tags=["device"])
 
@@ -43,9 +45,15 @@ async def current_session(
     return {"session_id": session.id, "occurrence_id": session.occurrence_id, "room": camera.room}
 
 
+def _received_at() -> float:
+    """First dependency of /faces: the crops have just been received (NFR-13's start)."""
+    return time.perf_counter()
+
+
 @router.post("/faces", response_model=DeviceFacesResponse)
 async def faces(
     request: Request,
+    received_at: float = Depends(_received_at),
     crops: list[UploadFile] = File(..., description="Face crops from one camera frame"),
     camera: Camera = Depends(device_service.require_device),
     db: AsyncSession = Depends(get_db),
@@ -81,4 +89,14 @@ async def faces(
                             detail="No open session for this device's room")
 
     results = await recognition_service.recognise_frame(db, face_app, camera, session, datas)
+
+    if settings.DEVICE_TIMING_LOG:
+        recorded = sum(r["outcome"] == "recorded" for r in results)
+        session_id, at = session.id, device_service.clock()
+
+        async def log_time() -> None:   # after the commit: NFR-13 ends when the record is written
+            device_timing.write(settings.DEVICE_TIMING_LOG, at, session_id, len(datas),
+                                time.perf_counter() - received_at, recorded)
+
+        after_commit(db, log_time)
     return {"session_id": session.id, "results": results}
