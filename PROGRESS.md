@@ -652,3 +652,10 @@ Fixed: `test_quiz_feedback_api.py` used the fixture `shino_class`, which Shino r
 Tests: 2244 passed, 1 failed (below), db and face tests included; the 12 `test_replay_*` quiz tests ran with a stand-in embedder (Hugging Face is blocked in the cloud session). Reviewer: pass. Playwright `export.spec.js` (CSV and PDF) passes. NOT RUN: `tests/live/test_live_quiz_feedback.py` (no LLM key in the cloud session), so T109 stays `[~]`; Maestro.
 Known red on main, not from this work: `test_docs_report.py::test_every_fr_of_my_modules_has_a_status` (AP2 report still has the FR-3xx numbers from before 2026-12-26) and ruff F811 twice in `tests/cases/test_integration_m2.py`. Both stop `check.sh`.
 Next: run the live test on the laptop, T110/T111, T47 measurements (NFR-13, NFR-14; the client's default is 4 fps, the target 5).
+
+### Speed log for the Pi test (T47 part), AP2 report renumbered, ruff — 2026-12-30
+Changed: the device client prints `[timing]` lines when a session closes (fps, detection, round trip; NFR-14). `DEVICE_TIMING_LOG=<file>` on the server logs the time from receiving the crops to the committed record, one CSV line per frame, no student (NFR-13); `scripts/device_timing.py` summarises it. AP2 report: FR-3xx renumbered as on 2026-12-26, FR-219 to FR-221 left to Module 2, FR-313 Done, so 60 of 68. Both F811 in `test_integration_m2.py` marked `noqa` (Shino's file, Yew Sing asked).
+Interface: none. No schema change.
+- TEST-CHANGE: test_fr_counts_match_the_report - replaced by test_fr_counts_match_the_chart: Yew Sing keeps the AP2 deck as presented (62 of 71) while the report follows the new FR numbers, so the deck is now checked against its own chart. test_docs_report.py still checks the report's counts.
+Tests: 2251 backend tests pass (db and face included; the 12 `test_replay_*` used a stand-in embedder), ruff clean.
+Next: Yew Sing runs the Pi measurement and the live test; T110/T111 after the mock-up is approved.
