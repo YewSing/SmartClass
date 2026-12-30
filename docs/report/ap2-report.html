@@ -27,11 +27,11 @@ Report date: 14 November 2026 · Branch: fyp2-loop · Source of this document: <
 <tr><td>M1 User Management</td><td>Moodle sign-in, accounts and roles, PDPA consent, face self-enrolment checked against the student's matric card</td><td>Built and tested; checked on real phones at the T23 checkpoint</td></tr>
 <tr><td>M3 Attendance Management</td><td>Sessions open from the timetable, four statuses, overrides, reports, sync to the Moodle Attendance plugin</td><td>Built and tested; full class run with the camera still to do (T48)</td></tr>
 <tr><td>M4 Face Recognition</td><td>Camera device at the entrance detects faces, server recognises them, student and lecturer see the result</td><td>Built and tested with a laptop webcam and on a Raspberry Pi 4 with a USB webcam; run at a classroom door still to do (T47)</td></tr>
-<tr><td>M8 AI Learning Assistant</td><td>Course knowledge base from Moodle materials, cited chat, summaries, flashcards, practice questions, lecturer trends</td><td>Built and tested; checked by hand three times (13-14 Nov); recommendations from quiz results wait for Shino's M6</td></tr>
+<tr><td>M8 AI Learning Assistant</td><td>Course knowledge base from Moodle materials, cited chat, summaries, flashcards, practice questions, lecturer trends</td><td>Built and tested; checked by hand three times (13-14 Nov); learning help from quiz results added on 30 Dec, on Shino's M6</td></tr>
 </table>
 
 <h2>2. Requirements status</h2>
-<p>Status words: <b>Done</b> = built, with automated tests; <b>Partly</b> = built except the part named; <b>Deferred on M6</b> = needs Shino's quiz module; <b>Not done</b> = not built (all are Could Have).</p>
+<p>Status words: <b>Done</b> = built, with automated tests; <b>Partly</b> = built except the part named; <b>Not done</b> = not built (all are Could Have).</p>
 
 <h3>2.1 Functional requirements</h3>
 <table>
@@ -99,13 +99,13 @@ Report date: 14 November 2026 · Branch: fyp2-loop · Source of this document: <
 <tr><td>FR-814</td><td>Retrieval interface for Shino's Module 6</td><td>Should</td><td>Done</td><td>docs/interfaces.md</td></tr>
 <tr><td>FR-815</td><td>Lecturer asks own materials (private chats)</td><td>Should</td><td>Done</td><td>Lecturer LecturerAsk screen; Maestro ask-before-class.yaml</td></tr>
 <tr><td>FR-816</td><td>"Before next class" summary from trends</td><td>Should</td><td>Done</td><td>Lecturer BeforeClass screen</td></tr>
-<tr><td>FR-820</td><td>No course help during an active graded quiz</td><td>Must</td><td>Deferred on M6</td><td>Needs quiz attempt data</td></tr>
-<tr><td>FR-821</td><td>Weak topics from wrong quiz answers</td><td>Must</td><td>Deferred on M6</td><td>Needs quiz results</td></tr>
-<tr><td>FR-822</td><td>Personalised material recommendations per weak topic</td><td>Must</td><td>Deferred on M6</td><td>Needs quiz results</td></tr>
-<tr><td>FR-823</td><td>Explain why a quiz answer was wrong</td><td>Should</td><td>Deferred on M6</td><td>Needs quiz results</td></tr>
-<tr><td>FR-824</td><td>Class-wide weak topics for the lecturer</td><td>Should</td><td>Deferred on M6</td><td>Needs quiz results</td></tr>
+<tr><td>FR-820</td><td>No course help during an active graded quiz</td><td>Must</td><td>Done</td><td>test_quiz_lock_while_a_graded_quiz_runs</td></tr>
+<tr><td>FR-821</td><td>Weak topics from wrong quiz answers</td><td>Must</td><td>Done</td><td>Student QuizHelp screen; Maestro quiz-feedback.yaml</td></tr>
+<tr><td>FR-822</td><td>Personalised material recommendations per weak topic</td><td>Must</td><td>Done</td><td>test_weak_topics_are_per_student, test_weak_topics_with_sections; Maestro quiz-feedback.yaml</td></tr>
+<tr><td>FR-823</td><td>Explain why a quiz answer was wrong</td><td>Should</td><td>Done</td><td>test_explain_a_wrong_answer; live LLM suite; Maestro quiz-feedback.yaml</td></tr>
+<tr><td>FR-824</td><td>Class-wide weak topics for the lecturer</td><td>Should</td><td>Done</td><td>Lecturer BeforeClass screen; Playwright most-missed.spec.js</td></tr>
 </table>
-<p><b>Summary:</b> 68 functional requirements in my modules. 60 Done, 1 In progress (FR-401), 1 Partly (FR-114), 1 Not done (FR-411, Could Have), 5 Deferred on M6 (FR-820 to FR-824). Every Must Have that does not depend on M6 is built.</p>
+<p><b>Summary:</b> 68 functional requirements in my modules. 65 Done, 1 In progress (FR-401), 1 Partly (FR-114), 1 Not done (FR-411, Could Have). Every Must Have is built; FR-401 still needs its run at a classroom door (T47).</p>
 
 <h3>2.2 Non-functional requirements</h3>
 <table>
@@ -189,7 +189,7 @@ Report date: 14 November 2026 · Branch: fyp2-loop · Source of this document: <
 <tr><td>App unit tests</td><td>14 Nov 2026</td><td>student 61/61, lecturer 54/54 passed</td></tr>
 <tr><td>Live LLM suite</td><td>14 Nov 2026</td><td>28 passed (after the lecturer prompt change)</td></tr>
 <tr><td>Playwright (lecturer web)</td><td>13 Nov 2026</td><td>29 passed (after retiring the old admin dashboard)</td></tr>
-<tr><td>Maestro flows</td><td>9-13 Nov 2026</td><td>each flow passed when its screen was built</td></tr>
+<tr><td>Maestro flows</td><td>9-13 Nov 2026; quiz-feedback 30 Dec 2026</td><td>each flow passed when its screen was built</td></tr>
 </table>
 
 <h3>5.3 Sample test cases</h3>
@@ -236,7 +236,6 @@ Report date: 14 November 2026 · Branch: fyp2-loop · Source of this document: <
 <li>Sign-in uses the simulated SPeCTRUM's username and password; real SPeCTRUM uses Microsoft 365 SSO and would need UM IT approval.</li>
 <li>No liveness detection (proposal §4.9); the camera is at the entrance under the lecturer's watch.</li>
 <li>To do before the final demo: Raspberry Pi run at a classroom door (T47), full class run end to end (T48), Q&amp;A evaluation set (T83), UAT server and APKs (T99), small UAT (T107).</li>
-<li>FR-820 to FR-824 start once Shino's Module 6 provides quiz results.</li>
 </ul>
 
 </body>

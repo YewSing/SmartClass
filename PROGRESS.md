@@ -694,3 +694,9 @@ Found: `LLM_RPM` (default 10) is shared by all users, and its waiting time count
 Interface: none. No schema change.
 Tests: 6 new in `test_eval_assistant.py` pass; both script modes ran against a dev database with the fake LLM. NOT RUN: the evaluation with the real LLM and WIF3001, the tunnel, the EAS build, and `form.gs` in Google (its branching was checked with a stand-in).
 Next: Yew Sing reviews the set and runs the evaluation (T83), then follows `docs/testing/uat/1-setup.md`.
+
+### T110 done — Maestro quiz-feedback passes — 2026-12-30
+Cause of the failure at "Assistant is visible": the login form had no username, so no sign-in was sent. Expo Go's "Continue" opens its developer menu over the login form, with Reload on top of the username field; the tap restarted the app and the typed name was lost. The student app was not at fault.
+Changed: `quiz-feedback.yaml` closes that menu with its X and closes Android's "isn't responding" dialog (seen on a busy cold boot); no check was removed. Passed twice: on a running emulator and from a cold boot. AP2 report: FR-820 to FR-824 Done, 65 of 68. T110 is `[x]`.
+- TEST-CHANGE: test_deferred_frs_are_the_m6_ones - replaced by test_quiz_help_frs_are_done_and_nothing_is_deferred: FR-820 to FR-824 are built (T109-T111), so the report has no "Deferred on M6" status any more; the summary check drops that count.
+Emulator: `/data` is 95% full, so Android refused to install Maestro's driver; `settings put global sys_storage_threshold_percentage 3` on the AVD got past it. Next: free space on the AVD; the other flows still have the plain "Continue" step and can hit the same Reload tap; the live report is the Google Doc, so update FR-820 to FR-824 there too. REVIEW (low): `POST /student/assistant/youtube` has no quiz lock, so video suggestions still work during a graded quiz; decide whether FR-820 covers them.

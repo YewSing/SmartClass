@@ -6,13 +6,30 @@
 appId: host.exp.exponent
 ---
 - extendedWaitUntil:
-    visible: "Welcome back|Continue"
+    visible: "Welcome back|Continue|.*isn't responding"
     timeout: 180000
+# A freshly booted emulator can be busy enough that Android's "Pixel Launcher isn't responding" covers the app
+- runFlow:
+    when:
+      visible: ".*isn't responding"
+    commands:
+      - tapOn: "Close app"
 - runFlow:
     when:
       visible: "Continue"
     commands:
       - tapOn: "Continue"
+# "Continue" only ends the intro: Expo Go's developer menu then opens over the login form, with its Reload
+# row on top of the username field. Close it, or the tap on the username restarts the app. Its X has no label,
+# so it is tapped at the right end of the menu's title row ("back" would leave the app).
+- runFlow:
+    when:
+      visible: "Go Home"
+    commands:
+      - tapOn:
+          text: "SmartClass Student"
+          point: "97%,40%"
+- assertNotVisible: "Go Home"
 - extendedWaitUntil:
     visible: "Welcome back"
     timeout: 60000
