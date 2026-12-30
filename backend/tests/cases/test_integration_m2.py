@@ -12,21 +12,21 @@ from app.services import attendance_service, notify
 from app.services.dashboard import reads
 from app.services.notifications import announcements, hooks, mailer, push, reminders, retention, store
 from tests.cases.steps import as_user, lecturer, notifications, student
-from tests.test_announcements import clock, moodle  # noqa: F401 (fixtures)
-from tests.test_dashboard import moodle_service, record  # noqa: F401 (moodle_service: fixture)
-from tests.test_dashboard import notify as add_notification
-from tests.test_moodle_snapshot import _clock as moodle_clock  # noqa: F401 (fixture)
-from tests.test_moodle_snapshot import _login as moodle_login
-from tests.test_moodle_snapshot import mock_moodle
-from tests.test_notifications_email import smtp_on  # noqa: F401 (fixture)
-from tests.test_notifications_live import connected, ws
-from tests.test_quiz_attempts import quiz_with
-from tests.test_quiz_publish import act, published
-from tests.test_quiz_publish import clock as quiz_clock  # noqa: F401 (fixture)
-from tests.test_quiz_results import release, take
-from tests.test_reminders import NOW as REMINDER_TIME
-from tests.test_reminders import _quiz as quiz_closing_in
-from tests.test_session_schedule import (at, fixed_clock, records_for, rows_for,  # noqa: F401 (fixed_clock: fixture)
+from tests.cases.support.announcements import clock, moodle  # noqa: F401 (fixtures)
+from tests.cases.support.dashboard import moodle_service, record  # noqa: F401 (moodle_service: fixture)
+from tests.cases.support.dashboard import notify as add_notification
+from tests.cases.support.moodle_snapshot import _clock as moodle_clock  # noqa: F401 (fixture)
+from tests.cases.support.moodle_snapshot import _login as moodle_login
+from tests.cases.support.moodle_snapshot import mock_moodle
+from tests.cases.support.notifications_email import smtp_on  # noqa: F401 (fixture)
+from tests.cases.support.notifications_live import connected, ws
+from tests.cases.support.quiz_attempts import quiz_with
+from tests.cases.support.quiz_publish import act, published
+from tests.cases.support.quiz_publish import clock as quiz_clock  # noqa: F401 (fixture)
+from tests.cases.support.quiz_results import release, take
+from tests.cases.support.reminders import NOW as REMINDER_TIME
+from tests.cases.support.reminders import _quiz as quiz_closing_in
+from tests.cases.support.session_schedule import (at, fixed_clock, records_for, rows_for,  # noqa: F401 (fixed_clock: fixture)
                                          run_tick, schedule_url)
 
 pytestmark = pytest.mark.db
@@ -353,14 +353,14 @@ async def test_itc_02_27_lecturer_sets_the_weekly_schedule(lecturer_client, clas
     assert {k: occ[k] for k in body} == body
 
 
-async def test_itc_02_28_lecturer_starts_a_class_now(lecturer_client, classroom, fixed_clock):
+async def test_itc_02_28_lecturer_starts_a_class_now(lecturer_client, classroom, fixed_clock):  # noqa: F811
     fixed_clock(at(6, 0))
     reply = await lecturer_client.post("/lecturer/sessions", json={"occurrence_id": classroom["occurrence_id"]})
     assert reply.status_code == 201
     assert (reply.json()["status"], datetime.fromisoformat(reply.json()["starts_at"])) == ("open", at(6, 0))
 
 
-async def test_itc_02_29_lecturer_ends_a_class_early(lecturer_client, classroom, db_session, fixed_clock):
+async def test_itc_02_29_lecturer_ends_a_class_early(lecturer_client, classroom, db_session, fixed_clock):  # noqa: F811
     row = await open_scheduled(classroom, db_session)
     fixed_clock(at(8, 40))
     reply = await lecturer_client.put(f"/lecturer/sessions/{row.id}/close")
