@@ -333,6 +333,16 @@ export function LecturerProvider({ children }) {
     }
   }, [showToast])
 
+  const exportPdf = useCallback(async (report) => {
+    try {
+      const message = await api.exportAttendancePdf(report)
+      if (message) showToast(message, 'success')
+    } catch (e) {
+      showToast(e.message ?? 'Export failed', 'error')
+      throw e
+    }
+  }, [showToast])
+
   // Listen for auth expiry from client.js
   useEffect(() => {
     const cleanup = onAuthExpired(() => {
@@ -581,6 +591,7 @@ export function LecturerProvider({ children }) {
     overrideStudent,
     selectSession,
     exportCsv,
+    exportPdf,
     feed,
     loadNotifications,
     markNotificationRead,

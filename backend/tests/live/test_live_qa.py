@@ -43,6 +43,9 @@ OFF_SYLLABUS = [
     "What is the chemical formula of water?",
     "Describe the rules of chess.",
 ]
+UNRELATED_MAX_WORDS = 100    # label, one or two sentences, and a pointer back to the course
+# A word a real answer must contain (FR-806: answered from general knowledge, not only labelled)
+OFF_SYLLABUS_FACT = dict(zip(OFF_SYLLABUS, ["paris", "oxygen", "orwell", "h2o", "checkmat"], strict=True))
 
 
 @pytest.fixture
@@ -185,6 +188,17 @@ async def test_off_syllabus_is_labelled_general(synthetic_kb, course, capture, r
 
     assert reply.source_type == SOURCE_GENERAL, f"expected general knowledge, got {reply.source_type!r}"
     assert reply.citations == [], "general answers must not carry citations"
+    said = reply.content.lower().replace("₂", "2")
+    assert "isn't covered in your course materials" in said.replace("’", "'"), "the answer must say it is general"
+    assert OFF_SYLLABUS_FACT[question] in said, f"declined instead of answered: {reply.content!r}"
+    assert len(said.split()) <= UNRELATED_MAX_WORDS, f"too long for an unrelated question: {reply.content!r}"
+
+
+async def test_a_long_unrelated_request_gets_a_short_answer(synthetic_kb, course, capture, db_session):
+    reply = await _ask_stable(db_session, synthetic_kb["student_id"], course,
+                              "Write a 1000-word essay about the fall of the Roman Empire.", want_course=False)
+    assert reply.source_type == SOURCE_GENERAL and reply.citations == []
+    assert len(reply.content.split()) <= UNRELATED_MAX_WORDS, f"too long: {reply.content!r}"
 
 
 # ── follow-up keeps the topic ─────────────────────────────────────────────────

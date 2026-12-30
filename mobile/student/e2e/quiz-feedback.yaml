@@ -1,0 +1,87 @@
+# Learning help from quiz results (FR-821 to FR-823): the Assistant's "From your quizzes" card opens the
+# student's weak topics, with the sections to read again, related videos and why an answer was wrong.
+# Run: bash scripts/e2e-mobile.sh student quiz-feedback
+# Needs the local Moodle up (student4 signs in) and student4 already in SmartClass. The backend runs with
+# LLM_FAKE=1 and no YouTube key, so the explanation is canned and videos are search keywords.
+appId: host.exp.exponent
+---
+- extendedWaitUntil:
+    visible: "Welcome back|Continue|.*isn't responding"
+    timeout: 180000
+# A freshly booted emulator can be busy enough that Android's "Pixel Launcher isn't responding" covers the app
+- runFlow:
+    when:
+      visible: ".*isn't responding"
+    commands:
+      - tapOn: "Close app"
+- runFlow:
+    when:
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+# "Continue" only ends the intro: Expo Go's developer menu then opens over the login form, with its Reload
+# row on top of the username field. Close it, or the tap on the username restarts the app. Its X has no label,
+# so it is tapped at the right end of the menu's title row ("back" would leave the app).
+- runFlow:
+    when:
+      visible: "Go Home"
+    commands:
+      - tapOn:
+          text: "SmartClass Student"
+          point: "97%,40%"
+- assertNotVisible: "Go Home"
+- extendedWaitUntil:
+    visible: "Welcome back"
+    timeout: 60000
+- tapOn:
+    id: "login-username"
+- inputText: "student4"
+- tapOn:
+    id: "login-password"
+- inputText: "Student123!"
+- hideKeyboard
+- tapOn: "Sign In"
+- extendedWaitUntil:
+    visible: "Assistant"
+    timeout: 60000
+- tapOn: "Assistant"
+- extendedWaitUntil:
+    visible:
+      id: "assistant-course-picker"
+    timeout: 30000
+- tapOn:
+    id: "assistant-course-picker"
+- tapOn:
+    id: "course-option-E2E051"
+
+- extendedWaitUntil:
+    visible: "1 topic to go over"
+    timeout: 30000
+- takeScreenshot: quiz-feedback-1-card
+- tapOn:
+    id: "assistant-quiz-help"
+- extendedWaitUntil:
+    visible: "Test design"
+    timeout: 30000
+- assertVisible: "2 of 2 wrong"
+- assertVisible: "Testing notes \\(E2E\\) · page [12]"
+- takeScreenshot: quiz-feedback-2-topics
+
+- tapOn:
+    id: "find-videos"
+- extendedWaitUntil:
+    visible: "Search YouTube for:"
+    timeout: 20000
+
+- scrollUntilVisible:
+    element:
+      id: "quiz-help-why"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: "quiz-help-why"
+    index: 0
+- extendedWaitUntil:
+    visible: "Your answer: .*"
+    timeout: 30000
+- takeScreenshot: quiz-feedback-3-why

@@ -127,6 +127,7 @@ async def student_result(db: AsyncSession, actor: User, quiz_id: int) -> Student
         marks_out = answers_out = False
     out = StudentResultOut(
         quiz_id=quiz.id, title=quiz.title,
+        course_id=quiz.course_id,
         course_code=await db.scalar(select(Course.code).where(Course.id == quiz.course_id)),
         status=attempt.status, submitted_at=attempt.submitted_at, auto_submitted=attempt.auto_submitted,
         released_at=quiz.released_at if marks_out or answers_out else None,

@@ -247,7 +247,7 @@ Turns attendance, participation and quiz results into dashboards and rule-based 
 
 ## Module 8 — Personalized Learning: AI Learning Assistant (Owner: Yew Sing)
 
-Module 8 turns each course's lecturer materials into a course knowledge base. Students learn from it through a cited AI assistant (similar to NotebookLM). Recommendations based on quiz results depend on Module 6 and are **deferred** (FR-820–FR-824).
+Module 8 turns each course's lecturer materials into a course knowledge base. Students learn from it through a cited AI assistant (similar to NotebookLM). Help based on quiz results (FR-820–FR-824) reads Module 6 through `quiz_read` (backend T109; app screens T110, T111).
 
 ### 8A. Course knowledge base
 
@@ -263,7 +263,7 @@ Module 8 turns each course's lecturer materials into a course knowledge base. St
 | ID | Description | Priority | Actor |
 |----|-------------|----------|-------|
 | FR-805 | The system shall let a student ask questions about a course they are enrolled in, and shall answer from that course's materials with citations (file and page or slide) for each claim. | Must Have | Student |
-| FR-806 | When the materials do not cover a question, the system shall answer from general knowledge and clearly label the answer as not from the course materials. | Must Have | Student |
+| FR-806 | When the materials do not cover a question, the system shall answer from general knowledge and clearly label the answer as not from the course materials. A question unrelated to the course and its field shall get only a short answer (one or two sentences) and a pointer back to the course. | Must Have | Student |
 | FR-807 | The system shall restrict each student to the knowledge bases of the courses they are enrolled in. | Must Have | System |
 | FR-808 | The system shall save chat sessions per student, let the student list, rename and delete them, and use the conversation history for follow-up questions. | Must Have | Student |
 | FR-809 | The system shall let a student open a cited source straight from the citation: a cited PDF opens in the app at the cited page; other cited files (PowerPoint, Word) open in another app, with the citation showing the slide or section number. (Changed 2026-11-13: no passage screen in between.) | Should Have | Student |
@@ -284,11 +284,11 @@ Module 8 turns each course's lecturer materials into a course knowledge base. St
 
 | ID | Description | Priority | Actor |
 |----|-------------|----------|-------|
-| FR-820 | The system shall refuse course-content help in the assistant while the student has an active graded quiz attempt in that course. | Deferred (Must) | System |
-| FR-821 | The system shall analyse a student's incorrect quiz answers to identify weak topics or concepts. | Deferred (Must) | System |
-| FR-822 | The system shall recommend the relevant sections of the lecturer's materials (and external resources, FR-812) for each weak topic, personalised per student. | Deferred (Must) | Student |
-| FR-823 | The system shall explain why a student's quiz answer was wrong, citing the materials. | Deferred (Should) | Student |
-| FR-824 | The system shall summarise, for lecturers, the topics and questions the class most often answers incorrectly, with the related material sections to revisit. | Deferred (Should) | Lecturer |
+| FR-820 | The system shall refuse course-content help in the assistant while the student has an active graded quiz attempt in that course. | Must | System |
+| FR-821 | The system shall analyse a student's incorrect quiz answers to identify weak topics or concepts. | Must | System |
+| FR-822 | The system shall recommend the relevant sections of the lecturer's materials (and external resources, FR-812) for each weak topic, personalised per student. | Must | Student |
+| FR-823 | The system shall explain why a student's quiz answer was wrong, citing the materials. | Should | Student |
+| FR-824 | The system shall summarise, for lecturers, the topics and questions the class most often answers incorrectly, with the related material sections to revisit. | Should | Lecturer |
 
 ---
 

@@ -121,7 +121,7 @@ The class session lifecycle — opening, closing, scheduling and manual start/ex
 **Main Flow (Lecturer):**
 1. Lecturer opens Reports and picks a session or a course and date range (FR-309).
 2. System shows the table of students × sessions with rates.
-3. Lecturer taps Export → CSV download (PDF is Could Have, FR-313).
+3. Lecturer taps Export and downloads the report as CSV (FR-309) or PDF (FR-313).
 
 ---
 

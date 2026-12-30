@@ -89,7 +89,8 @@ async def test_nothing_is_shown_before_the_release(test_class, grader, parts):  
     if parts:
         await release(c, quiz, parts)
     assert await result(c, quiz) == {
-        "quiz_id": quiz["id"], "title": "Week 5", "course_code": "SH101", "status": "submitted",
+        "quiz_id": quiz["id"], "title": "Week 5", "course_id": c.course_id, "course_code": "SH101",
+        "status": "submitted",
         "submitted_at": NOW.isoformat(), "auto_submitted": False, "released_at": None, "marks_released": False,
         "answers_released": False, "marks": None, "questions": None}
 
@@ -146,7 +147,7 @@ def test_the_student_schemas_hold_nothing_else():
     """A new field here must be checked against what is released."""
     assert set(MarksOut.model_fields) == {"score", "max_score", "percent", "pending_count"}
     assert set(StudentResultOut.model_fields) == {
-        "quiz_id", "title", "course_code", "status", "submitted_at", "auto_submitted", "released_at",
+        "quiz_id", "title", "course_id", "course_code", "status", "submitted_at", "auto_submitted", "released_at",
         "marks_released", "answers_released", "marks", "questions"}
     assert set(StudentResultQuestionOut.model_fields) == {
         "id", "number", "type", "text", "options", "option_index", "answer_text", "correct_option_index",

@@ -124,7 +124,7 @@ These M8 tasks run before everything else after the T04 checkpoint, so the stude
   Done when: page lists devices with online status, registers a device and shows the key once, regenerates a key; Playwright test.
 - [x] **T46b [API] Retire `face_worker/` and the old `/internal/*` recognition path (NFR-01, NFR-02).** Depends on: T42, T43.
   Done when: `backend/face_worker/` is deleted; `/internal/active-session`, `/internal/face-match` and `/internal/face-review` are removed, so `device_client/` + `POST /device/faces` is the only way a camera records attendance; the server's face packages (insightface, onnxruntime, opencv) move from `face_worker/requirements.txt` into a backend requirements file so face enrolment and `/device/faces` still work after a fresh install; `CLAUDE.md` and `README.md` run instructions point at `device_client/` instead (no "Face Worker" terminal); code only the old path used is removed (unused `INTERNAL_API_KEY` may stay so old `.env` files load); `/admin/face-review`, its table and `frontend/admin`'s FaceReviewQueue stay until T96, but nothing adds new rows and any existing rows are deleted (NFR-02, a data migration or the T43 retention job); `test_devices.py::test_device_endpoints_refuse_the_old_shared_internal_key` now expects 404 for the removed endpoints (`TEST-CHANGE:` line in PROGRESS.md); check.sh and `pytest -m db` pass.
-- [ ] **T47 [HUMAN] Run the device client on the Raspberry Pi** with the Pi camera at the door; measure NFR-11 (fps) and NFR-10; record results in PROGRESS.md.
+- [ ] **T47 [HUMAN] Run the device client on the Raspberry Pi** with the Pi camera at the door; measure NFR-14 (fps) and NFR-13; record results in PROGRESS.md.
 - [x] **T48 [HUMAN] Checkpoint: full attendance run.** Yew Sing runs one class end to end with the camera: a scheduled session opens by itself, Present and Late recognition, a student flags and the lecturer confirms, override to Excused, close, and check the statuses in Moodle. A Claude session reviews the work so far.
 
 ## 4. Module 8 — AI Learning Assistant
@@ -139,7 +139,7 @@ These M8 tasks run before everything else after the T04 checkpoint, so the stude
   - **Record/replay:** `pytest -m live --record-llm` saves the real responses to `backend/tests/fixtures/llm/*.json`. Normal (non-live) tests replay them, so the parsing/citation code is tested every round against *real* Gemini output at zero cost. Hand-written mocks stay only for error cases Gemini rarely produces (malformed output, timeout, 429).
   - **Automatic trigger:** `scripts/check.sh` runs `pytest -m live` itself when the round changed `app/services/kb/` or any prompt file (diff vs `SMARTCLASS_BASE`). It runs **at most once per code state**: a hash of `app/services/kb/` + prompts is stored in `.claude/.live-pass` (git-ignored) after a pass, and check.sh skips the live suite when the hash is unchanged. Otherwise the Stop hook and the loop script calling check.sh several times per round would burn the daily quota. If Gemini's daily quota is exhausted, the live tests skip with reason `LLM_QUOTA` and check.sh prints `LIVE TESTS PENDING (quota)`; the task is then marked `[~]` with "re-run live tests" instead of blocking the loop.
   - **Eval harness:** `backend/eval/qa_set.jsonl` (draft ~20 in-syllabus + 5 off-syllabus questions over the seeded courses, `draft: true`) and `scripts/eval_assistant.py`, which runs them throttled and reports citation-support, off-syllabus labelling, latency (NFR-14) and an LLM-judged correctness score, for the report.
-- [ ] **T83 [HUMAN] Review and finalise the Q&A evaluation set** (correct answers, remove `draft`).
+- [x] **T83 [HUMAN] Review and finalise the Q&A evaluation set** (correct answers, remove `draft`). Steps: `docs/testing/T83-eval-set-guide.md`.
 - [x] **T85 [API] Summary / study guide (FR-810).** Depends on: T82.
   Done when: `POST /student/assistant/summaries {course_id, material_id | topic, kind: summary|study_guide}` returns structured markdown with citations; replay/mock tests + live cases added to the T82 suite (≥3: material summary, topic study guide, topic not in materials) with recorded fixtures.
 - [x] **T86 [API] Flashcards + practice questions (FR-811).** Depends on: T82.
@@ -168,7 +168,7 @@ These M8 tasks run before everything else after the T04 checkpoint, so the stude
   Done when: PROGRESS.md lists every old admin view and where it went (Users → accounts; FaceData, FaceReviewQueue → verification fallback; AuditLog → audit log; Students, Lecturers, Enrollment, ClassManagement → replaced by Moodle sync; Dashboard → removed); `frontend/admin/` is deleted; `scripts/check.sh`, README and CLAUDE.md no longer refer to it; no backend endpoint is removed unless a test shows nothing uses it; `bash scripts/check.sh` and the admin-area Playwright flows pass.
 - [x] **T98 [INFRA] Docs refresh.** Depends on: all API tasks of M1/M3/M4/M8.
   Done when: README and CLAUDE.md run instructions match reality (device client, Moodle plugin, E2E); `docs/interfaces.md` is complete.
-- [ ] **T99 [HUMAN] UAT preparation** (VPS deploy, test accounts, consent forms, and installable Android APKs of the student and lecturer apps pointed at the server, e.g. with EAS Build, because Expo Go needs the laptop's dev server).
+- [ ] **T99 [HUMAN] UAT preparation** (VPS deploy, test accounts, consent forms, and installable Android APKs of the student and lecturer apps pointed at the server, e.g. with EAS Build, because Expo Go needs the laptop's dev server). Steps: `docs/testing/uat/1-setup.md` (proposes the laptop with an HTTPS tunnel instead of a VPS).
 
 ## 6. Monitoring session (AP2) preparation
 
@@ -183,8 +183,19 @@ Goal: be ready for the AP2 monitoring session. Scored by `docs/private/Superviso
 - [x] **T106 [HUMAN] Fill the AP1 feedback slide.** Depends on: T105.
   Done when: the panel's AP1 comments (see `docs/private/Panel Rubric.pdf` and the AP1 feedback) are listed with what was done for each.
 - [ ] **T107 [HUMAN] Small UAT.** Depends on: T99.
-  Done when: a few classmates or a lecturer try both apps with a task list, results and feedback are recorded in `docs/testing/uat.md` (rubric: "conduct UAT successfully").
+  Done when: a few classmates or a lecturer try both apps with a task list, results and feedback are recorded in `docs/testing/uat/3-tasks-and-results.md` (rubric: "conduct UAT successfully").
 - [x] **T108 [HUMAN] Demo rehearsal and backup.** Depends on: T48, T105.
   Done when: Moodle, backend, lecturer web and student app start cleanly from a cold boot; one full demo run is timed; a screen recording of it exists as a fallback; the Pi/webcam run and the AI assistant answer are in it.
 
-**Deferred (not in this plan, waiting on M6):** FR-820–FR-824.
+## Phase 6 — Learning help from quiz results (FR-820–FR-824)
+
+Module 6 is on `main` (merge of 2026-12-15) with `app/services/quiz_read.py` for Module 8. Added 2026-12-17.
+
+- [x] **T109 [API] M8 learning help from quiz results (FR-820–FR-824).** Quiz lock through `quiz_read.has_active_graded_attempt`; weak topics with material sections (`GET /student/assistant/courses/{id}/weak-topics`); explain a wrong answer (`POST .../quizzes/{quiz}/questions/{question}/explain`); the class's most-missed topics and questions (`GET /lecturer/assistant/courses/{id}/most-missed`). Service `app/services/kb/quiz_feedback.py`.
+  Done when: `tests/test_quiz_feedback.py` and the db tests in `tests/test_quiz_feedback_api.py` pass, the live case `tests/live/test_live_quiz_feedback.py` passes once, and the reviewer finds no real problem.
+- [x] **T110 [UI] Student app: weak topics and "Why was I wrong?".** Depends on: T109. In the Assistant screen, a "From your quizzes" entry per course lists the weak topics with their sections (tap opens `AssistantPdf` via `openCitation`) and a "Find videos" link (FR-812). The explain button on Shino's `QuizResult.jsx` needs her OK first (ask in `docs/requests-for-shino.md`); until then explain from the weak-topic list's missed questions is not possible, so offer it only where the app has the quiz and question ids.
+  Done when: a Maestro flow `mobile/student/e2e/quiz-feedback.yaml` passes.
+- [x] **T111 [UI] Lecturer app: most-missed topics and questions.** Depends on: T109. A card on `BeforeClass` (or the assistant's course page) with the top topics (students missed / answered, sections to revisit) and questions (wrong / answered, correct answer). Counts only.
+  Done when: a Playwright spec `e2e-web/most-missed.spec.js` passes.
+- [x] **T112 [UI] Attendance reports as PDF (FR-313).** Depends on: T33. `format=pdf` on both attendance export endpoints, and an "Export PDF" button beside "Export CSV" in the lecturer app. Asked for by Yew Sing on 2026-12-30.
+  Done when: `tests/test_attendance_pdf.py`, the PDF tests in `tests/test_attendance_reports.py` and the PDF test in `e2e-web/export.spec.js` pass.

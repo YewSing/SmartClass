@@ -353,14 +353,14 @@ async def test_itc_02_27_lecturer_sets_the_weekly_schedule(lecturer_client, clas
     assert {k: occ[k] for k in body} == body
 
 
-async def test_itc_02_28_lecturer_starts_a_class_now(lecturer_client, classroom, fixed_clock):
+async def test_itc_02_28_lecturer_starts_a_class_now(lecturer_client, classroom, fixed_clock):  # noqa: F811
     fixed_clock(at(6, 0))
     reply = await lecturer_client.post("/lecturer/sessions", json={"occurrence_id": classroom["occurrence_id"]})
     assert reply.status_code == 201
     assert (reply.json()["status"], datetime.fromisoformat(reply.json()["starts_at"])) == ("open", at(6, 0))
 
 
-async def test_itc_02_29_lecturer_ends_a_class_early(lecturer_client, classroom, db_session, fixed_clock):
+async def test_itc_02_29_lecturer_ends_a_class_early(lecturer_client, classroom, db_session, fixed_clock):  # noqa: F811
     row = await open_scheduled(classroom, db_session)
     fixed_clock(at(8, 40))
     reply = await lecturer_client.put(f"/lecturer/sessions/{row.id}/close")

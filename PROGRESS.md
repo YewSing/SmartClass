@@ -638,3 +638,128 @@ TEST-CHANGE: tests/test_seed_courses.py (test_materials_course_exists_in_the_see
 - Interface/schema changes: none. Tests: new `tests/test_docs_slides.py` (9): six brief sections in order with slides, notes with Q/A on every slide, both students + 8 modules, FR and test counts equal the report (incl. chart series), exactly the 11 diagram PNGs embedded, no secrets, shapes inside the slide; check.sh 734 passed; reviewer: facts verified against the report, only the PLAN/PROGRESS note was missing (added).
 
 - TEST-CHANGE: test_all_t103_diagrams_are_in_the_deck_and_nothing_else - replaced by test_only_the_architecture_and_module_diagrams_are_in_the_deck: the finished AP2 deck now carries only the architecture and module diagrams; the other diagrams stay in docs/diagrams/ for the report. FR-401 is now "In progress" (Pi field run T47 pending), so the report tests count that status too.
+
+### T109 — M8 learning help from quiz results (FR-820–FR-824) — 2026-12-17
+Changed: merged Shino's main (Modules 2, 5, 6, 7) into fyp2-loop; new `kb/quiz_feedback.py` (weak topics, explain a wrong answer, class most-missed) over `quiz_read`; quiz lock now `kb/integrations.quiz_locked` (stub `get_active_attempt` removed).
+Decisions: weak = under 70% right, game answers weigh 0.5, at least 1 graded / 2 game misses; FR-824 only what 2+ students missed, no names; no LLM except FR-823.
+Interface: 3 new endpoints (docs/interfaces.md, after the quiz read interface); no schema change.
+Tests: 21 logic tests pass, check.sh non-db part passes (536). NOT RUN: `tests/test_quiz_feedback_api.py` (db) and `tests/live/test_live_quiz_feedback.py`, because Docker Desktop failed to start (stale `AppData/Local/Docker/run/dockerInference` socket). Reviewer: pass. Next: T110/T111 screens.
+
+### T109 (finish) + T112 — merge fyp2-loop, attendance PDF export (FR-313) — 2026-12-30
+Changed: fyp2-loop merged into the work branch (T109, Pi camera `--rotate`). New `services/attendance_pdf.py` (PyMuPDF, already a dependency); "Export PDF" in `Modals.jsx` and `AnalyticsExportSheet.jsx` (Shino's file, one button, noted for her); `savePdf(.web).js`.
+Interface: `GET /lecturer/sessions/{id}/export` and `GET /lecturer/occurrences/{id}/attendance/export` accept `format=csv|pdf` (default csv, unchanged). No schema change.
+Fixed: `test_quiz_feedback_api.py` used the fixture `shino_class`, which Shino renamed to `test_class` on 2026-12-21; its 9 db tests now run and pass.
+Tests: 2244 passed, 1 failed (below), db and face tests included; the 12 `test_replay_*` quiz tests ran with a stand-in embedder (Hugging Face is blocked in the cloud session). Reviewer: pass. Playwright `export.spec.js` (CSV and PDF) passes. NOT RUN: `tests/live/test_live_quiz_feedback.py` (no LLM key in the cloud session), so T109 stays `[~]`; Maestro.
+Known red on main, not from this work: `test_docs_report.py::test_every_fr_of_my_modules_has_a_status` (AP2 report still has the FR-3xx numbers from before 2026-12-26) and ruff F811 twice in `tests/cases/test_integration_m2.py`. Both stop `check.sh`.
+Next: run the live test on the laptop, T110/T111, T47 measurements (NFR-13, NFR-14; the client's default is 4 fps, the target 5).
+
+### Speed log for the Pi test (T47 part), AP2 report renumbered, ruff — 2026-12-30
+Changed: the device client prints `[timing]` lines when a session closes (fps, detection, round trip; NFR-14). `DEVICE_TIMING_LOG=<file>` on the server logs the time from receiving the crops to the committed record, one CSV line per frame, no student (NFR-13); `scripts/device_timing.py` summarises it. AP2 report: FR-3xx renumbered as on 2026-12-26, FR-219 to FR-221 left to Module 2, FR-313 Done, so 60 of 68. Both F811 in `test_integration_m2.py` marked `noqa` (Shino's file, Yew Sing asked).
+Interface: none. No schema change.
+- TEST-CHANGE: test_fr_counts_match_the_report - replaced by test_fr_counts_match_the_chart: Yew Sing keeps the AP2 deck as presented (62 of 71) while the report follows the new FR numbers, so the deck is now checked against its own chart. test_docs_report.py still checks the report's counts.
+Tests: 2251 backend tests pass (db and face included; the 12 `test_replay_*` used a stand-in embedder), ruff clean.
+Next: Yew Sing runs the Pi measurement and the live test; T110/T111 after the mock-up is approved.
+
+### T110 + T111 — learning help from quizzes in both apps (FR-821 to FR-824) — 2026-12-30
+Changed: student Assistant shows a "From your quizzes" card when the course has weak topics; it opens the new `QuizHelp.jsx` (sections to read again, related videos, missed questions with "Why was I wrong?"). Source chips, the general-knowledge tag and related videos moved from `Assistant.jsx` to `components/AssistantParts.jsx`. Lecturer `BeforeClass.jsx` has a "Most missed in quizzes" card, loaded apart from the AI summary, so it still shows when the AI is down.
+Fixed: `MaterialSection` had no `open_page`, so the apps couldn't tell which page to open; it now extends `Citation`.
+Interface: weak-topics gains `questions: [{quiz_id, quiz_title, question_id, question_text}]` per topic; sections in weak-topics and most-missed gain `open_page`; `StudentResultOut` gains `course_id`. No schema change.
+Decisions: UI approved by Yew Sing from a mock-up. Shino then agreed to the same button on her `QuizResult.jsx` (through Yew Sing): shared `components/WhyWrong.jsx`, shown under a released answer that isn't right.
+Tests: backend suite passes; Playwright `most-missed.spec.js` and `assistant.spec.js` pass. The student flow was checked in a browser with the seeded data. NOT RUN: Maestro `quiz-feedback.yaml` (no emulator in this session), so T110 stays `[~]`.
+- TEST-CHANGE: test_test_counts_match_the_report - the deck's 16 flows and 11 specs are now fixed numbers, because the report counts the new flow and spec and the deck stays as presented. The backend total is still compared.
+Next: run `bash scripts/e2e-mobile.sh student quiz-feedback` and the live test; then T109 and T110 are done and the report's FR-821 to FR-824 can say Done.
+
+### T109 done — live test passed — 2026-12-30
+Yew Sing ran `tests/live/test_live_quiz_feedback.py` on the laptop with the real LLM and search: 1 passed. T109 is `[x]`.
+Next: Maestro `quiz-feedback.yaml` for T110; then FR-820 to FR-824 can say Done in the AP2 report.
+
+### T47 (measurement) — NFR-13 and NFR-14 on the Raspberry Pi — 2026-12-30
+Setup: Raspberry Pi 4 with a Logitech C615 USB webcam (the Pi camera module is broken), `--fps 10`; server on the laptop, both on home WiFi. One enrolled person about 50 cm from the camera, indoors at a desk, not at a classroom door.
+**NFR-13 passes** (2 s or less, 95th percentile): 20 frames that wrote an attendance record, average 209 ms, 95th percentile 307 ms, slowest 382 ms. All 340 frames with a face: average 139 ms, 95th percentile 292 ms, slowest 1681 ms (the first one after the server started). Time is from the server receiving the crops to the committed record. The 20 records are one person in 20 sessions, so they measure speed, not accuracy.
+**NFR-14 passes** (5 fps or more): 8.5 fps over 302.8 s (2583 frames); face detection average 32 ms, 95th percentile 40 ms; send + server reply average 160 ms, 95th percentile 307 ms. The client waits for each reply, so it slows down while a face is in view: the 5-second sessions gave 4.9 to 7.5 fps, and one of them (session 139, 25 frames, a face in 21) was just under 5.
+Seen: 4 of the 23 sessions started for this got no record of their own in time: face not found, or similarity about 0.35 against the 0.40 threshold, until the person's position and light changed (then mostly 0.50 to 0.59).
+Database: the laptop's was 31 migrations behind; `alembic upgrade head` ran after a backup. `docs/pi-measurement.md` has no migration step. Sessions 122 to 144 of WIA0000 are from this test and were synced to the local Moodle.
+T47 stays open: the camera has not been run at a door.
+Next: the client's default is still `--fps 4`, under the NFR-14 target, so start it with `--fps 10` or raise the default; sending crops without waiting for the reply would keep the rate up with faces in view.
+
+### Camera client default 10 fps; AP2 Google Doc brought up to date — 2026-12-30
+Changed: the device client's `--fps` default is 10 (was 4), so NFR-14 (5 fps) is reachable without the option; README and a test for the default. The Pi needs the new `device_client/` copied over. The AP2 Google Doc now has the same text as `docs/report/ap2-report.html`: the December requirement numbers, 60 of 68 FRs, the Pi results, 17 flows and 12 specs.
+Interface: none. No schema change.
+Next: T47 at a classroom door.
+
+### T83, T99, T107 preparation (not done: all three need Yew Sing) — 2026-12-30
+Changed: `scripts/eval_assistant.py` prints PASS / FAIL / UNDECIDED for NFR-25, NFR-26 and NFR-17 (correct = judge score 4 or 5; it only gave an average before), saves the answers and cited text in `--out`, and `--coverage FILE` lists the closest passages per question without the LLM. Evaluation set: questions 2, 18 and 20 reworded to ISTQB terms, 3 added (28 in all), all still `draft`. New `docs/testing/uat/`: setup guide, participant sheet with consent, tasks UAT-11 to UAT-24 (continuing Shino's UAT-01 to UAT-10 in the FYP2 Report) with an empty results table, and `form.gs`, which makes the Google Form.
+Found: the repo is public, and `devlecturer`'s seeded local password still signs in after the account is linked to Moodle, with no screen to change it (tested). The setup guide clears it, and changes the other known passwords, before the server gets a public address.
+Found: `LLM_RPM` (default 10) is shared by all users, and its waiting time counts in the measured answer time; both guides say to raise it.
+Interface: none. No schema change.
+Tests: 6 new in `test_eval_assistant.py` pass; both script modes ran against a dev database with the fake LLM. NOT RUN: the evaluation with the real LLM and WIF3001, the tunnel, the EAS build, and `form.gs` in Google (its branching was checked with a stand-in).
+Next: Yew Sing reviews the set and runs the evaluation (T83), then follows `docs/testing/uat/1-setup.md`.
+
+### T110 done — Maestro quiz-feedback passes — 2026-12-30
+Cause of the failure at "Assistant is visible": the login form had no username, so no sign-in was sent. Expo Go's "Continue" opens its developer menu over the login form, with Reload on top of the username field; the tap restarted the app and the typed name was lost. The student app was not at fault.
+Changed: `quiz-feedback.yaml` closes that menu with its X and closes Android's "isn't responding" dialog (seen on a busy cold boot); no check was removed. Passed twice: on a running emulator and from a cold boot. AP2 report: FR-820 to FR-824 Done, 65 of 68. T110 is `[x]`.
+- TEST-CHANGE: test_deferred_frs_are_the_m6_ones - replaced by test_quiz_help_frs_are_done_and_nothing_is_deferred: FR-820 to FR-824 are built (T109-T111), so the report has no "Deferred on M6" status any more; the summary check drops that count.
+Emulator: `/data` is 95% full, so Android refused to install Maestro's driver; `settings put global sys_storage_threshold_percentage 3` on the AVD got past it. Next: free space on the AVD; the other flows still have the plain "Continue" step and can hit the same Reload tap; the live report is the Google Doc, so update FR-820 to FR-824 there too. REVIEW (low): `POST /student/assistant/youtube` has no quiz lock, so video suggestions still work during a graded quiz; decide whether FR-820 covers them.
+
+### T83 — answer key approved — 2026-12-30
+Yew Sing read the 28 questions and answers and approved them, so the `draft` marks are gone. Still open: compare `eval/coverage.md` with the questions (are they in the WIF3001 slides?), then run the evaluation with the real LLM and record the numbers.
+
+### T83 — AI assistant evaluation, first full run — 2026-12-30 [~]
+**All four targets pass** (real LLM, WIF3001, 34 materials, 28 questions, `LLM_RPM=60`, one run):
+- NFR-25 judged correct: 22 of 22 (target 80%). NFR-25 with a citation: 22 of 22 (target 90%).
+- NFR-26 labelled general: 6 of 6 (target 100%).
+- NFR-17 answer time: 95th percentile 8.9 s, average 4.5 s, slowest 11.2 s, the first one (target 15 s). One user at a time; two short test runs shared the laptop during it.
+Citations that support the answer: Claude read all 22 against the full text of the cited pages and found 22 supported. Yew Sing's own check is open, so T83 stays `[~]`.
+Limits: small set, one course, one run, and the judge is the same LLM as the assistant, so it may be lenient. It gave 5 to four answers with a slip in a side remark (questions 1, 9, 12 and 18; the clearest: question 9 adds that unreachable code can leave 100% branch coverage under 100% statement coverage, uncited and against the slide). **Gap against FR-806:** four of the six off-syllabus questions (24 to 27: photosynthesis, a novel's author, the formula of water, chess) got the general label but were declined, not answered; the judge gave them 1 of 5, which no target counts. FR-806 asks for a labelled general answer, while rule 5 of the prompt steers questions that have nothing to do with studying back to the course. Yew Sing decides: change the prompt, or keep it and say so.
+Coverage: 18 of the 22 course questions are clearly in the slides; 14, 16 and 17 thinly. No slide uses the name "two-value BVA", so Yew Sing had question 18 reworded to the slides' own example (1 to 365).
+Fixed: the judge had room for 10 tokens, so a thinking model often gave no score (2 of 3 in the trial); now 1000.
+The script leaves a test account, "Eval Student", enrolled in WIF3001 in the local database.
+
+### FR-820 — video suggestions locked during a graded quiz — 2026-12-30
+Changed (Yew Sing decided): `POST /student/assistant/youtube` answers 423 with the assistant's quiz message while the student has a graded quiz of that course open. The app already shows that message, so it needs no change.
+Interface: the new 423, in docs/interfaces.md. No schema change.
+Tests: `test_quiz_lock_while_a_graded_quiz_runs` covers it (failed before the change), and another student isn't locked.
+Next: Yew Sing confirms the citations (T83), and asks the supervisor about ethics approval and running the UAT from the laptop with Tailscale Funnel (T99).
+
+### T83 done — citations checked, AP2 report brought up to date — 2026-12-30
+Yew Sing asked Claude to do the citation check instead of doing it by hand, and the report says so. Claude read a cited passage for each of the 22 course answers: all 22 support the main point (thinner for question 16; question 18 has the known slip in a side remark). Side remarks were not all checked.
+AP2 report: evaluation results, test counts (2,325 backend, 393 app), latest results, FR-114 Done (M2 notifies the student of the decision), T48 done as ticked on 2026-12-09. NFR-23 (face accuracy) has no measurement yet; it is planned for the UAT.
+TEST-CHANGE: test_test_counts_match_the_report - the AP2 slides keep the backend total they were presented with (767), like the flow and spec counts already did, because the report has moved on to 2,325. It still checks the deck against its own chart.
+FYP2 Report (Shino's Google Doc) still has empty parts for Modules 1, 3, 4 and 8: unit and integration test tables (7.2.1, 7.2.2), rows in 7.2.2.9 and 7.2.4, the text of 6.1.1, 6.1.3, 6.1.4 and 6.1.8, and use cases in 5.1.
+Interface: none. No schema change.
+Next: draft those parts; UAT (T99, T107); Pi at a classroom door (T47).
+
+### T83 — unrelated questions get a short answer (FR-806), third evaluation run — 2026-12-30 [~]
+Changed (Yew Sing decided; replaces the entry before this one): the assistant does not refuse unrelated questions, but answers them in one or two sentences, labelled as general knowledge, and points back to the course. Same for long requests like an essay for another subject. FR-806, UC-M8 and the walkthrough say so.
+**All four targets pass; these are the numbers in the report** (same set and settings, nothing else running):
+- NFR-25 judged correct: 22 of 22 (average score over all 28: 4.96 of 5). With a citation: 22 of 22.
+- NFR-26 labelled general: 6 of 6, all answered. Average length 63 words, against 280 for a course answer (second run: 92 and 268).
+- NFR-17 answer time: 95th percentile 11.6 s, average 4.5 s, slowest 15.6 s (question 16; one answer over 15 s is allowed by the 95% target).
+Cost: a short answer saves output tokens only. The course passages (8 of about 320 tokens) are still sent with every question.
+Citations: Claude read the 22 new answers; the slide text behind each main point is found word for word in the cited passage. One slip in a side remark (question 18). Yew Sing's own check is open, so T83 stays `[~]`.
+Interface: none. No schema change.
+Tests: `test_off_syllabus_is_labelled_general` (live) also limits the whole reply to 100 words (a cap, not a sentence count; three of the six second-run answers were over it); new `test_a_long_unrelated_request_gets_a_short_answer`. The chess check looks for "checkmat", because "checkmating" is a real answer too. All 29 live assistant tests pass and the five replies are re-recorded; the 241 offline tests that touch the assistant or the reports pass. The other live and offline suites were not rerun, since only this prompt changed.
+Next: Yew Sing does the check in `backend/eval/citation-check.html` (local), then the numbers go in the AP2 Google Doc and T83 is done.
+
+### T83 — off-syllabus questions are answered (FR-806), second evaluation run — 2026-12-30 [~]
+Changed (Yew Sing decided): rule 5 of the assistant's prompt no longer lets it decline a question for being off-topic; it answers in two to four sentences, labelled as general knowledge, and may then point back to the course.
+**All four targets pass again; these are the numbers in the report** (same set and settings, nothing else running):
+- NFR-25 judged correct: 21 of 22 (question 8 got 3: right by the slides, but explained differently from the reference). With a citation: 22 of 22.
+- NFR-26 labelled general: 6 of 6, and all six are now really answered (judge: 5 each; four got 1 in the first run).
+- NFR-17 answer time: 95th percentile 9.8 s, average 4.5 s, slowest 10.6 s.
+Citations: Claude read the 22 new answers against the cited pages; each main point is supported. Slips in side remarks remain in questions 9, 12 and 18. Yew Sing's own check is open, so T83 stays `[~]`.
+Interface: none. No schema change.
+Tests: `test_off_syllabus_is_labelled_general` (live) now also needs the sentence that says it is general and a fact from a real answer; the old test passed on a refusal. Its five replies are re-recorded. Live suite: 48 of 49 passed; the one failure, in `test_live_quiz_draft.py` (Module 6, a different prompt: "No indexed course material matches notes"), did not come back when all five tests of that file ran again. The full offline suite (2,259 tests) passed before this change; after it, the 191 tests that touch the assistant or the reports.
+Next: Yew Sing ticks `backend/eval/citation-check.md` (local), then the numbers go in the AP2 Google Doc and T83 is done.
+
+### Assistant: the question vanished in a new chat — 2026-12-30
+Found by Yew Sing while testing before the merge: the first question of a new student chat disappeared and only the answer showed.
+Cause: creating the chat triggered the reload meant for coming back from flashcards. The server saves a question only together with its answer, so the empty reply replaced the screen. Changed: `Assistant.jsx` does not reload while an answer is on its way.
+Tests: reproduced and then checked in the browser with stubbed replies (no LLM call, nothing saved), first and second question; student unit tests 196 pass. `e2e/assistant.yaml` now also checks that the question stays visible. NOT RUN: that Maestro flow.
+Interface: none. No schema change.
+
+### End class back on the class session page; smaller "Why was I wrong?" — 2026-12-30
+Changed (Yew Sing decided): `AttendanceDetail.jsx` has End class and +15 min again (Shino moved them to Home on 2026-11-22; Home keeps its own). "Why was I wrong?" is a small text link: beside the quiz name on "From your quizzes", on its own line on the quiz result. The tap area is still 48 high (NFR-44).
+Tests: Playwright `live-session.spec.js` and `dashboard.spec.js` 9 passed, on a temporary database with the fake LLM; student 196 and lecturer 197 unit tests pass. The link was checked in the browser on both screens, with a stubbed explanation. NOT RUN: the Maestro flows `live-session.yaml` (changed to match) and `quiz-feedback.yaml`.
+- TEST-CHANGE: live-session.spec.js and live-session.yaml - they checked that End class is not on the live screen, which is no longer true; they now press Keep running and End now there, and check that Home's button is still shown. Ending from Home stays covered by dashboard.spec.js.
+Interface: none. No schema change. Shino is told in docs/requests-for-shino.md.

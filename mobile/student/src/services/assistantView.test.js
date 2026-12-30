@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   TOOLS, toolFor, inputPlaceholder, scoreLabel, countCorrect, answerIndex, isNearBottom, canFindVideos,
-  videoTopic, youtubeSearchUrl, courseLabel, timeAgo,
+  videoTopic, youtubeSearchUrl, courseLabel, timeAgo, weakTopicsLabel
 } from './assistantView.js'
 
 test('the study tools menu has summary, flashcards and practice', () => {
@@ -73,6 +73,11 @@ test('the course shows short or long, without repeating the code', () => {
   assert.equal(courseLabel(c), 'WIF3001')
   assert.equal(courseLabel(c, { long: true }), 'WIF3001 · Software Testing')
   assert.equal(courseLabel(null), 'Pick a course')
+})
+
+test('the quiz help card counts the topics', () => {
+  assert.equal(weakTopicsLabel(1), '1 topic to go over')
+  assert.equal(weakTopicsLabel(3), '3 topics to go over')
 })
 
 test('chats say how long ago they were used', () => {

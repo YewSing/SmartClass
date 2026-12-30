@@ -22,7 +22,7 @@ from app.models.ai_chat import ChatMessage, ChatSession
 from app.models.class_ import Course
 from app.services.kb import llm
 from app.services.kb.answer_format import clean_latex
-from app.services.kb.integrations import get_active_attempt
+from app.services.kb.integrations import quiz_locked
 from app.services.kb.search import Passage, search_materials
 
 SOURCE_COURSE, SOURCE_GENERAL, SOURCE_REFUSED = "course", "general", "refused"
@@ -43,9 +43,12 @@ Rules:
    cite nothing anywhere in the answer.
 3. Never invent citations or cite a passage that does not support the sentence.
 4. Be clear and concise for a university student. Use short paragraphs or bullet points.
-5. If the question has nothing to do with studying, politely steer back to the course. You may
-   name course topics when you do, but do not cite passages for them: an answer that does not
-   use the passages cites nothing.
+5. If the question is unrelated to this course and its field, do not refuse, but keep it very short:
+   the sentence from rule 2, the answer in one or two plain sentences without lists or headings, then
+   one sentence pointing back to the course. This also holds when a long answer is asked for, like an
+   essay or homework for another subject: give the main point only. For small talk, just steer back
+   politely. You may name course topics when you do, but do not cite passages for them: an answer
+   that does not use the passages cites nothing.
 6. Students read your answer as plain text on a phone. Never use LaTeX, $ signs or backslash
    commands. Write formulas in plain text, like (a + b) / c, x^2, sqrt(n), 3 × 4 or 50%."""
 
@@ -186,7 +189,7 @@ async def answer_question(db: AsyncSession, session: ChatSession, course: Course
     user_msg = ChatMessage(session_id=session.id, role="user", content=question)
     db.add(user_msg)
 
-    if session.student_id is not None and await get_active_attempt(session.student_id, course.id) is not None:
+    if await quiz_locked(db, session.student_id, course.id):
         user_msg.source_type = SOURCE_REFUSED
         reply = ChatMessage(session_id=session.id, role="assistant", content=QUIZ_LOCK_MESSAGE,
                                  citations=[], source_type=SOURCE_REFUSED)

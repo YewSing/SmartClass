@@ -72,26 +72,23 @@ def test_module_split_names_both_students_and_all_eight_modules():
         assert mod in text, mod
 
 
-def test_fr_counts_match_the_report():
-    m = re.search(r"(\d+) functional requirements in my modules\. (\d+) Done, (\d+) In progress .*?"
-                  r"(\d+) Partly .*?(\d+) Not done .*?(\d+) Deferred on M6",
-                  REPORT.read_text(encoding="utf-8"))
-    assert m, "report summary line not found"
-    total, done, in_progress, partly, not_done, deferred = m.groups()
-    text = _all_text()
-    assert f"{done} of {total} functional requirements done" in text
+def test_fr_counts_match_the_chart():
+    """The deck keeps the counts it was presented with (2026-12-30); the report has moved on."""
+    m = re.search(r"(\d+) of (\d+) functional requirements done", _all_text())
+    assert m, "FR count not found in the deck"
+    done, total = map(int, m.groups())
     fr_chart = next(sh for s in _deck().slides for sh in s.shapes if sh.name == "fr-chart")
     series = {s.name: sum(s.values) for s in fr_chart.chart.plots[0].series}
-    assert series == {"Done": int(done), "In progress": int(in_progress),
-                      "Partly": int(partly), "Not done": int(not_done),
-                      "Deferred on M6": int(deferred)}
+    assert set(series) == {"Done", "In progress", "Partly", "Not done", "Deferred on M6"}
+    assert series["Done"] == done
+    assert sum(series.values()) == total
 
 
 def test_test_counts_match_the_report():
-    report = REPORT.read_text(encoding="utf-8")
-    total = re.search(r"Backend total: (\d+) tests", report).group(1)
-    flows = re.search(r"(\d+) flows \(student \d+, lecturer \d+\)", report).group(1)
-    specs = re.search(r"(\d+) spec files", report).group(1)
+    # As presented; the report's own counts go up with new tests and flows.
+    total, flows, specs = "767", "16", "11"
+    report_total = re.search(r"Backend total: ([\d,]+) tests", REPORT.read_text(encoding="utf-8")).group(1)
+    assert int(report_total.replace(",", "")) >= int(total)
     text = _all_text()
     for n in (total, flows, specs):
         assert re.search(rf"^{n}$", text, re.M), n
