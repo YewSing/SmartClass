@@ -22,7 +22,7 @@ _alerted_sessions: set[int] = set()
 
 
 def status_for_recognition(session: AttendanceSession, detected_at: datetime) -> str:
-    """FR-302: Present, or Late when the first recognition is more than
+    """FR-301: Present, or Late when the first recognition is more than
     ATTENDANCE_LATE_AFTER_MINUTES after the session's effective start."""
     start = session.starts_at or session.opened_at
     if start is None:
@@ -46,7 +46,7 @@ async def mark_present(
     camera_id: int | None = None,
 ) -> tuple[AttendanceRecord, bool]:
     """
-    Insert a 'present' or 'late' record for the student (FR-302).
+    Insert a 'present' or 'late' record for the student (FR-301).
     Returns (record, was_new) — was_new=False means the student was already recorded.
     Only the first recognition counts: an existing record is never changed, except the Absent an
     earlier close wrote in a session that was reopened: recognition turns it into

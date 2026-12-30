@@ -5,7 +5,7 @@ Rules:
 - Only submitted attempts of students enrolled in the course now. So nothing of a game shows before the
   student's attempt in it is submitted, which the game does when it ends.
 - `audience` says who will see the figures. "lecturer": everything. "student": the student themselves, so only
-  what the lecturer has released (FR-616, NFR-41): a graded score once the marks are out; a graded quiz's
+  what the lecturer has released (FR-616, NFR-11): a graded score once the marks are out; a graded quiz's
   answers and topics once marks and answers both are, as each of them gives the other away. Games have
   nothing to release. The `course_*` functions are for lecturers.
 - A graded question the student left unanswered is a row with `answered` False and counts as not correct. A

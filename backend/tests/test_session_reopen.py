@@ -5,7 +5,7 @@ Start now again inside today's slot reopens the slot's ended session (same id, r
 stay, the next close marks Absent again and queues the Moodle sync once, and the M5 interaction
 of that session opens again with its history (a lecturer's early close stays closed).
 
-SH101 (shino_helpers) runs Mon 08:00-10:00. Every case uses a controlled clock.
+SH101 (class_helpers) runs Mon 08:00-10:00. Every case uses a controlled clock.
 """
 import json
 from datetime import date, datetime
@@ -27,7 +27,7 @@ from app.models.user import Student
 from app.services import (attendance_flags, attendance_moodle_sync, attendance_service, recognition_service,
                           session_schedule, session_service)
 from app.services.interaction import sessions as interaction_sessions
-from tests.shino_helpers import build_shino_class
+from tests.class_helpers import build_test_class
 
 pytestmark = pytest.mark.db
 
@@ -40,7 +40,7 @@ def at(h: int, m: int = 0, d: date = MON) -> datetime:
 
 @pytest.fixture
 async def c():
-    return await build_shino_class(open_session=False)
+    return await build_test_class(open_session=False)
 
 
 @pytest.fixture

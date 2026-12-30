@@ -1,4 +1,4 @@
-// Building blocks of the student live class and "My questions" screens. Same look as the
+// Building blocks of the student live class screen. Same look as the
 // lecturer app's interaction parts: white section cards, one colour per kind of interaction.
 import {
   View, Text, TouchableOpacity, TouchableWithoutFeedback, StyleSheet, ActivityIndicator, Modal, ScrollView,

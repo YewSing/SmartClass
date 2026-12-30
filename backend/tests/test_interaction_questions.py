@@ -2,7 +2,7 @@
 
 Ask (optionally anonymous), upvote once, list by votes then time, lecturer answers / pins / hides
 (hide audited), and anonymity: an anonymous question's asker shows up in no response shape and no
-audit value. The class is started and ended through M3's own services (see shino_helpers).
+audit value. The class is started and ended through M3's own services (see class_helpers).
 """
 import json
 
@@ -15,7 +15,7 @@ from app.models.interaction import Question
 from app.models.user import Student, User
 from app.services import session_service
 from app.services.interaction import sessions
-from tests.shino_helpers import second_session_time
+from tests.class_helpers import second_session_time
 
 pytestmark = pytest.mark.db
 
@@ -85,12 +85,12 @@ def assert_no_identity(payload, who: dict, where: str) -> None:
 
 # ── asking ───────────────────────────────────────────────────────────────────
 
-async def test_student_asks_named_and_anonymous(shino_class):
-    c = shino_class
+async def test_student_asks_named_and_anonymous(test_class):
+    c = test_class
     s1, s2 = c.student_user_ids[:2]
     named = await ask(c, s1, "  Why is the sky blue?  ")
     assert named["text"] == "Why is the sky blue?"
-    assert named["anonymous"] is False and named["author_name"] == "Shino Student 1"
+    assert named["anonymous"] is False and named["author_name"] == "Test Student 1"
     assert named["mine"] is True and named["upvotes"] == 0 and named["upvoted_by_me"] is False
     assert named["answered"] is False and named["pinned"] is False and named["hidden"] is False
 
@@ -100,7 +100,7 @@ async def test_student_asks_named_and_anonymous(shino_class):
     lec = await listing(c, c.lecturer_user_id, "lecturer")
     assert lec["status"] == "open"
     by_id = {q["id"]: q for q in lec["questions"]}
-    assert by_id[named["id"]]["author_name"] == "Shino Student 1"
+    assert by_id[named["id"]]["author_name"] == "Test Student 1"
     assert by_id[anon["id"]]["author_name"] is None
     assert all(q["mine"] is False for q in lec["questions"])
 
@@ -113,8 +113,8 @@ async def test_student_asks_named_and_anonymous(shino_class):
     assert row.student_id == c.student_ids[1]
 
 
-async def test_question_validation(shino_class):
-    c = shino_class
+async def test_question_validation(test_class):
+    c = test_class
     s = c.student_user_ids[0]
     await ask(c, s, "   ", expect=422)
     await ask(c, s, "x" * 501, expect=422)
@@ -124,8 +124,8 @@ async def test_question_validation(shino_class):
     assert r.status_code == 422
 
 
-async def test_access_matrix(shino_class):
-    c = shino_class
+async def test_access_matrix(test_class):
+    c = test_class
     q = await ask(c, c.student_user_ids[0])
     # the lecturer reads and moderates but doesn't ask or upvote
     async with c.client(c.lecturer_user_id, "lecturer") as api:
@@ -149,8 +149,8 @@ async def test_access_matrix(shino_class):
 
 # ── upvotes and order ────────────────────────────────────────────────────────
 
-async def test_upvote_once_and_not_own(shino_class):
-    c = shino_class
+async def test_upvote_once_and_not_own(test_class):
+    c = test_class
     s1, s2, s3 = c.student_user_ids[:3]
     q = await ask(c, s1)
     r = await upvote(c, s2, q["id"])
@@ -166,8 +166,8 @@ async def test_upvote_once_and_not_own(shino_class):
     assert seen[q["id"]]["upvotes"] == 2 and seen[q["id"]]["upvoted_by_me"] is False
 
 
-async def test_question_from_another_class_session_is_404(shino_class):
-    c = shino_class
+async def test_question_from_another_class_session_is_404(test_class):
+    c = test_class
     q = await ask(c, c.student_user_ids[0])
     # a second class session of the same class (M3 ends the first, starts another)
     await end_class(c.session_id)
@@ -188,8 +188,8 @@ async def test_question_from_another_class_session_is_404(shino_class):
         assert (await api.get(f"/interaction/{second}/questions")).json()["questions"] == []
 
 
-async def test_listed_pinned_first_then_votes_then_time(shino_class, monkeypatch):
-    c = shino_class
+async def test_listed_pinned_first_then_votes_then_time(test_class, monkeypatch):
+    c = test_class
     s1, s2, s3, s4 = c.student_user_ids
     from datetime import datetime, timedelta
     t0 = datetime(2026, 11, 23, 9, 0)
@@ -214,8 +214,8 @@ async def test_listed_pinned_first_then_votes_then_time(shino_class, monkeypatch
 
 # ── lecturer moderation ──────────────────────────────────────────────────────
 
-async def test_lecturer_answers_pins_and_hides(shino_class):
-    c = shino_class
+async def test_lecturer_answers_pins_and_hides(test_class):
+    c = test_class
     s1, s2 = c.student_user_ids[:2]
     q = await ask(c, s1, "Is this on the exam?")
 
@@ -256,8 +256,8 @@ async def test_lecturer_answers_pins_and_hides(shino_class):
 
 # ── closed interaction ───────────────────────────────────────────────────────
 
-async def test_writes_rejected_once_closed_but_list_still_works(shino_class):
-    c = shino_class
+async def test_writes_rejected_once_closed_but_list_still_works(test_class):
+    c = test_class
     s1, s2 = c.student_user_ids[:2]
     q = await ask(c, s1)
 
@@ -281,8 +281,8 @@ async def test_writes_rejected_once_closed_but_list_still_works(shino_class):
 
 # ── anonymity on every response shape ────────────────────────────────────────
 
-async def test_anonymous_identity_in_no_response_or_audit(shino_class):
-    c = shino_class
+async def test_anonymous_identity_in_no_response_or_audit(test_class):
+    c = test_class
     asker, s2 = c.student_user_ids[:2]
     who = await identity(asker)
     seen: list[tuple[str, object]] = []

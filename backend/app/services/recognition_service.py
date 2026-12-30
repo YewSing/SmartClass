@@ -236,7 +236,7 @@ async def recognise_frame(
             async with db.begin_nested():
                 record, was_new = await attendance_service.mark_present(
                     session.id, student_id, db, now=now, camera_id=camera.id)
-        except IntegrityError:   # NFR-22: another path recorded them at the same moment
+        except IntegrityError:   # NFR-34: another path recorded them at the same moment
             record = (await db.execute(select(AttendanceRecord).where(
                 AttendanceRecord.session_id == session.id,
                 AttendanceRecord.student_id == student_id,

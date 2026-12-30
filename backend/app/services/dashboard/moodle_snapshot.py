@@ -8,7 +8,7 @@ own commit. With the user's own transient token (never stored or logged, NFR-05)
 - deadlines: course events from now to `MOODLE_SNAPSHOT_DEADLINE_DAYS` ahead, which include
   assignment due dates (`core_calendar_get_calendar_events`).
 
-The result replaces the user's row in `m2_moodle_snapshot` all at once. Any Moodle failure,
+The result replaces the user's row in `moodle_snapshot` all at once. Any Moodle failure,
 warning, timeout or DB error keeps the previous snapshot and never fails the login. Manual and
 scheduled course syncs never call this. Read side: `get_snapshot` (dashboard).
 
@@ -218,7 +218,7 @@ def _due_text(iso: str | None) -> str:
     return f"on {when.day} {when.strftime('%b')}, {when.strftime('%H:%M')}"
 
 
-async def _smartclass_courses(items: list[dict]) -> dict[int, int]:
+async def smartclass_courses(items: list[dict]) -> dict[int, int]:
     """Moodle course id -> SmartClass course id, by stored Moodle id or by code == shortname."""
     moodle_ids = {i["course_id"] for i in items}
     codes = {i["course_code"]: i["course_id"] for i in items if i.get("course_code")}
@@ -250,7 +250,7 @@ async def notify_new_items(user_id: int, previous: dict | None, data: dict) -> i
         new_a = [a for a in new_a if a["id"] not in posted]
     if not new_a and not new_d:
         return 0
-    course_of = await _smartclass_courses(new_a + new_d)
+    course_of = await smartclass_courses(new_a + new_d)
     for a in new_a:
         await notify.emit("moodle.announcement", [user_id], {
             "announcement_id": a["id"], "item_title": a["title"], "course_code": a["course_code"],

@@ -60,10 +60,10 @@ the event type. All four events are delivered in the app, and the important ones
 ## R2 — Use the attendance read interface in M7 (M7) — opened 2026-11-12
 
 **Why:** since T30 attendance has four statuses (present, late, excused, absent) and Late counts as
-attended (FR-308). `routers/analytics.py` still counts only `present` and the old `unidentified`, so
+attended (FR-307). `routers/analytics.py` still counts only `present` and the old `unidentified`, so
 M7's rates disagree with the student app.
 
-**What Yew Sing's side provides:** `app/services/attendance_read.py` (FR-313): records per course or
+**What Yew Sing's side provides:** `app/services/attendance_read.py` (FR-312): records per course or
 student, rates, and consecutive absences, described in `docs/interfaces.md`.
 
 **Needed from M7:** read attendance through those functions instead of counting `AttendanceRecord`
@@ -90,7 +90,7 @@ allows `mod_forum_get_forums_by_courses`, `mod_forum_get_forum_discussions`,
 
 ## Note for Yew Sing — End class / +15 min moved to the lecturer Dashboard — 2026-11-22
 
-On Shino's instruction, the live session screen (`AttendanceDetail.jsx`, your T38) no longer has End class / +15 min: they are on the lecturer Dashboard's session card (`home-session-end`, `home-session-end-confirm`, `home-session-extend`), calling the same `doCloseSession` / `doExtendSession`. The card also drops its Live session button once a class is open; the Attendance card on Home opens the live screen. Your `e2e-web/live-session.spec.js`, `e2e/live-session.yaml` and `e2e/flag-alert.yaml` now press the Home buttons with the same checks (details in progress-shino.md TEST-CHANGE lines). FR-315 behaviour is unchanged.
+On Shino's instruction, the live session screen (`AttendanceDetail.jsx`, your T38) no longer has End class / +15 min: they are on the lecturer Dashboard's session card (`home-session-end`, `home-session-end-confirm`, `home-session-extend`), calling the same `doCloseSession` / `doExtendSession`. The card also drops its Live session button once a class is open; the Attendance card on Home opens the live screen. Your `e2e-web/live-session.spec.js`, `e2e/live-session.yaml` and `e2e/flag-alert.yaml` now press the Home buttons with the same checks (details in progress-shino.md TEST-CHANGE lines). FR-220 behaviour is unchanged.
 
 **Status / reply:** open (for information)
 
@@ -114,7 +114,7 @@ On Shino's instruction (plan-shino.md S38a), M3 now treats one timetable slot as
 **FR-820–FR-824 can now use Module 6:** `app/services/quiz_read.py` (S47; `docs/interfaces.md` "Quiz read interface for Modules 7 and 8"). M8 is unchanged; the stub `kb/integrations.get_active_attempt` is yours to replace.
 
 - FR-820: `await quiz_read.has_active_graded_attempt(db, student_id, course_id)` → bool. Your stub has no `db` parameter, but both its callers (`assistant.py`, `chat_tools.py`) only test it for None. It is false from the deadline on; game quizzes never count.
-- FR-821–FR-823: `quiz_read.student_answers(db, student_id, course_id, audience="student")`: the student's answers with topic, source (file + page/slide), quiz type, the correct answer and the explanation. `audience="student"` leaves out what the lecturer hasn't released (FR-616, NFR-41), so anything a student will see must use it.
+- FR-821–FR-823: `quiz_read.student_answers(db, student_id, course_id, audience="student")`: the student's answers with topic, source (file + page/slide), quiz type, the correct answer and the explanation. `audience="student"` leaves out what the lecturer hasn't released (FR-616, NFR-11), so anything a student will see must use it.
 - FR-824: `quiz_read.course_answers(db, course_id)`: the whole class, for lecturers only.
 - They check no permissions (NFR-04): check the caller first, as with `attendance_read`.
 
@@ -153,7 +153,7 @@ FYI, no request. On Shino's instruction, the student app now restores a stored s
 
 ## Note for Yew Sing — 48 dp touch areas in shared components — 2026-12-15
 
-FYI, no request. On Shino's instruction (NFR-27), tappable parts shared by both apps now have a touch area of at least 48 x 48 dp: the `Topbar` back button, `NotificationBell`, and the Home profile button and "+15 min" / "End class" buttons in the lecturer app. Props and behaviour are unchanged; your own screens were not resized. Also, the student quiz result opens a question's source with your `openCitation` and `AssistantPdf` screen, which is now registered in the Home and Quiz stacks too; neither was changed.
+FYI, no request. On Shino's instruction (NFR-44), tappable parts shared by both apps now have a touch area of at least 48 x 48 dp: the `Topbar` back button, `NotificationBell`, and the Home profile button and "+15 min" / "End class" buttons in the lecturer app. Props and behaviour are unchanged; your own screens were not resized. Also, the student quiz result opens a question's source with your `openCitation` and `AssistantPdf` screen, which is now registered in the Home and Quiz stacks too; neither was changed.
 
 ## Open issue already raised
 
@@ -180,3 +180,20 @@ Two things in your AP2 files:
 - `test_docs_report.py` counts only your flows and specs (your report's 16 and 11 are unchanged); Shino's are listed in the test.
 
 **Status / reply:** open (for information)
+
+## Note for Yew Sing — all NFR numbers changed — 2026-12-17
+
+On Shino's instruction, the NFRs are now numbered 01 to 49 in order, category by category (Security and privacy is NFR-01 to NFR-12). The wording is unchanged, except that NFR-48 (automated tests, old NFR-29) now covers the backend features of all modules; old NFR-59 (tests for Modules 2, 5, 6, 7) and NFR-60 (configurable values) are removed. NFR-01 to NFR-09 keep their numbers. The others, old → new:
+
+| Category | Yours | Shino's |
+|---|---|---|
+| Security and privacy | 01–09 unchanged | 40–42 → 10–12 |
+| Performance | 10–15 → 13–18 | 43–46 → 19–22 |
+| Accuracy | 16–19 → 23–26 | 47–51 → 27–31 |
+| Reliability | 20–24 → 32–36 | 52–56 → 37–41 |
+| Usability and accessibility | 25–27 → 42–44 | 57–58 → 45–46 |
+| Maintainability, portability and testability | 28–30 → 47–49 | 59–60 removed |
+
+The docs, code comments, `.claude/plans/`, your AP2 report and your AP2 slides (`build_slides.js` and the `.pptx`) use the new numbers. **`PLAN.md` and `PROGRESS.md` still use the old ones**, because they are yours to edit; so does the AP2 report in Google Docs. `docs/archive/` has its own FYP1 numbering and is unchanged.
+
+**Status / reply:** open

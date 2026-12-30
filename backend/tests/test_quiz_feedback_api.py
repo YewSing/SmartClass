@@ -1,6 +1,6 @@
 """M8 learning help from quiz results (FR-820 to FR-824) through the API, on Module 6's real quiz tables.
 
-The quizzes are made, taken and released through Module 6's own endpoints (Shino's test helpers). The course
+The quizzes are made, taken and released through Module 6's own endpoints (its test helpers). The course
 search and the LLM are fakes: this class has no indexed materials.
 """
 import pytest
@@ -70,8 +70,8 @@ async def class_took_a_quiz(c, parts=(True, True)) -> dict:
 
 # ── FR-821 / FR-822 ──────────────────────────────────────────────────────────
 
-async def test_weak_topics_with_sections(shino_class, fake_search):
-    c = shino_class
+async def test_weak_topics_with_sections(test_class, fake_search):
+    c = test_class
     await class_took_a_quiz(c)
     body = await as_student(c, "GET", WEAK.format(course=c.course_id))
     [topic] = body["topics"]
@@ -83,31 +83,31 @@ async def test_weak_topics_with_sections(shino_class, fake_search):
     assert fake_search[0].startswith("Topicword")
 
 
-async def test_weak_topics_are_per_student(shino_class):
-    c = shino_class
+async def test_weak_topics_are_per_student(test_class):
+    c = test_class
     await class_took_a_quiz(c)
     [topic] = (await as_student(c, "GET", WEAK.format(course=c.course_id), i=1))["topics"]
     assert topic["missed"] == 1
     assert (await as_student(c, "GET", WEAK.format(course=c.course_id), i=2))["topics"] == []   # didn't take it
 
 
-async def test_weak_topics_wait_for_the_answers_to_be_released(shino_class):
-    """FR-616/NFR-41: marks alone don't show which answers were wrong."""
-    c = shino_class
+async def test_weak_topics_wait_for_the_answers_to_be_released(test_class):
+    """FR-616/NFR-11: marks alone don't show which answers were wrong."""
+    c = test_class
     await class_took_a_quiz(c, parts=MARKS)
     assert (await as_student(c, "GET", WEAK.format(course=c.course_id)))["topics"] == []
 
 
-async def test_weak_topics_only_for_an_enrolled_student(shino_class):
-    c = shino_class
+async def test_weak_topics_only_for_an_enrolled_student(test_class):
+    c = test_class
     await call(c, "GET", WEAK.format(course=c.course_id), 403, uid=c.outsider_user_id, role="student")
     await call(c, "GET", WEAK.format(course=c.course_id), 403)      # a lecturer
 
 
 # ── FR-823 ───────────────────────────────────────────────────────────────────
 
-async def test_explain_a_wrong_answer(shino_class, fake_llm):
-    c = shino_class
+async def test_explain_a_wrong_answer(test_class, fake_llm):
+    c = test_class
     quiz = await class_took_a_quiz(c)
     q0 = (await quiz_ids(quiz["id"]))[0]
     body = await as_student(c, "POST", EXPLAIN.format(course=c.course_id, quiz=quiz["id"], question=q0))
@@ -117,8 +117,8 @@ async def test_explain_a_wrong_answer(shino_class, fake_llm):
     assert "Secret explanation" in fake_llm[0][-1]["content"]      # the lecturer's own explanation helps
 
 
-async def test_explain_only_a_released_wrong_answer_of_ones_own(shino_class, fake_llm):
-    c = shino_class
+async def test_explain_only_a_released_wrong_answer_of_ones_own(test_class, fake_llm):
+    c = test_class
     quiz = await class_took_a_quiz(c, parts=MARKS)
     q0, q1, q2 = await quiz_ids(quiz["id"])
     url = EXPLAIN.format(course=c.course_id, quiz=quiz["id"], question=q0)
@@ -133,8 +133,8 @@ async def test_explain_only_a_released_wrong_answer_of_ones_own(shino_class, fak
 
 # ── FR-820 ───────────────────────────────────────────────────────────────────
 
-async def test_quiz_lock_while_a_graded_quiz_runs(shino_class, fake_llm):
-    c = shino_class
+async def test_quiz_lock_while_a_graded_quiz_runs(test_class, fake_llm):
+    c = test_class
     done = await class_took_a_quiz(c)
     running = await quiz_with(c, mcq=1)
     await start(c, running["id"], i=0)
@@ -157,8 +157,8 @@ async def test_quiz_lock_while_a_graded_quiz_runs(shino_class, fake_llm):
 
 # ── FR-824 ───────────────────────────────────────────────────────────────────
 
-async def test_lecturer_sees_most_missed_topics_and_questions(shino_class):
-    c = shino_class
+async def test_lecturer_sees_most_missed_topics_and_questions(test_class):
+    c = test_class
     quiz = await class_took_a_quiz(c, parts=(False, False))      # the lecturer sees results before release
     body = await call(c, "GET", MISSED.format(course=c.course_id), 200)
     [topic] = body["topics"]
@@ -171,8 +171,8 @@ async def test_lecturer_sees_most_missed_topics_and_questions(shino_class):
     assert "Shino Student" not in str(body) and "SH0000" not in str(body)      # counts only, no names
 
 
-async def test_most_missed_only_for_the_courses_lecturer(shino_class):
-    c = shino_class
+async def test_most_missed_only_for_the_courses_lecturer(test_class):
+    c = test_class
     url = MISSED.format(course=c.course_id)
     await call(c, "GET", url, 403, uid=c.other_lecturer_user_id)
     await call(c, "GET", url, 403, uid=c.student_user_ids[0], role="student")

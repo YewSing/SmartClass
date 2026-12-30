@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
 
     INTERNAL_API_KEY: str = "worker-shared-secret"   # unused since T40 (devices have their own keys); kept so old .env files load
-    DEVICE_ONLINE_SECONDS: int = 60   # FR-408/NFR-23: a device is online if it sent a heartbeat this recently
+    DEVICE_ONLINE_SECONDS: int = 60   # FR-408/NFR-35: a device is online if it sent a heartbeat this recently
 
     FACE_MATCH_THRESHOLD: float = 0.40
     INSIGHTFACE_MODEL: str = "buffalo_sc"
@@ -65,7 +65,7 @@ class Settings(BaseSettings):
     LLM_REASONING_EFFORT: str = ""   # e.g. "low" for Gemini thinking models; empty = not sent
     LLM_FAKE: bool = False           # E2E only: canned answers, no provider call (see llm.fake_chat)
     LLM_RPM: int = 10                # client-side requests-per-minute cap (provider free tier)
-    LLM_MAX_RETRIES: int = 3         # retries on 429/5xx before giving up (NFR-21)
+    LLM_MAX_RETRIES: int = 3         # retries on 429/5xx before giving up (NFR-33)
     LLM_RETRY_BASE_SECONDS: float = 1.0   # backoff base; doubles each retry
     ASSISTANT_HISTORY_TURNS: int = 3          # previous Q/A pairs sent for follow-ups
     ASSISTANT_REWRITE_FOLLOWUPS: bool = True  # rewrite follow-ups into standalone retrieval queries
@@ -82,22 +82,22 @@ class Settings(BaseSettings):
     KB_CHUNK_MAX_TOKENS: int = 500
     KB_CHUNK_OVERLAP_TOKENS: int = 50
 
-    # Class sessions from the timetable (FR-301, FR-315–FR-317)
-    SESSION_EARLY_OPEN_MINUTES: int = 15          # FR-301: sessions open this long before the scheduled start
+    # Class sessions from the timetable (FR-219–FR-221, FR-317)
+    SESSION_EARLY_OPEN_MINUTES: int = 15          # FR-219: sessions open this long before the scheduled start
     SESSION_SCHEDULER_INTERVAL_SECONDS: int = 60  # 0 disables the schedule job (the E2E backends turn it off)
     SESSION_DEFAULT_MINUTES: int = 120            # length of a "start now" class that has no schedule
-    ATTENDANCE_LATE_AFTER_MINUTES: int = 15       # FR-302: a first recognition later than this after the effective start is Late
+    ATTENDANCE_LATE_AFTER_MINUTES: int = 15       # FR-301: a first recognition later than this after the effective start is Late
 
     # Moodle (UM SPeCTRUM simulation) – source of courses and materials
     MOODLE_URL: str = "http://localhost:8080"
     MOODLE_TOKEN: str = ""
     KB_SYNC_INTERVAL_SECONDS: int = 300       # 0 disables; also disabled when MOODLE_TOKEN is empty
     MOODLE_SYNC_INTERVAL_SECONDS: int = 900   # courses + enrolments (FR-104); same rules as above
-    # Closed sessions -> Moodle Attendance (FR-311, NFR-20); same rules as above
+    # Closed sessions -> Moodle Attendance (FR-310, NFR-32); same rules as above
     MOODLE_ATTENDANCE_SYNC_INTERVAL_SECONDS: int = 30
     MOODLE_ATTENDANCE_RETRY_BASE_SECONDS: int = 60     # first retry after a failure; doubles each time
     MOODLE_ATTENDANCE_RETRY_MAX_SECONDS: int = 3600    # backoff cap; retries never stop
-    MOODLE_ATTENDANCE_CHECK_INTERVAL_SECONDS: int = 10800  # re-read synced sessions in Moodle this often (FR-320)
+    MOODLE_ATTENDANCE_CHECK_INTERVAL_SECONDS: int = 10800  # re-read synced sessions in Moodle this often (FR-316)
     MOODLE_ATTENDANCE_CHECK_DAYS: int = 30             # ...for sessions closed within this many days
     # M2 Moodle snapshot (FR-203): announcements + deadlines, at login with the user's token
     MOODLE_SNAPSHOT_TIMEOUT_SECONDS: float = 8.0       # whole refresh; past it login goes on, old snapshot kept
@@ -131,7 +131,8 @@ class Settings(BaseSettings):
     SMTP_TIMEOUT_SECONDS: float = 15.0
     EMAIL_MAX_RETRIES: int = 3         # retries after the first try, per background send
     EMAIL_RETRY_DELAY_SECONDS: float = 5.0   # doubles after each retry
-    EMAIL_LINK_BASE_URL: str = ""      # e.g. https://smartclass.example; empty = no link in the email
+    EMAIL_LINK_BASE_URL: str = ""      # this API as phones reach it; empty = no link in the email
+    LECTURER_WEB_URL: str = ""         # the lecturer app in a browser, for links opened on a computer
 
     # ── Module 2: notification retention (FR-218) ───────────────────────────
     NOTIFICATION_RETENTION_DAYS: int = 90                   # older notifications are deleted
@@ -158,7 +159,7 @@ class Settings(BaseSettings):
     QUIZ_DEFAULT_QUESTION_SECONDS: int = 30    # timer of a new quiz, per question (5-600)
     QUIZ_DEFAULT_QUIZ_SECONDS: int = 1800      # ...or for the whole quiz (60-14400)
     QUIZ_MAX_QUESTIONS: int = 50               # in one quiz
-    QUIZ_SWEEP_SECONDS: float = 1.0            # submits attempts whose time is up (NFR-46: within 2 s); <= 0 = off
+    QUIZ_SWEEP_SECONDS: float = 1.0            # submits attempts whose time is up (NFR-22: within 2 s); <= 0 = off
     # live game (FR-610-FR-612): a right answer earns the base points, plus the speed points x the share
     # of the question's time that was left (rounded down) when the quiz has the speed bonus on
     QUIZ_GAME_BASE_POINTS: int = 100
@@ -171,9 +172,9 @@ class Settings(BaseSettings):
     QUIZ_DRAFT_MAX_PASSAGES: int = 16          # course passages sent to the LLM
     QUIZ_DRAFT_PLAN_TOKENS: int = 2000         # output budgets (thinking models reason inside them)
     QUIZ_DRAFT_OUTPUT_TOKENS: int = 9000
-    # AI grading of short answers (FR-615, NFR-44)
+    # AI grading of short answers (FR-615, NFR-20)
     QUIZ_GRADE_SECONDS: float = 2.0            # looks for answers to grade; <= 0 = off
-    QUIZ_GRADE_RETRY_SECONDS: int = 60         # ...again after the provider failed (NFR-54)
+    QUIZ_GRADE_RETRY_SECONDS: int = 60         # ...again after the provider failed (NFR-39)
     QUIZ_GRADE_RETRY_MAX_SECONDS: int = 3600   # longest wait for an answer whose grades keep coming back unusable
     QUIZ_GRADE_CONCURRENCY: int = 4            # LLM calls at a time
     QUIZ_GRADE_BATCH: int = 10                 # answers of one student per call
@@ -189,7 +190,7 @@ class Settings(BaseSettings):
     ANALYTICS_MIN_GAMES: int = 2               # games held in the course (game participation)
     ANALYTICS_MIN_TOPIC_QUESTIONS: int = 3     # graded answers on one topic (topic mastery)
     ANALYTICS_TREND_FLAT_POINTS: float = 2.0   # a score trend under this many points per quiz is "flat"
-    # At-risk rule defaults (FR-708); per-course overrides are in `m7_rule_settings`.
+    # At-risk rule defaults (FR-708); per-course overrides are in `rule_settings`.
     ANALYTICS_RISK_MIN_ATTENDANCE: float = 80.0     # (a) attendance rate below this percent
     ANALYTICS_RISK_CONSECUTIVE_ABSENCES: int = 3    # (b) this many absences in a row
     ANALYTICS_RISK_DECLINING_QUIZZES: int = 3       # (c) this many graded scores in a row, each lower

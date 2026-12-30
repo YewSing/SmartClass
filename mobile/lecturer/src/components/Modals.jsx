@@ -90,7 +90,7 @@ function BtnRow({ children }) {
 
 // ─── StudentModal ──────────────────────────────────────────────────────────────
 
-// Override to any of the four statuses with an optional reason (FR-305); the reason is audited
+// Override to any of the four statuses with an optional reason (FR-304); the reason is audited
 function StudentModal({ visible, onClose, data, overrideStudent }) {
   const [busy, setBusy] = useState(false)
   const [choice, setChoice] = useState(null)
@@ -177,7 +177,7 @@ function StudentModal({ visible, onClose, data, overrideStudent }) {
   )
 }
 
-// ─── WeeklyScheduleModal (FR-301) ──────────────────────────────────────────────
+// ─── WeeklyScheduleModal (FR-219) ──────────────────────────────────────────────
 
 // A time field that opens a list of half-hour times instead of free typing
 function TimeSelect({ label, value, onChange, after, testID }) {

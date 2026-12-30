@@ -91,6 +91,11 @@ EVENTS: dict[str, EventSpec] = {
         "Your lecturer started a poll.",
         "New poll", "Your lecturer started a poll.",
         "/interaction/{attendance_session_id}", "poll:{poll_id}", timedelta(hours=6)),
+    "quick_question.started": _spec(
+        "general", "New quick question in {course_code}",
+        "Your lecturer asked a quick question.",
+        "New quick question", "Your lecturer asked a quick question.",
+        "/interaction/{attendance_session_id}", "quick_question:{quick_question_id}", timedelta(hours=6)),
     "confusion.spike": _spec(
         "urgent", "Students are confused: {course_code}",
         "Many students pressed \"I don't understand\" in the last few minutes.",
@@ -133,7 +138,7 @@ EVENTS: dict[str, EventSpec] = {
     "notification.test": _spec(
         "important", "Test notification", "Notifications are working on this account.",
         "Test notification", "Notifications are working on this account.",
-        None, "test", timedelta(minutes=1)),
+        "/notifications", "test", timedelta(minutes=1)),
 }
 
 _FORMATTER = string.Formatter()

@@ -1,4 +1,4 @@
-"""Attendance rate + history endpoints (FR-307–FR-309)."""
+"""Attendance rate + history endpoints (FR-306–FR-308)."""
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -40,7 +40,7 @@ async def my_course_attendance(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(_student_only),
 ):
-    """The logged-in student's counts, rate and session history per course (FR-309)."""
+    """The logged-in student's counts, rate and session history per course (FR-308)."""
     student = (await db.execute(select(Student).where(Student.user_id == user.id))).scalar_one_or_none()
     if not student:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student profile not found")
@@ -106,7 +106,7 @@ async def class_attendance_report(
     db: AsyncSession = Depends(get_db),
     actor: User = Depends(_lecturer),
 ):
-    """Students × closed sessions for one class over an inclusive date range (FR-310)."""
+    """Students × closed sessions for one class over an inclusive date range (FR-309)."""
     occ = (await db.execute(
         select(ClassOccurrence)
         .options(selectinload(ClassOccurrence.course))

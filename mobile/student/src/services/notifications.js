@@ -109,6 +109,7 @@ export function timeLabel(iso, now = new Date()) {
 const LINK_ROUTES = [
   [/^\/attendance\/sessions\/(\d+)$/, m => ({ kind: 'session', sessionId: Number(m[1]) })],
   [/^\/profile\/face$/,               () => ({ kind: 'screen', tab: 'Profile', screen: 'FaceEnrolment' })],
+  [/^\/notifications$/,               () => ({ kind: 'screen', tab: 'Home', screen: 'Notifications' })],
   [/^\/home$/,                        () => ({ kind: 'screen', tab: 'Home', screen: 'HomeScreen' })],
   [/^\/courses\/(\d+)$/,              m => ({ kind: 'screen', tab: 'Home', screen: 'CoursePage', params: { courseId: Number(m[1]) } })],
   [/^\/quizzes\/(\d+)\/game$/,        m => ({ kind: 'screen', tab: 'Home', screen: 'QuizGame', params: { quizId: Number(m[1]) } })],

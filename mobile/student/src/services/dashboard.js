@@ -86,7 +86,7 @@ export function classMeta(cls) {
   return [time, cls.room || null].filter(Boolean).join(' · ')
 }
 
-// FR-308: below 80% is a warning (orange), no counted session yet shows a dash
+// FR-307: below 80% is a warning (orange), no counted session yet shows a dash
 export function rateLabel(rate) {
   return rate == null ? '—' : `${Number(rate).toFixed(rate % 1 === 0 ? 0 : 1)}%`
 }

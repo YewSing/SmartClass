@@ -1,4 +1,4 @@
-"""T33: attendance reports + CSV export for a course/date range (FR-310)."""
+"""T33: attendance reports + CSV export for a course/date range (FR-309)."""
 import csv
 import io
 from datetime import date, datetime

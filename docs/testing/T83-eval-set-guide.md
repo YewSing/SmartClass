@@ -2,7 +2,7 @@
 
 **Task (PLAN.md):** `T83 [HUMAN] Review and finalise the Q&A evaluation set (correct answers, remove draft).`
 
-**Why it matters:** the numbers in your FYP report for NFR-18 (answers grounded in course materials), NFR-19 (off-syllabus questions labelled) and NFR-14 (answer time ≤ 15 s) come from `scripts/eval_assistant.py` running this set.
+**Why it matters:** the numbers in your FYP report for NFR-25 (answers grounded in course materials), NFR-26 (off-syllabus questions labelled) and NFR-17 (answer time ≤ 15 s) come from `scripts/eval_assistant.py` running this set.
 Claude wrote the draft questions and reference answers. They only count as evidence once **you** confirm they match what the course actually teaches.
 
 **File:** `backend/eval/qa_set.jsonl`. It has one question per line: 20 `in_syllabus` and 5 `off_syllabus`, all marked `"draft": true`.
@@ -109,9 +109,9 @@ cd backend && python ../scripts/eval_assistant.py --course WIF3001 --out eval/re
 Try `--limit 3` first if you want a quick dry run.
 
 It prints:
-- **Citation support:** the share of in-syllabus answers with at least one citation (NFR-18)
-- **Off-syllabus label:** the share of off-syllabus answers labelled general knowledge (NFR-19)
-- **Latency:** mean and p95 answer time; the target is ≤ 15 s (NFR-14)
+- **Citation support:** the share of in-syllabus answers with at least one citation (NFR-25)
+- **Off-syllabus label:** the share of off-syllabus answers labelled general knowledge (NFR-26)
+- **Latency:** mean and p95 answer time; the target is ≤ 15 s (NFR-17)
 - **Correctness:** the average LLM-judged score from 1 to 5 against your reference answers
 
 `eval/results.json` contains text generated from the course materials, so **do not commit it** (copyright rule in CLAUDE.md).

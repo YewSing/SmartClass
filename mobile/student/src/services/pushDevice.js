@@ -4,6 +4,7 @@
 import { Platform } from 'react-native'
 import Constants from 'expo-constants'
 import AsyncStorage from '@react-native-async-storage/async-storage'
+import { createPushTaps } from './appLinks'
 
 const KEY = 'push_token'
 
@@ -39,14 +40,19 @@ export const pushEnv = {
   log: (msg) => console.log(msg),
 }
 
-// Tapping a push opens its link (data.link from the server). Returns an unsubscribe function.
+// Tapping a push opens its link (data.link from the server), also the push that started the closed app.
+// Returns an unsubscribe function.
 export function onPushTapped(openLink) {
   if (!pushPossible) return () => {}
   try {
-    const sub = notificationsModule().addNotificationResponseReceivedListener((response) => {
-      const link = response?.notification?.request?.content?.data?.link
-      if (link) openLink(link)
-    })
+    const N = notificationsModule()
+    const taps = createPushTaps(openLink)
+    const onTap = (response) => {
+      // forget it once handled, so the next normal start doesn't open it again
+      if (taps(response)) N.clearLastNotificationResponse()
+    }
+    const sub = N.addNotificationResponseReceivedListener(onTap)
+    onTap(N.getLastNotificationResponse())
     return () => sub?.remove?.()
   } catch {
     return () => {}

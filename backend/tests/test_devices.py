@@ -1,4 +1,4 @@
-"""T40: camera device registry, per-device keys and heartbeat (FR-408, NFR-07, NFR-23)."""
+"""T40: camera device registry, per-device keys and heartbeat (FR-408, NFR-07, NFR-35)."""
 from datetime import datetime, timedelta
 
 import pytest

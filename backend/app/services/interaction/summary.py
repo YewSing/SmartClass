@@ -1,4 +1,4 @@
-"""After class: session summary, CSV export and a student's own questions (FR-518, FR-519).
+"""After class: session summary and CSV export (FR-518, FR-519).
 
 - `build` gives the teaching lecturer the summary of one class session's interaction: question
   counts and the questions (the lecturer's view, so anonymous ones have no author), the polls that
@@ -9,8 +9,6 @@
 - `to_csv` turns the summary into one flat table. Anonymous questions are written as "Anonymous"
   (FR-519), quick answers and confusion have no author column value at all, and every text cell that
   a spreadsheet would read as a formula (starting with = + - @, tab or CR) gets a leading `'`.
-- `my_questions` lists a student's own questions across every class session, newest first, with the
-  lecturer's answered status. Hidden questions stay hidden from their asker (as during the class).
 
 Read only: no writes, no events, nothing graded (FR-513).
 """
@@ -20,16 +18,11 @@ import csv
 import io
 from datetime import date, datetime
 
-from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.class_ import ClassOccurrence, Course
-from app.models.interaction import Question, QuestionVote
 from app.models.session import AttendanceSession
 from app.schemas.interaction import (
     InteractionSummaryOut,
-    MyQuestionListOut,
-    MyQuestionOut,
     SummaryConfusion,
     SummaryQuestionCounts,
     SummaryQuickQuestion,
@@ -37,8 +30,6 @@ from app.schemas.interaction import (
 from app.services.interaction import polls, questions, quick, sessions, signals
 from app.services.interaction.sessions import Member
 
-MY_QUESTIONS_DEFAULT_LIMIT = 50
-MY_QUESTIONS_MAX_LIMIT = 200
 ANONYMOUS_LABEL = "Anonymous"
 CSV_HEADER = ["Section", "Time", "Text", "Author", "Status", "Count"]
 _FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
@@ -153,34 +144,3 @@ def csv_filename(s: InteractionSummaryOut) -> str:
     code = "".join(ch for ch in (s.course_code or "class") if ch.isalnum() or ch in "-_") or "class"
     day = (s.class_date or "").replace("-", "")
     return f"interaction_{code}_{day or s.attendance_session_id}_{s.attendance_session_id}.csv"
-
-
-# ── a student's own questions ─────────────────────────────────────────────
-
-async def my_questions(db: AsyncSession, student_id: int, *, attendance_session_id: int | None = None,
-                       limit: int = MY_QUESTIONS_DEFAULT_LIMIT, before: int | None = None) -> MyQuestionListOut:
-    limit = max(1, min(limit, MY_QUESTIONS_MAX_LIMIT))
-    votes = (select(QuestionVote.question_id, func.count().label("n"))
-             .group_by(QuestionVote.question_id).subquery())
-    stmt = (select(Question, func.coalesce(votes.c.n, 0), AttendanceSession, Course.code, Course.name)
-            .join(AttendanceSession, AttendanceSession.id == Question.attendance_session_id)
-            .outerjoin(ClassOccurrence, ClassOccurrence.id == AttendanceSession.occurrence_id)
-            .outerjoin(Course, Course.id == ClassOccurrence.course_id)
-            .outerjoin(votes, votes.c.question_id == Question.id)
-            .where(Question.student_id == student_id, Question.hidden.is_(False)))
-    if attendance_session_id is not None:
-        stmt = stmt.where(Question.attendance_session_id == attendance_session_id)
-    if before is not None:
-        stmt = stmt.where(Question.id < before)
-    rows = (await db.execute(stmt.order_by(Question.id.desc()).limit(limit + 1))).all()
-    more = len(rows) > limit
-    rows = rows[:limit]
-    out = []
-    for q, n, sess, code, name in rows:
-        d = class_date(sess)
-        out.append(MyQuestionOut(
-            id=q.id, attendance_session_id=q.attendance_session_id, occurrence_id=sess.occurrence_id,
-            course_code=code, course_name=name, class_date=d.isoformat() if d else None,
-            text=q.text, anonymous=q.anonymous, upvotes=int(n), answered=q.answered_at is not None,
-            answered_at=q.answered_at, created_at=q.created_at))
-    return MyQuestionListOut(questions=out, next_before=out[-1].id if more and out else None)

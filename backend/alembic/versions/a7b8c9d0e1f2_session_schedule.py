@@ -1,6 +1,6 @@
 """session_schedule
 
-T29 (FR-301, FR-315–FR-317): a class occurrence may have no schedule, and an attendance
+T29 (FR-219–FR-221, FR-317): a class occurrence may have no schedule, and an attendance
 session knows its class date, its effective start/end, whether it came from the timetable
 or was started by hand, and the last in-class lecturer action.
 

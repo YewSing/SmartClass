@@ -79,6 +79,27 @@ test.describe('at 1280 px', () => {
     expect(errors).toEqual([])
   })
 
+  test('an email link opens its page: after signing in, and at once when already signed in', async ({ page }) => {
+    const faceQueue = () => visible(page.getByText('Face verification', { exact: true }))
+    await page.goto(`${API}/open/lecturer?to=/face-verification`)      // sends a computer on to this app
+    await page.getByText('Administrator sign-in', { exact: true }).click()
+    await page.getByPlaceholder('your@um.edu.my').fill(USER)
+    await page.getByPlaceholder('Enter password').fill('DevTest@1234')
+    await page.getByText('Sign In', { exact: true }).click()
+    await expect(faceQueue()).toBeVisible()
+    await visible(page.getByLabel('Back')).click()
+    await expect(visible(page.getByTestId('home-class-card'))).toBeVisible()
+
+    // the app starts with a stored session
+    await page.goto('/?link=/notifications')
+    await expect(visible(page.getByText('3 unread', { exact: true }))).toBeVisible()
+    // a reload is a normal start
+    await page.reload()
+    await expect(visible(page.getByTestId('home-class-card'))).toBeVisible()
+    await page.waitForTimeout(1000)
+    await expect(page.getByText('3 unread', { exact: true }).filter({ visible: true })).toHaveCount(0)
+  })
+
   test('preferences: general can be switched and stays saved; urgent/important are locked on', async ({ page }) => {
     await login(page)
     await visible(page.getByTestId('notif-bell')).click()

@@ -41,14 +41,14 @@ class AttendanceSession(Base):
     source: Mapped[str] = mapped_column(String(20), nullable=False, server_default="manual")  # schedule | manual
     lecturer_action_at: Mapped[Optional[datetime]] = mapped_column()  # last in-class lecturer action (FR-317)
 
-    # Moodle Attendance sync (FR-311). NULL status = never queued (sessions closed before T35).
+    # Moodle Attendance sync (FR-310). NULL status = never queued (sessions closed before T35).
     moodle_sync_status: Mapped[Optional[str]] = mapped_column(String(20), index=True)  # pending | synced | failed | conflict
     moodle_session_id: Mapped[Optional[int]] = mapped_column()      # mod_attendance session id
     moodle_sync_attempts: Mapped[int] = mapped_column(nullable=False, server_default="0")  # failures in a row
     moodle_sync_next_at: Mapped[Optional[datetime]] = mapped_column()  # next try (backoff after a failure)
     moodle_synced_at: Mapped[Optional[datetime]] = mapped_column()
     moodle_sync_error: Mapped[Optional[str]] = mapped_column(String(255))  # last error, or a note on a synced session
-    moodle_checked_at: Mapped[Optional[datetime]] = mapped_column()  # last scheduled read of Moodle (FR-320)
+    moodle_checked_at: Mapped[Optional[datetime]] = mapped_column()  # last scheduled read of Moodle (FR-316)
 
     occurrence: Mapped[Optional["ClassOccurrence"]] = relationship(back_populates="sessions")
     lecturer: Mapped["Lecturer"] = relationship(back_populates="sessions")

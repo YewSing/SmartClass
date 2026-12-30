@@ -1,4 +1,4 @@
-"""T43: student "not recognised" flags; the lecturer confirms or rejects (FR-318, FR-319, FR-407, FR-410, NFR-02).
+"""T43: student "not recognised" flags; the lecturer confirms or rejects (FR-314, FR-315, FR-407, FR-410, NFR-02).
 
 Unmatched crops come through the real `POST /device/faces` with the InsightFace model faked as in
 `test_device_faces.py`: `embed_crop` returns the vector registered for the crop's bytes.
@@ -125,7 +125,7 @@ async def seen_by_device(client, device, *crops: bytes) -> None:
     assert resp.status_code == 200, resp.text
 
 
-# ── Student flags (FR-318) ───────────────────────────────────────────────────
+# ── Student flags (FR-314) ───────────────────────────────────────────────────
 
 async def test_student_flags_once_and_lecturer_channel_is_told(student_client, classroom, clock, events):
     session_id = await open_session(classroom)
@@ -257,7 +257,7 @@ async def test_not_enrolled_match_is_not_kept(client, classroom, device, clock):
     assert await unmatched_count(session_id) == 0
 
 
-# ── Confirm / reject (FR-319) ────────────────────────────────────────────────
+# ── Confirm / reject (FR-315) ────────────────────────────────────────────────
 
 async def _flag_id(student_client, session_id: int) -> int:
     resp = await flag(student_client, session_id)

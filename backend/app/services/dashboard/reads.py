@@ -5,7 +5,7 @@ their own classes, status, rates, snapshot and notifications; a lecturer only th
 are assigned to (`ClassOccurrence.lecturer_id`, the same rule as `ensure_teaches_occurrence`).
 
 Where the data comes from:
-- attendance rates and closed-session counts: `app.services.attendance_read` (FR-313 interface);
+- attendance rates and closed-session counts: `app.services.attendance_read` (FR-312 interface);
 - the student's status in a session that is still open: M3's `attendance_stats.student_course_history`
   (what `/student/me/attendance/courses` shows; `attendance_read` leaves open sessions out);
 - the current open session's counts: M3's `session_service.get_session_counts` (the counts the

@@ -26,7 +26,7 @@ function StudentRow({ student }) {
   )
 }
 
-// Weekly schedule and start now (FR-301, FR-316)
+// Weekly schedule and start now (FR-219, FR-221)
 function ClassControls({ cls, navigation }) {
   const { state, openModal, doOpenSession, selectSession, loadSessions } = useLecturer()
   const [busy, setBusy] = useState(false)

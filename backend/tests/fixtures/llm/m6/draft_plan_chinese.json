@@ -1,0 +1,9 @@
+{
+  "name": "draft_plan_chinese",
+  "calls": [
+    {
+      "prompt_sha256": "b51db99182acd25be9d4f263bbbe8fbb9c253cf43fd7030a118f0202fc1663b9",
+      "raw": "{\"title\":\"Unit Testing Quiz\",\"type\":null,\"mcq_count\":2,\"short_count\":0,\"timer_mode\":null,\"timer_seconds\":null,\"opens_at\":null,\"closes_at\":null,\"shuffle\":null,\"only_material\":false,\"topics\":[\"unit testing\"],\"sections\":[\"week 5\"]}"
+    }
+  ]
+}

@@ -369,14 +369,14 @@ async def student_client(users):
         yield c
 
 
-# Modules 2, 5, 6 and 7: shino_class, fake_expo_push, fake_smtp, shino_llm (+ the hook that
-# lets shino_llm record only passing live tests). See tests/shino_helpers.py.
-from tests.shino_helpers import (  # noqa: E402,F401
+# Modules 2, 5, 6 and 7: test_class, fake_expo_push, fake_smtp, recorded_llm (+ the hook that
+# lets recorded_llm record only passing live tests). See tests/class_helpers.py.
+from tests.class_helpers import (  # noqa: E402,F401
     _drain_push,
     _no_real_smtp,
     fake_expo_push,
     fake_smtp,
     pytest_runtest_makereport,
-    shino_class,
-    shino_llm,
+    test_class,
+    recorded_llm,
 )

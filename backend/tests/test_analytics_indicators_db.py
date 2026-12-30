@@ -55,8 +55,8 @@ async def term(c) -> list[int]:
             for i, (a, b) in enumerate(plan)]
 
 
-async def test_attendance_follows_fr308(shino_class):
-    c = shino_class
+async def test_attendance_follows_fr308(test_class):
+    c = test_class
     await term(c)
     by = {s.matric_no: s for s in await call("course_indicators", c.course_id)}
     a1, a2 = by["SH000001"].attendance, by["SH000002"].attendance
@@ -67,17 +67,17 @@ async def test_attendance_follows_fr308(shino_class):
     assert by["SH000003"].attendance.rate == 100.0
 
 
-async def test_the_open_class_does_not_count_yet(shino_class):
-    """shino_class has an open session; it counts once closed (same rule as attendance_read)."""
-    c = shino_class
+async def test_the_open_class_does_not_count_yet(test_class):
+    """test_class has an open session; it counts once closed (same rule as attendance_read)."""
+    c = test_class
     await events(c.session_id, (c.student_ids[0], "poll_voted", False))
     [s] = [s for s in await call("course_indicators", c.course_id) if s.student_id == c.student_ids[0]]
     assert (s.attendance.counted_sessions, s.participation.sessions, s.participation.participation) == (0, 0, 0)
     assert not s.attendance.enough_data and not s.participation.enough_data
 
 
-async def test_participation_per_session_without_anonymous_questions(shino_class):
-    c = shino_class
+async def test_participation_per_session_without_anonymous_questions(test_class):
+    c = test_class
     s1, s2, *_ = c.student_ids
     w1, w2, w3, _w4 = await term(c)
     await events(w1, (s1, "poll_voted", False), (s1, "question_asked", False), (s1, "question_asked", True),
@@ -100,8 +100,8 @@ async def test_participation_per_session_without_anonymous_questions(shino_class
     assert [t.session_id for t in totals.by_session] == [w1, w2, w3, _w4]
 
 
-async def test_class_totals_leave_out_sessions_that_are_not_closed(shino_class):
-    c = shino_class
+async def test_class_totals_leave_out_sessions_that_are_not_closed(test_class):
+    c = test_class
     [w1] = [await make_session(c.occurrence_id, c.lecturer_id, week(1), records={c.student_ids[0]: "present"})]
     await events(w1, (c.student_ids[0], "reaction", False))
     await events(c.session_id, (c.student_ids[0], "reaction", False), (c.student_ids[1], "question_asked", True))
@@ -109,8 +109,8 @@ async def test_class_totals_leave_out_sessions_that_are_not_closed(shino_class):
     assert (totals.sessions, totals.reactions, totals.questions) == (1, 1, 0)
 
 
-async def test_quizzes_graded_and_game_kept_apart(shino_class):
-    c = shino_class
+async def test_quizzes_graded_and_game_kept_apart(test_class):
+    c = test_class
     s1 = c.student_ids[0]
     for answer in (2, 2, 0):                      # 100, 100, 0 over three graded quizzes
         quiz = await quiz_with(c, mcq=1)
@@ -128,8 +128,8 @@ async def test_quizzes_graded_and_game_kept_apart(shino_class):
     assert [(t.topic, t.correct_count) for t in s.topics_game] == [("Other", 0), ("Topicword", 1)]
 
 
-async def test_a_students_own_view_shows_only_released_results(shino_class):
-    c = shino_class
+async def test_a_students_own_view_shows_only_released_results(test_class):
+    c = test_class
     s1 = c.student_ids[0]
     quiz = await quiz_with(c, mcq=2)
     await take(c, quiz, 2, 0)
@@ -144,8 +144,8 @@ async def test_a_students_own_view_shows_only_released_results(shino_class):
     assert [t.correct_count for t in mine.topics_graded] == [1]
 
 
-async def test_student_view_matches_the_course_view(shino_class):
-    c = shino_class
+async def test_student_view_matches_the_course_view(test_class):
+    c = test_class
     w1, *_ = await term(c)
     await events(w1, (c.student_ids[1], "poll_voted", False))
     await take(c, await quiz_with(c, mcq=1), 2, i=1)
@@ -155,8 +155,8 @@ async def test_student_view_matches_the_course_view(shino_class):
         assert await call("student_indicators", s.student_id, c.course_id, audience="lecturer") == s
 
 
-async def test_only_enrolled_students_and_their_own_course(shino_class):
-    c = shino_class
+async def test_only_enrolled_students_and_their_own_course(test_class):
+    c = test_class
     await term(c)
     assert c.outsider_student_id not in {s.student_id for s in await call("course_indicators", c.course_id)}
     assert await call("student_indicators", c.outsider_student_id, c.course_id, audience="lecturer") is None
@@ -167,8 +167,8 @@ async def test_only_enrolled_students_and_their_own_course(shino_class):
         await call("student_indicators", c.student_ids[0], c.course_id, audience="admin")
 
 
-async def test_date_range_is_passed_to_every_read(shino_class):
-    c = shino_class
+async def test_date_range_is_passed_to_every_read(test_class):
+    c = test_class
     await term(c)
     [s] = [s for s in await call("course_indicators", c.course_id, week(3), week(4))
            if s.matric_no == "SH000002"]

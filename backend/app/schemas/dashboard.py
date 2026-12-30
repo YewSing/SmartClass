@@ -39,7 +39,7 @@ class CourseRateOut(BaseModel):
     excused: int
     absent: int
     closed_sessions: int
-    rate: Optional[float]               # 0-100, 1 decimal; null when nothing counts (FR-308)
+    rate: Optional[float]               # 0-100, 1 decimal; null when nothing counts (FR-307)
 
 
 class MoodleItemsOut(BaseModel):

@@ -27,6 +27,7 @@ from app.models.moodle_snapshot import MoodleSnapshot
 from app.models.quiz import Quiz, QuizAttempt
 from app.models.user import Student, User
 from app.services import notify
+from app.services.dashboard.moodle_snapshot import smartclass_courses
 
 log = logging.getLogger(__name__)
 
@@ -104,6 +105,7 @@ async def _moodle_reminders(db: AsyncSession, now: datetime, hours: list[int]) -
     rows = (await db.execute(
         select(MoodleSnapshot.user_id, MoodleSnapshot.deadlines).join(User, User.id == MoodleSnapshot.user_id)
         .where(User.status == "active", User.role == "student"))).all()
+    course_of = await smartclass_courses([d for _, deadlines in rows for d in deadlines or [] if d.get("course_id")])
     sent = 0
     for user_id, deadlines in rows:
         for d in deadlines or []:
@@ -113,7 +115,9 @@ async def _moodle_reminders(db: AsyncSession, now: datetime, hours: list[int]) -
             h = due_reminder(due - now, hours)
             if h is None:
                 continue
+            course_id = course_of.get(d.get("course_id"))
             await notify.emit("moodle.deadline_reminder", [user_id], {
+                "link": f"/courses/{course_id}" if course_id else "/home",
                 "moodle_event_id": d.get("id"), "deadline_title": d.get("title") or "A deadline",
                 "course_code": d.get("course_code"), "reminder": f"{h}h", "remaining": remaining_text(due - now)})
             sent += 1

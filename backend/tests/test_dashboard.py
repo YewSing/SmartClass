@@ -12,7 +12,7 @@ from app.models.notification import Notification
 from app.models.session import AttendanceSession
 from app.services import session_schedule, session_service
 from app.services.dashboard import reads
-from tests.shino_helpers import ShinoClass, build_shino_class
+from tests.class_helpers import ClassData, build_test_class
 
 pytestmark = pytest.mark.db
 
@@ -32,7 +32,7 @@ async def close(session_id: int) -> None:
         await db.commit()
 
 
-async def past_closed_session(c: ShinoClass, days_ago: int, statuses: list[str]) -> int:
+async def past_closed_session(c: ClassData, days_ago: int, statuses: list[str]) -> int:
     """A closed session `days_ago` days back with one record per enrolled student (same order)."""
     when = session_schedule.clock() - timedelta(days=days_ago)
     async with AsyncSessionLocal() as db:
@@ -60,7 +60,7 @@ async def notify(user_id: int, priority: str, title: str, read: bool = False,
         return n.id
 
 
-async def get(c: ShinoClass, user_id: int, role: str, path: str):
+async def get(c: ClassData, user_id: int, role: str, path: str):
     async with c.client(user_id, role) as client:
         return await client.get(path)
 
@@ -71,8 +71,8 @@ def today_slot_day() -> str:
 
 # ── student (FR-201) ───────────────────────────────────────────────────────────
 
-async def test_student_today_class_shows_own_status_while_open(shino_class):
-    c = shino_class
+async def test_student_today_class_shows_own_status_while_open(test_class):
+    c = test_class
     await record(c.session_id, c.student_ids[0], "present")
     await record(c.session_id, c.student_ids[1], "late")
 
@@ -92,8 +92,8 @@ async def test_student_today_class_shows_own_status_while_open(shino_class):
     assert unseen["today_classes"][0]["attendance_status"] == "not_recorded"
 
 
-async def test_student_status_after_close_and_rates_per_course(shino_class):
-    c = shino_class
+async def test_student_status_after_close_and_rates_per_course(test_class):
+    c = test_class
     await past_closed_session(c, 7, ["present", "absent", "excused", "late"])
     await record(c.session_id, c.student_ids[0], "late")
     await close(c.session_id)
@@ -102,7 +102,7 @@ async def test_student_status_after_close_and_rates_per_course(shino_class):
     assert me["today_classes"][0]["session_status"] == "closed"
     assert me["today_classes"][0]["attendance_status"] == "late"
     [rate] = me["attendance_rates"]
-    assert rate["course_code"] == "SH101" and rate["course_name"] == "Shino Test Course"
+    assert rate["course_code"] == "SH101" and rate["course_name"] == "Test Course"
     assert (rate["present"], rate["late"], rate["absent"], rate["closed_sessions"]) == (1, 1, 0, 2)
     assert rate["rate"] == 100.0
 
@@ -113,30 +113,30 @@ async def test_student_status_after_close_and_rates_per_course(shino_class):
     assert excused["attendance_rates"][0]["rate"] == 0.0                   # 0/(2-1): excused left out
 
 
-async def test_student_rate_is_null_without_closed_sessions(shino_class):
-    c = shino_class
+async def test_student_rate_is_null_without_closed_sessions(test_class):
+    c = test_class
     body = (await get(c, c.student_user_ids[0], "student", "/student/me/dashboard")).json()
     [rate] = body["attendance_rates"]
     assert rate["rate"] is None and rate["closed_sessions"] == 0
 
 
-async def test_outsider_sees_no_classes_rates_or_others_notifications(shino_class):
-    c = shino_class
+async def test_outsider_sees_no_classes_rates_or_others_notifications(test_class):
+    c = test_class
     await notify(c.student_user_ids[0], "urgent", "for-enrolled")
     body = (await get(c, c.outsider_user_id, "student", "/student/me/dashboard")).json()
     assert body["today_classes"] == [] and body["attendance_rates"] == []
     assert body["priority_notifications"] == [] and body["unread_count"] == 0
 
 
-async def test_student_moodle_snapshot_with_refreshed_at_and_isolation(shino_class):
-    c = shino_class
+async def test_student_moodle_snapshot_with_refreshed_at_and_isolation(test_class):
+    c = test_class
     empty = (await get(c, c.student_user_ids[0], "student", "/student/me/dashboard")).json()
     assert empty["moodle"] == {"announcements": [], "deadlines": [], "refreshed_at": None}
 
-    ann = {"course_id": 5, "course_code": "SH101", "course_name": "Shino Test Course", "id": 11,
+    ann = {"course_id": 5, "course_code": "SH101", "course_name": "Test Course", "id": 11,
            "title": "Welcome", "date": "2026-11-20T09:00:00+08:00",
            "link": "http://moodle/mod/forum/discuss.php?d=11"}
-    dl = {"course_id": 5, "course_code": "SH101", "course_name": "Shino Test Course", "id": 21,
+    dl = {"course_id": 5, "course_code": "SH101", "course_name": "Test Course", "id": 21,
           "title": "Assignment 1", "type": "assign",
           "date": (reads.clock() + timedelta(days=3)).strftime("%Y-%m-%dT23:59:00+08:00"),
           "link": "http://moodle/calendar/view.php?view=day&course=5&time=1"}
@@ -153,8 +153,8 @@ async def test_student_moodle_snapshot_with_refreshed_at_and_isolation(shino_cla
     assert other["moodle"]["announcements"] == [] and other["moodle"]["refreshed_at"] is None
 
 
-async def test_student_priority_notifications_unread_urgent_first_only_mine(shino_class):
-    c = shino_class
+async def test_student_priority_notifications_unread_urgent_first_only_mine(test_class):
+    c = test_class
     me = c.student_user_ids[0]
     await notify(me, "important", "imp")
     await notify(me, "urgent", "urg")
@@ -168,8 +168,8 @@ async def test_student_priority_notifications_unread_urgent_first_only_mine(shin
     assert body["live_activity"] is None      # no open poll or quick question
 
 
-async def test_attention_is_newest_first_and_leaves_out_old_ones(shino_class):
-    c = shino_class
+async def test_attention_is_newest_first_and_leaves_out_old_ones(test_class):
+    c = test_class
     me = c.student_user_ids[0]
     await notify(me, "urgent", "old-urgent", hours_ago=24 * 8)
     await notify(me, "urgent", "urgent-yesterday", hours_ago=24)
@@ -199,10 +199,10 @@ async def _open_poll_and_quick(session_id: int, lecturer_user_id: int):
         return poll.id, quick.id
 
 
-async def test_live_activity_shows_the_open_poll_and_quick_question(shino_class):
+async def test_live_activity_shows_the_open_poll_and_quick_question(test_class):
     from app.models.interaction import PollOption, PollVote, QuickAnswer
 
-    c = shino_class
+    c = test_class
     poll_id, quick_id = await _open_poll_and_quick(c.session_id, c.lecturer_user_id)
     body = (await get(c, c.student_user_ids[0], "student", "/student/me/dashboard")).json()
     assert body["live_activity"] == [{
@@ -226,8 +226,8 @@ async def test_live_activity_shows_the_open_poll_and_quick_question(shino_class)
     assert (await get(c, c.outsider_user_id, "student", "/student/me/dashboard")).json()["live_activity"] is None
 
 
-async def test_live_activity_is_empty_once_the_class_ends(shino_class):
-    c = shino_class
+async def test_live_activity_is_empty_once_the_class_ends(test_class):
+    c = test_class
     await _open_poll_and_quick(c.session_id, c.lecturer_user_id)
     await close(c.session_id)
     body = (await get(c, c.student_user_ids[0], "student", "/student/me/dashboard")).json()
@@ -235,7 +235,7 @@ async def test_live_activity_is_empty_once_the_class_ends(shino_class):
 
 
 async def test_student_weekly_slot_today_without_session(monkeypatch):
-    c = await build_shino_class(open_session=False)
+    c = await build_test_class(open_session=False)
     async with AsyncSessionLocal() as db:
         await db.execute(update(ClassOccurrence).where(ClassOccurrence.id == c.occurrence_id)
                          .values(day_of_week=today_slot_day()))
@@ -247,8 +247,8 @@ async def test_student_weekly_slot_today_without_session(monkeypatch):
     assert cls["attendance_status"] is None
 
 
-async def test_needs_confirmation_session_has_no_status_yet(shino_class):
-    c = shino_class
+async def test_needs_confirmation_session_has_no_status_yet(test_class):
+    c = test_class
     async with AsyncSessionLocal() as db:
         await db.execute(update(AttendanceSession).where(AttendanceSession.id == c.session_id)
                          .values(status="needs_confirmation"))
@@ -258,8 +258,8 @@ async def test_needs_confirmation_session_has_no_status_yet(shino_class):
     assert cls["session_status"] == "needs_confirmation" and cls["attendance_status"] is None
 
 
-async def test_other_days_session_is_not_today(shino_class, monkeypatch):
-    c = shino_class
+async def test_other_days_session_is_not_today(test_class, monkeypatch):
+    c = test_class
     later = session_schedule.clock() + timedelta(days=3)
     if DAYS[later.weekday()] == "Mon":      # SH101's weekly slot; pick a day without it
         later += timedelta(days=1)
@@ -271,8 +271,8 @@ async def test_other_days_session_is_not_today(shino_class, monkeypatch):
 
 # ── lecturer (FR-202) ──────────────────────────────────────────────────────────
 
-async def test_lecturer_dashboard_current_open_session_counts(shino_class):
-    c = shino_class
+async def test_lecturer_dashboard_current_open_session_counts(test_class):
+    c = test_class
     await record(c.session_id, c.student_ids[0], "present")
     await record(c.session_id, c.student_ids[1], "late")
     await record(c.session_id, c.student_ids[2], "absent")
@@ -297,8 +297,8 @@ async def test_lecturer_dashboard_current_open_session_counts(shino_class):
     assert body["at_risk_alerts"] == {"students": 0, "courses": [], "newest": []}
 
 
-async def test_lecturer_latest_closed_session_counts(shino_class):
-    c = shino_class
+async def test_lecturer_latest_closed_session_counts(test_class):
+    c = test_class
     await past_closed_session(c, 14, ["absent", "absent", "absent", "absent"])
     await record(c.session_id, c.student_ids[0], "present")
     await record(c.session_id, c.student_ids[1], "late")
@@ -312,8 +312,8 @@ async def test_lecturer_latest_closed_session_counts(shino_class):
     assert ov["rate"] == round(2 / 3 * 100, 1)
 
 
-async def test_lecturer_overview_prefers_open_over_newer_closed(shino_class):
-    c = shino_class
+async def test_lecturer_overview_prefers_open_over_newer_closed(test_class):
+    c = test_class
     async with AsyncSessionLocal() as db:   # the open session started a while ago
         await db.execute(update(AttendanceSession).where(AttendanceSession.id == c.session_id).values(
             starts_at=session_schedule.clock() - timedelta(hours=1)))
@@ -323,8 +323,8 @@ async def test_lecturer_overview_prefers_open_over_newer_closed(shino_class):
     assert ov["session_id"] == c.session_id and ov["session_status"] == "open"
 
 
-async def test_other_lecturer_sees_nothing_of_the_class(shino_class):
-    c = shino_class
+async def test_other_lecturer_sees_nothing_of_the_class(test_class):
+    c = test_class
     await notify(c.lecturer_user_id, "urgent", "for-teacher")
     body = (await get(c, c.other_lecturer_user_id, "lecturer", "/lecturer/dashboard")).json()
     assert all(cls["occurrence_id"] != c.occurrence_id for cls in body["today_classes"])
@@ -332,8 +332,8 @@ async def test_other_lecturer_sees_nothing_of_the_class(shino_class):
     assert body["priority_notifications"] == []
 
 
-async def test_lecturer_priority_notifications(shino_class):
-    c = shino_class
+async def test_lecturer_priority_notifications(test_class):
+    c = test_class
     await notify(c.lecturer_user_id, "urgent", "u1")
     await notify(c.lecturer_user_id, "general", "g1")
     body = (await get(c, c.lecturer_user_id, "lecturer", "/lecturer/dashboard")).json()
@@ -342,15 +342,15 @@ async def test_lecturer_priority_notifications(shino_class):
 
 
 async def test_lecturer_without_sessions_has_no_overview():
-    c = await build_shino_class(open_session=False)
+    c = await build_test_class(open_session=False)
     body = (await get(c, c.lecturer_user_id, "lecturer", "/lecturer/dashboard")).json()
     assert body["attendance_overview"] is None
 
 
 # ── access ─────────────────────────────────────────────────────────────────────
 
-async def test_roles_and_auth(shino_class):
-    c = shino_class
+async def test_roles_and_auth(test_class):
+    c = test_class
     assert (await get(c, c.student_user_ids[0], "student", "/lecturer/dashboard")).status_code == 403
     assert (await get(c, c.lecturer_user_id, "lecturer", "/student/me/dashboard")).status_code == 403
     async with c.client() as anon:
@@ -371,8 +371,8 @@ def _item(i, course_id, code, date, title=None):
             "title": title or f"Item {i}", "date": date, "link": f"http://moodle/x?id={i}"}
 
 
-async def test_student_sees_the_newest_three_announcements_and_upcoming_deadlines(shino_class):
-    c = shino_class
+async def test_student_sees_the_newest_three_announcements_and_upcoming_deadlines(test_class):
+    c = test_class
     me = c.student_user_ids[0]
     day = lambda n: (reads.clock() + timedelta(days=n)).strftime("%Y-%m-%dT%H:%M:00+08:00")  # noqa: E731
     # the snapshot keeps them newest first / soonest first
@@ -387,8 +387,8 @@ async def test_student_sees_the_newest_three_announcements_and_upcoming_deadline
     assert [d["id"] for d in body["deadlines"]] == [11, 12, 13, 14, 15]
 
 
-async def test_new_spectrum_items_are_marked_until_their_notification_is_read(shino_class):
-    c = shino_class
+async def test_new_spectrum_items_are_marked_until_their_notification_is_read(test_class):
+    c = test_class
     me = c.student_user_ids[0]
     when = (reads.clock() + timedelta(days=2)).strftime("%Y-%m-%dT10:00:00+08:00")
     await _snapshot(me, [_item(7, 5, "SH101", "2026-12-01T09:00:00+08:00")], [_item(8, 5, "SH101", when)])
@@ -413,10 +413,10 @@ async def test_new_spectrum_items_are_marked_until_their_notification_is_read(sh
     assert body["announcements"][0]["new"] is False and body["deadlines"][0]["new"] is True
 
 
-async def test_lecturer_announcements_show_before_the_snapshot_has_them(shino_class):
+async def test_lecturer_announcements_show_before_the_snapshot_has_them(test_class):
     from app.models.announcement import Announcement
 
-    c = shino_class
+    c = test_class
     me = c.student_user_ids[0]
     now = reads.clock()
     async with AsyncSessionLocal() as db:
@@ -453,12 +453,12 @@ async def test_lecturer_announcements_show_before_the_snapshot_has_them(shino_cl
     assert (await get(c, c.outsider_user_id, "student", "/student/me/dashboard")).json()["moodle"]["announcements"] == []
 
 
-async def test_lecturer_dashboard_participation_quizzes_and_at_risk(shino_class):
+async def test_lecturer_dashboard_participation_quizzes_and_at_risk(test_class):
     from app.models.analytics import Alert
     from app.models.interaction import InteractionEvent
     from app.models.quiz import Game, Quiz, QuizAnswer, QuizAttempt, QuizQuestion
 
-    c = shino_class
+    c = test_class
     now = reads.clock()
     async with AsyncSessionLocal() as db:
         db.add_all([InteractionEvent(attendance_session_id=c.session_id, student_id=sid, type="poll_voted", ref_id=1,
@@ -579,8 +579,8 @@ def moodle_service(monkeypatch):
         yield mock, calls
 
 
-async def test_course_page_shows_only_what_students_see(shino_class, moodle_service):
-    c = shino_class
+async def test_course_page_shows_only_what_students_see(test_class, moodle_service):
+    c = test_class
     resp = await get(c, c.student_user_ids[0], "student", f"/student/me/courses/{c.course_id}/moodle")
     assert resp.status_code == 200, resp.text
     body = resp.json()
@@ -597,8 +597,8 @@ async def test_course_page_shows_only_what_students_see(shino_class, moodle_serv
     assert "service-token" not in resp.text
 
 
-async def test_course_page_file_streams_through_the_backend(shino_class, moodle_service):
-    c = shino_class
+async def test_course_page_file_streams_through_the_backend(test_class, moodle_service):
+    c = test_class
     path = f"/student/me/courses/{c.course_id}/moodle/files"
     resp = await get(c, c.student_user_ids[0], "student", f"{path}/20")
     assert resp.status_code == 200 and resp.content == b"%PDF"
@@ -612,8 +612,8 @@ async def test_course_page_file_streams_through_the_backend(shino_class, moodle_
         assert (await get(c, c.student_user_ids[0], "student", f"{path}/{hidden}")).status_code == 404
 
 
-async def test_course_page_only_for_enrolled_students(shino_class, moodle_service):
-    c = shino_class
+async def test_course_page_only_for_enrolled_students(test_class, moodle_service):
+    c = test_class
     mock, calls = moodle_service
     page = f"/student/me/courses/{c.course_id}/moodle"
     assert (await get(c, c.outsider_user_id, "student", page)).status_code == 403
@@ -622,10 +622,10 @@ async def test_course_page_only_for_enrolled_students(shino_class, moodle_servic
     assert calls == []
 
 
-async def test_course_page_errors(shino_class, moodle_service):
+async def test_course_page_errors(test_class, moodle_service):
     from httpx import Response
 
-    c = shino_class
+    c = test_class
     mock, _ = moodle_service
     async with AsyncSessionLocal() as db:
         await db.execute(update(Course).where(Course.id == c.course_id).values(code="SH101X"))

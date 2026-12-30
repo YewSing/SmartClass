@@ -6,7 +6,7 @@ class ConnectionManager:
     Singleton that tracks all active WebSocket connections.
 
     Session channels (keyed by session_id) carry a session's live feed to the lecturer's screens
-    (NFR-27); user channels (keyed by users.id) carry a student's own events (FR-406).
+    (NFR-44); user channels (keyed by users.id) carry a student's own events (FR-406).
     """
 
     def __init__(self) -> None:

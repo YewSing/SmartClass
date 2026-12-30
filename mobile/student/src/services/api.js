@@ -130,10 +130,6 @@ export const cancelConfusion = (sessionId) => apiCall('DELETE', `/interaction/${
 // What this student has on right now: { reaction, confused, topic }
 export const getMySignals = (sessionId) => apiCall('GET', `/interaction/${sessionId}/my-signals`)
 
-// The student's own questions across classes, newest first
-export const getMyQuestions = (before = null, limit = 50) =>
-  apiCall('GET', `/student/me/questions?limit=${limit}${before != null ? `&before=${before}` : ''}`)
-
 // ─── Quizzes (Module 6: FR-607, FR-608, FR-616) ───────────────────────────────
 // The server times every attempt; a 409 means time is up (or the quiz isn't open).
 
@@ -203,7 +199,7 @@ export const getEnrolledClasses = async () => {
 
 // ─── Attendance ───────────────────────────────────────────────────────────────
 
-// Per-course rate, counts and session history (FR-309, T32)
+// Per-course rate, counts and session history (FR-308, T32)
 export const getAttendanceCourses = async () => {
   const [courses, classes] = await Promise.all([
     apiCall('GET', '/student/me/attendance/courses'),
@@ -214,11 +210,11 @@ export const getAttendanceCourses = async () => {
   return courses.map(c => toCourseView(c, occLookup))
 }
 
-// "I'm here but wasn't recognised" (FR-318): once per open session with no record
+// "I'm here but wasn't recognised" (FR-314): once per open session with no record
 export const flagNotRecognised = (sessionId) =>
   apiCall('POST', `/student/me/sessions/${sessionId}/flag`)
 
-// The student's own flags, newest first (FR-319)
+// The student's own flags, newest first (FR-315)
 export const getMyFlags = (sessionId) =>
   apiCall('GET', sessionId != null ? `/student/me/flags?session_id=${sessionId}` : '/student/me/flags')
 

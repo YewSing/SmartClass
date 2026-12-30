@@ -47,7 +47,16 @@ Each person builds and is graded on their own modules. Requests between the two 
 - [Python](https://www.python.org/) 3.10+
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) (PostgreSQL and the local Moodle)
 - [Expo Go](https://expo.dev/go) on your phone (for the mobile apps)
-- Git Bash on Windows (the scripts are bash)
+- Git Bash on Windows (the scripts and the commands below are bash)
+
+Get the code:
+
+```bash
+git clone https://github.com/YewSing/SmartClass.git
+cd SmartClass
+```
+
+Each step below starts from this folder. After a `git pull`, see [After Pulling New Code](#after-pulling-new-code).
 
 ---
 
@@ -94,9 +103,25 @@ Then edit `backend/.env`:
 | `MOODLE_URL`, `MOODLE_TOKEN` | Copy both from `backend/moodle/.env.moodle` | No Moodle sign-in, sync or materials |
 | `LLM_API_KEY` (+ `LLM_BASE_URL`, `LLM_MODEL`) | A DeepSeek or Gemini key, see the comments in the file | The AI assistant answers "unavailable" (503) |
 | `YOUTUBE_API_KEY` | Optional YouTube Data API key | "Find related videos" shows search keywords only |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` | Your mail server | Urgent and important notifications are not emailed |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` | Your mail server, see below | Urgent and important notifications are not emailed |
+| `EMAIL_LINK_BASE_URL` | `http://<your-laptop-ip>:8000`, the API's address as phones reach it | Emails have no link to the notification's screen |
+| `LECTURER_WEB_URL` | `http://localhost:8082`, the lecturer app in the browser | On a computer, a lecturer's email link doesn't open the lecturer app |
 
-The backend starts without any of these. Never commit `.env`.
+Add a setting as a new line if it isn't in the file. The backend starts without any of these. Never commit `.env`.
+
+**Email with Gmail:** turn on 2-Step Verification for the Google account, create an
+[App Password](https://myaccount.google.com/apppasswords), and use it instead of the normal password:
+
+```
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_SECURITY=starttls
+SMTP_USERNAME=your.name@gmail.com
+SMTP_PASSWORD=the-app-password
+SMTP_FROM=SmartClass <your.name@gmail.com>
+```
+
+Emails go to the address on each SmartClass account, so an account needs a real address to receive them.
 
 ---
 
@@ -104,10 +129,14 @@ The backend starts without any of these. Never commit `.env`.
 
 ```bash
 cd backend
+python -m venv .venv                # optional: keeps these packages apart from other projects
+source .venv/Scripts/activate       # Windows (Git Bash); on Mac/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 alembic upgrade head
 python scripts/seed.py
 ```
+
+If you use the virtual environment, run the `source` line in every new terminal that runs the backend.
 
 `seed.py` creates what Moodle can't provide: the admin account, the timetable, and an always-open test class (WIA0000, `devlecturer`). It is safe to run again.
 
@@ -154,11 +183,8 @@ materials), and an admin can run the Moodle sync from the admin area.
 
 #### Dashboard, interaction, quizzes and analytics (Modules 2, 5, 6, 7)
 
-- **Email:** set the `SMTP_*` lines above. `EMAIL_LINK_BASE_URL` adds a link to each email.
-- **Phone push (Android):** Expo Go cannot receive push, so install a development build from the app's folder
-  (`eas build --profile development --platform android`). `google-services.json` is not in git: download it from
-  Firebase into the app's folder and add it once as the EAS file variable `GOOGLE_SERVICES_JSON`. The server key is uploaded once with
-  `eas credentials`. Without it, notifications still show in the app.
+- **Email:** the `SMTP_*` settings in step 3.
+- **Phone push, and email links that open the phone apps:** step 8.
 - **Announcements in Moodle, deadlines:** run `backend/moodle/scripts/setup.sh` again after pulling, so
   the Moodle service allows the forum and calendar functions.
 - **AI quizzes:** use the same `LLM_*` settings and indexed course materials as the AI assistant.
@@ -198,19 +224,95 @@ area's Devices page.
 
 ### 7. Run the Mobile Apps
 
+Each app runs in its own terminal, on its own port. The student app:
+
 ```bash
-cd mobile/lecturer   # or mobile/student
+cd mobile/student
 cp .env.example .env
 # Edit .env → set EXPO_PUBLIC_API_URL=http://<your-laptop-ip>:8000
 # Find your IP with: ipconfig (Windows) or ifconfig (Mac/Linux)
 
 npm install --legacy-peer-deps
-npm start
+npm start -- --go --port 8081
+```
+
+The lecturer app:
+
+```bash
+cd mobile/lecturer
+cp .env.example .env                # the same EXPO_PUBLIC_API_URL
+npm install --legacy-peer-deps
+npm start -- --go --port 8082
 ```
 
 Scan the QR code with **Expo Go** on your phone. Both phone and laptop must be on the same WiFi.
 
-The lecturer app also runs in a browser (press `w` in its Expo terminal). Administrators sign in there to reach the admin area.
+The lecturer app also runs in a browser: press `w` in its Expo terminal, or open http://localhost:8082. Administrators sign in there to reach the admin area.
+
+---
+
+### 8. Phone Push and Email Links (optional, Android)
+
+Expo Go cannot receive push or open the links in emails. Both need a development build of the app on the
+phone. Without one, notifications still show inside the app. Do this for each app, in its folder
+(`mobile/student` or `mobile/lecturer`):
+
+1. **Sign in to Expo.** The account needs access to the app's Expo project (`owner` and `projectId` in `app.json`).
+
+   ```bash
+   npm install -g eas-cli
+   eas login
+   ```
+
+2. **Set up Firebase, once per app.** Download `google-services.json` for the app's Android package from the
+   Firebase console into the app's folder. It is not in git, so also add it to the Expo project as the **file**
+   environment variable `GOOGLE_SERVICES_JSON`. Then run `eas credentials` and upload the Firebase service
+   account key for push notifications (FCM V1). Never commit either file.
+
+3. **Build and install.** The build runs on Expo's servers. When it finishes, open its link on the phone and install the APK.
+
+   ```bash
+   eas build --profile development --platform android
+   ```
+
+4. **Run it.** Start the app without `--go`, then scan the QR code to open it in the installed SmartClass app:
+
+   ```bash
+   npm start -- --dev-client --port 8081     # 8082 for the lecturer app
+   ```
+
+5. **Check it.** Sign in, allow notifications, then tap "Send a test notification" in the app's notification settings.
+
+Build again when `app.json` or the native packages change; other code changes load from Expo as usual.
+iPhones get notifications in the app and by email only.
+
+---
+
+### After Pulling New Code
+
+```bash
+cd backend
+pip install -r requirements.txt
+alembic upgrade head
+cd ../mobile/student && npm install --legacy-peer-deps
+cd ../lecturer && npm install --legacy-peer-deps
+```
+
+Then restart the API server and Expo.
+
+---
+
+### Common Problems
+
+| Problem | Try |
+|---|---|
+| The phone can't reach the server | Open `http://<your-laptop-ip>:8000/health` in the phone's browser. If it doesn't load, check that both are on the same WiFi, the API was started with `--host 0.0.0.0`, and Windows Firewall lets Python through on port 8000. Campus and guest WiFi may block devices from each other; a phone hotspot works |
+| It worked yesterday, now the app can't connect | The laptop's IP may have changed. Update `EXPO_PUBLIC_API_URL` in both apps' `.env` and `EMAIL_LINK_BASE_URL` in `backend/.env`, then restart the API server and Expo |
+| The database refuses the connection or "permission denied to create database" | Start Docker Desktop, and check that no other PostgreSQL on the laptop uses port 5433 |
+| SPeCTRUM sign-in fails | Run `docker compose up -d` in `backend/moodle`, and check that `MOODLE_URL` and `MOODLE_TOKEN` match `backend/moodle/.env.moodle` |
+| Errors about a missing table or column | Run `alembic upgrade head` in `backend` |
+| No push arrives | Use the development build, with notifications allowed. Only urgent and important notifications are pushed, unless the user turns on push for general ones |
+| An email has no link | Set `EMAIL_LINK_BASE_URL` and restart the API server |
 
 ---
 

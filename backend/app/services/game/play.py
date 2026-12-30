@@ -5,7 +5,7 @@ play it, own answers only. Everyone else, an unknown quiz and (for students) a d
 
 A game quiz is played once. The lecturer's requests name the question they mean, so that one sent twice, or
 by two devices, changes nothing the second time and never hits the next question. A student's first answer
-stands; sending the same one again is fine at any time (NFR-53).
+stands; sending the same one again is fine at any time (NFR-38).
 """
 from __future__ import annotations
 

@@ -1,5 +1,5 @@
 // The student's own live channel /ws/me (T44): attendance_recorded (FR-406) and
-// attendance_flag_resolved (FR-319). No React here, so it runs under `npm test`.
+// attendance_flag_resolved (FR-315). No React here, so it runs under `npm test`.
 //
 // Reconnects while open; a 1008 close (expired token) refreshes the token once before reconnecting
 // and stops if that second attempt is refused too.

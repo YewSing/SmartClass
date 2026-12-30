@@ -114,6 +114,7 @@ const LINK_ROUTES = [
     params: { courseId: Number(m[1]), section: 'risk' } })],
   // a confusion spike (FR-514) opens that class's live interaction
   [/^\/interaction\/(\d+)$/,          m => ({ kind: 'screen', tab: 'Home', screen: 'LiveInteraction', params: { sessionId: Number(m[1]) } })],
+  [/^\/notifications$/,               () => ({ kind: 'screen', tab: 'Home', screen: 'Notifications' })],
   [/^\/home$/,                        () => ({ kind: 'screen', tab: 'Home', screen: 'Dashboard' })],
 ]
 

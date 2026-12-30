@@ -1,4 +1,4 @@
-"""T41: the real InsightFace model on the bundled sample photo (FR-402–FR-405, NFR-10).
+"""T41: the real InsightFace model on the bundled sample photo (FR-402–FR-405, NFR-13).
 
 Faces come from InsightFace's `t1.jpg`, cropped at test time (tests/card_images.py); nothing is
 written to disk or committed. Skips when insightface or buffalo_sc is missing (conftest).
@@ -142,7 +142,7 @@ async def test_real_face_votes_then_records_present_once(
         assert resp.status_code == 200, resp.text
         results.append(resp.json()["results"][0])
         if second == 2:
-            assert elapsed < 2.0, f"the recording request took {elapsed:.2f} s (NFR-10)"
+            assert elapsed < 2.0, f"the recording request took {elapsed:.2f} s (NFR-13)"
 
     assert [r["outcome"] for r in results] == ["voting", "voting", "recorded", "already_recorded"]
     assert [r["votes"] for r in results[:3]] == [1, 2, 3]

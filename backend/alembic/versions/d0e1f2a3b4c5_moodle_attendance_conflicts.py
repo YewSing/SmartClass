@@ -1,6 +1,6 @@
 """moodle_attendance_conflicts
 
-T36 (FR-312, FR-320): statuses changed in Moodle are kept as conflicts for the lecturer to resolve,
+T36 (FR-311, FR-316): statuses changed in Moodle are kept as conflicts for the lecturer to resolve,
 and synced sessions are re-read on a schedule.
 
 Revision ID: d0e1f2a3b4c5

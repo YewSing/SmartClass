@@ -41,6 +41,7 @@ module.exports = defineConfig({
         REMINDER_INTERVAL_SECONDS: '0',
         SMTP_HOST: '',              // notifications are never emailed or pushed from E2E
         PUSH_ENABLED: '0',
+        LECTURER_WEB_URL: `http://localhost:${WEB_PORT}`,   // where an email link opens on a computer
         ANALYTICS_EVAL_SECONDS: '0',  // no background at-risk evaluation; e2e_analytics.py evaluates itself
       },
     },

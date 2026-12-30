@@ -9,7 +9,7 @@ evaluation (a reopened and re-closed session moves `closed_at`; a re-grade moves
 the course's rule settings' `updated_at`, so a threshold change or a rule turned off is acted on next round.
 
 What: `evaluate_course` runs the course's rules (`rules.evaluate` with `rule_settings.for_course`) on every enrolled
-student's indicators (`indicators.course_indicators`, the three read interfaces only, FR-701) and keeps `m7_alerts`:
+student's indicators (`indicators.course_indicators`, the three read interfaces only, FR-701) and keeps `alerts`:
 
 - a rule that holds and has no active alert → a new active alert. Once the transaction commits, the course's
   lecturers get one `at_risk.alert` (Module 2) for the whole evaluation: how many students are newly at risk,

@@ -14,13 +14,10 @@ from app.models.user import User
 from app.routers.interaction import ws_user
 from app.schemas.quiz import (
     AnswerIn,
-    CourseLeaderboardOut,
     GameAutoIn,
     GameLeaderboardOut,
     GameLecturerOut,
     GameNumberIn,
-    GameProfileIn,
-    GameProfileOut,
     GameReviewOut,
     GameStudentOut,
 )
@@ -134,7 +131,7 @@ async def answer_question(quiz_id: int, question_id: int, body: AnswerIn, db: As
     return await play.answer(db, actor, quiz_id, question_id, body)
 
 
-# ── leaderboards (FR-613) ────────────────────────────────────────────
+# ── the leaderboard (FR-613) ────────────────────────────────────────────
 
 _Number = Query(None, ge=1, le=10_000, description="After this question (default: the last one that is over)")
 
@@ -151,31 +148,6 @@ async def my_game_leaderboard(quiz_id: int, number: Optional[int] = _Number, db:
                               actor: User = Depends(_student)):
     """Top five after a question and the student's own place (404 for a graded quiz, and before the start)."""
     return await leaderboard.student_game_board(db, actor, quiz_id, number)
-
-
-@router.get("/lecturer/courses/{course_id}/game-leaderboard", response_model=CourseLeaderboardOut)
-async def course_leaderboard(course_id: int, db: AsyncSession = Depends(get_db), actor: User = Depends(_lecturer)):
-    """Points across the course's games, of the students enrolled now."""
-    return await leaderboard.lecturer_course_board(db, actor, course_id)
-
-
-@router.get("/student/me/courses/{course_id}/game-leaderboard", response_model=CourseLeaderboardOut)
-async def my_course_leaderboard(course_id: int, db: AsyncSession = Depends(get_db),
-                                actor: User = Depends(_student)):
-    return await leaderboard.student_course_board(db, actor, course_id)
-
-
-@router.get("/student/me/game-profile", response_model=GameProfileOut)
-async def my_game_profile(db: AsyncSession = Depends(get_db), actor: User = Depends(_student)):
-    """How the student is shown on leaderboards."""
-    return await leaderboard.read_profile(db, actor)
-
-
-@router.put("/student/me/game-profile", response_model=GameProfileOut)
-async def set_my_game_profile(body: GameProfileIn, db: AsyncSession = Depends(get_db),
-                              actor: User = Depends(_student)):
-    """A nickname (null: the account name) and whether to be left off leaderboards."""
-    return await leaderboard.set_profile(db, actor, body)
 
 
 # ── live ─────────────────────────────────────────────────────────────────────

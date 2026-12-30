@@ -1,4 +1,4 @@
-"""T32: attendance rate + history (FR-307–FR-309)."""
+"""T32: attendance rate + history (FR-306–FR-308)."""
 from datetime import date, datetime, timedelta
 
 import pytest
@@ -54,7 +54,7 @@ async def make_session(
         return sess.id
 
 
-# ── The formula (FR-308) ─────────────────────────────────────────────────────
+# ── The formula (FR-307) ─────────────────────────────────────────────────────
 
 def test_rate_formula_counts_late_and_skips_excused():
     counts = StatusCounts(present=2, late=1, excused=1, absent=1)
@@ -78,7 +78,7 @@ def test_rate_rounds_to_one_decimal():
     assert counts.rate == 33.3
 
 
-# ── Student endpoint (FR-309) ────────────────────────────────────────────────
+# ── Student endpoint (FR-308) ────────────────────────────────────────────────
 
 async def test_student_history_rate_and_counts(student_client, classroom):
     sid = classroom["student_ids"][0]

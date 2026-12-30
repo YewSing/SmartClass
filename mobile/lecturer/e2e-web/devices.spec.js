@@ -1,4 +1,4 @@
-// T46: admin Devices page (FR-408, NFR-23). Registers a device in a unique "E2E T46 <time>" room,
+// T46: admin Devices page (FR-408, NFR-35). Registers a device in a unique "E2E T46 <time>" room,
 // checks the key is shown once and works for a heartbeat, regenerates it, and checks the old key is
 // refused. `scripts/e2e_devices.py clean` removes the test devices.
 const path = require('path')

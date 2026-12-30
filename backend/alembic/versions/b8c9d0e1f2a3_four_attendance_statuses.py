@@ -1,6 +1,6 @@
 """four_attendance_statuses
 
-T30 (FR-302–FR-304): attendance records may only be present | late | excused | absent.
+T30 (FR-301–FR-303): attendance records may only be present | late | excused | absent.
 Existing 'unidentified' (and any other) rows become 'absent'; unidentified faces live only
 in face_review_entries.
 

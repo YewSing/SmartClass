@@ -21,6 +21,7 @@ import ssl
 from collections.abc import Iterable
 from email.message import EmailMessage
 from email.utils import make_msgid
+from urllib.parse import quote
 
 from sqlalchemy import select
 
@@ -68,7 +69,16 @@ def _one_line(text: str) -> str:
     return " ".join((text or "").split())     # no CR/LF in headers (header injection)
 
 
-def _build(n: Notification, to: str) -> EmailMessage:
+def open_url(link: str | None, role: str) -> str | None:
+    """The web address that opens `link` in the recipient's app (`routers/open_link.py`)."""
+    base = settings.EMAIL_LINK_BASE_URL.strip().rstrip("/")
+    if not base:
+        return None
+    app = "student" if role == "student" else "lecturer"
+    return f"{base}/open/{app}?to={quote(link or '/notifications', safe='/')}"
+
+
+def _build(n: Notification, to: str, role: str) -> EmailMessage:
     msg = EmailMessage()
     msg["From"] = settings.SMTP_FROM
     msg["To"] = to
@@ -76,9 +86,9 @@ def _build(n: Notification, to: str) -> EmailMessage:
     msg["Subject"] = _one_line(prefix + n.title)
     msg["Message-ID"] = make_msgid(domain="smartclass.local")
     body = [n.message, ""]
-    base = settings.EMAIL_LINK_BASE_URL.strip().rstrip("/")
-    if base and n.link:
-        body.append(f"Open it in SmartClass: {base}{n.link}")
+    url = open_url(n.link, role)
+    if url:
+        body.append(f"Open it in SmartClass: {url}")
     else:
         body.append("Open the SmartClass app to see it.")
     body += ["", "You get this email because it is an urgent or important SmartClass notification."]
@@ -89,14 +99,14 @@ def _build(n: Notification, to: str) -> EmailMessage:
 async def _messages(ids: list[int]) -> list[EmailMessage]:
     async with AsyncSessionLocal() as db:
         rows = (await db.execute(
-            select(Notification, User.email)
+            select(Notification, User.email, User.role)
             .join(User, User.id == Notification.user_id)
             .where(Notification.id.in_(ids),
                    preferences.channel_filter("email"),
                    User.status == "active")
             .order_by(Notification.id)
         )).all()
-    return [_build(n, email.strip()) for n, email in rows if email and "@" in email]
+    return [_build(n, email.strip(), role) for n, email, role in rows if email and "@" in email]
 
 
 def _deliver(messages: list[EmailMessage]) -> tuple[int, int, Exception | None]:

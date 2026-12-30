@@ -1,4 +1,4 @@
-"""T37: read interface for Module 7 (FR-313)."""
+"""T37: read interface for Module 7 (FR-312)."""
 import dataclasses
 from datetime import date, datetime, timedelta
 

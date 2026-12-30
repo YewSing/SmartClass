@@ -25,6 +25,7 @@ def test_erd_places_every_table():
     placed = [n for col in _builder().ERD_COLUMNS for n in col]
     assert len(placed) == len(set(placed))
     assert set(placed) == set(Base.metadata.tables)
+    assert not any(name.startswith(tuple(f"m{i}_" for i in range(1, 9))) for name in placed)
 
 
 def test_erd_draws_every_foreign_key():

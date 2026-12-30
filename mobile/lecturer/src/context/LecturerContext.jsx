@@ -1,5 +1,5 @@
 import { createContext, useContext, useReducer, useCallback, useEffect, useRef } from 'react'
-import { AppState, Platform } from 'react-native'
+import { AppState, Linking, Platform } from 'react-native'
 import * as api from '../services/api'
 import { getToken, getRefreshToken, onAuthExpired, BASE } from '../services/client'
 import { restoreSession } from '../services/session'
@@ -7,7 +7,8 @@ import { hhmm, statusLabel, followsLive, flagAlertText, upsertFlag } from '../se
 import { connectNotificationsLive } from '../services/notificationsLive'
 import { feedReducer, initialFeed, linkTarget, findSessionById } from '../services/notifications'
 import { onPushTapped } from '../services/pushDevice'
-import { navigateTo } from '../navigation/navigationRef'
+import { navigateTo, screensReady } from '../navigation/navigationRef'
+import { createLinkInbox, linkFromUrl } from '../services/appLinks'
 
 // A refused websocket token (1008): any API call refreshes an expired access token on its 401
 async function refreshViaApi() {
@@ -222,7 +223,7 @@ export function LecturerProvider({ children }) {
     } catch (e) { showToast(e.message, 'error'); throw e }
   }, [showToast])
 
-  // Runs a call that returns the updated session, keeps it in state and shows `done` (FR-312–FR-320)
+  // Runs a call that returns the updated session, keeps it in state and shows `done` (FR-311–FR-316)
   const sessionAction = useCallback(async (call, done) => {
     try {
       const session = await call()
@@ -262,7 +263,7 @@ export function LecturerProvider({ children }) {
     } catch (e) { showToast(e.message, 'error') }
   }, [showToast])
 
-  // The session's "Says they're here" flags (FR-318, FR-319)
+  // The session's "Says they're here" flags (FR-314, FR-315)
   const loadFlags = useCallback(async (sessionId) => {
     try {
       const flags = await api.getSessionFlags(sessionId)
@@ -296,7 +297,7 @@ export function LecturerProvider({ children }) {
     }
   }, [showToast, loadFlags, state.selectedSession])
 
-  // Any of the four statuses with an optional reason (FR-305)
+  // Any of the four statuses with an optional reason (FR-304)
   const overrideStudent = useCallback(async (recordId, newStatus, studentId, reason) => {
     const sessionId = state.selectedSession?.id
     try {
@@ -307,7 +308,7 @@ export function LecturerProvider({ children }) {
                    status: result.status, overridden: true },
       })
       showToast(`Marked ${statusLabel(newStatus)}`, 'success')
-      // An override on a closed class re-queues the Moodle sync (FR-312)
+      // An override on a closed class re-queues the Moodle sync (FR-311)
       if (state.selectedSession && !state.selectedSession.open) {
         api.getSessions()
           .then(list => { const s = list.find(x => x.id === sessionId); if (s) dispatch({ type: 'UPDATE_SESSION', payload: s }) })
@@ -398,6 +399,30 @@ export function LecturerProvider({ children }) {
   const openLinkRef = useRef(openNotificationLink)
   openLinkRef.current = openNotificationLink
 
+  // Links from outside: a tapped push or an email link, also one that starts the closed app. They wait
+  // until someone is signed in. One that can't be opened shows the feed, with the notification's text.
+  const inboxRef = useRef(null)
+  if (!inboxRef.current) {
+    inboxRef.current = createLinkInbox({
+      ready: screensReady,
+      open: async (link) => {
+        if (!(await openLinkRef.current(link))) await openLinkRef.current('/notifications')
+      },
+    })
+  }
+  useEffect(() => {
+    const receive = (url) => inboxRef.current.receive(linkFromUrl(url, 'smartclass-lecturer'))
+    Linking.getInitialURL().then((url) => {
+      receive(url)
+      // a reload of the browser page must not open the link again
+      if (Platform.OS === 'web' && linkFromUrl(url, 'smartclass-lecturer')) window.history.replaceState(null, '', window.location.pathname)
+    }).catch(() => {})
+    const sub = Linking.addEventListener('url', (e) => receive(e.url))
+    const unTap = onPushTapped((link) => inboxRef.current.receive(link))
+    return () => { sub?.remove?.(); unTap() }
+  }, [])
+  useEffect(() => { inboxRef.current.setSignedIn(state.isLoggedIn) }, [state.isLoggedIn])
+
   // Live: every (re)connect re-reads the first page, since nothing is replayed. A phone drops
   // sockets in the background, so a return to the app reconnects.
   useEffect(() => {
@@ -423,12 +448,10 @@ export function LecturerProvider({ children }) {
       live.close()
       live = connect()
     })
-    const unTap = onPushTapped((link) => { openLinkRef.current?.(link) })
     return () => {
       active = false
       sub?.remove?.()
       live.close()
-      unTap()
     }
   }, [state.isLoggedIn])
 
@@ -472,7 +495,7 @@ export function LecturerProvider({ children }) {
         if (data.counts) {
           dispatch({ type: 'PATCH_SESSION', payload: { id: sessionId, ...pickCounts(data.counts) } })
         }
-        if (data.moodle_sync_status) {   // an override on a closed class re-queues the sync (FR-312)
+        if (data.moodle_sync_status) {   // an override on a closed class re-queues the sync (FR-311)
           dispatch({ type: 'PATCH_SESSION', payload: { id: sessionId, moodle_sync_status: data.moodle_sync_status } })
         }
         // A face matched after an unidentified entry was resolved: the event has counts only

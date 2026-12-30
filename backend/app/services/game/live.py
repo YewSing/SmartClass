@@ -1,9 +1,9 @@
-"""The live game's websocket (FR-610, NFR-43).
+"""The live game's websocket (FR-610, NFR-19).
 
 Every message is `{"type": "state", ...}`: the viewer's own state (`state.Snapshot`), once on connecting and
 again after the commit of every change they can see. Everyone gets the changes of phase; a student's join or
 answer goes to the lecturer and to that student only. Nothing has to be replayed: a state is complete, so a
-client that lost its connection just connects again (NFR-55).
+client that lost its connection just connects again (NFR-40).
 
 A state is read and sent inside its game's lock, so a socket never gets an older state after a newer one. A
 socket that fails or stalls is closed, so its client reconnects. The hub lives in the API process (one

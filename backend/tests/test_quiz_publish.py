@@ -90,8 +90,8 @@ async def audits(*actions) -> list[AuditLog]:
 
 @pytest.mark.db
 @pytest.mark.parametrize("make", [graded, game])
-async def test_publish(shino_class, clock, make):
-    c = shino_class
+async def test_publish(test_class, clock, make):
+    c = test_class
     quiz = await ready(c, make(c))
     assert quiz["published_at"] is None
     clock.now += HOUR
@@ -108,8 +108,8 @@ async def test_publish(shino_class, clock, make):
 
 @pytest.mark.db
 @pytest.mark.parametrize("unapproved", [0, 2])
-async def test_publish_needs_an_approved_question(shino_class, unapproved):
-    c = shino_class
+async def test_publish_needs_an_approved_question(test_class, unapproved):
+    c = test_class
     quiz = await ready(c, approved=0, unapproved=unapproved)
     assert "Approve at least one" in (await act(c, quiz["id"], "publish", expect=422))["detail"]
     assert (await get(c, quiz["id"]))["status"] == "draft"
@@ -117,8 +117,8 @@ async def test_publish_needs_an_approved_question(shino_class, unapproved):
 
 
 @pytest.mark.db
-async def test_only_approved_questions_are_published(shino_class):
-    c = shino_class
+async def test_only_approved_questions_are_published(test_class):
+    c = test_class
     quiz = await create(c)
     for text in ("A?", "B?", "C?"):
         quiz = await add(c, quiz["id"], mcq(text))
@@ -134,8 +134,8 @@ async def test_only_approved_questions_are_published(shino_class):
 
 
 @pytest.mark.db
-async def test_publish_refuses_a_closing_time_in_the_past(shino_class, clock):
-    c = shino_class
+async def test_publish_refuses_a_closing_time_in_the_past(test_class, clock):
+    c = test_class
     quiz = await ready(c, graded(c, closes_at=(NOW + HOUR).isoformat()))
     clock.now = NOW + HOUR
     assert "closing time" in (await act(c, quiz["id"], "publish", expect=422))["detail"]
@@ -145,8 +145,8 @@ async def test_publish_refuses_a_closing_time_in_the_past(shino_class, clock):
 
 @pytest.mark.db
 @pytest.mark.parametrize("status", ["published", "closed"])
-async def test_only_a_draft_can_be_published(shino_class, status):
-    c = shino_class
+async def test_only_a_draft_can_be_published(test_class, status):
+    c = test_class
     quiz = await ready(c)
     await set_status(quiz["id"], status)
     await act(c, quiz["id"], "publish", expect=409)
@@ -154,8 +154,8 @@ async def test_only_a_draft_can_be_published(shino_class, status):
 
 
 @pytest.mark.db
-async def test_a_published_quiz_cannot_be_edited(shino_class):
-    c = shino_class
+async def test_a_published_quiz_cannot_be_edited(test_class):
+    c = test_class
     quiz = await published(c, approved=2)
     qid, (a, b) = quiz["id"], ids(quiz)
     await patch(c, qid, {"title": "New"}, expect=409)
@@ -169,8 +169,8 @@ async def test_a_published_quiz_cannot_be_edited(shino_class):
 
 
 @pytest.mark.db
-async def test_publishing_twice_at_once_publishes_and_notifies_once(shino_class):
-    c = shino_class
+async def test_publishing_twice_at_once_publishes_and_notifies_once(test_class):
+    c = test_class
     quiz = await ready(c)
 
     async def one():
@@ -182,9 +182,9 @@ async def test_publishing_twice_at_once_publishes_and_notifies_once(shino_class)
 
 
 @pytest.mark.db
-async def test_publishing_while_the_last_approval_is_taken_back(shino_class):
+async def test_publishing_while_the_last_approval_is_taken_back(test_class):
     """Whichever comes first, no quiz is ever published without an approved question."""
-    c = shino_class
+    c = test_class
     for _ in range(3):
         quiz = await ready(c)
         qid = quiz["id"]
@@ -201,8 +201,8 @@ async def test_publishing_while_the_last_approval_is_taken_back(shino_class):
 # ── quiz.published ───────────────────────────────────────────────────────────
 
 @pytest.mark.db
-async def test_publishing_notifies_the_enrolled_students_once(shino_class):
-    c = shino_class
+async def test_publishing_notifies_the_enrolled_students_once(test_class):
+    c = test_class
     # in a second class of the course too, and one account that is not active
     [tutorial] = await insert(ClassOccurrence(course_id=c.course_id, type="TUTORIAL", lecturer_id=c.lecturer_id))
     await insert(Enrollment(student_id=c.student_ids[0], occurrence_id=tutorial))
@@ -217,15 +217,15 @@ async def test_publishing_notifies_the_enrolled_students_once(shino_class):
 
 
 @pytest.mark.db
-async def test_the_notification_says_when_a_later_quiz_opens(shino_class, clock):
-    c = shino_class
+async def test_the_notification_says_when_a_later_quiz_opens(test_class, clock):
+    c = test_class
     await published(c, graded(c, opens_at="2026-12-03T14:05:00"))
     assert {r.message for r in await notifications()} == {"A new quiz in SH101 opens on 3 Dec 2026, 14:05."}
 
 
 @pytest.mark.db
-async def test_students_are_notified_after_the_commit(shino_class, monkeypatch):
-    c = shino_class
+async def test_students_are_notified_after_the_commit(test_class, monkeypatch):
+    c = test_class
     seen = []
 
     async def emit(event, user_ids, payload):
@@ -238,8 +238,8 @@ async def test_students_are_notified_after_the_commit(shino_class, monkeypatch):
 
 
 @pytest.mark.db
-async def test_republishing_the_same_day_does_not_notify_again(shino_class):
-    c = shino_class
+async def test_republishing_the_same_day_does_not_notify_again(test_class):
+    c = test_class
     quiz = await published(c)
     await act(c, quiz["id"], "unpublish")
     await act(c, quiz["id"], "publish")
@@ -249,8 +249,8 @@ async def test_republishing_the_same_day_does_not_notify_again(shino_class):
 # ── unpublish and close ──────────────────────────────────────────────────────
 
 @pytest.mark.db
-async def test_unpublish_gives_back_an_editable_draft(shino_class):
-    c = shino_class
+async def test_unpublish_gives_back_an_editable_draft(test_class):
+    c = test_class
     quiz = await published(c, approved=1, unapproved=1)
     assert len(await cards(c)) == 1
     out = await act(c, quiz["id"], "unpublish")
@@ -264,8 +264,8 @@ async def test_unpublish_gives_back_an_editable_draft(shino_class):
 
 
 @pytest.mark.db
-async def test_close(shino_class):
-    c = shino_class
+async def test_close(test_class):
+    c = test_class
     quiz = await published(c)
     out = await act(c, quiz["id"], "close")
     assert out["status"] == "closed" and out["published_at"] == quiz["published_at"]
@@ -276,8 +276,8 @@ async def test_close(shino_class):
 
 
 @pytest.mark.db
-async def test_a_closed_quiz_without_attempts_can_be_unpublished(shino_class):
-    c = shino_class
+async def test_a_closed_quiz_without_attempts_can_be_unpublished(test_class):
+    c = test_class
     quiz = await published(c)
     await act(c, quiz["id"], "close")
     assert (await act(c, quiz["id"], "unpublish"))["status"] == "draft"
@@ -285,8 +285,8 @@ async def test_a_closed_quiz_without_attempts_can_be_unpublished(shino_class):
 
 
 @pytest.mark.db
-async def test_a_draft_cannot_be_closed_or_unpublished(shino_class):
-    c = shino_class
+async def test_a_draft_cannot_be_closed_or_unpublished(test_class):
+    c = test_class
     quiz = await ready(c)
     await act(c, quiz["id"], "close", expect=409)
     await act(c, quiz["id"], "unpublish", expect=409)
@@ -294,8 +294,8 @@ async def test_a_draft_cannot_be_closed_or_unpublished(shino_class):
 
 
 @pytest.mark.db
-async def test_a_quiz_with_attempts_can_be_closed_but_not_unpublished(shino_class):
-    c = shino_class
+async def test_a_quiz_with_attempts_can_be_closed_but_not_unpublished(test_class):
+    c = test_class
     quiz = await published(c)
     await insert(attempt_row(quiz["id"], c.student_ids[0]))
     await act(c, quiz["id"], "unpublish", expect=409)
@@ -308,8 +308,8 @@ async def test_a_quiz_with_attempts_can_be_closed_but_not_unpublished(shino_clas
 # ── access (NFR-04) ──────────────────────────────────────────────────────────
 
 @pytest.mark.db
-async def test_lecturer_actions_access(shino_class, users):
-    c = shino_class
+async def test_lecturer_actions_access(test_class, users):
+    c = test_class
     draft, live = await ready(c), await published(c)
     people = [(c.student_user_ids[0], "student"), (c.outsider_user_id, "student"),
               (c.other_lecturer_user_id, "lecturer"), (users["admin"].id, "admin")]
@@ -325,16 +325,16 @@ async def test_lecturer_actions_access(shino_class, users):
 
 
 @pytest.mark.db
-async def test_another_lecturer_of_the_course_may_publish(shino_class):
-    c = shino_class
+async def test_another_lecturer_of_the_course_may_publish(test_class):
+    c = test_class
     quiz = await ready(c)
     await insert(ClassOccurrence(course_id=c.course_id, type="TUTORIAL", lecturer_id=c.other_lecturer_id))
     await act(c, quiz["id"], "publish", uid=c.other_lecturer_user_id)
 
 
 @pytest.mark.db
-async def test_cards_are_for_students_only(shino_class, users):
-    c = shino_class
+async def test_cards_are_for_students_only(test_class, users):
+    c = test_class
     await published(c)
     await cards(c, expect=403, uid=c.lecturer_user_id, role="lecturer")
     await cards(c, expect=403, uid=users["admin"].id, role="admin")
@@ -345,14 +345,14 @@ async def test_cards_are_for_students_only(shino_class, users):
 # ── student cards ────────────────────────────────────────────────────────────
 
 @pytest.mark.db
-async def test_a_card_shows_the_quiz_and_never_its_questions(shino_class, clock):
-    c = shino_class
+async def test_a_card_shows_the_quiz_and_never_its_questions(test_class, clock):
+    c = test_class
     quiz = await ready(c, graded(c, timer_mode="question", timer_seconds=45, opens_at="2026-11-30T09:00:00",
                                  closes_at="2026-12-02T09:00:00"), approved=2, unapproved=1)
     await act(c, quiz["id"], "publish")
     [card] = await cards(c)
     assert card == {
-        "id": quiz["id"], "course_id": c.course_id, "course_code": "SH101", "course_name": "Shino Test Course",
+        "id": quiz["id"], "course_id": c.course_id, "course_code": "SH101", "course_name": "Test Course",
         "title": "Week 5", "type": "graded", "state": "open", "timer_mode": "question", "timer_seconds": 45,
         "question_count": 2, "opens_at": "2026-11-30T09:00:00", "closes_at": "2026-12-02T09:00:00",
         "published_at": NOW.isoformat(), "attempt_status": None, "submitted_at": None}
@@ -370,8 +370,8 @@ def test_the_card_schema_has_no_question_content():
 
 
 @pytest.mark.db
-async def test_drafts_and_other_courses_have_no_card(shino_class):
-    c = shino_class
+async def test_drafts_and_other_courses_have_no_card(test_class):
+    c = test_class
     await ready(c)
     quiz = await published(c)
     await published_by_other(c)
@@ -389,8 +389,8 @@ async def published_by_other(c) -> dict:
 
 
 @pytest.mark.db
-async def test_two_classes_of_a_course_give_one_card(shino_class):
-    c = shino_class
+async def test_two_classes_of_a_course_give_one_card(test_class):
+    c = test_class
     [tutorial] = await insert(ClassOccurrence(course_id=c.course_id, type="TUTORIAL", lecturer_id=c.lecturer_id))
     await insert(Enrollment(student_id=c.student_ids[0], occurrence_id=tutorial))
     await published(c)
@@ -398,8 +398,8 @@ async def test_two_classes_of_a_course_give_one_card(shino_class):
 
 
 @pytest.mark.db
-async def test_leaving_the_course_takes_the_cards_away(shino_class):
-    c = shino_class
+async def test_leaving_the_course_takes_the_cards_away(test_class):
+    c = test_class
     quiz = await published(c)
     await insert(attempt_row(quiz["id"], c.student_ids[0]))
     async with AsyncSessionLocal() as db:
@@ -410,8 +410,8 @@ async def test_leaving_the_course_takes_the_cards_away(shino_class):
 
 
 @pytest.mark.db
-async def test_card_state_follows_the_times(shino_class, clock):
-    c = shino_class
+async def test_card_state_follows_the_times(test_class, clock):
+    c = test_class
     opens, closes = NOW + HOUR, NOW + 2 * HOUR
     await published(c, graded(c, opens_at=opens.isoformat(), closes_at=closes.isoformat()))
     for now, state in [(NOW, "upcoming"), (opens - timedelta(seconds=1), "upcoming"), (opens, "open"),
@@ -421,16 +421,16 @@ async def test_card_state_follows_the_times(shino_class, clock):
 
 
 @pytest.mark.db
-async def test_a_time_with_an_offset_opens_in_malaysia_time(shino_class, clock):
-    c = shino_class
+async def test_a_time_with_an_offset_opens_in_malaysia_time(test_class, clock):
+    c = test_class
     await published(c, graded(c, opens_at=(NOW + HOUR).replace(tzinfo=MYT).isoformat()))
     clock.now = NOW + HOUR
     assert [x["state"] for x in await cards(c)] == ["open"]
 
 
 @pytest.mark.db
-async def test_the_attempt_on_the_card_is_the_students_own(shino_class, clock):
-    c = shino_class
+async def test_the_attempt_on_the_card_is_the_students_own(test_class, clock):
+    c = test_class
     quiz = await published(c)
     await insert(QuizAttempt(quiz_id=quiz["id"], student_id=c.student_ids[0], status="submitted", started_at=NOW,
                              submitted_at=NOW + HOUR),
@@ -443,8 +443,8 @@ async def test_the_attempt_on_the_card_is_the_students_own(shino_class, clock):
 
 
 @pytest.mark.db
-async def test_card_order(shino_class, clock):
-    c = shino_class
+async def test_card_order(test_class, clock):
+    c = test_class
 
     async def make(title, **over):
         clock.now += timedelta(minutes=1)

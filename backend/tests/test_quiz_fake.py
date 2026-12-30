@@ -75,8 +75,8 @@ async def _post(api, url, body, expect):
 
 
 @pytest.mark.db
-async def test_draft_regenerate_and_refine_with_the_fake(shino_class, faked):
-    c = shino_class
+async def test_draft_regenerate_and_refine_with_the_fake(test_class, faked):
+    c = test_class
     async with c.client(c.lecturer_user_id, "lecturer") as api:
         quiz = await _post(api, "/lecturer/quizzes/draft", {
             "course_id": c.course_id,
@@ -102,6 +102,10 @@ async def test_draft_regenerate_and_refine_with_the_fake(shino_class, faked):
         assert len(texts) == 5 and texts[:3] == [q["text"] for q in again["questions"][:3]]
         assert refined["questions"][3]["type"] == "short" and texts[3] != again["questions"][3]["text"]
 
+        more = await _post(api, f"{url}/refine", {"prompt": "Give me 2 MCQ, not question 4", "mode": "add"}, 200)
+        assert more["questions"][:5] == refined["questions"] and len(more["questions"]) == 7
+        await _post(api, f"{url}/refine", {"prompt": "Make question 4 harder", "mode": "add"}, 422)
+
         # nothing named and nothing to add: the AI found nothing to change
         await _post(api, f"{url}/refine", {"prompt": "Make it nicer"}, 422)
 
@@ -119,8 +123,8 @@ async def test_fake_grades_by_the_suggested_answers_words(faked):
 
 
 @pytest.mark.db
-async def test_fake_grades_go_through_the_grading_queue(shino_class, faked, clock):     # noqa: F811
-    c = shino_class
+async def test_fake_grades_go_through_the_grading_queue(test_class, faked, clock):     # noqa: F811
+    c = test_class
     quiz = await answered(c, "the SHA answer", "an answer", "nothing at all")
     clock.now += MINUTE
     assert await quiz_grading.grade_pending() is True
@@ -131,8 +135,8 @@ async def test_fake_grades_go_through_the_grading_queue(shino_class, faked, cloc
 
 
 @pytest.mark.db
-async def test_only_the_material_has_no_extended_question(shino_class, faked):
-    c = shino_class
+async def test_only_the_material_has_no_extended_question(test_class, faked):
+    c = test_class
     async with c.client(c.lecturer_user_id, "lecturer") as api:
         quiz = await _post(api, "/lecturer/quizzes/draft", {
             "course_id": c.course_id, "prompt": "4 questions on testing, only the material"}, 201)

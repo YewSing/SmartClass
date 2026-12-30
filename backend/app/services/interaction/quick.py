@@ -1,6 +1,7 @@
 """Live quick questions with short text answers (FR-510).
 
-The lecturer asks a quick question (it is open at once) with an answer length limit
+The lecturer asks a quick question (it is open at once; students get a `quick_question.started`
+notification after the commit) with an answer length limit
 (`max_chars`, default `INTERACTION_QUICK_ANSWER_DEFAULT_CHARS`, at most 500) and closes it when
 done. Each student has one answer per quick question and may replace it while it is open. The
 lecturer sees every answer as a list with no names; students see only their own answer, never the
@@ -20,8 +21,10 @@ from app.core.config import settings
 from app.models.interaction import QUICK_ANSWER_MAX_CHARS, QuickAnswer, QuickQuestion
 from app.models.user import User
 from app.schemas.interaction import QuickAnswerOut, QuickQuestionCreate, QuickQuestionOut
-from app.services.interaction import events, live, sessions
+from app.services.interaction import events, live, notices, sessions
 from app.services.interaction.sessions import Member
+
+EVENT_STARTED = "quick_question.started"
 
 
 def _not_found() -> HTTPException:
@@ -104,6 +107,7 @@ async def ask(db: AsyncSession, actor: User, member: Member, attendance_session_
     db.add(q)
     await db.flush()
     live.changed(db, attendance_session_id, live.QUICK_QUESTIONS)
+    await notices.to_students(db, attendance_session_id, EVENT_STARTED, {"quick_question_id": q.id})
     return await _one(db, member, attendance_session_id, q.id)
 
 

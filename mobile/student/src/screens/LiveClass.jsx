@@ -57,7 +57,7 @@ function useTopicLoader(loaders) {
 
 // ─── Status banner ───────────────────────────────────────────────────────────
 
-function StatusBanner({ st, onMyQuestions }) {
+function StatusBanner({ st }) {
   if (st.ended) {
     return (
       <Card style={styles.banner} testID="live-ended">
@@ -66,9 +66,6 @@ function StatusBanner({ st, onMyQuestions }) {
           <Text style={[ixStyles.title, styles.flex1]}>The class has ended</Text>
         </View>
         <Muted>Interaction is closed. You can still read everything below.</Muted>
-        <View style={[ixStyles.wrap, styles.gapAboveSm]}>
-          <Btn kind="primary" icon="chatbubbles-outline" label="My questions" onPress={onMyQuestions} testID="live-ended-my-questions" />
-        </View>
       </Card>
     )
   }
@@ -77,7 +74,6 @@ function StatusBanner({ st, onMyQuestions }) {
     <Card style={[styles.status, { backgroundColor: t.lt, borderColor: t.bd }]} testID="live-status">
       <View style={[styles.statusDot, { backgroundColor: t.solid }]} />
       <Text style={[styles.statusText, { color: t.dk }]} testID="live-state-text">{st.text}</Text>
-      <Btn icon="chatbubbles-outline" label="My questions" onPress={onMyQuestions} testID="live-my-questions" />
     </Card>
   )
 }
@@ -536,7 +532,6 @@ export default function LiveClass({ route, navigation }) {
   const typing = (key) => () => { typingIn.current = key; if (Keyboard.isVisible?.()) showTyping() }
 
   const onRefresh = async () => { setRefreshing(true); await loadAll(); setRefreshing(false) }
-  const openMyQuestions = () => navigation.navigate('MyQuestions')
 
   const header = (
     <Topbar
@@ -572,7 +567,7 @@ export default function LiveClass({ route, navigation }) {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.primary} colors={[C.primary]} />}
       >
         {loadError ? <LoadError message={loadError} onRetry={loadAll} /> : null}
-        <StatusBanner st={st} onMyQuestions={openMyQuestions} />
+        <StatusBanner st={st} />
         {/* Both appear only once the lecturer has published one. Keyed by id: a new quick question or
             poll starts with an empty answer box / choice */}
         <View onLayout={place('quick')}>

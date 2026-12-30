@@ -1,11 +1,11 @@
 #!/usr/bin/env python
-"""Evaluate the AI assistant over the Q&A evaluation set (T82; NFR-18, NFR-19, NFR-14).
+"""Evaluate the AI assistant over the Q&A evaluation set (T82; NFR-25, NFR-26, NFR-17).
 
 Runs each question in `backend/eval/qa_set.jsonl` through the real assistant, throttled by
 the LLM rate limiter, and reports:
   - citation support   — share of in-syllabus answers carrying at least one citation;
   - off-syllabus label — share of off-syllabus answers labelled general knowledge;
-  - latency            — mean and p95 of the answer time (NFR-14 target: ≤ 15 s);
+  - latency            — mean and p95 of the answer time (NFR-17 target: ≤ 15 s);
   - correctness        — an LLM-judged 1–5 score per answer against the reference.
 
 Usage (from backend/):
@@ -128,7 +128,7 @@ async def main() -> int:
     print(f"off-syllabus labelled general: {pct(labelled, len(off_syl))}  ({labelled}/{len(off_syl)})")
     if lats:
         p95 = lats[int(0.95 * (len(lats) - 1))]
-        print(f"latency mean/p95             : {sum(lats)/len(lats):.1f}s / {p95:.1f}s  (NFR-14 target <= 15 s)")
+        print(f"latency mean/p95             : {sum(lats)/len(lats):.1f}s / {p95:.1f}s  (NFR-17 target <= 15 s)")
     if scores:
         print(f"LLM-judged correctness (1-5) : {sum(scores)/len(scores):.2f}")
 

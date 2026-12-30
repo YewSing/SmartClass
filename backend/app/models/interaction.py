@@ -18,7 +18,7 @@ CLOSED_REASONS = ("lecturer", "class_ended")
 
 
 class InteractionSession(Base):
-    __tablename__ = "m5_interaction_sessions"
+    __tablename__ = "interaction_sessions"
     __table_args__ = (
         CheckConstraint("status IN ('open','closed')", name="ck_m5_interaction_sessions_status"),
         CheckConstraint("closed_reason IS NULL OR closed_reason IN ('lecturer','class_ended')",
@@ -46,7 +46,7 @@ class Question(Base):
     """A live question (FR-503–FR-506). `student_id` is the asker, kept even for anonymous
     questions so they count in class totals (FR-504, FR-713); no API response, event or audit value
     ever carries it for an anonymous question."""
-    __tablename__ = "m5_questions"
+    __tablename__ = "interaction_questions"
     __table_args__ = (
         CheckConstraint(f"char_length(text) BETWEEN 1 AND {QUESTION_MAX_CHARS}",
                         name="ck_m5_questions_text_length"),
@@ -68,13 +68,14 @@ class Question(Base):
 
 class QuestionVote(Base):
     """One upvote per student per question (FR-505)."""
-    __tablename__ = "m5_question_votes"
+    __tablename__ = "question_votes"
     __table_args__ = (
         UniqueConstraint("question_id", "student_id", name="uq_m5_question_votes_question_student"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    question_id: Mapped[int] = mapped_column(ForeignKey("m5_questions.id", ondelete="CASCADE"), nullable=False)
+    question_id: Mapped[int] = mapped_column(
+        ForeignKey("interaction_questions.id", ondelete="CASCADE"), nullable=False)
     student_id: Mapped[int] = mapped_column(ForeignKey("students.id", ondelete="CASCADE"), nullable=False)
     created_at: Mapped[datetime] = mapped_column(nullable=False)
 
@@ -89,7 +90,7 @@ POLL_STATUSES = ("draft", "open", "closed")
 class Poll(Base):
     """A live poll (FR-507–FR-509). `draft` until the lecturer starts it, then `open`, then
     `closed`. Not graded (FR-513)."""
-    __tablename__ = "m5_polls"
+    __tablename__ = "polls"
     __table_args__ = (
         CheckConstraint("status IN ('draft','open','closed')", name="ck_m5_polls_status"),
         CheckConstraint(f"char_length(question) BETWEEN 1 AND {POLL_QUESTION_MAX_CHARS}",
@@ -111,7 +112,7 @@ class Poll(Base):
 
 
 class PollOption(Base):
-    __tablename__ = "m5_poll_options"
+    __tablename__ = "poll_options"
     __table_args__ = (
         UniqueConstraint("poll_id", "position", name="uq_m5_poll_options_poll_position"),
         CheckConstraint(f"char_length(text) BETWEEN 1 AND {POLL_OPTION_MAX_CHARS}",
@@ -119,7 +120,7 @@ class PollOption(Base):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    poll_id: Mapped[int] = mapped_column(ForeignKey("m5_polls.id", ondelete="CASCADE"), nullable=False)
+    poll_id: Mapped[int] = mapped_column(ForeignKey("polls.id", ondelete="CASCADE"), nullable=False)
     position: Mapped[int] = mapped_column(nullable=False)
     text: Mapped[str] = mapped_column(String(POLL_OPTION_MAX_CHARS), nullable=False)
 
@@ -127,15 +128,15 @@ class PollOption(Base):
 class PollVote(Base):
     """One row per chosen option; a single-choice poll has at most one row per student (the
     service replaces a student's whole vote under a per-student lock)."""
-    __tablename__ = "m5_poll_votes"
+    __tablename__ = "poll_votes"
     __table_args__ = (
         UniqueConstraint("poll_id", "student_id", "option_id", name="uq_m5_poll_votes_poll_student_option"),
         Index("ix_m5_poll_votes_student", "student_id"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    poll_id: Mapped[int] = mapped_column(ForeignKey("m5_polls.id", ondelete="CASCADE"), nullable=False)
-    option_id: Mapped[int] = mapped_column(ForeignKey("m5_poll_options.id", ondelete="CASCADE"), nullable=False)
+    poll_id: Mapped[int] = mapped_column(ForeignKey("polls.id", ondelete="CASCADE"), nullable=False)
+    option_id: Mapped[int] = mapped_column(ForeignKey("poll_options.id", ondelete="CASCADE"), nullable=False)
     student_id: Mapped[int] = mapped_column(ForeignKey("students.id", ondelete="CASCADE"), nullable=False)
     created_at: Mapped[datetime] = mapped_column(nullable=False)
 
@@ -149,7 +150,7 @@ QUICK_STATUSES = ("open", "closed")
 class QuickQuestion(Base):
     """A live quick question with short text answers (FR-510). Opens when asked, closes
     when the lecturer closes it. Not graded (FR-513)."""
-    __tablename__ = "m5_quick_questions"
+    __tablename__ = "quick_questions"
     __table_args__ = (
         CheckConstraint("status IN ('open','closed')", name="ck_m5_quick_questions_status"),
         CheckConstraint(f"char_length(prompt) BETWEEN 1 AND {QUICK_PROMPT_MAX_CHARS}",
@@ -172,7 +173,7 @@ class QuickQuestion(Base):
 
 class QuickAnswer(Base):
     """One answer per student per quick question; the student may replace it while it is open."""
-    __tablename__ = "m5_quick_answers"
+    __tablename__ = "quick_answers"
     __table_args__ = (
         UniqueConstraint("quick_question_id", "student_id", name="uq_m5_quick_answers_question_student"),
         CheckConstraint(f"char_length(text) BETWEEN 1 AND {QUICK_ANSWER_MAX_CHARS}",
@@ -182,7 +183,7 @@ class QuickAnswer(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     quick_question_id: Mapped[int] = mapped_column(
-        ForeignKey("m5_quick_questions.id", ondelete="CASCADE"), nullable=False)
+        ForeignKey("quick_questions.id", ondelete="CASCADE"), nullable=False)
     student_id: Mapped[int] = mapped_column(ForeignKey("students.id", ondelete="CASCADE"), nullable=False)
     text: Mapped[str] = mapped_column(String(QUICK_ANSWER_MAX_CHARS), nullable=False)
     created_at: Mapped[datetime] = mapped_column(nullable=False)        # naive MYT, last change
@@ -194,7 +195,7 @@ REACTION_KINDS = ("thumbs_up", "clear", "too_fast", "too_slow")
 class Reaction(Base):
     """A quick reaction (FR-511). One row per stretch it was on: `ended_at` is null while
     it is on, and a student has at most one on at a time."""
-    __tablename__ = "m5_reactions"
+    __tablename__ = "reactions"
     __table_args__ = (
         CheckConstraint("kind IN ('thumbs_up','clear','too_fast','too_slow')", name="ck_m5_reactions_kind"),
         Index("ix_m5_reactions_session", "attendance_session_id", "created_at"),
@@ -218,7 +219,7 @@ CONFUSION_TOPIC_MAX_CHARS = 60
 class ConfusionPress(Base):
     """An "I don't understand" press (FR-512); on until `ended_at` (one on per student
     at a time). `student_id` is kept for cooldowns, spike shares and M7 counts (FR-702); the lecturer's view never carries it (FR-515)."""
-    __tablename__ = "m5_confusion_presses"
+    __tablename__ = "confusion_presses"
     __table_args__ = (
         CheckConstraint(f"topic IS NULL OR char_length(topic) BETWEEN 1 AND {CONFUSION_TOPIC_MAX_CHARS}",
                         name="ck_m5_confusion_presses_topic_length"),
@@ -241,7 +242,7 @@ class ConfusionSpike(Base):
     """One confusion spike (FR-514): opened when the share of the class pressing within the window
     reaches the threshold; `last_at` moves on while it stays at or above it. A new spike (and a new
     `confusion.spike` notification) needs a full window below the threshold first."""
-    __tablename__ = "m5_confusion_spikes"
+    __tablename__ = "confusion_spikes"
     __table_args__ = (Index("ix_m5_confusion_spikes_session", "attendance_session_id", "started_at"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -264,7 +265,7 @@ class InteractionEvent(Base):
     (null for reactions and confusion). `anonymous` marks an anonymous question; its `student_id`
     is kept only for class totals and never reaches an individual figure (FR-504, FR-713).
     Read through `app.services.interaction_read` only; nothing here is graded (FR-513)."""
-    __tablename__ = "m5_events"
+    __tablename__ = "events"
     __table_args__ = (
         CheckConstraint("type IN ('question_asked','question_upvoted','poll_voted','quick_answered',"
                         "'reaction','confusion')", name="ck_m5_events_type"),

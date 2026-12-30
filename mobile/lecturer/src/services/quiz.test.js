@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {
   originLabel, sourceLabel, statusBadge, shownTime, timerLabel, quizRow, publishState, moveId,
   settingsForm, settingsPatch, parseTime, emptyQuestion, questionForm, questionBody,
-  quizPhase, phaseBadge, filterQuizzes, quizMeta, detailsForm, detailsPatch, publishPlan, finishHint, NEW_DETAILS,
+  quizPhase, phaseBadge, filterQuizzes, quizMeta, detailsForm, detailsPatch, publishPlan, finishHint, changeSummary, NEW_DETAILS,
 } from './quiz.js'
 
 const QUIZ = {
@@ -146,4 +146,13 @@ test('publishing to classes: own course, copies, or none chosen', () => {
   assert.equal(finishHint({ questions: [{ approved: true }, { approved: false }] }, [5, 6]),
     '1 approved question will be published to the 2 selected classes; 1 not approved will be left out.')
   assert.equal(finishHint({ questions: [{ approved: true }] }, [5]), '1 approved question will be published to the selected class.')
+})
+
+test('changeSummary counts added, changed and removed questions; place and approval are no change', () => {
+  const q = (id, text, over) => ({ id, text, position: id, approved: true, ...over })
+  const before = [q(1, 'A'), q(2, 'B'), q(3, 'C')]
+  assert.equal(changeSummary(before, [...before, q(4, 'D'), q(5, 'E')]), '2 added')
+  assert.equal(changeSummary(before, [q(2, 'B2'), q(3, 'C', { position: 0, approved: false }), q(4, 'D')]),
+    '1 added, 1 changed, 1 removed')
+  assert.equal(changeSummary(before, before), 'Nothing changed')
 })

@@ -66,8 +66,8 @@ def active(rows, student_id, rule):
     return [a for a in rows if a.student_id == student_id and a.rule == rule and a.state == "active"]
 
 
-async def test_a_rule_alerts_the_lecturer_once_with_its_numbers(shino_class, eval_clock):
-    c = shino_class
+async def test_a_rule_alerts_the_lecturer_once_with_its_numbers(test_class, eval_clock):
+    c = test_class
     s1, s2, *_ = c.student_ids
     await term(c)                                   # s1 66.7%, s2 25%: both under 80% (FR-708 a)
     [result] = await run(c)
@@ -84,8 +84,8 @@ async def test_a_rule_alerts_the_lecturer_once_with_its_numbers(shino_class, eva
     assert {n.user_id for n in sent} == {c.lecturer_user_id} and len(sent) == 1
     [n1] = sent
     assert n1.priority == "important" and n1.title == "Students at risk in SH101"
-    assert n1.message.startswith("2 students newly at risk in SH101: Shino Student 1 (Low attendance), "
-                                 "Shino Student 2 (Low attendance).")
+    assert n1.message.startswith("2 students newly at risk in SH101: Test Student 1 (Low attendance), "
+                                 "Test Student 2 (Low attendance).")
     first = min(a.id for a in rows)
     assert n1.link == f"/analytics/courses/{c.course_id}" and n1.subject_key == f"alert:{first}"
     assert await notes(c.other_lecturer_user_id) == []
@@ -104,8 +104,8 @@ async def test_a_rule_alerts_the_lecturer_once_with_its_numbers(shino_class, eva
     assert len(await notes()) == 1                             # still only the first summary
 
 
-async def test_an_alert_clears_and_alerts_again_when_the_rule_recurs(shino_class, eval_clock):
-    c = shino_class
+async def test_an_alert_clears_and_alerts_again_when_the_rule_recurs(test_class, eval_clock):
+    c = test_class
     s1 = c.student_ids[0]
     await term(c)
     await alerts.run_due()
@@ -131,9 +131,9 @@ async def test_an_alert_clears_and_alerts_again_when_the_rule_recurs(shino_class
     assert len(sent) == before + 1 and sent[-1].subject_key == f"alert:{again.id}"
 
 
-async def test_consecutive_absences_after_a_session_is_finalised_by_m3(shino_class, eval_clock):
+async def test_consecutive_absences_after_a_session_is_finalised_by_m3(test_class, eval_clock):
     """The trigger is M3's own close: closing the open class (everyone absent) makes the course due."""
-    c = shino_class
+    c = test_class
     s1 = c.student_ids[0]
     for n in (1, 2):
         await week_session(c, n, "absent")
@@ -151,8 +151,8 @@ async def test_consecutive_absences_after_a_session_is_finalised_by_m3(shino_cla
     assert (cons.value, cons.threshold) == (3, 3) and "3 sessions in a row" in cons.detail
 
 
-async def test_a_graded_quiz_makes_the_course_due_and_declining_scores_alert(shino_class, eval_clock):
-    c = shino_class
+async def test_a_graded_quiz_makes_the_course_due_and_declining_scores_alert(test_class, eval_clock):
+    c = test_class
     s1 = c.student_ids[0]
     await alerts.run_due()
     assert await alerts.run_due() == []
@@ -167,10 +167,10 @@ async def test_a_graded_quiz_makes_the_course_due_and_declining_scores_alert(shi
     [alert] = active(await course_alerts(c.course_id), s1, "declining_scores")
     assert (alert.value, alert.threshold) == (3, 3) and "100% → 66.7% → 33.3%" in alert.detail
     [n] = await notes(c.lecturer_user_id)
-    assert n.message.startswith("1 student newly at risk in SH101: Shino Student 1 (Declining quiz scores).")
+    assert n.message.startswith("1 student newly at risk in SH101: Test Student 1 (Declining quiz scores).")
 
 
-async def test_every_course_is_evaluated_at_least_daily(shino_class, eval_clock):
+async def test_every_course_is_evaluated_at_least_daily(test_class, eval_clock):
     assert [r.course_id for r in await alerts.run_due()] == await _course_ids()
     eval_clock.now = T0 + timedelta(hours=23, minutes=59)
     assert await alerts.run_due() == []
@@ -180,9 +180,9 @@ async def test_every_course_is_evaluated_at_least_daily(shino_class, eval_clock)
     assert await alerts.run_due() == []
 
 
-async def test_turning_a_rule_off_clears_its_alert_next_round(shino_class, eval_clock):
+async def test_turning_a_rule_off_clears_its_alert_next_round(test_class, eval_clock):
     from tests.test_analytics_rule_settings import put
-    c = shino_class
+    c = test_class
     s1 = c.student_ids[0]
     await term(c)
     await alerts.run_due()
@@ -195,8 +195,8 @@ async def test_turning_a_rule_off_clears_its_alert_next_round(shino_class, eval_
     assert len(await notes()) == 1                             # clearing sends nothing
 
 
-async def test_a_course_without_lecturer_still_keeps_alerts_without_sending(shino_class, eval_clock):
-    c = shino_class
+async def test_a_course_without_lecturer_still_keeps_alerts_without_sending(test_class, eval_clock):
+    c = test_class
     async with AsyncSessionLocal() as db:
         from app.models.class_ import ClassOccurrence
         occ = await db.get(ClassOccurrence, c.occurrence_id)
@@ -207,8 +207,8 @@ async def test_a_course_without_lecturer_still_keeps_alerts_without_sending(shin
     assert len(r.raised) == 2 and await notes() == []
 
 
-async def test_one_course_failing_does_not_stop_the_others(shino_class, eval_clock, monkeypatch):
-    c = shino_class
+async def test_one_course_failing_does_not_stop_the_others(test_class, eval_clock, monkeypatch):
+    c = test_class
     await term(c)
     real = alerts.evaluate_course
 

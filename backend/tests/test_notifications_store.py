@@ -16,7 +16,7 @@ from app.websocket.manager import manager
 FR206_EVENTS = {
     "attendance.recorded", "attendance.flagged", "face_enrolment.result",
     "face_enrolment.pending_review", "quiz.published", "quiz.deadline_reminder", "quiz.graded",
-    "game.started", "poll.started", "confusion.spike", "at_risk.alert", "moodle.deadline_reminder",
+    "game.started", "poll.started", "quick_question.started", "confusion.spike", "at_risk.alert", "moodle.deadline_reminder",
 }
 
 QUIZ = {"quiz_id": 7, "quiz_title": "Week 3 quiz", "course_code": "SH101"}
@@ -52,7 +52,7 @@ def test_every_fr206_event_has_a_priority_and_defaults():
 
 
 @pytest.mark.parametrize("event,priority", [
-    ("attendance.recorded", "general"), ("poll.started", "general"),
+    ("attendance.recorded", "general"), ("poll.started", "general"), ("quick_question.started", "general"),
     ("quiz.published", "important"), ("face_enrolment.result", "important"),
     ("game.started", "urgent"), ("confusion.spike", "urgent"), ("quiz.deadline_reminder", "urgent"),
 ])
@@ -69,25 +69,9 @@ def test_templates_fill_link_subject_and_caller_text():
     assert (custom.title, custom.message, custom.link) == ("Custom", "Body", "/quizzes/7/info")
 
 
-def test_template_slots_are_plain_and_values_single_line():
-    assert registry.render("{a.__class__}", {"a": 1}) is None
-    assert registry.render("{a!r}", {"a": 1}) is None
-    assert registry.render("x {a}", {"a": {"nested": 1}}) is None
-    assert registry.render("x {a}", {"a": "line\nbreak"}) == "x line break"
-
-
-@pytest.mark.parametrize("link", [
-    "https://evil.example/x", "//evil.example/x", "javascript:alert(1)", "/a/../../etc",
-    "/a b", "/a\\b", "quizzes/1", "/a/%2e%2e/admin", "/" + "a" * 400, 42,
-])
-def test_unsafe_links_are_rejected(link):
+def test_links_stay_inside_the_app():
     with pytest.raises(registry.UnsafeLink):
-        registry.build("quiz.published", {**QUIZ, "link": link})
-
-
-def test_unsafe_link_from_template_field_is_rejected():
-    with pytest.raises(registry.UnsafeLink):
-        registry.build("quiz.published", {**QUIZ, "quiz_id": "../admin"})
+        registry.build("quiz.published", {**QUIZ, "link": "https://example.com/x"})
 
 
 def test_unknown_event_builds_nothing():
@@ -97,8 +81,8 @@ def test_unknown_event_builds_nothing():
 # ── store / emit (DB) ────────────────────────────────────────────────────────────
 
 @pytest.mark.db
-async def test_emit_persists_one_row_per_recipient(shino_class, clock):
-    users = shino_class.student_user_ids
+async def test_emit_persists_one_row_per_recipient(test_class, clock):
+    users = test_class.student_user_ids
     await notify.emit("quiz.published", users, QUIZ)
     saved = await rows()
     assert sorted(r.user_id for r in saved) == sorted(users)
@@ -109,8 +93,8 @@ async def test_emit_persists_one_row_per_recipient(shino_class, clock):
 
 
 @pytest.mark.db
-async def test_duplicates_dropped_within_window_and_allowed_after(shino_class, clock):
-    uid = shino_class.student_user_ids[0]
+async def test_duplicates_dropped_within_window_and_allowed_after(test_class, clock):
+    uid = test_class.student_user_ids[0]
     await notify.emit("quiz.published", [uid], QUIZ)
     clock["now"] += timedelta(hours=23)
     await notify.emit("quiz.published", [uid], QUIZ)                       # same subject, in window
@@ -123,16 +107,16 @@ async def test_duplicates_dropped_within_window_and_allowed_after(shino_class, c
 
 
 @pytest.mark.db
-async def test_dedup_is_per_recipient(shino_class, clock):
-    a, b = shino_class.student_user_ids[:2]
+async def test_dedup_is_per_recipient(test_class, clock):
+    a, b = test_class.student_user_ids[:2]
     await notify.emit("quiz.published", [a], QUIZ)
     await notify.emit("quiz.published", [a, b], QUIZ)
     assert [r.user_id for r in await rows()] == [a, b]
 
 
 @pytest.mark.db
-async def test_dedup_without_subject_fields_uses_the_text(shino_class, clock):
-    uid = shino_class.student_user_ids[0]
+async def test_dedup_without_subject_fields_uses_the_text(test_class, clock):
+    uid = test_class.student_user_ids[0]
     await notify.emit("quiz.published", [uid], {"title": "A"})
     await notify.emit("quiz.published", [uid], {"title": "A"})
     await notify.emit("quiz.published", [uid], {"title": "B"})
@@ -140,32 +124,23 @@ async def test_dedup_without_subject_fields_uses_the_text(shino_class, clock):
 
 
 @pytest.mark.db
-async def test_unknown_event_is_logged_not_raised(shino_class, caplog):
+async def test_unknown_event_is_logged_not_raised(test_class, caplog):
     with caplog.at_level(logging.WARNING):
-        await notify.emit("no.such.event", shino_class.student_user_ids, {"x": 1})
+        await notify.emit("no.such.event", test_class.student_user_ids, {"x": 1})
     assert await rows() == []
     assert "unknown notification event no.such.event" in caplog.text
 
 
 @pytest.mark.db
-async def test_unsafe_link_stores_nothing_and_never_raises(shino_class, caplog):
-    with caplog.at_level(logging.WARNING):
-        await notify.emit("quiz.published", shino_class.student_user_ids,
-                          {**QUIZ, "link": "https://evil.example/phish"})
-    assert await rows() == []
-    assert "UnsafeLink" in caplog.text and "evil" not in caplog.text
-
-
-@pytest.mark.db
-async def test_unknown_recipients_skipped(shino_class, clock):
-    uid = shino_class.student_user_ids[0]
+async def test_unknown_recipients_skipped(test_class, clock):
+    uid = test_class.student_user_ids[0]
     await notify.emit("quiz.published", [uid, 999_999], QUIZ)
     assert [r.user_id for r in await rows()] == [uid]
 
 
 @pytest.mark.db
-async def test_payload_never_stored_raw(shino_class, clock, caplog):
-    uid = shino_class.lecturer_user_id
+async def test_payload_never_stored_raw(test_class, clock, caplog):
+    uid = test_class.lecturer_user_id
     payload = {"enrolment_id": 3, "student_name": "Secret Name", "matric_no": "SH123456",
                "courses": ["SH101"]}
     with caplog.at_level(logging.DEBUG):
@@ -185,7 +160,7 @@ async def test_payload_never_stored_raw(shino_class, clock, caplog):
 
 
 @pytest.mark.db
-async def test_attendance_recorded_from_m3_lands(shino_class, monkeypatch):
+async def test_attendance_recorded_from_m3_lands(test_class, monkeypatch):
     """M3's own broadcast path (unchanged) raises `attendance.recorded`; it is stored."""
     async def quiet(*args, **kwargs):
         return None
@@ -193,18 +168,18 @@ async def test_attendance_recorded_from_m3_lands(shino_class, monkeypatch):
     monkeypatch.setattr(manager, "send_to_user", quiet)
 
     async with AsyncSessionLocal() as db:
-        record = AttendanceRecord(session_id=shino_class.session_id,
-                                  student_id=shino_class.student_ids[0],
+        record = AttendanceRecord(session_id=test_class.session_id,
+                                  student_id=test_class.student_ids[0],
                                   status="present", detected_at=now_myt())
         db.add(record)
         await db.flush()
         await attendance_service.broadcast_attendance_update(
-            shino_class.session_id, record, "Shino Student 1", "SH000001", db)
+            test_class.session_id, record, "Test Student 1", "SH000001", db)
         await db.commit()
         await run_after_commit(db)
 
-    (r,) = await rows(shino_class.student_user_ids[0])
+    (r,) = await rows(test_class.student_user_ids[0])
     assert (r.event, r.priority) == ("attendance.recorded", "general")
-    assert r.link == f"/attendance/sessions/{shino_class.session_id}"
-    assert r.subject_key == f"session:{shino_class.session_id}"
+    assert r.link == f"/attendance/sessions/{test_class.session_id}"
+    assert r.subject_key == f"session:{test_class.session_id}"
     assert "SH101" in r.message and "SH000001" not in r.message

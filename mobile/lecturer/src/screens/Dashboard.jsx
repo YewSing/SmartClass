@@ -101,7 +101,7 @@ function LatestOverview({ data, openClass, openInteraction, refreshKey }) {
 
 const EXTEND_MINUTES = 15
 
-// End early or add time to the running class from the session card (FR-315: M3's extend and
+// End early or add time to the running class from the session card (FR-220: M3's extend and
 // close, through LecturerContext)
 function SessionControls({ session }) {
   const { doExtendSession, doCloseSession } = useLecturer()
@@ -422,7 +422,7 @@ export default function Dashboard({ navigation }) {
         </>
       ) : null}
 
-      {/* Every class taught, to set its schedule or start it (FR-301, FR-316) */}
+      {/* Every class taught, to set its schedule or start it (FR-219, FR-221) */}
       {allClasses.length > 0 && (
         <>
           <SectionTitle right={(

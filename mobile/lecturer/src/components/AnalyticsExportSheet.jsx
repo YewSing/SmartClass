@@ -8,7 +8,7 @@ import { IxSheet, Btn } from './InteractionParts'
 import { C } from '../theme'
 
 // The Analytics top bar's one Export: a sheet with two parts.
-// 1. "Export Attendance": M3's per-student, per-class attendance report (FR-310), its title, summary and
+// 1. "Export Attendance": M3's per-student, per-class attendance report (FR-309), its title, summary and
 //    "Export CSV" button as before; it only calls the context's exportCsv, M3's own export code is unchanged.
 // 2. "Analytics": categories with checkboxes (FR-707), the tab being viewed ticked on opening (Overview = All).
 //    One ticked downloads its CSV, two or more one Excel file with a sheet per category, for the chosen range.

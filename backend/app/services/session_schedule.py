@@ -1,4 +1,4 @@
-"""Sessions from the class schedule (FR-301, FR-315–FR-317).
+"""Sessions from the class schedule (FR-219–FR-221, FR-317).
 
 Rules:
 - R1 – one row per scheduled class date. A row with `source="schedule"` is "the class on
@@ -22,7 +22,7 @@ Rules:
   (until the scheduled end, or the extended `ends_at` if later) reopens the slot's ended session
   (`closed`/`needs_confirmation`) instead of making a new `manual` row; audit `SESSION_REOPEN`.
   The next close marks Absent again and queues the Moodle sync again.
-- T38b removed changing or cancelling one class (FR-316): a class that didn't happen is
+- T38b removed changing or cancelling one class (FR-221): a class that didn't happen is
   confirmed "Not held" (FR-317). Old `scheduled`/`cancelled` rows still load and behave as before.
 """
 import asyncio
@@ -344,7 +344,7 @@ async def _reopen(db: AsyncSession, session: AttendanceSession, occ: ClassOccurr
 
 async def start_now(db: AsyncSession, occ: ClassOccurrence, lec: Lecturer,
                     now: datetime, duration_minutes: int | None) -> AttendanceSession:
-    """Start the class now (FR-316). Inside today's slot an ended session of that slot is opened
+    """Start the class now (FR-221). Inside today's slot an ended session of that slot is opened
     again; otherwise today's slot row when there is one, else a manual row."""
     if await db.scalar(select(AttendanceSession.id).where(
         AttendanceSession.occurrence_id == occ.id,
@@ -417,7 +417,7 @@ async def start_now(db: AsyncSession, occ: ClassOccurrence, lec: Lecturer,
 
 async def extend(db: AsyncSession, session: AttendanceSession, minutes: int,
                  now: datetime, actor_id: int) -> AttendanceSession:
-    """Push the effective end out by `minutes` (FR-315)."""
+    """Push the effective end out by `minutes` (FR-220)."""
     if session.status not in ("open", "scheduled"):
         raise HTTPException(status_code=http_status.HTTP_409_CONFLICT, detail="Session is not open")
     if session.ends_at is None:

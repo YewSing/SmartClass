@@ -228,9 +228,11 @@ class Changes:
     added: list[QuestionIn] = field(default_factory=list)
 
 
-def check_changes(data: dict, passages: list[Passage], texts: list[str], *, only_material: bool) -> Changes:
+def check_changes(data: dict, passages: list[Passage], texts: list[str], *, only_material: bool,
+                  add_only: bool = False) -> Changes:
     """The changes to a draft whose questions have these `texts`; every new question is checked like
-    a drafted one. Empty when the model says there is nothing to change."""
+    a drafted one. With `add_only` the existing questions may not be touched. Empty when the model says
+    there is nothing to change."""
     try:
         reply = _Changes.model_validate(data)
     except ValidationError as exc:
@@ -240,6 +242,8 @@ def check_changes(data: dict, passages: list[Passage], texts: list[str], *, only
     new: list[tuple[int, QuestionIn]] = []      # (its place in the reply, question)
     for n, change in enumerate(reply.changes, start=1):
         try:
+            if add_only and change.action != "add":
+                raise ValueError('the lecturer only wants new questions: "action" must be "add"')
             if change.action != "add":
                 if change.number is None or not 1 <= change.number <= len(texts):
                     raise ValueError(f'"number" must be a question number from 1 to {len(texts)}')

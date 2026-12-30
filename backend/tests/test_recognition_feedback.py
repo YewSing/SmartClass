@@ -1,4 +1,4 @@
-"""T44: recognition feedback events (FR-406, NFR-12).
+"""T44: recognition feedback events (FR-406, NFR-15).
 
 A Present/Late record tells the lecturer's session channel (existing) and the student's own
 channel (new). `notify.emit` is the Module 2 hook: it only logs for now. InsightFace is faked as
@@ -199,7 +199,7 @@ async def test_no_student_event_while_voting_or_duplicate(client, classroom, dev
 
 
 async def test_no_event_when_the_request_fails(classroom, channels, clock):
-    """After-commit only: a record that was never committed is never announced (NFR-12)."""
+    """After-commit only: a record that was never committed is never announced (NFR-15)."""
     student_id = classroom["student_ids"][0]
     session_id = await open_session(classroom)
 

@@ -12,7 +12,7 @@ from app.core.database import Base
 
 
 class NotificationPreference(Base):
-    __tablename__ = "m2_notification_preferences"
+    __tablename__ = "notification_preferences"
 
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     push_general: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))

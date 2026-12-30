@@ -18,7 +18,6 @@ import Notifications from '../screens/Notifications'
 import CoursePage from '../screens/CoursePage'
 import NotificationPrefs from '../screens/NotificationPrefs'
 import LiveClass from '../screens/LiveClass'
-import MyQuestions from '../screens/MyQuestions'
 import Quizzes from '../screens/Quizzes'
 import QuizAttempt from '../screens/QuizAttempt'
 import QuizResult from '../screens/QuizResult'
@@ -50,7 +49,6 @@ function HomeStack() {
       <Stack.Screen name="CoursePage" component={CoursePage} />
       <Stack.Screen name="NotificationPrefs" component={NotificationPrefs} />
       <Stack.Screen name="LiveClass" component={LiveClass} />
-      <Stack.Screen name="MyQuestions" component={MyQuestions} />
       <Stack.Screen name="Quizzes" component={Quizzes} />
       <Stack.Screen name="CourseQuizzes" component={CourseQuizzes} />
       <Stack.Screen name="QuizAttempt" component={QuizAttempt} options={{ gestureEnabled: false }} />

@@ -1,6 +1,6 @@
-"""Read interface for Module 7, Learning Analytics (FR-313). Documented in docs/interfaces.md.
+"""Read interface for Module 7, Learning Analytics (FR-312). Documented in docs/interfaces.md.
 
-Rules (same as the student app and lecturer reports, FR-308):
+Rules (same as the student app and lecturer reports, FR-307):
 - Only closed sessions count. Open, scheduled, cancelled and needs_confirmation sessions are left out.
 - A student enrolled in a class with no record in one of its closed sessions is absent.
 - Late counts as attended; Excused is left out of the rate.

@@ -18,7 +18,7 @@ from app.models.class_ import ClassOccurrence
 from app.models.user import Lecturer
 from app.services import session_schedule, session_service
 from app.services.interaction import sessions, summary
-from tests.shino_helpers import second_session_time
+from tests.class_helpers import second_session_time
 from tests.test_interaction_questions import assert_no_identity, identity
 
 pytestmark = pytest.mark.db
@@ -115,8 +115,8 @@ async def run_class(c) -> dict:
 
 # ── summary (FR-518) ─────────────────────────────────────────────────────────
 
-async def test_summary_after_class(shino_class, clock):
-    c = shino_class
+async def test_summary_after_class(test_class, clock):
+    c = test_class
     made = await run_class(c)
     await end_class(c.session_id)
 
@@ -126,7 +126,7 @@ async def test_summary_after_class(shino_class, clock):
     assert s["question_counts"] == {"asked": 3, "answered": 1, "anonymous": 1, "hidden": 1, "upvotes": 2}
     by_id = {q["id"]: q for q in s["questions"]}
     assert by_id[made["anon"]["id"]]["author_name"] is None and by_id[made["anon"]["id"]]["answered"] is True
-    assert by_id[made["named"]["id"]]["author_name"] == "Shino Student 1"
+    assert by_id[made["named"]["id"]]["author_name"] == "Test Student 1"
     assert by_id[made["hidden"]["id"]]["hidden"] is True
 
     assert [p["id"] for p in s["polls"]] == [made["poll"]["id"]]          # the draft never ran
@@ -154,8 +154,8 @@ async def test_summary_after_class(shino_class, clock):
     assert "student_id" not in raw and "user_id" not in raw
 
 
-async def test_summary_while_class_runs_and_empty(shino_class, clock):
-    c = shino_class
+async def test_summary_while_class_runs_and_empty(test_class, clock):
+    c = test_class
     s = (await call(c, c.lecturer_user_id, "lecturer", "get", lurl(c, "summary"), expect=200)).json()
     assert s["status"] == "open" and s["question_counts"]["asked"] == 0
     assert s["questions"] == s["polls"] == s["quick_questions"] == []
@@ -166,8 +166,8 @@ async def test_summary_while_class_runs_and_empty(shino_class, clock):
     assert s["question_counts"]["asked"] == 1
 
 
-async def test_summary_access(shino_class):
-    c = shino_class
+async def test_summary_access(test_class):
+    c = test_class
     for path in ("summary", "summary.csv"):
         await call(c, c.student_user_ids[0], "student", "get", lurl(c, path), expect=403)
         await call(c, c.outsider_user_id, "student", "get", lurl(c, path), expect=403)
@@ -177,8 +177,8 @@ async def test_summary_access(shino_class):
             assert (await api.get(lurl(c, path))).status_code in (401, 403)
 
 
-async def test_summary_is_per_class_session(shino_class, clock):
-    c = shino_class
+async def test_summary_is_per_class_session(test_class, clock):
+    c = test_class
     await run_class(c)
     await end_class(c.session_id)
     second = await second_session(c)
@@ -192,8 +192,8 @@ def parse(text: str) -> list[list[str]]:
     return list(csv.reader(io.StringIO(text)))
 
 
-async def test_csv_export(shino_class, clock):
-    c = shino_class
+async def test_csv_export(test_class, clock):
+    c = test_class
     await run_class(c)
     await end_class(c.session_id)
     r = await call(c, c.lecturer_user_id, "lecturer", "get", lurl(c, "summary.csv"), expect=200)
@@ -243,8 +243,8 @@ def test_safe_cell():
     assert summary.safe_cell(-3) == -3 and summary.safe_cell(None) is None
 
 
-async def test_csv_keeps_anonymous_question_text_but_not_author(shino_class, clock):
-    c = shino_class
+async def test_csv_keeps_anonymous_question_text_but_not_author(test_class, clock):
+    c = test_class
     who = await identity(c.student_user_ids[0])
     await call(c, c.student_user_ids[0], "student", "post", iurl(c, "questions"),
                json={"text": "Only anonymous", "anonymous": True}, expect=201)
@@ -253,68 +253,3 @@ async def test_csv_keeps_anonymous_question_text_but_not_author(shino_class, clo
     assert row[2] == "Only anonymous" and row[3] == "Anonymous"
     for key in ("name", "email", "matric"):
         assert who[key] not in r.text
-
-
-# ── a student's own questions ─────────────────────────────────────────────
-
-async def test_student_lists_own_past_questions(shino_class, clock):
-    c = shino_class
-    s1, s2 = c.student_user_ids[:2]
-    first = (await call(c, s1, "student", "post", iurl(c, "questions"),
-                        json={"text": "First class q", "anonymous": False}, expect=201)).json()
-    anon = (await call(c, s1, "student", "post", iurl(c, "questions"),
-                       json={"text": "My anonymous q", "anonymous": True}, expect=201)).json()
-    hid = (await call(c, s1, "student", "post", iurl(c, "questions"),
-                      json={"text": "Hidden one", "anonymous": False}, expect=201)).json()
-    await call(c, s2, "student", "post", iurl(c, "questions"), json={"text": "Not mine"}, expect=201)
-    await call(c, s2, "student", "post", iurl(c, "questions", first["id"], "upvote"), expect=200)
-    await call(c, c.lecturer_user_id, "lecturer", "patch", lurl(c, "questions", first["id"]),
-               json={"answered": True}, expect=200)
-    await call(c, c.lecturer_user_id, "lecturer", "patch", lurl(c, "questions", hid["id"]),
-               json={"hidden": True}, expect=200)
-    await end_class(c.session_id)
-    second = await second_session(c)
-    later = (await call(c, s1, "student", "post", iurl(c, "questions", sid=second),
-                        json={"text": "Second class q"}, expect=201)).json()
-
-    body = (await call(c, s1, "student", "get", "/student/me/questions", expect=200)).json()
-    assert [q["id"] for q in body["questions"]] == [later["id"], anon["id"], first["id"]]
-    assert body["next_before"] is None
-    by_id = {q["id"]: q for q in body["questions"]}
-    f = by_id[first["id"]]
-    assert f["answered"] is True and f["answered_at"] and f["upvotes"] == 1
-    assert f["attendance_session_id"] == c.session_id and f["course_code"] == "SH101"
-    assert f["occurrence_id"] == c.occurrence_id and f["class_date"]
-    assert by_id[anon["id"]]["anonymous"] is True and by_id[anon["id"]]["answered"] is False
-    assert by_id[later["id"]]["attendance_session_id"] == second
-    assert all("author_name" not in q and "student_id" not in q for q in body["questions"])
-
-    one = (await call(c, s1, "student", "get", "/student/me/questions",
-                      params={"attendance_session_id": second}, expect=200)).json()
-    assert [q["id"] for q in one["questions"]] == [later["id"]]
-
-    other = (await call(c, s2, "student", "get", "/student/me/questions", expect=200)).json()
-    assert [q["text"] for q in other["questions"]] == ["Not mine"]
-    none = (await call(c, c.outsider_user_id, "student", "get", "/student/me/questions", expect=200)).json()
-    assert none == {"questions": [], "next_before": None}
-
-
-async def test_my_questions_pagination_and_access(shino_class, clock):
-    c = shino_class
-    s1 = c.student_user_ids[0]
-    ids = [(await call(c, s1, "student", "post", iurl(c, "questions"), json={"text": f"q{i}"},
-                       expect=201)).json()["id"] for i in range(5)]
-    page1 = (await call(c, s1, "student", "get", "/student/me/questions", params={"limit": 2}, expect=200)).json()
-    assert [q["id"] for q in page1["questions"]] == ids[:-3:-1] and page1["next_before"] == ids[3]
-    page2 = (await call(c, s1, "student", "get", "/student/me/questions",
-                        params={"limit": 2, "before": page1["next_before"]}, expect=200)).json()
-    assert [q["id"] for q in page2["questions"]] == [ids[2], ids[1]]
-    page3 = (await call(c, s1, "student", "get", "/student/me/questions",
-                        params={"limit": 2, "before": page2["next_before"]}, expect=200)).json()
-    assert [q["id"] for q in page3["questions"]] == [ids[0]] and page3["next_before"] is None
-
-    await call(c, s1, "student", "get", "/student/me/questions", params={"limit": 0}, expect=422)
-    await call(c, s1, "student", "get", "/student/me/questions", params={"limit": 201}, expect=422)
-    await call(c, c.lecturer_user_id, "lecturer", "get", "/student/me/questions", expect=403)
-    async with c.client() as api:
-        assert (await api.get("/student/me/questions")).status_code in (401, 403)

@@ -48,7 +48,7 @@ _lecturer = require_role("lecturer")
 
 @contextmanager
 def _llm_errors(expected: str) -> Iterator[None]:
-    """502 when the AI's reply can't be used, 503 when the AI can't be reached (NFR-54)."""
+    """502 when the AI's reply can't be used, 503 when the AI can't be reached (NFR-39)."""
     try:
         yield
     except LLMMalformedOutput as exc:
@@ -80,7 +80,7 @@ async def create_quiz(body: QuizCreate, db: AsyncSession = Depends(get_db), acto
 async def draft_quiz(body: QuizDraftIn, db: AsyncSession = Depends(get_db), actor: User = Depends(_lecturer)):
     """A draft quiz written by the AI from the lecturer's prompt and the course materials, with the
     settings read from the prompt. Every question is unapproved. Nothing is saved when it fails:
-    502 the AI's reply can't be used, 503 the AI can't be reached (NFR-54: the lecturer can still
+    502 the AI's reply can't be used, 503 the AI can't be reached (NFR-39: the lecturer can still
     write questions by hand)."""
     with _llm_errors("a usable quiz. Try again, ask for fewer questions, or write them by hand."):
         return await draft.create_draft(db, actor, body)
@@ -185,10 +185,16 @@ async def regenerate_question(quiz_id: int, question_id: int, body: QuestionRege
 @router.post("/{quiz_id}/refine", response_model=QuizDetailOut)
 async def refine_quiz(quiz_id: int, body: QuizRefineIn, db: AsyncSession = Depends(get_db),
                       actor: User = Depends(_lecturer)):
-    """The AI changes, adds or removes questions as the prompt asks; the others stay as they are. What it
-    writes is unapproved. Errors as for a draft, and 409 when the draft was changed meanwhile."""
+    """The AI changes, adds or removes questions as the prompt asks (with `mode` "add" it only adds); the
+    others stay as they are. What it writes is unapproved. Errors as for a draft, and 409 when the draft was changed meanwhile."""
     with _llm_errors("usable changes. Try again, ask for fewer changes, or edit the questions by hand."):
         return await refine.refine(db, actor, quiz_id, body)
+
+
+@router.post("/{quiz_id}/ai-undo", response_model=QuizDetailOut)
+async def undo_ai_change(quiz_id: int, db: AsyncSession = Depends(get_db), actor: User = Depends(_lecturer)):
+    """Take back the last AI change (regenerate or refine): `can_undo_ai` says whether it can be, else 409."""
+    return await refine.undo(db, actor, quiz_id)
 
 
 # ── short-answer scores (FR-615). Graded quizzes only (409) ──────────

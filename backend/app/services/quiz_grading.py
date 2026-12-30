@@ -1,4 +1,4 @@
-"""Grading graded quizzes (FR-615, NFR-44, NFR-54).
+"""Grading graded quizzes (FR-615, NFR-20, NFR-39).
 
 - Multiple choice: `on_submit`, in the transaction that submits the attempt (`quiz_timer.submit`'s callers).
 - Short answers: the AI, in the background. `grade_pending` (every `QUIZ_GRADE_SECONDS`) takes the pending
@@ -161,7 +161,7 @@ async def _run(job: _Job) -> bool:
 
 
 async def grade_pending() -> bool:
-    """One round of grading; False when every LLM call failed to reach the provider (NFR-54)."""
+    """One round of grading; False when every LLM call failed to reach the provider (NFR-39)."""
     jobs = await _due_jobs()
     reached = await asyncio.gather(*(_run(job) for job in jobs))
     return not jobs or any(reached)

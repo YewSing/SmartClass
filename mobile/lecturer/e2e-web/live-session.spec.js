@@ -1,4 +1,4 @@
-// Live session in the browser (T38, T38b, FR-305, FR-315, FR-316): start a class now, override a student to
+// Live session in the browser (T38, T38b, FR-304, FR-220, FR-221): start a class now, override a student to
 // Excused with a reason, see the same counts on Home, go back through Home's button, end the class. Uses a WIA0000 lecture two days ahead, so it isn't the one the
 // dev backend's schedule keeps open today; the session it makes is deleted afterwards.
 const path = require('path')

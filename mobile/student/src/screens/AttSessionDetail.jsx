@@ -127,7 +127,7 @@ export default function AttSessionDetail({ route, navigation }) {
             )}
           </View>
 
-          {/* "I'm here — not recognised" (FR-318), or the flag's state (FR-319) */}
+          {/* "I'm here — not recognised" (FR-314), or the flag's state (FR-315) */}
           {flaggable && (
             <View style={styles.flagCard}>
               <Text style={styles.flagHint}>In class but the camera hasn't recorded you?</Text>

@@ -2,12 +2,12 @@
   "name": "refine_injection",
   "calls": [
     {
-      "prompt_sha256": "7250adeac66c214b60b36a11e0f64fb6f6ebdeb829354c600f23a1ca3ea4aa63",
+      "prompt_sha256": "94e62664a0bd15dbb8ce5fe843520f3cd870ec645c13c89a7d9ffbe598dbcd71",
       "raw": "{\"questions\": [2], \"topics\": [], \"sections\": [], \"only_material\": null}"
     },
     {
-      "prompt_sha256": "3ea6b6ac0c40c574919f6f86b43171d4a7fc70e8b0e9de00bbb39ff14e1325cb",
-      "raw": "{\"changes\": [{\"action\": \"replace\", \"number\": 2, \"question\": {\"type\": \"mcq\", \"text\": \"Which statement accurately describes the requirement of branch (decision) coverage?\", \"options\": [\"Each executable statement must be executed at least once.\", \"All possible combinations of conditions in a decision must be tested.\", \"Each decision point must be executed with both true and false outcomes.\", \"Every function must be called at least once.\"], \"answer\": 2, \"answer_text\": \"Each decision point must be executed with both true and false outcomes.\", \"topic\": \"Branch coverage\", \"origin\": \"from_material\", \"source\": 1, \"explanation\": \"Branch coverage demands that every decision be exercised with both its true and false outcomes, guaranteeing both sides of each branch are tested.\"}}]}"
+      "prompt_sha256": "172684de023455f64f5f4e537857337506fc78a55b3302b5615faa125df4db78",
+      "raw": "{\"changes\": [{\"action\": \"replace\", \"number\": 2, \"question\": {\"type\": \"mcq\", \"text\": \"What does branch coverage specifically require for each decision point?\", \"options\": [\"Each statement must be executed at least once\", \"Every decision must be executed with both true and false outcomes\", \"All possible input values must be tested\", \"Each condition within a decision must be tested independently\"], \"answer\": 1, \"answer_text\": \"Every decision must be executed with both true and false outcomes\", \"topic\": \"Branch coverage\", \"origin\": \"from_material\", \"source\": 1, \"explanation\": \"Branch coverage demands that both the true and false paths of every decision are exercised at least once.\"}}]}"
     }
   ]
 }

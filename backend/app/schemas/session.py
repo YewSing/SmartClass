@@ -12,7 +12,7 @@ def _blank_reason_to_none(value):
     return value
 
 
-# FR-305: an override may carry a reason (optional since 2026-11-12); it is audited when given.
+# FR-304: an override may carry a reason (optional since 2026-11-12); it is audited when given.
 OverrideReason = Annotated[
     Optional[Annotated[str, StringConstraints(max_length=500)]],
     BeforeValidator(_blank_reason_to_none),
@@ -20,7 +20,7 @@ OverrideReason = Annotated[
 
 
 class MoodleConflictOut(BaseModel):
-    """A student whose status was changed in Moodle after SmartClass sent it (FR-320)."""
+    """A student whose status was changed in Moodle after SmartClass sent it (FR-316)."""
     record_id: int
     student_id: int
     matric_no: str
@@ -51,7 +51,7 @@ class SessionOut(BaseModel):
     excused: int = 0
     not_recorded: int = 0               # enrolled students with no record yet (open session)
     unid: int = 0
-    # Moodle Attendance sync (FR-312, FR-320); status None = never queued (not closed yet)
+    # Moodle Attendance sync (FR-311, FR-316); status None = never queued (not closed yet)
     moodle_sync_status: Optional[str] = None   # pending | synced | failed | conflict
     moodle_synced_at: Optional[datetime] = None
     moodle_sync_next_at: Optional[datetime] = None
@@ -92,10 +92,10 @@ class AttendanceStudentOut(BaseModel):
 
 class OverrideRequest(BaseModel):
     status: str  # present | late | excused | absent
-    reason: OverrideReason = None  # FR-305: optional, audited when given
+    reason: OverrideReason = None  # FR-304: optional, audited when given
 
 
 class SessionOverrideRequest(BaseModel):
     student_id: int
     status: str  # present | late | excused | absent
-    reason: OverrideReason = None  # FR-305: optional, audited when given
+    reason: OverrideReason = None  # FR-304: optional, audited when given

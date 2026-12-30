@@ -7,7 +7,7 @@ Access (NFR-04): students enrolled in the quiz's course, their own attempt only.
 quiz and a draft get 403 (ids can't be probed).
 
 Students get a question's text and options, never its answer, suggested answer, explanation, topic or
-source (NFR-41).
+source (NFR-11).
 """
 from __future__ import annotations
 
@@ -234,7 +234,7 @@ def checked(question: QuizQuestion, body: AnswerIn) -> tuple[int | None, str | N
 
 async def save_answer(db: AsyncSession, actor: User, quiz_id: int, question_id: int, body: AnswerIn) -> AttemptOut:
     """Save (or clear) one answer; 409 once the time of the attempt or of the question is up, or before
-    the question's turn. Saving the same answer again changes nothing (NFR-53)."""
+    the question's turn. Saving the same answer again changes nothing (NFR-38)."""
     quiz, attempt, now = await touch(db, actor, quiz_id)
     await _refuse_if_over(db, attempt)
     place = _place(attempt, question_id)
@@ -273,7 +273,7 @@ async def next_question(db: AsyncSession, actor: User, quiz_id: int, question_id
 
 
 async def submit(db: AsyncSession, actor: User, quiz_id: int) -> AttemptOut:
-    """Submit the attempt as it is. Submitting again changes nothing (NFR-53)."""
+    """Submit the attempt as it is. Submitting again changes nothing (NFR-38)."""
     quiz, attempt, now = await touch(db, actor, quiz_id)
     await _apply(db, attempt, lambda: quiz_timer.submit(attempt, now, auto=False))
     return await _out(db, quiz, attempt, now)

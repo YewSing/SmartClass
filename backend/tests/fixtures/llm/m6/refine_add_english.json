@@ -1,0 +1,13 @@
+{
+  "name": "refine_add_english",
+  "calls": [
+    {
+      "prompt_sha256": "8227f023b8d8a6f089c8105333825d3d68111bcd7253bc4b0f07ada3fbed9f32",
+      "raw": "{\"questions\": [], \"topics\": [\"branch coverage\"], \"sections\": [], \"only_material\": null}"
+    },
+    {
+      "prompt_sha256": "a73cff0a037b57d06ed454c606c5927165a43d58e8a0c88f7e2f0ba16224152a",
+      "raw": "{\"changes\": [{\"action\": \"add\", \"question\": {\"type\": \"mcq\", \"text\": \"What does branch coverage aim to achieve in testing?\", \"options\": [\"Execute every statement at least once\", \"Execute each possible outcome of every decision\", \"Execute every loop iteration\", \"Execute every function call\"], \"answer\": 1, \"answer_text\": \"Execute each possible outcome of every decision\", \"topic\": \"Branch coverage\", \"origin\": \"from_material\", \"source\": 1, \"explanation\": \"Branch coverage requires that both true and false outcomes of each decision are exercised.\"}}, {\"action\": \"add\", \"question\": {\"type\": \"mcq\", \"text\": \"For an if statement without an else clause, how many test cases are needed to achieve full branch coverage?\", \"options\": [\"One\", \"Two\", \"Three\", \"Four\"], \"answer\": 1, \"answer_text\": \"Two\", \"topic\": \"Branch coverage\", \"origin\": \"from_material\", \"source\": 1, \"explanation\": \"Both the case that skips the body and the case that enters it must be tested.\"}}]}"
+    }
+  ]
+}

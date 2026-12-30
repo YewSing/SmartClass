@@ -11,7 +11,7 @@ from app.core.database import Base
 
 
 class MoodleSnapshot(Base):
-    __tablename__ = "m2_moodle_snapshot"
+    __tablename__ = "moodle_snapshot"
 
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     announcements: Mapped[list] = mapped_column(JSON, nullable=False, default=list)

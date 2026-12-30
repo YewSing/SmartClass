@@ -1,4 +1,4 @@
-"""Student "I'm here but wasn't recognised" flags (FR-318, FR-319, FR-407, FR-410, NFR-02).
+"""Student "I'm here but wasn't recognised" flags (FR-314, FR-315, FR-407, FR-410, NFR-02).
 
 Students flag from the app; the lecturer who teaches the class confirms or rejects, with an admin
 as the fallback. The only face a lecturer ever sees here is the unmatched crop closest to the
@@ -86,7 +86,7 @@ async def flag_not_recognised(
     db: AsyncSession = Depends(get_db),
     actor: User = Depends(_student),
 ):
-    """"I'm here but wasn't recognised" (FR-318): once per session, while it is open, with no record."""
+    """"I'm here but wasn't recognised" (FR-314): once per session, while it is open, with no record."""
     student = await _student_of(db, actor)
     flag = await attendance_flags.create_flag(db, student, session_id)
     row = (await db.execute(_flag_rows().where(AttendanceFlag.id == flag.id))).one()
@@ -111,7 +111,7 @@ async def my_flags(
     db: AsyncSession = Depends(get_db),
     actor: User = Depends(_student),
 ):
-    """The student's own flags and their results, newest first (FR-319)."""
+    """The student's own flags and their results, newest first (FR-315)."""
     student = await _student_of(db, actor)
     q = _flag_rows().where(AttendanceFlag.student_id == student.id)
     if session_id is not None:
@@ -131,7 +131,7 @@ async def list_flags(
 ):
     """Flags in the classes the lecturer teaches (all of them for an admin), pending first.
 
-    Pending flags stay here after the session closes (FR-319).
+    Pending flags stay here after the session closes (FR-315).
     """
     if status_filter is not None and status_filter not in FLAG_STATUSES:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -178,7 +178,7 @@ async def confirm_flag(
     db: AsyncSession = Depends(get_db),
     actor: User = Depends(_lecturer_or_admin),
 ):
-    """Confirm: Present or Late from the flag time, source `student_flag`, audited (FR-319)."""
+    """Confirm: Present or Late from the flag time, source `student_flag`, audited (FR-315)."""
     flag, session, _occ, _course, student, user, _status = await _get_flag(db, actor, flag_id)
     record = await attendance_flags.confirm_flag(db, flag, session, actor)
     await attendance_service.broadcast_attendance_update(session.id, record, user.name, student.matric_no, db)
@@ -195,7 +195,7 @@ async def reject_flag(
     db: AsyncSession = Depends(get_db),
     actor: User = Depends(_lecturer_or_admin),
 ):
-    """Reject with a reason the student sees (FR-319). The student stays as they were (Absent if no record)."""
+    """Reject with a reason the student sees (FR-315). The student stays as they were (Absent if no record)."""
     flag, session, _occ, _course, _student, user, _status = await _get_flag(db, actor, flag_id)
     await attendance_flags.reject_flag(db, flag, session, actor, body.reason)
     out = await _flag_out(db, (await db.execute(_flag_rows().where(AttendanceFlag.id == flag_id))).one())

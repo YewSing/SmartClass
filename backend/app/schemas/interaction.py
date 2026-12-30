@@ -340,27 +340,6 @@ class InteractionSummaryOut(BaseModel):
     confusion: SummaryConfusion
 
 
-class MyQuestionOut(BaseModel):
-    """One of the student's own past questions."""
-    id: int
-    attendance_session_id: int
-    occurrence_id: Optional[int]
-    course_code: Optional[str]
-    course_name: Optional[str]
-    class_date: Optional[str]
-    text: str
-    anonymous: bool
-    upvotes: int
-    answered: bool
-    answered_at: Optional[datetime]
-    created_at: datetime
-
-
-class MyQuestionListOut(BaseModel):
-    questions: list[MyQuestionOut]                  # newest first
-    next_before: Optional[int]                      # pass as `before` for the next page; null at the end
-
-
 class InteractionHistoryCounts(BaseModel):
     """How much happened in one class's interaction (counts only, no identity)."""
     questions: int                                  # every question, hidden and anonymous included

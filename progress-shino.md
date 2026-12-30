@@ -10,12 +10,11 @@ Yew Sing's log is [PROGRESS.md](PROGRESS.md); never edit it. Test removals need 
 ## Known limitations
 
 - The student Maestro flow `interaction` has not passed from start to finish (S90 entry).
-- Not measured: the speed targets NFR-43 to NFR-45, and the AI accuracy targets NFR-47 and NFR-48.
-- Phone push needs an Android development build (Expo Go can't receive it) and has no iOS setup. A push tapped while the app is closed opens the app, not the linked screen.
+- Not measured: the speed targets NFR-19 to NFR-21, and the AI accuracy targets NFR-27 and NFR-28.
+- Phone push needs an Android development build (Expo Go can't receive it) and has no iOS setup. Opening the linked screen from a push or an email while the app is closed is built but not yet tried on a phone.
 - Moodle login waits for the announcements and deadlines snapshot, up to `MOODLE_SNAPSHOT_TIMEOUT_SECONDS` (8 s) when Moodle is slow.
 - A crash between the final failed SPeCTRUM post and its notification loses that notice.
 - Short-answer scores come from the AI; the lecturer can change them.
-- The administrator analytics, nickname, course leaderboard and past-question code is still in the API but not in the requirements.
 - The ERD image exports in `docs/diagrams/` are older than the diagram source, which has the M2, M5, M6 and M7 tables.
 
 ## Next
@@ -74,7 +73,7 @@ Yew Sing's log is [PROGRESS.md](PROGRESS.md); never edit it. Test removals need 
 - REVIEW: S44 - the 1-second sweep logs a full traceback every second while its tables are missing or the database is down: run `alembic upgrade head` before starting the backend on this branch.
 - REVIEW (checkpoint a2219ea..a8f087c, 2026-11-29): S45-S49 no high-severity problems. check.sh passes in one run (pytest 1813, 24 min, app unit tests pass). One Alembic head (`d6e7f8a9b0c2`; the dev DB is at it). No M1/M3/M4/M8 file changed (only M5's `interaction.py` rename and a note in `docs/requests-for-shino.md`). No TEST-CHANGE in this range. Game locks keep one order (quiz, game, attempts); the game read path locks only the game, so no deadlock with `end`.
 - REVIEW: S46 - its `[~]` check (one clean check.sh run) is now met by S48's, S49's and this checkpoint's runs; Shino to tick it.
-- REVIEW: S45 - NFR-44 (grades within 60 s) and NFR-48 (80% agreement) aren't measured, and with `LLM_RPM` 10 about 10 students a minute are graded (shared with the assistant). `LLM_FAKE=1` has no canned grades, so the S50/S51/S53 E2E flows will see short answers stay pending unless a task adds them.
+- REVIEW: S45 - NFR-20 (grades within 60 s) and NFR-28 (80% agreement) aren't measured, and with `LLM_RPM` 10 about 10 students a minute are graded (shared with the assistant). `LLM_FAKE=1` has no canned grades, so the S50/S51/S53 E2E flows will see short answers stay pending unless a task adds them.
 - REVIEW: S48/S49 - a game's short-answer points arrive after the reveal (AI grading), so the leaderboard after such a question, or even the final one, can still change for a few seconds; S52 should re-read the board on the `_graded` push. Nicknames aren't unique or filtered.
 - REVIEW: the S16 test `test_slow_moodle_is_cut_off_by_the_timeout` (3 s margin) has failed whole rounds; it is planned for S80 but would be worth doing earlier now that a full check.sh takes 25-35 min.
 - REVIEW (checkpoint 07d2bb0..4fc7636, 2026-11-30): S50-S53 no high-severity problems. check.sh: 1824 passed, 1 failed, the known S16 `test_slow_moodle_is_cut_off_by_the_timeout` (run took 41 min under load; `test_moodle_snapshot.py` 22/22 alone); a run on S51's code passed in one go (1823). No migration, one Alembic head (`d6e7f8a9b0c2`); backend change only `services/quiz/fake.py` (`LLM_FAKE` drafts and grades) and its hook in `draft.py`. No M1/M3/M4/M8 file changed. TEST-CHANGEs (S50 `desktop.spec.js`, S52 student `quiz.test.js`) keep every original check. Loop fix `080ae00`: `claude -p` stopped a task's background check.sh after 10 min and left its pytest holding the test DB (S50 stopped twice); `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0` now.
@@ -349,7 +348,7 @@ Tests: lecturer unit 95/95; Playwright dashboard, live-session, desktop pass. NO
 - Decisions: two LLM calls (settings, then questions), one corrected try each; `answer` must match `answer_text`; the server writes the source line in the explanation; no type given = graded; chosen materials are a hard limit, a named week falls back to the whole course unless "only the material" (422); `source_page` is the passage's first page.
 - Interface/schema changes: new endpoint (`docs/interfaces.md` "AI draft"); no schema change.
 - Tests: `test_quiz_draft.py` 90 (4 replay), `test_check_live_trigger.py` +3, live 5/5 (first recording run 4/5, the fifth hit the provider's rate limit and passed on a re-run); check.sh passes (pytest 1255, live M6 5/5). Reviewer PASS, by reading only (its shell was denied, so it didn't see the git diff or run tests).
-- Next: S50 needs canned drafts for `LLM_FAKE=1` (`llm.fake_chat` is M8's and doesn't know these prompts; do it in `services/quiz/`). NFR-44's 60 s for 10 questions is not measured.
+- Next: S50 needs canned drafts for `LLM_FAKE=1` (`llm.fake_chat` is M8's and doesn't know these prompts; do it in `services/quiz/`). NFR-20's 60 s for 10 questions is not measured.
 
 ### S42 — Draft review and refinement — 2026-11-25
 - Changed: `services/quiz_questions.py` (add, edit, delete, reorder, approve), `services/quiz/refine.py` (regenerate one question, refine with a prompt) with their checks and prompts, routes under `/lecturer/quizzes/{id}`, `QUIZ_MAX_QUESTIONS` (50).
@@ -376,7 +375,7 @@ Tests: lecturer unit 95/95; Playwright dashboard, live-session, desktop pass. NO
 - Changed: `services/quiz_grading.py` (multiple choice on submit, AI queue + loop, short-answer list, score change), `services/quiz/grading.py` + prompt + `check_grades`, `services/quiz_release.py` (`release`, `on_close` loop, `quiz.graded`), two routes under `/lecturer/quizzes/{id}/short-answers`, `QUIZ_GRADE_*`/`QUIZ_RELEASE_SECONDS`. Decisions: pending answers live in the table and are polled (survives restarts and outages); one LLM call per student, so one student's text can't affect another's score; a short answer is correct from 0.5; flagged below confidence 0.7; feedback is required; `on_close` results wait until nothing is pending (the lecturer can score a pending answer); the manual release action is S46's, through `quiz_release.release`.
 - Interface/schema changes: migration `b4c5d6e7f8a0` (one head; `m6_answers` grading columns, `m6_quizzes.released_at`; applied on the test DB, downgrade not run; dev DB not upgraded: `alembic upgrade head`); `docs/interfaces.md` "Grading and release".
 - Tests: `test_quiz_grading.py` 96 (4 replay), live +4 with fixtures; check.sh passes (pytest 1587, live M6 15/15). First live run 3/4: the model gave an answer with planted instructions 0 marks but high confidence, so the prompt rule was made stricter (test unchanged; that case's flag relies on the model). Reviewer PASS, by reading only (no tests run, the DB was in use; it read part of the test file). No mutation check.
-- Next: S46: a score can still change after release (late AI grade after a manual release, or the lecturer), and `reason`/`feedback` belong to the released answers. NFR-44 (60 s) and NFR-48 (80%) aren't measured; with `LLM_RPM` 10, about 10 students a minute are graded, shared with the assistant, so 20 submitting together miss 60 s. `LLM_FAKE=1` has no canned grades yet (S50/S51/S53 E2E: answers just stay pending).
+- Next: S46: a score can still change after release (late AI grade after a manual release, or the lecturer), and `reason`/`feedback` belong to the released answers. NFR-20 (60 s) and NFR-28 (80%) aren't measured; with `LLM_RPM` 10, about 10 students a minute are graded, shared with the assistant, so 20 submitting together miss 60 s. `LLM_FAKE=1` has no canned grades yet (S50/S51/S53 E2E: answers just stay pending).
 
 ### S46 — Results release and lecturer results — 2026-11-26
 - Changed: `quiz_release.set_release`/`released_parts`, `services/quiz_results.py`, `PUT /lecturer/quizzes/{id}/release`, `GET .../results`, `GET /student/me/quizzes/{id}/result`, `QUIZ_MOST_MISSED`. Decisions: marks alone = totals only; a question's score, reason and feedback need marks and answers (each gives the other away; narrower than S45's note); releasing needs a closed quiz, neither is always allowed, takes results back and makes the release manual (out again after 24 h notifies again); a manual release doesn't wait for pending answers (`pending_count`); averages leave those submissions out; unanswered counts as not correct.
@@ -496,7 +495,7 @@ Tests: lecturer unit 95/95; Playwright dashboard, live-session, desktop pass. NO
 - Tests: new `test_quiz_game_auto.py` (8); game tests 126 pass; lecturer `game.test.js` +1.
 - TEST-CHANGE: test_quiz_games.py test_start_opens_the_lobby_and_notifies_the_students and
   test_the_states_have_exactly_the_documented_fields - the three new state fields are added to the expected lists; they
-  say only whether and when the game goes on (no answer or identity, NFR-41).
+  say only whether and when the game goes on (no answer or identity, NFR-11).
 - Not run: Playwright quiz-game.spec.js and Maestro quiz-game.yaml (UI only added; their testIDs are unchanged).
 
 ### S60 — Indicators (FR-701, FR-702, FR-706, FR-713) — 2026-12-10
@@ -638,7 +637,7 @@ Tests: lecturer unit 95/95; Playwright dashboard, live-session, desktop pass. NO
 
 ### S10 / S17 / S19 / S20 / S36 / S46 / S49 / S51 / S61 / S66 — Notification links, live Home, source in results, student analytics page, touch sizes, requirements update — 2026-12-15
 - Changed: every notification opens its screen (student: live class, quiz by its state, result, announcement text in the feed; lecturer: live interaction); `announcement.failed` tells the author when the last SPeCTRUM try fails; student Home follows the interaction websocket of each running class (`components/useLiveHome.js`), so poll and quick-question buttons come and go by themselves; released answers name their course material and open it (M8's `openCitation`/`AssistantPdf`, unchanged); `AnalyticsStudent.jsx` rebuilt (coloured figures, at-risk reasons first, folding sections, line charts, coloured trend); touch areas of at least 48 dp in Shino's screens and the shared components.
-- Decisions (Shino, 2026-12-15): FR-520 (past questions), FR-614 (course leaderboard), NFR-43 and the nickname/opt-out part of FR-613 are removed from the requirements, FR-714 no longer mentions administrators, and the at-risk summary may name students with the rule (FR-711, NFR-42). Their API code stays. Not resized: Yew Sing's own screens.
+- Decisions (Shino, 2026-12-15): FR-520 (past questions), FR-614 (course leaderboard), NFR-43 (leaderboard privacy, old number) and the nickname/opt-out part of FR-613 are removed from the requirements, FR-714 no longer mentions administrators, and the at-risk summary may name students with the rule (FR-711, NFR-12). Their API code stays. Not resized: Yew Sing's own screens.
 - Interface: event `announcement.failed`; `source` on student result questions. `docs/interfaces.md` updated. No schema change.
 - Tests: `test_quiz_results.py` +1 (source and its link), `test_announcements.py` (author told once); JS links, `quizScreen`, `sourceLabel`, `changesHome`, student analytics helpers; Playwright analytics, dashboard, interaction, quiz-* (18) pass. Checked in a browser with both apps open: a poll and a quick question show on an open student Home within 1 s and go when closed; every tappable element measured at 390 px. Maestro not run (no emulator). check.sh: 2051 passed. Reviewer: pass; noted that a crash between the final failure and its notification loses that notice (best effort).
 - TEST-CHANGE: backend/tests/test_quiz_results.py (answers-alone test and the result field set) - questions now carry `source`; the other assertions are unchanged.
@@ -671,3 +670,50 @@ Tests: lecturer unit 95/95; Playwright dashboard, live-session, desktop pass. NO
 ### Shino's loop files are local only — 2026-12-16
 - Changed: the `shino-*` Claude commands and reviewer, `scripts/shino/` and their section in `CLAUDE.md` are no longer in git; Shino keeps them on her computer.
 - TEST-CHANGE: backend/tests/test_shino_loop_script.py (whole file) - it tests `scripts/shino/run-tasks.sh`, which is no longer in git.
+
+### NFRs numbered in order — 2026-12-17
+- Changed: NFR-01 to NFR-49 now run in order, category by category (Shino's request). Old NFR-59 and NFR-60 are removed; NFR-48 (automated tests) now covers all modules; other wording unchanged. References in the docs, plan, this log, code comments and the AP2 report and slides follow. The old → new table is in `docs/requests-for-shino.md`. The two 2026-12-15 entries about numbers keep the numbers of that day. `PLAN.md` and `PROGRESS.md` (Yew Sing's) still use the old numbers.
+- Comments and one printed label only in code; no behaviour change.
+
+### Unnecessary tests removed — 2026-12-17
+- Changed (tests only, Shino's request): keep only tests of what the system does for its users. The app code is unchanged; the API code of the dropped leaderboard features is still there, now without its own tests.
+- TEST-CHANGE: test_notifications_store.py (`template_slots...`, three `unsafe_link...` tests) - links and templates come only from our own code; one case is kept as `test_links_stay_inside_the_app`.
+- TEST-CHANGE: test_analytics_indicators.py (`every_result_is_a_frozen_dataclass`, `the_result_says_whose_it_is`), test_quiz_read.py (`every_result_says_whose_it_is_first`), test_quiz_crud.py (`resolve_settings_does_not_change_its_inputs`), test_analytics_xlsx.py (`sheet_names...`) - they check how the code is written, not what it does.
+- TEST-CHANGE: test_analytics_indicators.py (`default_minimums`), test_notifications_prefs.py (`default_retention...`, `sending_true...`), test_moodle_snapshot_refresh.py (`the_check_runs_every_five_minutes...`), test_quiz_attempts.py (`the_sweep_runs_often_enough`, `midnight...`), test_interaction_sessions.py (`default_sweep_interval...`), test_interaction_signals.py (three `..._configurable`) - they only repeat a setting or a trivial calculation.
+- TEST-CHANGE: test_quiz_crud.py (`question_table_constraints`), test_quiz_games.py (two `the_table_refuses...`), test_quiz_grading.py (`the_table_refuses_bad_grades`) - they insert rows that the app itself refuses earlier.
+- TEST-CHANGE: test_quiz_leaderboard.py (seven nickname, opt-out and course leaderboard tests) - those features are no longer in the requirements.
+- TEST-CHANGE: test_quiz_crud.py (`create_validation`, `question_schema_refuses`), test_quiz_grading.py (`bad_grades_are_refused`) - fewer extreme values, such as infinity, hidden characters and the year 9999.
+- Tests: the full backend run (without live and moodle) passes, 2001 tests; both apps' unit tests pass (192 lecturer, 191 student).
+
+### Nicknames, opting out and the course leaderboard deleted — 2026-12-17
+- Changed (Shino's request): the code of these dropped features is gone from the API, the models, both apps' game screens and the ERD source. A game's own leaderboard (FR-613) works as before and shows account names.
+- Interface/schema changes: migration `c1d2e3f4a5b7` drops `m6_players` (one head; applied on the dev DB, the table was empty). `GET .../courses/{id}/game-leaderboard` (lecturer, student) and `GET/PUT /student/me/game-profile` are removed; leaderboard entries no longer have `hidden`. `docs/interfaces.md` updated.
+- Next: run `alembic upgrade head` after pulling. The ERD image exports are still the old ones.
+
+### "My questions" and administrator analytics deleted — 2026-12-17
+- Changed (Shino's request): neither is in the requirements. The student screen `MyQuestions`, its two buttons on the live class page and its helpers are gone; a student still sees their own questions during the class, tagged Mine. Class analytics, exports, thresholds and alerts open only for the lecturer who teaches the class.
+- Interface changes: `GET /student/me/questions` removed; administrators get 403 on `/lecturer/classes/{id}/analytics...` (they could read before). No schema change. `docs/interfaces.md` updated.
+- TEST-CHANGE: test_interaction_summary.py (`student_lists_own_past_questions`, `my_questions_pagination_and_access`) and the app test of past questions - the feature is deleted.
+- TEST-CHANGE: test_analytics_views.py, test_analytics_xlsx.py, test_analytics_section_csv.py (`..._or_an_admin` is now `..._lecturer`), test_analytics_alert_followup.py (`..._and_admins_only_read` is now `..._reads_and_follows_up`), test_analytics_rule_settings.py - administrators now get 403.
+- TEST-CHANGE: mobile/student/e2e/interaction.yaml - ends at "Class ended", without the "My questions" step. Not run (no emulator).
+
+### Quick question notification, and links that work from a closed app — 2026-12-17
+- Changed (Shino's request): asking a quick question notifies the class's students in the app (general, like a poll: no push or email by default). A tapped push or email link opens its screen, also when the app is closed or signed out (`services/appLinks.js`, the same file in both apps). A Moodle deadline reminder opens the course page; the test notification opens the feed.
+- Interface changes: event `quick_question.started`; `GET /open/{student|lecturer}?to=`; settings `LECTURER_WEB_URL` (new) and `EMAIL_LINK_BASE_URL` (now this API's address, no longer a web app's); both apps have a URL scheme in `app.json`, so **the development builds must be built again**. No schema change.
+- Tests: new `test_open_link.py`, `appLinks.test.js` (both apps) and a Playwright test of an email link (notifications.spec.js 4 passed). Full backend run without live and moodle: 2005 passed; app unit tests 196 lecturer, 194 student.
+- Next: on an Android phone with a new build, close the app and tap a push and an email link. `backend/.env.example` does not have the note about the two settings yet (README has it).
+
+### Test scripts for the report's test cases — 2026-12-17
+- Changed (tests only, Shino's request): `backend/tests/cases/` has one test for each test case of the report's Chapter 7, named by its ID: 76 unit tests (`test_unit_m*.py`, `test_utc_...`) and 96 integration tests through the API (`test_integration_m*.py`, `test_itc_...`). They use the helpers of the existing tests.
+- Tests: `python -m pytest tests/cases` 173 passed (one test case runs with two inputs). Replacing six functions with wrong versions made the matching tests fail.
+
+### Adding to or changing a draft with AI, undo, and prompts in any language — 2026-12-20
+- Changed (Shino's request): once a quiz has questions, the AI sheet asks "Add questions" (default: the server refuses any change to the others) or "Change existing". The last AI change (also a regenerated question) can be undone until the lecturer changes the questions by hand. Prompts and questions may be in any language; the words the materials are searched with are always English, because the embedding model only knows English.
+- Interface/schema changes: `POST /lecturer/quizzes/{id}/refine` takes `mode` (`change` by default, or `add`); new `POST /lecturer/quizzes/{id}/ai-undo`; `QuizDetailOut.can_undo_ai`; migration `d2e3f4a5b6c8` adds `m6_quizzes.ai_undo`. `docs/interfaces.md` and UC-601 updated.
+- Tests: new cases in `test_quiz_refine.py`, `test_quiz_fake.py`, `quiz.test.js`, live cases in English, Chinese and Malay; the quiz LLM recordings are new. Playwright `quiz-authoring.spec.js` 2 passed. `check.sh` passes: 2199 backend tests, both apps, 20 live M6 tests. Report test cases UTC-06-31 and ITC-06-33 to 35 are in `tests/cases/`.
+- Next: run `alembic upgrade head` after pulling. The ERD source has `ai_undo`; its image export is still the old one. A Malay instruction for regenerating one question is searched as written (only other scripts are translated first).
+
+### Test helpers and sample data renamed — 2026-12-21
+- Changed (tests only, Shino's request): no person's name in the test scripts. `shino_class` is now `test_class`, `build_shino_class` is `build_test_class`, `ShinoClass` is `ClassData`, `shino_llm` is `recorded_llm`, and `tests/shino_helpers.py` is `tests/class_helpers.py`. The sample people and courses are "Test Student 1", "Test Lecturer", "Test Course" and so on.
+- TEST-CHANGE: tests/test_shino_helpers.py (whole file) - renamed to tests/test_class_helpers.py; every test is kept, five have a new name (`test_class_has_roles...`, `test_recorded_llm_...`).
+- Yew Sing's `test_session_reopen.py` and others that use the class only follow the new name. Older entries in this log keep the old names.

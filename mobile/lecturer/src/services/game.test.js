@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   newerState, deadlineFrom, secondsLeft, clockLabel, phaseBadge, progressLabel, playersLabel, answeredLabel,
-  hostControls, isLastDone, optionRows, revealSummary, boardKey, entryName, boardTitle, connectGameLive, letter, advanceLabel, reviewCounts,
+  hostControls, isLastDone, optionRows, revealSummary, boardKey, boardTitle, connectGameLive, letter, advanceLabel, reviewCounts,
 } from './game.js'
 
 const state = (over = {}) => ({
@@ -65,7 +65,7 @@ test('the host controls follow the phase and name the question they are for', ()
   assert.equal(isLastDone(state({ phase: 'question', current_number: 3 })), false)
 })
 
-test('options show no count and no correct one before the reveal (NFR-41)', () => {
+test('options show no count and no correct one before the reveal (NFR-11)', () => {
   const rows = optionRows(state({ phase: 'question', current_number: 1, question }))
   assert.deepEqual(rows.map(r => [r.letter, r.text, r.correct, r.count, r.percent]),
     [['A', 'C', null, null, null], ['B', 'A', null, null, null], ['C', 'B', null, null, null]])
@@ -97,8 +97,6 @@ test('the leaderboard is read again when the phase, the question or a grade chan
   assert.ok(k1 && k2 && k1 !== k2)                        // the AI graded the short answer
   assert.notEqual(boardKey(state({ phase: 'skipped', current_number: 2 })), boardKey(state({ phase: 'skipped', current_number: 3 })))
   assert.ok(boardKey(state({ phase: 'ended', current_number: 3 })))
-  assert.equal(entryName({ name: null, hidden: true }), 'Hidden player')
-  assert.equal(entryName({ name: 'Ali', hidden: false }), 'Ali')
   assert.equal(boardTitle({ number: 2, final: false }), 'Leaderboard after question 2')
   assert.equal(boardTitle({ number: 3, final: true }), 'Final results')
   assert.equal(boardTitle({ number: null }), 'Leaderboard')

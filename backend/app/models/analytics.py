@@ -1,15 +1,15 @@
 """Module 7 tables: rule settings, alerts and evaluation state.
 
-`m7_rule_settings` (FR-709, FR-715): one row per course, written only when a teaching lecturer changes something.
+`rule_settings` (FR-709, FR-715): one row per course, written only when a teaching lecturer changes something.
 A NULL threshold means "use the default from config" (`ANALYTICS_RISK_*`), so a later change to a default still
 reaches courses that never set that value. Each rule (FR-708 a-d) can be turned off. No row = every default, every
 rule on.
 
-`m7_alerts` (FR-711): one row per time a rule starts to hold for a student. While the rule keeps holding the row
+`alerts` (FR-711): one row per time a rule starts to hold for a student. While the rule keeps holding the row
 stays `active` (its evidence is refreshed, no new alert); when it stops holding the row is `cleared`; if it holds
 again later that is a new row and a new alert. At most one active row per (course, student, rule).
 
-`m7_eval_state` (FR-710): per course, what the last evaluation saw (`trigger_key`: closed class sessions and graded
+`eval_state` (FR-710): per course, what the last evaluation saw (`trigger_key`: closed class sessions and graded
 quiz answers) and when it ran, so the evaluation job knows when a session was finalised, a quiz was graded, or a
 day has passed."""
 from datetime import datetime
@@ -22,7 +22,7 @@ from app.core.database import Base
 
 
 class RuleSetting(Base):
-    __tablename__ = "m7_rule_settings"
+    __tablename__ = "rule_settings"
 
     course_id: Mapped[int] = mapped_column(ForeignKey("courses.id", ondelete="CASCADE"), primary_key=True)
     min_attendance: Mapped[Optional[float]] = mapped_column(Float)
@@ -41,7 +41,7 @@ class RuleSetting(Base):
 
 
 class Alert(Base):
-    __tablename__ = "m7_alerts"
+    __tablename__ = "alerts"
     __table_args__ = (
         CheckConstraint("state IN ('active','cleared')", name="ck_m7_alerts_state"),
         CheckConstraint("rule IN ('attendance_rate','consecutive_absences','declining_scores','participation_drop')",
@@ -72,7 +72,7 @@ class Alert(Base):
 
 
 class EvalState(Base):
-    __tablename__ = "m7_eval_state"
+    __tablename__ = "eval_state"
 
     course_id: Mapped[int] = mapped_column(ForeignKey("courses.id", ondelete="CASCADE"), primary_key=True)
     trigger_key: Mapped[str] = mapped_column(String(200), nullable=False)

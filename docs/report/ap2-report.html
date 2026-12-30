@@ -114,11 +114,11 @@ Report date: 14 November 2026 · Branch: fyp2-loop · Source of this document: <
 <table>
 <tr><th>Group</th><th>NFRs</th><th>Status</th></tr>
 <tr><td>Security and privacy</td><td>NFR-01 to NFR-09</td><td>Met in code and tests: only embeddings kept, photos deleted at decision time, consent before capture, server-side role checks, no Moodle password stored, append-only audit log, per-device keys, secrets only in server .env, chats private. NFR-07 (HTTPS) applies to the UAT server (T99).</td></tr>
-<tr><td>Performance</td><td>NFR-10 to NFR-15</td><td>To be measured: NFR-10/11 on the Pi run (T47), NFR-12 on a phone (T48), NFR-13/14/15 during UAT.</td></tr>
-<tr><td>Accuracy</td><td>NFR-16 to NFR-19</td><td>Q&amp;A evaluation harness built (NFR-18/19); the evaluation set is being finalised (T83). Face and card accuracy measured in the class run (T48) and card calibration (T21).</td></tr>
-<tr><td>Reliability</td><td>NFR-20 to NFR-24</td><td>Met and tested: Moodle outage retried with backoff, LLM outage gives a clear 503, duplicate recognitions and syncs are idempotent, device heartbeat shown, failures isolated per module.</td></tr>
-<tr><td>Usability</td><td>NFR-25 to NFR-27</td><td>Class controls on the class screen (open/close within 3 taps); enrolment is guided step by step. To be confirmed in UAT.</td></tr>
-<tr><td>Maintainability</td><td>NFR-28 to NFR-30</td><td>One LLM adapter set by environment variables (Gemini and DeepSeek both used); tests run without camera, Moodle or LLM; apps run through Expo on Android.</td></tr>
+<tr><td>Performance</td><td>NFR-13 to NFR-18</td><td>To be measured: NFR-13/14 on the Pi run (T47), NFR-15 on a phone (T48), NFR-16/17/18 during UAT.</td></tr>
+<tr><td>Accuracy</td><td>NFR-23 to NFR-26</td><td>Q&amp;A evaluation harness built (NFR-25/26); the evaluation set is being finalised (T83). Face and card accuracy measured in the class run (T48) and card calibration (T21).</td></tr>
+<tr><td>Reliability</td><td>NFR-32 to NFR-36</td><td>Met and tested: Moodle outage retried with backoff, LLM outage gives a clear 503, duplicate recognitions and syncs are idempotent, device heartbeat shown, failures isolated per module.</td></tr>
+<tr><td>Usability</td><td>NFR-42 to NFR-44</td><td>Class controls on the class screen (open/close within 3 taps); enrolment is guided step by step. To be confirmed in UAT.</td></tr>
+<tr><td>Maintainability</td><td>NFR-47 to NFR-49</td><td>One LLM adapter set by environment variables (Gemini and DeepSeek both used); tests run without camera, Moodle or LLM; apps run through Expo on Android.</td></tr>
 </table>
 
 <h2>3. System design</h2>
@@ -198,25 +198,25 @@ Report date: 14 November 2026 · Branch: fyp2-loop · Source of this document: <
 <h3>5.3 Sample test cases</h3>
 <table>
 <tr><th>No.</th><th>Requirement</th><th>Test case</th><th>Expected result</th><th>Automated test</th><th>Result</th></tr>
-<tr><td>1</td><td>FR-101, NFR-24</td><td>Sign in while Moodle is down</td><td>503 "SPeCTRUM is not reachable right now", no account created</td><td>test_moodle_down_gives_503</td><td>Pass</td></tr>
+<tr><td>1</td><td>FR-101, NFR-36</td><td>Sign in while Moodle is down</td><td>503 "SPeCTRUM is not reachable right now", no account created</td><td>test_moodle_down_gives_503</td><td>Pass</td></tr>
 <tr><td>2</td><td>FR-108</td><td>Deactivated user tries to log in, refresh or use an old token</td><td>All refused</td><td>test_deactivated_user_cannot_log_in_refresh_or_use_old_token</td><td>Pass</td></tr>
 <tr><td>3</td><td>FR-116, NFR-03</td><td>Student withdraws face consent</td><td>Embeddings deleted at once, audit entry written</td><td>test_withdraw_deletes_embeddings_at_once_and_audits</td><td>Pass</td></tr>
 <tr><td>4</td><td>FR-110</td><td>Selfies with no visible face</td><td>Retake message, nothing stored</td><td>test_no_face_in_selfies_is_a_retake</td><td>Pass</td></tr>
 <tr><td>5</td><td>FR-302</td><td>Recognised after the late threshold</td><td>Status Late</td><td>test_recognition_after_cutoff_is_late</td><td>Pass</td></tr>
 <tr><td>6</td><td>FR-303, FR-304</td><td>Session closes</td><td>Unrecognised students Absent, never Excused</td><td>test_close_marks_absent_never_excused</td><td>Pass</td></tr>
 <tr><td>7</td><td>FR-308</td><td>Rate with Late and Excused sessions</td><td>Late counts as attended, Excused left out</td><td>test_rate_formula_counts_late_and_skips_excused</td><td>Pass</td></tr>
-<tr><td>8</td><td>FR-311, NFR-20</td><td>Moodle down during attendance sync</td><td>Marked failed, retried with backoff until synced</td><td>test_moodle_down_fails_then_retries_with_backoff_until_synced</td><td>Pass</td></tr>
-<tr><td>9</td><td>NFR-22</td><td>Same session synced twice</td><td>No duplicate records in Moodle</td><td>test_sync_is_idempotent</td><td>Pass</td></tr>
+<tr><td>8</td><td>FR-311, NFR-32</td><td>Moodle down during attendance sync</td><td>Marked failed, retried with backoff until synced</td><td>test_moodle_down_fails_then_retries_with_backoff_until_synced</td><td>Pass</td></tr>
+<tr><td>9</td><td>NFR-34</td><td>Same session synced twice</td><td>No duplicate records in Moodle</td><td>test_sync_is_idempotent</td><td>Pass</td></tr>
 <tr><td>10</td><td>FR-319</td><td>Lecturer confirms a flag after the late threshold</td><td>Status Late from the flag time</td><td>test_confirm_after_late_threshold_records_late</td><td>Pass</td></tr>
 <tr><td>11</td><td>FR-403</td><td>Real face of a student not enrolled in the course</td><td>Not recorded</td><td>test_real_not_enrolled_student_is_not_recorded</td><td>Pass</td></tr>
 <tr><td>12</td><td>FR-807, NFR-04</td><td>Student opens a source from a course they are not in</td><td>403, Moodle not called</td><td>test_not_enrolled_student_is_403_and_moodle_not_called</td><td>Pass</td></tr>
 <tr><td>13</td><td>FR-813, NFR-09</td><td>Topic asked by only 2 students</td><td>Hidden from lecturer trends</td><td>test_topics_below_three_students_are_hidden</td><td>Pass</td></tr>
-<tr><td>14</td><td>NFR-21</td><td>LLM provider fails during a chat</td><td>503 with a clear message, nothing saved</td><td>test_llm_unavailable_is_503_and_nothing_saved</td><td>Pass</td></tr>
-<tr><td>15</td><td>NFR-21</td><td>LLM daily quota used up</td><td>Reported as quota, not retried</td><td>test_quota_error_is_distinct_and_not_retried</td><td>Pass</td></tr>
+<tr><td>14</td><td>NFR-33</td><td>LLM provider fails during a chat</td><td>503 with a clear message, nothing saved</td><td>test_llm_unavailable_is_503_and_nothing_saved</td><td>Pass</td></tr>
+<tr><td>15</td><td>NFR-33</td><td>LLM daily quota used up</td><td>Reported as quota, not retried</td><td>test_quota_error_is_distinct_and_not_retried</td><td>Pass</td></tr>
 </table>
 
 <h3>5.4 AI answer quality</h3>
-<p>The Q&amp;A evaluation harness (NFR-18, NFR-19) scores in-syllabus answers for correctness and citation support, and checks that off-syllabus answers are labelled as general knowledge. The evaluation set is being reviewed (T83); results will be added here.</p>
+<p>The Q&amp;A evaluation harness (NFR-25, NFR-26) scores in-syllabus answers for correctness and citation support, and checks that off-syllabus answers are labelled as general knowledge. The evaluation set is being reviewed (T83); results will be added here.</p>
 
 <h2>6. Error handling</h2>
 <table>

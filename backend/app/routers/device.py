@@ -17,7 +17,7 @@ async def heartbeat(
     camera: Camera = Depends(device_service.require_device),
     db: AsyncSession = Depends(get_db),
 ):
-    """The device is alive. It counts as online for DEVICE_ONLINE_SECONDS after this (NFR-23)."""
+    """The device is alive. It counts as online for DEVICE_ONLINE_SECONDS after this (NFR-35)."""
     now = device_service.clock()
     camera.last_heartbeat_at = now
     if request.client:
@@ -55,7 +55,7 @@ async def faces(
     The server embeds each crop, matches it only against students enrolled in the open session's
     class, and records a student as Present or Late once FACE_VOTE_THRESHOLD consecutive frames
     agree (FR-404). A repeat never creates a second record, and an existing override is kept
-    (NFR-22). A face in the database that belongs to someone not enrolled in this class is
+    (NFR-34). A face in the database that belongs to someone not enrolled in this class is
     logged, never recorded (FR-403), and neither names nor matric numbers go back to the device.
     Crops are never stored (NFR-01); unmatched crops are kept from T43.
     """

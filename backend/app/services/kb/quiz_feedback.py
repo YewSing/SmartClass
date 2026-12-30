@@ -9,7 +9,7 @@
   sections to revisit. No LLM and no names: counts only.
 
 What a student sees always goes through `audience="student"`, so only quizzes whose marks and answers the
-lecturer has released count (FR-616, NFR-41). `quiz_read` checks no permissions: the routers check the
+lecturer has released count (FR-616, NFR-11). `quiz_read` checks no permissions: the routers check the
 student is enrolled / the lecturer teaches the course first (NFR-04).
 """
 from __future__ import annotations
