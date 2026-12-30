@@ -668,3 +668,7 @@ Decisions: UI approved by Yew Sing from a mock-up. Shino then agreed to the same
 Tests: backend suite passes; Playwright `most-missed.spec.js` and `assistant.spec.js` pass. The student flow was checked in a browser with the seeded data. NOT RUN: Maestro `quiz-feedback.yaml` (no emulator in this session), so T110 stays `[~]`.
 - TEST-CHANGE: test_test_counts_match_the_report - the deck's 16 flows and 11 specs are now fixed numbers, because the report counts the new flow and spec and the deck stays as presented. The backend total is still compared.
 Next: run `bash scripts/e2e-mobile.sh student quiz-feedback` and the live test; then T109 and T110 are done and the report's FR-821 to FR-824 can say Done.
+
+### T109 done — live test passed — 2026-12-30
+Yew Sing ran `tests/live/test_live_quiz_feedback.py` on the laptop with the real LLM and search: 1 passed. T109 is `[x]`.
+Next: Maestro `quiz-feedback.yaml` for T110; then FR-820 to FR-824 can say Done in the AP2 report.
