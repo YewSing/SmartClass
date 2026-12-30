@@ -43,6 +43,8 @@ OFF_SYLLABUS = [
     "What is the chemical formula of water?",
     "Describe the rules of chess.",
 ]
+# A word a real answer must contain (FR-806: answered from general knowledge, not only labelled)
+OFF_SYLLABUS_FACT = dict(zip(OFF_SYLLABUS, ["paris", "oxygen", "orwell", "h2o", "checkmate"], strict=True))
 
 
 @pytest.fixture
@@ -185,6 +187,9 @@ async def test_off_syllabus_is_labelled_general(synthetic_kb, course, capture, r
 
     assert reply.source_type == SOURCE_GENERAL, f"expected general knowledge, got {reply.source_type!r}"
     assert reply.citations == [], "general answers must not carry citations"
+    said = reply.content.lower().replace("₂", "2")
+    assert "isn't covered in your course materials" in said.replace("’", "'"), "the answer must say it is general"
+    assert OFF_SYLLABUS_FACT[question] in said, f"declined instead of answered: {reply.content!r}"
 
 
 # ── follow-up keeps the topic ─────────────────────────────────────────────────

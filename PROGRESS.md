@@ -720,3 +720,14 @@ Changed (Yew Sing decided): `POST /student/assistant/youtube` answers 423 with t
 Interface: the new 423, in docs/interfaces.md. No schema change.
 Tests: `test_quiz_lock_while_a_graded_quiz_runs` covers it (failed before the change), and another student isn't locked.
 Next: Yew Sing confirms the citations (T83), and asks the supervisor about ethics approval and running the UAT from the laptop with Tailscale Funnel (T99).
+
+### T83 — off-syllabus questions are answered (FR-806), second evaluation run — 2026-12-30 [~]
+Changed (Yew Sing decided): rule 5 of the assistant's prompt no longer lets it decline a question for being off-topic; it answers in two to four sentences, labelled as general knowledge, and may then point back to the course.
+**All four targets pass again; these are the numbers in the report** (same set and settings, nothing else running):
+- NFR-25 judged correct: 21 of 22 (question 8 got 3: right by the slides, but explained differently from the reference). With a citation: 22 of 22.
+- NFR-26 labelled general: 6 of 6, and all six are now really answered (judge: 5 each; four got 1 in the first run).
+- NFR-17 answer time: 95th percentile 9.8 s, average 4.5 s, slowest 10.6 s.
+Citations: Claude read the 22 new answers against the cited pages; each main point is supported. Slips in side remarks remain in questions 9, 12 and 18. Yew Sing's own check is open, so T83 stays `[~]`.
+Interface: none. No schema change.
+Tests: `test_off_syllabus_is_labelled_general` (live) now also needs the sentence that says it is general and a fact from a real answer; the old test passed on a refusal. Its five replies are re-recorded. Live suite: 48 of 49 passed; the one failure, in `test_live_quiz_draft.py` (Module 6, a different prompt: "No indexed course material matches notes"), did not come back when all five tests of that file ran again. The full offline suite (2,259 tests) passed before this change; after it, the 191 tests that touch the assistant or the reports.
+Next: Yew Sing ticks `backend/eval/citation-check.md` (local), then the numbers go in the AP2 Google Doc and T83 is done.
