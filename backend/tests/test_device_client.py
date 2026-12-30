@@ -433,6 +433,10 @@ def test_haar_detector_loads_and_finds_nothing_in_noise():
 
 # ── Speed (NFR-14) ───────────────────────────────────────────────────────────
 
+def test_default_frame_rate_allows_the_nfr_14_target():
+    assert parse_args([], env={}).fps >= 5
+
+
 def test_capture_prints_the_speed_when_the_session_closes():
     clock = FakeClock()
     camera = FakeCamera([frame()] * 50, clock, frame_dt=0.1)

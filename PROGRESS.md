@@ -682,6 +682,11 @@ Database: the laptop's was 31 migrations behind; `alembic upgrade head` ran afte
 T47 stays open: the camera has not been run at a door.
 Next: the client's default is still `--fps 4`, under the NFR-14 target, so start it with `--fps 10` or raise the default; sending crops without waiting for the reply would keep the rate up with faces in view.
 
+### Camera client default 10 fps; AP2 Google Doc brought up to date — 2026-12-30
+Changed: the device client's `--fps` default is 10 (was 4), so NFR-14 (5 fps) is reachable without the option; README and a test for the default. The Pi needs the new `device_client/` copied over. The AP2 Google Doc now has the same text as `docs/report/ap2-report.html`: the December requirement numbers, 60 of 68 FRs, the Pi results, 17 flows and 12 specs.
+Interface: none. No schema change.
+Next: T47 at a classroom door.
+
 ### T83, T99, T107 preparation (not done: all three need Yew Sing) — 2026-12-30
 Changed: `scripts/eval_assistant.py` prints PASS / FAIL / UNDECIDED for NFR-25, NFR-26 and NFR-17 (correct = judge score 4 or 5; it only gave an average before), saves the answers and cited text in `--out`, and `--coverage FILE` lists the closest passages per question without the LLM. Evaluation set: questions 2, 18 and 20 reworded to ISTQB terms, 3 added (28 in all), all still `draft`. New `docs/testing/uat/`: setup guide, participant sheet with consent, tasks UAT-11 to UAT-24 (continuing Shino's UAT-01 to UAT-10 in the FYP2 Report) with an empty results table, and `form.gs`, which makes the Google Form.
 Found: the repo is public, and `devlecturer`'s seeded local password still signs in after the account is linked to Moodle, with no screen to change it (tested). The setup guide clears it, and changes the other known passwords, before the server gets a public address.

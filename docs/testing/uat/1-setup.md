@@ -143,8 +143,8 @@ then press `w`), with `EXPO_PUBLIC_API_URL=http://localhost:8000` in its `.env`.
 
 ## 7. The camera
 
-Run the device client as in `docs/pi-measurement.md`, with two differences: use `UAT_URL` as the server address, and keep
-`--fps 10`. The camera then talks to the server over HTTPS as well. Put it at the door if you can; that also finishes T47.
+Run the device client as in `docs/pi-measurement.md`, with two differences: use `UAT_URL` as the server address, and copy the
+new `device_client/` folder to the Pi first (it now runs at 10 frames per second by default). The camera then talks to the server over HTTPS as well. Put it at the door if you can; that also finishes T47.
 
 ## 8. Rehearse, then run it
 
