@@ -721,6 +721,14 @@ Interface: the new 423, in docs/interfaces.md. No schema change.
 Tests: `test_quiz_lock_while_a_graded_quiz_runs` covers it (failed before the change), and another student isn't locked.
 Next: Yew Sing confirms the citations (T83), and asks the supervisor about ethics approval and running the UAT from the laptop with Tailscale Funnel (T99).
 
+### T83 done — citations checked, AP2 report brought up to date — 2026-12-30
+Yew Sing asked Claude to do the citation check instead of doing it by hand, and the report says so. Claude read a cited passage for each of the 22 course answers: all 22 support the main point (thinner for question 16; question 18 has the known slip in a side remark). Side remarks were not all checked.
+AP2 report: evaluation results, test counts (2,325 backend, 393 app), latest results, FR-114 Done (M2 notifies the student of the decision), T48 done as ticked on 2026-12-09. NFR-23 (face accuracy) has no measurement yet; it is planned for the UAT.
+TEST-CHANGE: test_test_counts_match_the_report - the AP2 slides keep the backend total they were presented with (767), like the flow and spec counts already did, because the report has moved on to 2,325. It still checks the deck against its own chart.
+FYP2 Report (Shino's Google Doc) still has empty parts for Modules 1, 3, 4 and 8: unit and integration test tables (7.2.1, 7.2.2), rows in 7.2.2.9 and 7.2.4, the text of 6.1.1, 6.1.3, 6.1.4 and 6.1.8, and use cases in 5.1.
+Interface: none. No schema change.
+Next: draft those parts; UAT (T99, T107); Pi at a classroom door (T47).
+
 ### T83 — unrelated questions get a short answer (FR-806), third evaluation run — 2026-12-30 [~]
 Changed (Yew Sing decided; replaces the entry before this one): the assistant does not refuse unrelated questions, but answers them in one or two sentences, labelled as general knowledge, and points back to the course. Same for long requests like an essay for another subject. FR-806, UC-M8 and the walkthrough say so.
 **All four targets pass; these are the numbers in the report** (same set and settings, nothing else running):

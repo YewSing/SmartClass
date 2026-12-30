@@ -85,9 +85,10 @@ def test_fr_counts_match_the_chart():
 
 
 def test_test_counts_match_the_report():
-    report = REPORT.read_text(encoding="utf-8")
-    total = re.search(r"Backend total: (\d+) tests", report).group(1)
-    flows, specs = "16", "11"       # as presented; the report's own counts go up with new flows
+    # As presented; the report's own counts go up with new tests and flows.
+    total, flows, specs = "767", "16", "11"
+    report_total = re.search(r"Backend total: ([\d,]+) tests", REPORT.read_text(encoding="utf-8")).group(1)
+    assert int(report_total.replace(",", "")) >= int(total)
     text = _all_text()
     for n in (total, flows, specs):
         assert re.search(rf"^{n}$", text, re.M), n

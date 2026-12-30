@@ -16,7 +16,7 @@ th { background: #e8eef7; }
 <h1>SmartClass - AP2 Progress Report</h1>
 <p><b>Smart Classroom Management System, Universiti Malaya FYP</b><br>
 Student: Yong Yew Sing (Modules 1, 3, 4, 8) · Partner: Chow Shino (Modules 2, 5, 6, 7)<br>
-Report date: 14 November 2026 · Branch: fyp2-loop · Source of this document: <code>docs/report/ap2-report.html</code> in the repository</p>
+Report date: 14 November 2026, updated 30 December 2026 · Branch: fyp2-loop · Source of this document: <code>docs/report/ap2-report.html</code> in the repository</p>
 
 <p>This report covers my four modules. Shino reports Modules 2, 5, 6 and 7 herself. Screenshots and diagrams are marked <span class="fig">[Figure: ...]</span> where they are inserted.</p>
 
@@ -25,7 +25,7 @@ Report date: 14 November 2026 · Branch: fyp2-loop · Source of this document: <
 <table>
 <tr><th>Module</th><th>Objective</th><th>Progress</th></tr>
 <tr><td>M1 User Management</td><td>Moodle sign-in, accounts and roles, PDPA consent, face self-enrolment checked against the student's matric card</td><td>Built and tested; checked on real phones at the T23 checkpoint</td></tr>
-<tr><td>M3 Attendance Management</td><td>Sessions open from the timetable, four statuses, overrides, reports, sync to the Moodle Attendance plugin</td><td>Built and tested; full class run with the camera still to do (T48)</td></tr>
+<tr><td>M3 Attendance Management</td><td>Sessions open from the timetable, four statuses, overrides, reports, sync to the Moodle Attendance plugin</td><td>Built and tested; full class run with the camera done (T48)</td></tr>
 <tr><td>M4 Face Recognition</td><td>Camera device at the entrance detects faces, server recognises them, student and lecturer see the result</td><td>Built and tested with a laptop webcam and on a Raspberry Pi 4 with a USB webcam; run at a classroom door still to do (T47)</td></tr>
 <tr><td>M8 AI Learning Assistant</td><td>Course knowledge base from Moodle materials, cited chat, summaries, flashcards, practice questions, lecturer trends</td><td>Built and tested; checked by hand three times (13-14 Nov); learning help from quiz results added on 30 Dec, on Shino's M6</td></tr>
 </table>
@@ -49,7 +49,7 @@ Report date: 14 November 2026 · Branch: fyp2-loop · Source of this document: <
 <tr><td>FR-111</td><td>Automatic check: card face vs selfies, and OCR matric number vs account</td><td>Must</td><td>Done</td><td>test_face_enrolment_checks.py</td></tr>
 <tr><td>FR-112</td><td>Auto-approve when both checks pass</td><td>Must</td><td>Done</td><td>test_face_enrolment.py</td></tr>
 <tr><td>FR-113</td><td>Failed checks go to the lecturer's verification queue (selfie and card side by side)</td><td>Must</td><td>Done</td><td>Lecturer FaceVerification screen; Playwright face-verification.spec.js</td></tr>
-<tr><td>FR-114</td><td>Student told the result and can resubmit</td><td>Should</td><td>Partly</td><td>Result shows on the student's status screen and they can resubmit; no push notification until Shino's M2</td></tr>
+<tr><td>FR-114</td><td>Student told the result and can resubmit</td><td>Should</td><td>Done</td><td>Status screen and resubmission; a reviewer's decision also notifies the student through Shino's M2 (test_notification_hooks.py)</td></tr>
 <tr><td>FR-115</td><td>Student sees enrolment status</td><td>Should</td><td>Done</td><td>not enrolled / pending review / active / rejected</td></tr>
 <tr><td>FR-116</td><td>Withdraw consent deletes face embeddings</td><td>Must</td><td>Done</td><td>test_withdraw_deletes_embeddings_at_once_and_audits</td></tr>
 <tr><td>FR-117</td><td>Admin fallback reviewer and reset of face data</td><td>Should</td><td>Done</td><td>Admin Accounts + verification queue</td></tr>
@@ -105,14 +105,14 @@ Report date: 14 November 2026 · Branch: fyp2-loop · Source of this document: <
 <tr><td>FR-823</td><td>Explain why a quiz answer was wrong</td><td>Should</td><td>Done</td><td>test_explain_a_wrong_answer; live LLM suite; Maestro quiz-feedback.yaml</td></tr>
 <tr><td>FR-824</td><td>Class-wide weak topics for the lecturer</td><td>Should</td><td>Done</td><td>Lecturer BeforeClass screen; Playwright most-missed.spec.js</td></tr>
 </table>
-<p><b>Summary:</b> 68 functional requirements in my modules. 65 Done, 1 In progress (FR-401), 1 Partly (FR-114), 1 Not done (FR-411, Could Have). Every Must Have is built; FR-401 still needs its run at a classroom door (T47).</p>
+<p><b>Summary:</b> 68 functional requirements in my modules. 66 Done, 1 In progress (FR-401), 0 Partly built, 1 Not done (FR-411, Could Have). Every Must Have is built; FR-401 still needs its run at a classroom door (T47).</p>
 
 <h3>2.2 Non-functional requirements</h3>
 <table>
 <tr><th>Group</th><th>NFRs</th><th>Status</th></tr>
 <tr><td>Security and privacy</td><td>NFR-01 to NFR-09</td><td>Met in code and tests: only embeddings kept, photos deleted at decision time, consent before capture, server-side role checks, no Moodle password stored, append-only audit log, per-device keys, secrets only in server .env, chats private. NFR-07 (HTTPS) applies to the UAT server (T99).</td></tr>
-<tr><td>Performance</td><td>NFR-13 to NFR-18</td><td>Measured on a Raspberry Pi 4 with a USB webcam, server on a laptop, same WiFi (30 December 2026). NFR-13 met: 95th percentile 307 ms from receiving the face to the saved record (20 records of one person, average 209 ms, slowest 382 ms; target 2 s). NFR-14 met: 8.5 frames per second over 5 minutes (target 5), with the client limit set to 10; in 5-second sessions with a face in view it was 4.9 to 7.5. NFR-17 met with one user: 95% of AI answers within 11.6 s (average 4.5 s; target 15 s). To be measured: NFR-15 on a phone (T48), NFR-16 and NFR-18 during UAT.</td></tr>
-<tr><td>Accuracy</td><td>NFR-23 to NFR-26</td><td>Measured on 30 December 2026 with 28 questions on WIF3001 Software Testing (section 5.4). NFR-25: 22 of 22 course answers judged correct (target 80%) and 22 of 22 with a citation (target 90%); the author's check that the cited slides support the answers is in progress. NFR-26 met: 6 of 6 off-syllabus answers labelled as general knowledge. Face and card accuracy measured in the class run (T48) and card calibration (T21).</td></tr>
+<tr><td>Performance</td><td>NFR-13 to NFR-18</td><td>Measured on a Raspberry Pi 4 with a USB webcam, server on a laptop, same WiFi (30 December 2026). NFR-13 met: 95th percentile 307 ms from receiving the face to the saved record (20 records of one person, average 209 ms, slowest 382 ms; target 2 s). NFR-14 met: 8.5 frames per second over 5 minutes (target 5), with the client limit set to 10; in 5-second sessions with a face in view it was 4.9 to 7.5. NFR-17 met with one user: 95% of AI answers within 11.6 s (average 4.5 s; target 15 s). To be measured: NFR-15 on a phone, NFR-16 and NFR-18, during UAT (T107).</td></tr>
+<tr><td>Accuracy</td><td>NFR-23 to NFR-26</td><td>Measured on 30 December 2026 with 28 questions on WIF3001 Software Testing (section 5.4). NFR-25: 22 of 22 course answers judged correct (target 80%) and 22 of 22 with a citation that supports the main point (target 90%), checked with an AI assistant and not separately by the author. NFR-26 met: 6 of 6 off-syllabus answers labelled as general knowledge. Face accuracy (NFR-23) still to be measured, in the UAT (T107).</td></tr>
 <tr><td>Reliability</td><td>NFR-32 to NFR-36</td><td>Met and tested: Moodle outage retried with backoff, LLM outage gives a clear 503, duplicate recognitions and syncs are idempotent, device heartbeat shown, failures isolated per module.</td></tr>
 <tr><td>Usability</td><td>NFR-42 to NFR-44</td><td>Class controls on the class screen (open/close within 3 taps); enrolment is guided step by step. To be confirmed in UAT.</td></tr>
 <tr><td>Maintainability</td><td>NFR-47 to NFR-49</td><td>One LLM adapter set by environment variables (Gemini and DeepSeek both used); tests run without camera, Moodle or LLM; apps run through Expo on Android.</td></tr>
@@ -172,22 +172,22 @@ Report date: 14 November 2026 · Branch: fyp2-loop · Source of this document: <
 <h3>5.1 Test levels</h3>
 <table>
 <tr><th>Level</th><th>What it covers</th><th>Count</th><th>Command</th></tr>
-<tr><td>Unit (backend)</td><td>Pure logic: rate formula, status rules, LLM error handling, prompt rules, card checks, device client, report checks</td><td>212</td><td><code>cd backend &amp;&amp; python -m pytest -q -m "not db and not live and not moodle"</code></td></tr>
-<tr><td>Unit (apps)</td><td>App helpers: markdown, attendance, face enrolment, live updates, admin and assistant helpers</td><td>115 (student 61, lecturer 54)</td><td><code>cd mobile/student &amp;&amp; npm test</code> (same for lecturer)</td></tr>
-<tr><td>Integration (API + database)</td><td>Every endpoint through HTTP with a real PostgreSQL test database; Moodle and the LLM replaced by fakes or recorded responses</td><td>513</td><td><code>python -m pytest -q -m "db and not live and not moodle"</code></td></tr>
-<tr><td>Integration with Moodle</td><td>Against the local Moodle: login, sync, attendance sync</td><td>14</td><td><code>python -m pytest -q -m moodle</code></td></tr>
-<tr><td>Live LLM</td><td>Real model answers checked for structure, citations and grounding on a synthetic course</td><td>28</td><td><code>python -m pytest -q -m live</code></td></tr>
+<tr><td>Unit (backend)</td><td>Pure logic: rate formula, status rules, LLM error handling, prompt rules, card checks, device client, report checks (all eight modules)</td><td>614</td><td><code>cd backend &amp;&amp; python -m pytest -q -m "not db and not live and not moodle"</code></td></tr>
+<tr><td>Unit (apps)</td><td>App helpers: markdown, attendance, face enrolment, live updates, admin and assistant helpers</td><td>393 (student 196, lecturer 197)</td><td><code>cd mobile/student &amp;&amp; npm test</code> (same for lecturer)</td></tr>
+<tr><td>Integration (API + database)</td><td>Every endpoint through HTTP with a real PostgreSQL test database; Moodle and the LLM replaced by fakes or recorded responses (all eight modules)</td><td>1,645</td><td><code>python -m pytest -q -m "db and not live and not moodle"</code></td></tr>
+<tr><td>Integration with Moodle</td><td>Against the local Moodle: login, sync, attendance sync</td><td>16</td><td><code>python -m pytest -q -m moodle</code></td></tr>
+<tr><td>Live LLM</td><td>Real model answers checked for structure, citations and grounding on a synthetic course</td><td>50</td><td><code>python -m pytest -q -m live</code></td></tr>
 <tr><td>System / E2E (phone)</td><td>Maestro flows on an Android emulator: login, attendance, face enrolment, flag, assistant, study tools, live session, export, verification queue</td><td>17 flows (student 9, lecturer 8)</td><td><code>bash scripts/e2e-mobile.sh &lt;student|lecturer&gt; &lt;flow&gt;</code></td></tr>
 <tr><td>System / E2E (web)</td><td>Playwright on the lecturer web app, including the admin area</td><td>12 spec files</td><td><code>cd mobile/lecturer &amp;&amp; npm run e2e:web</code></td></tr>
 </table>
-<p>Backend total: 767 tests. The fast checks (<code>bash scripts/check.sh</code>) run lint, all backend tests except live and Moodle, and both apps' unit tests on every task.</p>
+<p>Backend total: 2,325 tests. The fast checks (<code>bash scripts/check.sh</code>) run lint, all backend tests except live and Moodle, and both apps' unit tests on every task.</p>
 
 <h3>5.2 Latest results</h3>
 <table>
 <tr><th>Run</th><th>Date</th><th>Result</th></tr>
-<tr><td>Fast checks (check.sh)</td><td>14 Nov 2026</td><td>Passed: lint clean, 725 backend tests passed (live and Moodle tests run separately), both apps' unit tests passed</td></tr>
-<tr><td>App unit tests</td><td>14 Nov 2026</td><td>student 61/61, lecturer 54/54 passed</td></tr>
-<tr><td>Live LLM suite</td><td>14 Nov 2026</td><td>28 passed (after the lecturer prompt change)</td></tr>
+<tr><td>Lint and backend tests</td><td>30 Dec 2026</td><td>Lint clean, 2,259 passed (live and Moodle tests run separately); after the last change to the assistant's instructions, the 241 tests that touch the assistant or this report passed again</td></tr>
+<tr><td>App unit tests</td><td>30 Dec 2026</td><td>student 196/196, lecturer 197/197 passed</td></tr>
+<tr><td>Live LLM suite</td><td>30 Dec 2026</td><td>48 of 49 passed; the failed quiz-drafting test passed when run again. After the last change, all 29 assistant tests passed</td></tr>
 <tr><td>Playwright (lecturer web)</td><td>13 Nov 2026</td><td>29 passed (after retiring the old admin dashboard)</td></tr>
 <tr><td>Maestro flows</td><td>9-13 Nov 2026; quiz-feedback 30 Dec 2026</td><td>each flow passed when its screen was built</td></tr>
 </table>
@@ -217,11 +217,12 @@ Report date: 14 November 2026 · Branch: fyp2-loop · Source of this document: <
 <table>
 <tr><th>Measure</th><th>Target</th><th>Result</th></tr>
 <tr><td>Course answers judged correct (NFR-25)</td><td>80%</td><td>100% (22 of 22)</td></tr>
-<tr><td>Course answers with a citation (NFR-25)</td><td>90%</td><td>100% (22 of 22); the author's check that the citations support the answers is in progress</td></tr>
+<tr><td>Course answers with a citation (NFR-25)</td><td>90%</td><td>100% (22 of 22)</td></tr>
 <tr><td>Off-syllabus answers labelled as general knowledge (NFR-26)</td><td>100%</td><td>100% (6 of 6)</td></tr>
 <tr><td>Answer time, 95th percentile (NFR-17)</td><td>15 s</td><td>11.6 s (average 4.5 s, slowest 15.6 s, one user at a time)</td></tr>
 </table>
 <p>These are the results of the third run; all three runs met the four targets. In the first run (22 of 22 judged correct, 95th percentile 8.9 s) four of the six off-syllabus questions were declined instead of answered, which FR-806 does not allow. In the second (21 of 22, 9.8 s) all six were answered, but the answers were longer than questions outside the course need. The author then decided that unrelated questions get only a one or two sentence answer and a pointer back to the course. In the third run the off-syllabus answers average 63 words, against 280 for course answers. The live tests check the label, a real answer and the length.</p>
+<p>For each of the 22 course answers, an AI assistant used in development read a cited passage against the answer's main point. All 22 were supported; the support is thinner for question 16 (test coverage), where the slides only discuss code coverage. Side remarks were not all checked, and the author did not repeat this check by hand.</p>
 <p>Limits of this result: the set is small and covers one course, answers and scores change a little between runs, and the judge is the same LLM as the assistant, so it may be lenient. In earlier runs it missed small errors in side remarks, and one remains in this run: a correct boundary value answer explains two optional values with the rule for a different kind of data.</p>
 
 <h2>6. Error handling</h2>
@@ -244,7 +245,7 @@ Report date: 14 November 2026 · Branch: fyp2-loop · Source of this document: <
 <ul>
 <li>Sign-in uses the simulated SPeCTRUM's username and password; real SPeCTRUM uses Microsoft 365 SSO and would need UM IT approval.</li>
 <li>No liveness detection (proposal §4.9); the camera is at the entrance under the lecturer's watch.</li>
-<li>To do before the final demo: Raspberry Pi run at a classroom door (T47), full class run end to end (T48), author's check of the citations in the Q&amp;A evaluation (T83), UAT server and APKs (T99), small UAT (T107).</li>
+<li>To do before the final demo: Raspberry Pi run at a classroom door (T47), UAT server and APKs (T99), small UAT (T107).</li>
 </ul>
 
 </body>
