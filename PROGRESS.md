@@ -672,3 +672,12 @@ Next: run `bash scripts/e2e-mobile.sh student quiz-feedback` and the live test; 
 ### T109 done — live test passed — 2026-12-30
 Yew Sing ran `tests/live/test_live_quiz_feedback.py` on the laptop with the real LLM and search: 1 passed. T109 is `[x]`.
 Next: Maestro `quiz-feedback.yaml` for T110; then FR-820 to FR-824 can say Done in the AP2 report.
+
+### T47 (measurement) — NFR-13 and NFR-14 on the Raspberry Pi — 2026-12-30
+Setup: Raspberry Pi 4 with a Logitech C615 USB webcam (the Pi camera module is broken), `--fps 10`; server on the laptop, both on home WiFi. One enrolled person about 50 cm from the camera, indoors at a desk, not at a classroom door.
+**NFR-13 passes** (2 s or less, 95th percentile): 20 frames that wrote an attendance record, average 209 ms, 95th percentile 307 ms, slowest 382 ms. All 340 frames with a face: average 139 ms, 95th percentile 292 ms, slowest 1681 ms (the first one after the server started). Time is from the server receiving the crops to the committed record. The 20 records are one person in 20 sessions, so they measure speed, not accuracy.
+**NFR-14 passes** (5 fps or more): 8.5 fps over 302.8 s (2583 frames); face detection average 32 ms, 95th percentile 40 ms; send + server reply average 160 ms, 95th percentile 307 ms. The client waits for each reply, so it slows down while a face is in view: the 5-second sessions gave 4.9 to 7.5 fps, and one of them (session 139, 25 frames, a face in 21) was just under 5.
+Seen: 4 of the 23 sessions started for this got no record of their own in time: face not found, or similarity about 0.35 against the 0.40 threshold, until the person's position and light changed (then mostly 0.50 to 0.59).
+Database: the laptop's was 31 migrations behind; `alembic upgrade head` ran after a backup. `docs/pi-measurement.md` has no migration step. Sessions 122 to 144 of WIA0000 are from this test and were synced to the local Moodle.
+T47 stays open: the camera has not been run at a door.
+Next: the client's default is still `--fps 4`, under the NFR-14 target, so start it with `--fps 10` or raise the default; sending crops without waiting for the reply would keep the rate up with faces in view.

@@ -26,7 +26,7 @@ Report date: 14 November 2026 · Branch: fyp2-loop · Source of this document: <
 <tr><th>Module</th><th>Objective</th><th>Progress</th></tr>
 <tr><td>M1 User Management</td><td>Moodle sign-in, accounts and roles, PDPA consent, face self-enrolment checked against the student's matric card</td><td>Built and tested; checked on real phones at the T23 checkpoint</td></tr>
 <tr><td>M3 Attendance Management</td><td>Sessions open from the timetable, four statuses, overrides, reports, sync to the Moodle Attendance plugin</td><td>Built and tested; full class run with the camera still to do (T48)</td></tr>
-<tr><td>M4 Face Recognition</td><td>Camera device at the entrance detects faces, server recognises them, student and lecturer see the result</td><td>Built and tested with a laptop webcam; Raspberry Pi run still to do (T47)</td></tr>
+<tr><td>M4 Face Recognition</td><td>Camera device at the entrance detects faces, server recognises them, student and lecturer see the result</td><td>Built and tested with a laptop webcam and on a Raspberry Pi 4 with a USB webcam; run at a classroom door still to do (T47)</td></tr>
 <tr><td>M8 AI Learning Assistant</td><td>Course knowledge base from Moodle materials, cited chat, summaries, flashcards, practice questions, lecturer trends</td><td>Built and tested; checked by hand three times (13-14 Nov); recommendations from quiz results wait for Shino's M6</td></tr>
 </table>
 
@@ -72,7 +72,7 @@ Report date: 14 November 2026 · Branch: fyp2-loop · Source of this document: <
 <tr><td>FR-315</td><td>Lecturer confirms or rejects a flag</td><td>Must</td><td>Done</td><td>test_confirm_after_late_threshold_records_late</td></tr>
 <tr><td>FR-316</td><td>Moodle-side changes never silently overwritten</td><td>Should</td><td>Done</td><td>Conflict check every 3 hours, lecturer chooses</td></tr>
 <tr><td>FR-317</td><td>Empty session waits for the lecturer to confirm "held" or "not held"</td><td>Must</td><td>Done</td><td>needs_confirmation state</td></tr>
-<tr><td>FR-401</td><td>Raspberry Pi camera at the entrance, only while a session is open</td><td>Must</td><td>In progress</td><td>Device client built and run with a laptop webcam; Pi field run pending (T47)</td></tr>
+<tr><td>FR-401</td><td>Raspberry Pi camera at the entrance, only while a session is open</td><td>Must</td><td>In progress</td><td>Device client run with a laptop webcam and on a Raspberry Pi 4 with a USB webcam; run at a classroom door pending (T47)</td></tr>
 <tr><td>FR-402</td><td>Device detects faces and sends crops with its own key</td><td>Must</td><td>Done</td><td>test_device_client.py</td></tr>
 <tr><td>FR-403</td><td>Server matches crops against the course's students above a threshold</td><td>Must</td><td>Done</td><td>test_device_faces_real.py (real InsightFace model)</td></tr>
 <tr><td>FR-404</td><td>Confirm after N consecutive matching frames (default 3)</td><td>Must</td><td>Done</td><td>test_three_consecutive_frames_record_present</td></tr>
@@ -111,7 +111,7 @@ Report date: 14 November 2026 · Branch: fyp2-loop · Source of this document: <
 <table>
 <tr><th>Group</th><th>NFRs</th><th>Status</th></tr>
 <tr><td>Security and privacy</td><td>NFR-01 to NFR-09</td><td>Met in code and tests: only embeddings kept, photos deleted at decision time, consent before capture, server-side role checks, no Moodle password stored, append-only audit log, per-device keys, secrets only in server .env, chats private. NFR-07 (HTTPS) applies to the UAT server (T99).</td></tr>
-<tr><td>Performance</td><td>NFR-13 to NFR-18</td><td>To be measured: NFR-13/14 on the Pi run (T47), NFR-15 on a phone (T48), NFR-16/17/18 during UAT.</td></tr>
+<tr><td>Performance</td><td>NFR-13 to NFR-18</td><td>Measured on a Raspberry Pi 4 with a USB webcam, server on a laptop, same WiFi (30 December 2026). NFR-13 met: 95th percentile 307 ms from receiving the face to the saved record (20 records of one person, average 209 ms, slowest 382 ms; target 2 s). NFR-14 met: 8.5 frames per second over 5 minutes (target 5), with the client limit set to 10; in 5-second sessions with a face in view it was 4.9 to 7.5. To be measured: NFR-15 on a phone (T48), NFR-16/17/18 during UAT.</td></tr>
 <tr><td>Accuracy</td><td>NFR-23 to NFR-26</td><td>Q&amp;A evaluation harness built (NFR-25/26); the evaluation set is being finalised (T83). Face and card accuracy measured in the class run (T48) and card calibration (T21).</td></tr>
 <tr><td>Reliability</td><td>NFR-32 to NFR-36</td><td>Met and tested: Moodle outage retried with backoff, LLM outage gives a clear 503, duplicate recognitions and syncs are idempotent, device heartbeat shown, failures isolated per module.</td></tr>
 <tr><td>Usability</td><td>NFR-42 to NFR-44</td><td>Class controls on the class screen (open/close within 3 taps); enrolment is guided step by step. To be confirmed in UAT.</td></tr>
@@ -235,7 +235,7 @@ Report date: 14 November 2026 · Branch: fyp2-loop · Source of this document: <
 <ul>
 <li>Sign-in uses the simulated SPeCTRUM's username and password; real SPeCTRUM uses Microsoft 365 SSO and would need UM IT approval.</li>
 <li>No liveness detection (proposal §4.9); the camera is at the entrance under the lecturer's watch.</li>
-<li>To do before the final demo: Raspberry Pi run with fps and latency measured (T47), full class run end to end (T48), Q&amp;A evaluation set (T83), UAT server and APKs (T99), small UAT (T107).</li>
+<li>To do before the final demo: Raspberry Pi run at a classroom door (T47), full class run end to end (T48), Q&amp;A evaluation set (T83), UAT server and APKs (T99), small UAT (T107).</li>
 <li>FR-820 to FR-824 start once Shino's Module 6 provides quiz results.</li>
 </ul>
 
