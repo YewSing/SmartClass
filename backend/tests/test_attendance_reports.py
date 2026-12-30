@@ -1,8 +1,9 @@
-"""T33: attendance reports + CSV export for a course/date range (FR-309)."""
+"""T33: attendance reports for a course/date range, as CSV (FR-309) and PDF (FR-313)."""
 import csv
 import io
 from datetime import date, datetime
 
+import pymupdf
 import pytest
 from sqlalchemy import delete, update
 
@@ -208,6 +209,86 @@ async def test_from_after_to_is_422(lecturer_client, classroom):
 
     resp = await lecturer_client.get(REPORT.format(occ=classroom["occurrence_id"]), params=params)
     assert resp.status_code == 422, resp.text
+
+
+# ── PDF (FR-313) ─────────────────────────────────────────────────────────────
+
+def _pdf_text(resp) -> str:
+    assert resp.status_code == 200, resp.text
+    assert resp.headers["content-type"] == "application/pdf"
+    with pymupdf.open(stream=resp.content, filetype="pdf") as doc:
+        return "\n".join(page.get_text() for page in doc)
+
+
+def _pdf_rows(resp, *header: str) -> list[list[str]]:
+    """The lines after a table's header, in reading order, grouped to the header's width."""
+    lines = _pdf_text(resp).splitlines()
+    at = next(i for i in range(len(lines)) if lines[i:i + len(header)] == list(header)) + len(header)
+    return [lines[i:i + len(header)] for i in range(at, len(lines) - len(header) + 1, len(header))]
+
+
+async def test_session_pdf_matches_csv(lecturer_client, classroom, db_session):
+    session_id = await _closed_session(lecturer_client, db_session, classroom, date(2026, 10, 5),
+                                       ("late", "excused", None))
+    url = f"/lecturer/sessions/{session_id}/export"
+    resp = await lecturer_client.get(url, params={"format": "pdf"})
+    assert "attendance_CS101_20261005.pdf" in resp.headers["content-disposition"]
+    text = _pdf_text(resp)
+    assert "Class on 2026-10-05 08:00" in text
+    assert "3 students: Late 1, Excused 1, Absent 1" in text
+    # No recognition time in these records, so that cell is empty and leaves no line
+    lines = text.splitlines()
+    for matric, name, status, _, overridden in _csv(await lecturer_client.get(url))[1:]:
+        at = lines.index(matric)
+        assert lines[at:at + 4] == [matric, name, status.capitalize(), overridden]
+
+
+async def test_session_pdf_open_session_says_it_can_change(lecturer_client, classroom, db_session):
+    session_id = await _open(lecturer_client, classroom)
+    await _records(db_session, session_id, classroom, ("present", None, None))
+    text = _pdf_text(await lecturer_client.get(f"/lecturer/sessions/{session_id}/export", params={"format": "pdf"}))
+    assert "not closed yet" in text
+    assert text.splitlines().count("Not recorded") == 2
+
+
+async def test_class_pdf_matches_csv(lecturer_client, classroom, db_session):
+    await _closed_session(lecturer_client, db_session, classroom, date(2026, 10, 5),
+                          ("present", "late", "excused"))
+    await _closed_session(lecturer_client, db_session, classroom, date(2026, 10, 12),
+                          ("absent", "excused", "excused"))
+    url = EXPORT.format(occ=classroom["occurrence_id"])
+    resp = await lecturer_client.get(url, params={"format": "pdf"})
+    assert "attendance_report_CS101_20261005_20261012.pdf" in resp.headers["content-disposition"]
+    text = _pdf_text(resp)
+    assert "2026-10-05 to 2026-10-12 · 2 closed sessions, 3 students" in text
+
+    rows = _csv(await lecturer_client.get(url))[1:]
+    summary = _pdf_rows(resp, "Matric No", "Name", "Present", "Late", "Excused", "Absent", "Attended", "Rate")
+    assert summary[:3] == [[*r[:2], *r[4:9], r[9] or "-"] for r in rows]
+    lines = text.splitlines()
+    grid = lines[lines.index("05/10"):]
+    for r in rows:
+        at = grid.index(r[0])
+        assert grid[at:at + 4] == r[:4]
+
+
+async def test_class_pdf_date_range_and_empty_report(lecturer_client, classroom, db_session):
+    for d in (date(2026, 10, 5), date(2026, 10, 12)):
+        await _closed_session(lecturer_client, db_session, classroom, d, ("present", "present", "present"))
+    url = EXPORT.format(occ=classroom["occurrence_id"])
+    text = _pdf_text(await lecturer_client.get(url, params={"format": "pdf", "from": "2026-10-12"}))
+    assert "12/10" in text and "05/10" not in text
+    text = _pdf_text(await lecturer_client.get(
+        url, params={"format": "pdf", "from": "2026-11-01", "to": "2026-11-02"}))
+    assert "0 closed sessions, 3 students" in text and "Session 1" not in text
+
+
+async def test_pdf_access_and_unknown_format(lecturer_client, other_lecturer_client, student_client, classroom):
+    session_id = await _open(lecturer_client, classroom)
+    for url in (f"/lecturer/sessions/{session_id}/export", EXPORT.format(occ=classroom["occurrence_id"])):
+        assert (await other_lecturer_client.get(url, params={"format": "pdf"})).status_code == 403
+        assert (await student_client.get(url, params={"format": "pdf"})).status_code == 403
+        assert (await lecturer_client.get(url, params={"format": "docx"})).status_code == 422
 
 
 # ── JSON report ──────────────────────────────────────────────────────────────

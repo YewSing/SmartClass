@@ -4,7 +4,7 @@ from datetime import date
 
 from app.core.timezone import now_myt
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
@@ -16,7 +16,7 @@ from app.models.class_ import Enrollment, ClassOccurrence
 from app.models.session import AttendanceSession
 from app.models.attendance import AttendanceRecord, ATTENDANCE_STATUSES
 from app.schemas.session import AttendanceStudentOut, OverrideRequest, SessionOverrideRequest
-from app.services import attendance_moodle_sync
+from app.services import attendance_moodle_sync, attendance_pdf
 from app.services.attendance_stats import class_report, resolve_date_range, session_date, session_label
 from app.services.audit_service import write_log
 from app.services.session_service import get_session_counts
@@ -26,7 +26,23 @@ router = APIRouter(tags=["attendance"])
 
 _lecturer = require_role("lecturer")
 
+_FORMAT = Query("csv", pattern="^(csv|pdf)$")   # FR-309 CSV, FR-313 PDF: same data
+
 _LETTER = {"present": "P", "late": "L", "excused": "E", "absent": "A"}
+
+
+def _pdf_response(data: bytes, filename: str) -> Response:
+    return Response(data, media_type="application/pdf",
+                    headers={"Content-Disposition": f"attachment; filename={filename}"})
+
+
+def _class_line(occ: ClassOccurrence) -> str:
+    """'WIF3001 Software Testing · Tutorial 1'"""
+    return f"{occ.course.code} {occ.course.name} · {occ.label or occ.type.capitalize()}"
+
+
+def _generated_line() -> str:
+    return f"SmartClass · generated {now_myt():%Y-%m-%d %H:%M} (Malaysia time)"
 
 
 async def _get_taught_session(db: AsyncSession, actor: User, session_id: int) -> AttendanceSession:
@@ -230,7 +246,7 @@ async def override_session_attendance(
 @router.get("/lecturer/sessions/{session_id}/export")
 async def export_session(
     session_id: int,
-    format: str = Query("csv", pattern="^(csv)$"),
+    format: str = _FORMAT,
     db: AsyncSession = Depends(get_db),
     actor: User = Depends(_lecturer),
 ):
@@ -250,22 +266,37 @@ async def export_session(
     )
     records_by_student: dict[int, AttendanceRecord] = {r.student_id: r for r in records_result.scalars().all()}
 
-    output = io.StringIO()
-    writer = csv.writer(output)
-    writer.writerow(["Matric No", "Name", "Status", "Detected At", "Overridden"])
-
+    rows = []
     for stu in students:
         rec = records_by_student.get(stu.id)
-        writer.writerow([
+        rows.append((
             stu.matric_no,
             stu.user.name,
             rec.status if rec else ("absent" if session.status == "closed" else "not_recorded"),
-            rec.detected_at.isoformat() if rec and rec.detected_at else "",
+            rec.detected_at if rec else None,
             "Yes" if rec and rec.override_by else "No",
-        ])
+        ))
 
     d = session_date(session) or now_myt().date()
-    filename = f"attendance_{session.occurrence.course.code}_{d.strftime('%Y%m%d')}.csv"
+    filename = f"attendance_{session.occurrence.course.code}_{d.strftime('%Y%m%d')}.{format}"
+
+    if format == "pdf":
+        details = [_class_line(session.occurrence), f"Class on {session_label(session) or d.isoformat()}"]
+        if session.status != "closed":
+            details.append("This session is not closed yet, so the statuses can still change.")
+        data = attendance_pdf.session_pdf(
+            details,
+            [(m, n, s, f"{at:%Y-%m-%d %H:%M}" if at else "", o) for m, n, s, at, o in rows], _generated_line(),
+        )
+        return _pdf_response(data, filename)
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(["Matric No", "Name", "Status", "Detected At", "Overridden"])
+    for matric_no, name, record_status, detected_at, overridden in rows:
+        writer.writerow([
+            matric_no, name, record_status, detected_at.isoformat() if detected_at else "", overridden,
+        ])
     output.seek(0)
     return StreamingResponse(
         iter([output.getvalue()]),
@@ -281,6 +312,7 @@ async def export_occurrence(
     to: date | None = Query(None),
     from_date: date | None = Query(None),   # older name, used by the lecturer app's Analytics screen
     to_date: date | None = Query(None),
+    format: str = _FORMAT,
     db: AsyncSession = Depends(get_db),
     actor: User = Depends(_lecturer),
 ):
@@ -300,6 +332,27 @@ async def export_occurrence(
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(e))
 
     sessions, rows = await class_report(db, occ_id, start, end)
+
+    today = now_myt().date()
+    first_day = session_date(sessions[0]) if sessions else None
+    last_day = session_date(sessions[-1]) if sessions else None
+    start_day = start or first_day or today
+    end_day = end or last_day or today
+    filename = (
+        f"attendance_report_{occ.course.code}_{start_day:%Y%m%d}_{end_day:%Y%m%d}.{format}"
+    )
+
+    if format == "pdf":
+        held = f"{len(sessions)} closed session{'' if len(sessions) == 1 else 's'}, {len(rows)} students"
+        details = [
+            _class_line(occ),
+            f"{start_day:%Y-%m-%d} to {end_day:%Y-%m-%d} · {held}",
+            "Rate = (Present + Late) / (closed sessions - Excused).",
+        ]
+        data = attendance_pdf.class_pdf(
+            details, [session_label(s) for s in sessions], rows, _LETTER, _generated_line(),
+        )
+        return _pdf_response(data, filename)
 
     output = io.StringIO()
     writer = csv.writer(output)
@@ -323,14 +376,6 @@ async def export_occurrence(
             f"{counts.rate}%" if counts.rate is not None else "",
         ])
 
-    today = now_myt().date()
-    first_day = session_date(sessions[0]) if sessions else None
-    last_day = session_date(sessions[-1]) if sessions else None
-    start_day = start or first_day or today
-    end_day = end or last_day or today
-    filename = (
-        f"attendance_report_{occ.course.code}_{start_day:%Y%m%d}_{end_day:%Y%m%d}.csv"
-    )
     output.seek(0)
     return StreamingResponse(
         iter([output.getvalue()]),

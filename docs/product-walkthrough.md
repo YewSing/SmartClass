@@ -103,7 +103,6 @@ The old `frontend/admin` site was deleted on 2026-11-13 (T96). Shino confirmed s
 | Graded quizzes and AI question drafting | Shino's M6. The quiz screens in the lecturer app stay a mock-up |
 | Analytics and at-risk alerts | Shino's M7. It reads our attendance data |
 | AI lock during a quiz, weak-topic recommendations, explaining wrong quiz answers | Mine, but they need M6 quiz results first |
-| PDF attendance reports | A nice-to-have in the requirements, with no task in the plan |
 | OCR for scanned PDFs | Skipped for now. Lecturers see "no extractable text" |
 | The student Participation screen | Stays a mock-up until Shino's M5 |
 

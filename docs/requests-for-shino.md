@@ -197,3 +197,9 @@ On Shino's instruction, the NFRs are now numbered 01 to 49 in order, category by
 The docs, code comments, `.claude/plans/`, your AP2 report and your AP2 slides (`build_slides.js` and the `.pptx`) use the new numbers. **`PLAN.md` and `PROGRESS.md` still use the old ones**, because they are yours to edit; so does the AP2 report in Google Docs. `docs/archive/` has its own FYP1 numbering and is unchanged.
 
 **Status / reply:** open
+
+## Note for Shino — "Export PDF" button in your Analytics export sheet — 2026-12-30
+
+FYI, no request. Attendance reports can now also be saved as PDF (FR-313). The class report is only reachable from your `components/AnalyticsExportSheet.jsx`, so its "Export Attendance" part has one more button, "Export PDF", under "Export CSV" (`testID="analytics-attendance-pdf"`). It calls the context's new `exportPdf`. Your Analytics part and `saveXlsx.js` are unchanged.
+
+**Status / reply:** open (for information)

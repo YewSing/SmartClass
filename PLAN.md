@@ -124,7 +124,7 @@ These M8 tasks run before everything else after the T04 checkpoint, so the stude
   Done when: page lists devices with online status, registers a device and shows the key once, regenerates a key; Playwright test.
 - [x] **T46b [API] Retire `face_worker/` and the old `/internal/*` recognition path (NFR-01, NFR-02).** Depends on: T42, T43.
   Done when: `backend/face_worker/` is deleted; `/internal/active-session`, `/internal/face-match` and `/internal/face-review` are removed, so `device_client/` + `POST /device/faces` is the only way a camera records attendance; the server's face packages (insightface, onnxruntime, opencv) move from `face_worker/requirements.txt` into a backend requirements file so face enrolment and `/device/faces` still work after a fresh install; `CLAUDE.md` and `README.md` run instructions point at `device_client/` instead (no "Face Worker" terminal); code only the old path used is removed (unused `INTERNAL_API_KEY` may stay so old `.env` files load); `/admin/face-review`, its table and `frontend/admin`'s FaceReviewQueue stay until T96, but nothing adds new rows and any existing rows are deleted (NFR-02, a data migration or the T43 retention job); `test_devices.py::test_device_endpoints_refuse_the_old_shared_internal_key` now expects 404 for the removed endpoints (`TEST-CHANGE:` line in PROGRESS.md); check.sh and `pytest -m db` pass.
-- [ ] **T47 [HUMAN] Run the device client on the Raspberry Pi** with the Pi camera at the door; measure NFR-11 (fps) and NFR-10; record results in PROGRESS.md.
+- [ ] **T47 [HUMAN] Run the device client on the Raspberry Pi** with the Pi camera at the door; measure NFR-14 (fps) and NFR-13; record results in PROGRESS.md.
 - [x] **T48 [HUMAN] Checkpoint: full attendance run.** Yew Sing runs one class end to end with the camera: a scheduled session opens by itself, Present and Late recognition, a student flags and the lecturer confirms, override to Excused, close, and check the statuses in Moodle. A Claude session reviews the work so far.
 
 ## 4. Module 8 — AI Learning Assistant
@@ -197,3 +197,5 @@ Module 6 is on `main` (merge of 2026-12-15) with `app/services/quiz_read.py` for
   Done when: a Maestro flow `mobile/student/e2e/quiz-feedback.yaml` passes.
 - [ ] **T111 [UI] Lecturer app: most-missed topics and questions.** Depends on: T109. A card on `BeforeClass` (or the assistant's course page) with the top topics (students missed / answered, sections to revisit) and questions (wrong / answered, correct answer). Counts only.
   Done when: a Playwright spec `e2e-web/most-missed.spec.js` passes.
+- [x] **T112 [UI] Attendance reports as PDF (FR-313).** Depends on: T33. `format=pdf` on both attendance export endpoints, and an "Export PDF" button beside "Export CSV" in the lecturer app. Asked for by Yew Sing on 2026-12-30.
+  Done when: `tests/test_attendance_pdf.py`, the PDF tests in `tests/test_attendance_reports.py` and the PDF test in `e2e-web/export.spec.js` pass.

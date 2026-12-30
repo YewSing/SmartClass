@@ -5,6 +5,7 @@ import { registerPush, unregisterPush } from './pushRegistration'
 import { pushEnv } from './pushDevice'
 import { saveCsv } from './saveCsv'
 import { saveXlsx } from './saveXlsx'
+import { savePdf } from './savePdf'
 import { dayMonth, hhmm, minutesBetween, rosterStatus, cleanReason } from './attendance'
 import { rangeQuery } from './analytics'
 
@@ -422,6 +423,13 @@ export const exportSessionCsv = async (sessionId, filename) => {
   const res = await apiCallRaw('GET', `/lecturer/sessions/${sessionId}/export?format=csv`)
   const csvText = await res.text()
   return saveCsv(csvText, filename)
+}
+
+// The same reports as PDF (FR-313). filename: the CSV's name, saved with .pdf instead.
+export const exportAttendancePdf = async ({ scope, id, filename, dateParams = {} }) => {
+  const path = scope === 'session' ? `/lecturer/sessions/${id}/export` : `/lecturer/occurrences/${id}/attendance/export`
+  const res = await apiCallRaw('GET', `${path}${query({ ...dateParams, format: 'pdf' })}`)
+  return savePdf(await res.arrayBuffer(), filename.replace(/\.csv$/i, '.pdf'))
 }
 
 export const exportOccurrenceCsv = async (occId, filename, dateParams = {}) => {

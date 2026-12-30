@@ -644,3 +644,11 @@ Changed: merged Shino's main (Modules 2, 5, 6, 7) into fyp2-loop; new `kb/quiz_f
 Decisions: weak = under 70% right, game answers weigh 0.5, at least 1 graded / 2 game misses; FR-824 only what 2+ students missed, no names; no LLM except FR-823.
 Interface: 3 new endpoints (docs/interfaces.md, after the quiz read interface); no schema change.
 Tests: 21 logic tests pass, check.sh non-db part passes (536). NOT RUN: `tests/test_quiz_feedback_api.py` (db) and `tests/live/test_live_quiz_feedback.py`, because Docker Desktop failed to start (stale `AppData/Local/Docker/run/dockerInference` socket). Reviewer: pass. Next: T110/T111 screens.
+
+### T109 (finish) + T112 — merge fyp2-loop, attendance PDF export (FR-313) — 2026-12-30
+Changed: fyp2-loop merged into the work branch (T109, Pi camera `--rotate`). New `services/attendance_pdf.py` (PyMuPDF, already a dependency); "Export PDF" in `Modals.jsx` and `AnalyticsExportSheet.jsx` (Shino's file, one button, noted for her); `savePdf(.web).js`.
+Interface: `GET /lecturer/sessions/{id}/export` and `GET /lecturer/occurrences/{id}/attendance/export` accept `format=csv|pdf` (default csv, unchanged). No schema change.
+Fixed: `test_quiz_feedback_api.py` used the fixture `shino_class`, which Shino renamed to `test_class` on 2026-12-21; its 9 db tests now run and pass.
+Tests: 2244 passed, 1 failed (below), db and face tests included; the 12 `test_replay_*` quiz tests ran with a stand-in embedder (Hugging Face is blocked in the cloud session). Reviewer: pass. Playwright `export.spec.js` (CSV and PDF) passes. NOT RUN: `tests/live/test_live_quiz_feedback.py` (no LLM key in the cloud session), so T109 stays `[~]`; Maestro.
+Known red on main, not from this work: `test_docs_report.py::test_every_fr_of_my_modules_has_a_status` (AP2 report still has the FR-3xx numbers from before 2026-12-26) and ruff F811 twice in `tests/cases/test_integration_m2.py`. Both stop `check.sh`.
+Next: run the live test on the laptop, T110/T111, T47 measurements (NFR-13, NFR-14; the client's default is 4 fps, the target 5).
