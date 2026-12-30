@@ -1,55 +1,22 @@
 // "From your quizzes" (FR-821 to FR-823): the topics the student got wrong most in released quizzes, the
 // course sections to read again, related videos, and why each answer was wrong. Opened from the Assistant.
 import { useCallback, useEffect, useState } from 'react'
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator, RefreshControl } from 'react-native'
-import { Ionicons } from '@expo/vector-icons'
+import { View, Text, ScrollView, StyleSheet, ActivityIndicator, RefreshControl } from 'react-native'
 import Topbar from '../components/Topbar'
-import MarkdownText from '../components/MarkdownText'
-import { CitationChips, GeneralTag, RelatedVideos } from '../components/AssistantParts'
+import { CitationChips, RelatedVideos } from '../components/AssistantParts'
+import WhyWrong from '../components/WhyWrong'
 import { LoadError } from '../components/InteractionParts'
 import { useStudent } from '../context/StudentContext'
-import { explainQuizAnswer, getRelatedVideos, getWeakTopics } from '../services/api'
+import { getRelatedVideos, getWeakTopics } from '../services/api'
 import { openCitation } from '../services/openSource'
 import { C } from '../theme'
 
 function MissedQuestion({ question, courseId, onOpen }) {
-  const { showToast } = useStudent()
-  const [loading, setLoading] = useState(false)
-  const [help, setHelp] = useState(null)
-
-  const explain = async () => {
-    setLoading(true)
-    try {
-      setHelp(await explainQuizAnswer(courseId, question.quiz_id, question.question_id))
-    } catch (e) { showToast(e.message, 'error') } finally { setLoading(false) }
-  }
-
   return (
     <View style={styles.question}>
       <Text style={styles.questionText}>{question.question_text}</Text>
       <Text style={styles.sub}>{question.quiz_title}</Text>
-      {help ? (
-        <View style={styles.help} testID="quiz-help-explanation">
-          <View style={styles.helpHead}>
-            <Ionicons name="sparkles-outline" size={15} color={C.primary} />
-            <Text style={styles.helpTitle}>Why was I wrong?</Text>
-          </View>
-          <Text style={styles.answer}><Text style={styles.answerLabel}>Your answer: </Text>{help.your_answer || 'No answer'}</Text>
-          {help.correct_answer ? (
-            <Text style={styles.answer}><Text style={styles.answerLabel}>Correct answer: </Text>{help.correct_answer}</Text>
-          ) : null}
-          {help.source_type === 'general' ? <GeneralTag /> : null}
-          <MarkdownText>{help.content}</MarkdownText>
-          <CitationChips citations={help.citations} onOpen={onOpen} />
-        </View>
-      ) : (
-        <TouchableOpacity style={styles.whyBtn} onPress={explain} disabled={loading} accessibilityRole="button" testID="quiz-help-why">
-          {loading
-            ? <ActivityIndicator size="small" color={C.primary} />
-            : <Ionicons name="help-circle-outline" size={17} color={C.primary} />}
-          <Text style={styles.whyText}>{loading ? 'Working on it…' : 'Why was I wrong?'}</Text>
-        </TouchableOpacity>
-      )}
+      <WhyWrong courseId={courseId} quizId={question.quiz_id} questionId={question.question_id} onOpen={onOpen} showAnswers />
     </View>
   )
 }
@@ -147,14 +114,4 @@ const styles = StyleSheet.create({
   question: { marginTop: 10 },
   questionText: { fontSize: 14, color: C.text, lineHeight: 20 },
   sub: { fontSize: 12, color: C.textSub, marginTop: 2 },
-  whyBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 48, marginTop: 8,
-    borderRadius: 10, borderWidth: 1, borderColor: C.primary,
-  },
-  whyText: { fontSize: 14, fontWeight: '600', color: C.primary },
-  help: { marginTop: 8, padding: 12, gap: 8, borderRadius: 10, borderWidth: 1, borderColor: C.primary },
-  helpHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  helpTitle: { fontSize: 14, fontWeight: '700', color: C.primary },
-  answer: { fontSize: 13, color: C.text, lineHeight: 19 },
-  answerLabel: { fontWeight: '600', color: C.textSub },
 })

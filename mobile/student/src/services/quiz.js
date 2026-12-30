@@ -268,6 +268,12 @@ export function questionVerdict(q) {
   return q.score ? { variant: 'orange', label: `${fmt(q.score)} mark` } : { variant: 'red', label: 'Wrong' }
 }
 
+// "Why was I wrong?" (FR-823): once marks and answers are both out, under an answer that isn't right.
+// `correct` is null until then.
+export function canExplain(q) {
+  return !q.pending && q.correct === false
+}
+
 // How one option is marked in the result: the student's pick and, when given, the right one
 export function optionMark(q, index) {
   const mine = q.option_index === index

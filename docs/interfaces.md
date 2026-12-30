@@ -916,7 +916,7 @@ and unknown ids); a game is 409; all but the first are 404 before the start. Eve
   `release_marks`/`release_answers` are the chosen parts; they are out only while `released_at` is set (`QuizOut` has it
   now): use `released_parts(quiz)`.
 - `GET /student/me/quizzes/{id}/result` → `StudentResultOut`, own result only; 403 not enrolled, 404 not taken. `{quiz_id,
-  title, course_code, status, submitted_at, auto_submitted, released_at, marks_released, answers_released, marks,
+  title, course_id, course_code, status, submitted_at, auto_submitted, released_at, marks_released, answers_released, marks,
   questions}`; a part that isn't released is null (200, not an error).
   - `marks`: `{score, max_score, percent, pending_count}`; not complete while `pending_count` > 0.
   - `questions` (answers released): `{id, number, type, text, options: [{index, text}], option_index, answer_text,

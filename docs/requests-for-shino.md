@@ -217,4 +217,5 @@ not have the course id, which the button needs: is adding `course_id` to it fine
 **What Yew Sing's side provides:** `POST /student/assistant/courses/{course_id}/quizzes/{quiz_id}/questions/{question_id}/explain`
 (docs/interfaces.md): only the student's own released wrong answers, and refused (423) during a graded quiz.
 
-**Status / reply:** open
+**Status / reply:** done. Shino said OK (through Yew Sing, 2026-12-30); built the same day, with `course_id` added to
+`StudentResultOut`.
