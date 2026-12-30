@@ -703,3 +703,20 @@ Emulator: `/data` is 95% full, so Android refused to install Maestro's driver; `
 
 ### T83 — answer key approved — 2026-12-30
 Yew Sing read the 28 questions and answers and approved them, so the `draft` marks are gone. Still open: compare `eval/coverage.md` with the questions (are they in the WIF3001 slides?), then run the evaluation with the real LLM and record the numbers.
+
+### T83 — AI assistant evaluation, first full run — 2026-12-30 [~]
+**All four targets pass** (real LLM, WIF3001, 34 materials, 28 questions, `LLM_RPM=60`, one run):
+- NFR-25 judged correct: 22 of 22 (target 80%). NFR-25 with a citation: 22 of 22 (target 90%).
+- NFR-26 labelled general: 6 of 6 (target 100%).
+- NFR-17 answer time: 95th percentile 8.9 s, average 4.5 s, slowest 11.2 s, the first one (target 15 s). One user at a time; two short test runs shared the laptop during it.
+Citations that support the answer: Claude read all 22 against the full text of the cited pages and found 22 supported. Yew Sing's own check is open, so T83 stays `[~]`.
+Limits: small set, one course, one run, and the judge is the same LLM as the assistant, so it may be lenient. It gave 5 to four answers with a slip in a side remark (questions 1, 9, 12 and 18; the clearest: question 9 adds that unreachable code can leave 100% branch coverage under 100% statement coverage, uncited and against the slide). **Gap against FR-806:** four of the six off-syllabus questions (24 to 27: photosynthesis, a novel's author, the formula of water, chess) got the general label but were declined, not answered; the judge gave them 1 of 5, which no target counts. FR-806 asks for a labelled general answer, while rule 5 of the prompt steers questions that have nothing to do with studying back to the course. Yew Sing decides: change the prompt, or keep it and say so.
+Coverage: 18 of the 22 course questions are clearly in the slides; 14, 16 and 17 thinly. No slide uses the name "two-value BVA", so Yew Sing had question 18 reworded to the slides' own example (1 to 365).
+Fixed: the judge had room for 10 tokens, so a thinking model often gave no score (2 of 3 in the trial); now 1000.
+The script leaves a test account, "Eval Student", enrolled in WIF3001 in the local database.
+
+### FR-820 — video suggestions locked during a graded quiz — 2026-12-30
+Changed (Yew Sing decided): `POST /student/assistant/youtube` answers 423 with the assistant's quiz message while the student has a graded quiz of that course open. The app already shows that message, so it needs no change.
+Interface: the new 423, in docs/interfaces.md. No schema change.
+Tests: `test_quiz_lock_while_a_graded_quiz_runs` covers it (failed before the change), and another student isn't locked.
+Next: Yew Sing confirms the citations (T83), and asks the supervisor about ethics approval and running the UAT from the laptop with Tailscale Funnel (T99).

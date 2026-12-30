@@ -73,7 +73,7 @@ Tick when you've checked both the coverage (Step 1) and the reference (Step 2).
 | 15 | in | What is a test case and what should it contain? | ☐ | ☐ |
 | 16 | in | What is test coverage and why is it measured? | ☐ | ☐ |
 | 17 | in | What is an equivalence class representative? | ☐ | ☐ |
-| 18 | in | What is two-value boundary value analysis? | ☐ | ☐ |
+| 18 | in | An input accepts values from 1 to 365. Which test cases does boundary value analysis give? | ☐ | ☐ |
 | 19 | in | What is static testing? | ☐ | ☐ |
 | 20 | in | What is the difference between an error, a defect and a failure? | ☐ | ☐ |
 | 21 | in | whats BVA | ☐ | ☐ |

@@ -35,6 +35,7 @@ from app.services.kb import llm  # noqa: E402
 from app.services.kb.assistant import SOURCE_COURSE, SOURCE_GENERAL, answer_question  # noqa: E402
 from app.services.kb.search import search_materials  # noqa: E402
 
+JUDGE_MAX_TOKENS = 1000   # a thinking model spends most of this on reasoning; with 10 it often gave no score
 CORRECT_SCORE = 4   # NFR-25: a judge score of 4 or 5 counts as "judged correct"
 
 JUDGE_PROMPT = (
@@ -76,7 +77,7 @@ async def judge_correctness(question: str, reference: str, answer: str) -> int |
         return None
     try:
         raw = await llm.chat([{"role": "user", "content": JUDGE_PROMPT.format(
-            question=question, reference=reference, answer=answer)}], max_tokens=10, temperature=0)
+            question=question, reference=reference, answer=answer)}], max_tokens=JUDGE_MAX_TOKENS, temperature=0)
         digits = [int(c) for c in raw if c.isdigit()]
         return max(1, min(5, digits[0])) if digits else None
     except llm.LLMUnavailable as exc:

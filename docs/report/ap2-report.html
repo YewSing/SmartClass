@@ -111,8 +111,8 @@ Report date: 14 November 2026 · Branch: fyp2-loop · Source of this document: <
 <table>
 <tr><th>Group</th><th>NFRs</th><th>Status</th></tr>
 <tr><td>Security and privacy</td><td>NFR-01 to NFR-09</td><td>Met in code and tests: only embeddings kept, photos deleted at decision time, consent before capture, server-side role checks, no Moodle password stored, append-only audit log, per-device keys, secrets only in server .env, chats private. NFR-07 (HTTPS) applies to the UAT server (T99).</td></tr>
-<tr><td>Performance</td><td>NFR-13 to NFR-18</td><td>Measured on a Raspberry Pi 4 with a USB webcam, server on a laptop, same WiFi (30 December 2026). NFR-13 met: 95th percentile 307 ms from receiving the face to the saved record (20 records of one person, average 209 ms, slowest 382 ms; target 2 s). NFR-14 met: 8.5 frames per second over 5 minutes (target 5), with the client limit set to 10; in 5-second sessions with a face in view it was 4.9 to 7.5. To be measured: NFR-15 on a phone (T48), NFR-16/17/18 during UAT.</td></tr>
-<tr><td>Accuracy</td><td>NFR-23 to NFR-26</td><td>Q&amp;A evaluation harness built (NFR-25/26); the evaluation set is being finalised (T83). Face and card accuracy measured in the class run (T48) and card calibration (T21).</td></tr>
+<tr><td>Performance</td><td>NFR-13 to NFR-18</td><td>Measured on a Raspberry Pi 4 with a USB webcam, server on a laptop, same WiFi (30 December 2026). NFR-13 met: 95th percentile 307 ms from receiving the face to the saved record (20 records of one person, average 209 ms, slowest 382 ms; target 2 s). NFR-14 met: 8.5 frames per second over 5 minutes (target 5), with the client limit set to 10; in 5-second sessions with a face in view it was 4.9 to 7.5. NFR-17 met with one user: 95% of AI answers within 8.9 s (average 4.5 s; target 15 s). To be measured: NFR-15 on a phone (T48), NFR-16 and NFR-18 during UAT.</td></tr>
+<tr><td>Accuracy</td><td>NFR-23 to NFR-26</td><td>Measured on 30 December 2026 with 28 questions on WIF3001 Software Testing (section 5.4). NFR-25: 22 of 22 course answers judged correct (target 80%) and 22 of 22 with a citation (target 90%); the author's check that the cited slides support the answers is in progress. NFR-26 met: 6 of 6 off-syllabus answers labelled as general knowledge. Face and card accuracy measured in the class run (T48) and card calibration (T21).</td></tr>
 <tr><td>Reliability</td><td>NFR-32 to NFR-36</td><td>Met and tested: Moodle outage retried with backoff, LLM outage gives a clear 503, duplicate recognitions and syncs are idempotent, device heartbeat shown, failures isolated per module.</td></tr>
 <tr><td>Usability</td><td>NFR-42 to NFR-44</td><td>Class controls on the class screen (open/close within 3 taps); enrolment is guided step by step. To be confirmed in UAT.</td></tr>
 <tr><td>Maintainability</td><td>NFR-47 to NFR-49</td><td>One LLM adapter set by environment variables (Gemini and DeepSeek both used); tests run without camera, Moodle or LLM; apps run through Expo on Android.</td></tr>
@@ -213,7 +213,15 @@ Report date: 14 November 2026 · Branch: fyp2-loop · Source of this document: <
 </table>
 
 <h3>5.4 AI answer quality</h3>
-<p>The Q&amp;A evaluation harness (NFR-25, NFR-26) scores in-syllabus answers for correctness and citation support, and checks that off-syllabus answers are labelled as general knowledge. The evaluation set is being reviewed (T83); results will be added here.</p>
+<p>The assistant was evaluated on 30 December 2026 with the real LLM and 34 indexed WIF3001 Software Testing materials. The set has 28 questions with reference answers approved by the author: 22 covered by the course and 6 outside it. An LLM judge compares each answer with its reference and gives 1 to 5; 4 or 5 counts as correct.</p>
+<table>
+<tr><th>Measure</th><th>Target</th><th>Result</th></tr>
+<tr><td>Course answers judged correct (NFR-25)</td><td>80%</td><td>100% (22 of 22)</td></tr>
+<tr><td>Course answers with a citation (NFR-25)</td><td>90%</td><td>100% (22 of 22); the author's check that the citations support the answers is in progress</td></tr>
+<tr><td>Off-syllabus answers labelled as general knowledge (NFR-26)</td><td>100%</td><td>100% (6 of 6)</td></tr>
+<tr><td>Answer time, 95th percentile (NFR-17)</td><td>15 s</td><td>8.9 s (average 4.5 s, one user at a time)</td></tr>
+</table>
+<p>Limits of this result: the set is small and covers one course, it was run once, and the judge is the same LLM as the assistant, so it may be lenient. It missed small errors in side remarks of four answers, for example a wrong caveat about unreachable code after a correct answer on branch coverage. Four of the six off-syllabus questions (photosynthesis, the author of a novel, the formula of water, the rules of chess) carried the general-knowledge label but were declined with a pointer back to the course instead of answered. FR-806 asks for a labelled general answer, so this is a gap that the label measure does not show.</p>
 
 <h2>6. Error handling</h2>
 <table>
@@ -235,7 +243,7 @@ Report date: 14 November 2026 · Branch: fyp2-loop · Source of this document: <
 <ul>
 <li>Sign-in uses the simulated SPeCTRUM's username and password; real SPeCTRUM uses Microsoft 365 SSO and would need UM IT approval.</li>
 <li>No liveness detection (proposal §4.9); the camera is at the entrance under the lecturer's watch.</li>
-<li>To do before the final demo: Raspberry Pi run at a classroom door (T47), full class run end to end (T48), Q&amp;A evaluation set (T83), UAT server and APKs (T99), small UAT (T107).</li>
+<li>To do before the final demo: Raspberry Pi run at a classroom door (T47), full class run end to end (T48), author's check of the citations in the Q&amp;A evaluation (T83), UAT server and APKs (T99), small UAT (T107).</li>
 </ul>
 
 </body>

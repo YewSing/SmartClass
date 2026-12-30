@@ -31,6 +31,16 @@ def test_answers_the_judge_could_not_score_are_not_dropped():
     assert _line([_result(score=1), _result(score=None)], "judged correct").endswith("FAIL")
 
 
+async def test_the_judge_leaves_a_thinking_model_room_to_answer(monkeypatch):
+    async def chat(messages, max_tokens, temperature):
+        if max_tokens < 500:
+            raise ev.llm.LLMUnavailable("The AI ran out of room before answering.")
+        return "4"
+
+    monkeypatch.setattr(ev.llm, "chat", chat)
+    assert await ev.judge_correctness("What is BVA?", "Edges.", "Testing the edges.") == 4
+
+
 def test_citations_need_90_percent_and_off_syllabus_labels_need_all():
     results = [_result() for _ in range(9)] + [_result(source="general", citations=0)]
     assert _line(results, "with a citation").endswith("PASS")
