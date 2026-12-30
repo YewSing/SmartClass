@@ -458,20 +458,23 @@ def modules():
         (359.5, w, "M4 Face Recognition", pink, [["Recognise student at entrance", "Record attendance and give feedback",
                                                  "Report and resolve \"not recognised\"", "Manage camera devices"]])])
     line((234, 22.5), (234, first + 14))
-    w = 87
     p.h = row(first + 14, [
         (.5, w, "M5 Classroom Interaction", blue, [["Run interaction session", "Ask live question", "Manage live questions",
                                                     "Run live poll / quick question", "Send reaction / \"I Don't Understand\"",
                                                     "Review interaction summary"]]),
-        (95, w, "M6 AI Quiz and Assessment", blue, [["Draft quiz from prompt", "Review and publish quiz", "Run live game quiz",
-                                                    "Attempt graded quiz", "Auto-grading", "View results", "View game leaderboard"]]),
-        (189.5, w, "M7 Learning Analytics", blue, [["View class analytics", "View a student's analytics", "View my own progress",
-                                                   "Receive at-risk alert and follow up", "Configure early-warning rules"]]),
-        (284, 183.5, "M8 AI Learning Assistant", pink, [
-            ["Ask the assistant a question", "Manage chats", "Generate a summary", "Flashcards and practice questions",
-             "View weak topics", "Explain a wrong answer"],
-            ["Sync course materials", "View what students ask", "View most missed topics", "Read summary before next class",
-             "Ask own materials"]])]) + 1
+        (120, w, "M6 AI Quiz and Assessment", blue, [["Draft quiz from prompt", "Review and publish quiz", "Run live game quiz",
+                                                     "Attempt graded quiz", "Auto-grading", "View results", "View game leaderboard"]]),
+        (240, w, "M7 Learning Analytics", blue, [["View class analytics", "View a student's analytics", "View my own progress",
+                                                  "Receive at-risk alert and follow up", "Configure early-warning rules"]]),
+        (359.5, w, "M8 AI Learning Assistant", pink, [["Sync course materials", "Ask questions about materials", "Manage chats",
+                                                      "Summaries, flashcards and practice", "Weak topics and wrong answers",
+                                                      "What the class asks and misses", "Summary before next class"]])])
+    # who handles which module
+    y = p.h + 12
+    for x, fill, s in [(.5, pink, "Handled by Yong Yew Sing (M1, M3, M4, M8)"), (240, blue, "Handled by Chow Shino (M2, M5, M6, M7)")]:
+        p.el.append(f'<rect x="{x}" y="{y}" width="14" height="14" fill="{fill}" stroke="#000"/>')
+        p.text(x + 20, y + 7, s, 210, anchor="start", fs=fs)
+    p.h = y + 15
     return p
 
 
