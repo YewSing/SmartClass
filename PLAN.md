@@ -139,7 +139,7 @@ These M8 tasks run before everything else after the T04 checkpoint, so the stude
   - **Record/replay:** `pytest -m live --record-llm` saves the real responses to `backend/tests/fixtures/llm/*.json`. Normal (non-live) tests replay them, so the parsing/citation code is tested every round against *real* Gemini output at zero cost. Hand-written mocks stay only for error cases Gemini rarely produces (malformed output, timeout, 429).
   - **Automatic trigger:** `scripts/check.sh` runs `pytest -m live` itself when the round changed `app/services/kb/` or any prompt file (diff vs `SMARTCLASS_BASE`). It runs **at most once per code state**: a hash of `app/services/kb/` + prompts is stored in `.claude/.live-pass` (git-ignored) after a pass, and check.sh skips the live suite when the hash is unchanged. Otherwise the Stop hook and the loop script calling check.sh several times per round would burn the daily quota. If Gemini's daily quota is exhausted, the live tests skip with reason `LLM_QUOTA` and check.sh prints `LIVE TESTS PENDING (quota)`; the task is then marked `[~]` with "re-run live tests" instead of blocking the loop.
   - **Eval harness:** `backend/eval/qa_set.jsonl` (draft ~20 in-syllabus + 5 off-syllabus questions over the seeded courses, `draft: true`) and `scripts/eval_assistant.py`, which runs them throttled and reports citation-support, off-syllabus labelling, latency (NFR-14) and an LLM-judged correctness score, for the report.
-- [ ] **T83 [HUMAN] Review and finalise the Q&A evaluation set** (correct answers, remove `draft`).
+- [ ] **T83 [HUMAN] Review and finalise the Q&A evaluation set** (correct answers, remove `draft`). Steps: `docs/testing/T83-eval-set-guide.md`.
 - [x] **T85 [API] Summary / study guide (FR-810).** Depends on: T82.
   Done when: `POST /student/assistant/summaries {course_id, material_id | topic, kind: summary|study_guide}` returns structured markdown with citations; replay/mock tests + live cases added to the T82 suite (≥3: material summary, topic study guide, topic not in materials) with recorded fixtures.
 - [x] **T86 [API] Flashcards + practice questions (FR-811).** Depends on: T82.
@@ -168,7 +168,7 @@ These M8 tasks run before everything else after the T04 checkpoint, so the stude
   Done when: PROGRESS.md lists every old admin view and where it went (Users → accounts; FaceData, FaceReviewQueue → verification fallback; AuditLog → audit log; Students, Lecturers, Enrollment, ClassManagement → replaced by Moodle sync; Dashboard → removed); `frontend/admin/` is deleted; `scripts/check.sh`, README and CLAUDE.md no longer refer to it; no backend endpoint is removed unless a test shows nothing uses it; `bash scripts/check.sh` and the admin-area Playwright flows pass.
 - [x] **T98 [INFRA] Docs refresh.** Depends on: all API tasks of M1/M3/M4/M8.
   Done when: README and CLAUDE.md run instructions match reality (device client, Moodle plugin, E2E); `docs/interfaces.md` is complete.
-- [ ] **T99 [HUMAN] UAT preparation** (VPS deploy, test accounts, consent forms, and installable Android APKs of the student and lecturer apps pointed at the server, e.g. with EAS Build, because Expo Go needs the laptop's dev server).
+- [ ] **T99 [HUMAN] UAT preparation** (VPS deploy, test accounts, consent forms, and installable Android APKs of the student and lecturer apps pointed at the server, e.g. with EAS Build, because Expo Go needs the laptop's dev server). Steps: `docs/testing/uat/1-setup.md` (proposes the laptop with an HTTPS tunnel instead of a VPS).
 
 ## 6. Monitoring session (AP2) preparation
 
@@ -183,7 +183,7 @@ Goal: be ready for the AP2 monitoring session. Scored by `docs/private/Superviso
 - [x] **T106 [HUMAN] Fill the AP1 feedback slide.** Depends on: T105.
   Done when: the panel's AP1 comments (see `docs/private/Panel Rubric.pdf` and the AP1 feedback) are listed with what was done for each.
 - [ ] **T107 [HUMAN] Small UAT.** Depends on: T99.
-  Done when: a few classmates or a lecturer try both apps with a task list, results and feedback are recorded in `docs/testing/uat.md` (rubric: "conduct UAT successfully").
+  Done when: a few classmates or a lecturer try both apps with a task list, results and feedback are recorded in `docs/testing/uat/3-tasks-and-results.md` (rubric: "conduct UAT successfully").
 - [x] **T108 [HUMAN] Demo rehearsal and backup.** Depends on: T48, T105.
   Done when: Moodle, backend, lecturer web and student app start cleanly from a cold boot; one full demo run is timed; a screen recording of it exists as a fallback; the Pi/webcam run and the AI assistant answer are in it.
 

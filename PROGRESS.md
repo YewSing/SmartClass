@@ -681,3 +681,11 @@ Seen: 4 of the 23 sessions started for this got no record of their own in time: 
 Database: the laptop's was 31 migrations behind; `alembic upgrade head` ran after a backup. `docs/pi-measurement.md` has no migration step. Sessions 122 to 144 of WIA0000 are from this test and were synced to the local Moodle.
 T47 stays open: the camera has not been run at a door.
 Next: the client's default is still `--fps 4`, under the NFR-14 target, so start it with `--fps 10` or raise the default; sending crops without waiting for the reply would keep the rate up with faces in view.
+
+### T83, T99, T107 preparation (not done: all three need Yew Sing) — 2026-12-30
+Changed: `scripts/eval_assistant.py` prints PASS / FAIL / UNDECIDED for NFR-25, NFR-26 and NFR-17 (correct = judge score 4 or 5; it only gave an average before), saves the answers and cited text in `--out`, and `--coverage FILE` lists the closest passages per question without the LLM. Evaluation set: questions 2, 18 and 20 reworded to ISTQB terms, 3 added (28 in all), all still `draft`. New `docs/testing/uat/`: setup guide, participant sheet with consent, tasks UAT-11 to UAT-24 (continuing Shino's UAT-01 to UAT-10 in the FYP2 Report) with an empty results table, and `form.gs`, which makes the Google Form.
+Found: the repo is public, and `devlecturer`'s seeded local password still signs in after the account is linked to Moodle, with no screen to change it (tested). The setup guide clears it, and changes the other known passwords, before the server gets a public address.
+Found: `LLM_RPM` (default 10) is shared by all users, and its waiting time counts in the measured answer time; both guides say to raise it.
+Interface: none. No schema change.
+Tests: 6 new in `test_eval_assistant.py` pass; both script modes ran against a dev database with the fake LLM. NOT RUN: the evaluation with the real LLM and WIF3001, the tunnel, the EAS build, and `form.gs` in Google (its branching was checked with a stand-in).
+Next: Yew Sing reviews the set and runs the evaluation (T83), then follows `docs/testing/uat/1-setup.md`.
