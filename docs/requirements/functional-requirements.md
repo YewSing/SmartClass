@@ -263,7 +263,7 @@ Module 8 turns each course's lecturer materials into a course knowledge base. St
 | ID | Description | Priority | Actor |
 |----|-------------|----------|-------|
 | FR-805 | The system shall let a student ask questions about a course they are enrolled in, and shall answer from that course's materials with citations (file and page or slide) for each claim. | Must Have | Student |
-| FR-806 | When the materials do not cover a question, the system shall answer from general knowledge and clearly label the answer as not from the course materials. | Must Have | Student |
+| FR-806 | When the materials do not cover a question, the system shall answer from general knowledge and clearly label the answer as not from the course materials. A question unrelated to the course and its field shall get only a short answer (one or two sentences) and a pointer back to the course. | Must Have | Student |
 | FR-807 | The system shall restrict each student to the knowledge bases of the courses they are enrolled in. | Must Have | System |
 | FR-808 | The system shall save chat sessions per student, let the student list, rename and delete them, and use the conversation history for follow-up questions. | Must Have | Student |
 | FR-809 | The system shall let a student open a cited source straight from the citation: a cited PDF opens in the app at the cited page; other cited files (PowerPoint, Word) open in another app, with the citation showing the slide or section number. (Changed 2026-11-13: no passage screen in between.) | Should Have | Student |

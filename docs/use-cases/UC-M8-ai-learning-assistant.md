@@ -40,7 +40,7 @@
 6. App shows the answer. Tapping a citation opens the source directly: a PDF opens in the app at that page; PowerPoint and Word files open in another app (FR-809).
 
 **Alternative Flows:**
-- *Not covered by the materials:* the answer comes from general knowledge and is labelled "Not from your course materials" (FR-806, NFR-26).
+- *Not covered by the materials:* the answer comes from general knowledge and is labelled "Not from your course materials" (FR-806, NFR-26). If the question has nothing to do with the course or its field, the answer is only one or two sentences and points back to the course.
 - *Student has an active graded quiz in this course:* refuse (FR-820). Weak topics come back empty and "explain" is refused (423) too.
 
 **Exception Flows:**

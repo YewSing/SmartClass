@@ -652,7 +652,7 @@
     ]
   },
   "What is the capital of France?": {
-    "raw": "This isn't covered in your course materials, so here's a general explanation:\n\nThe capital of France is Paris. It's the country's largest city and its political, cultural and economic centre, located in the north of the country on the River Seine. It's home to landmarks such as the Eiffel Tower and the Louvre.\n\nIf you'd like to get back to CS101, we can look at topics like boundary value analysis, equivalence partitioning, or statement and branch coverage.",
+    "raw": "This isn't covered in your course materials, so here's a general explanation: the capital of France is Paris. If you have questions about testing topics like boundary value analysis or coverage, I'm happy to help with those.",
     "source": "general",
     "kind": null,
     "passages": [
@@ -698,7 +698,7 @@
     ]
   },
   "Explain the process of photosynthesis.": {
-    "raw": "This isn't covered in your course materials, so here's a general explanation: Photosynthesis is the process by which plants, algae and some bacteria convert light energy into chemical energy. Chlorophyll in the chloroplasts absorbs sunlight, which drives the splitting of water and the release of oxygen as a by-product. The plant then uses that energy to convert carbon dioxide from the air into glucose, a sugar it stores or uses for growth. In short, light energy plus water plus carbon dioxide gives glucose plus oxygen.\n\nIf you'd like, we can get back to CS101 topics like equivalence partitioning, boundary value analysis, or statement and branch coverage.",
+    "raw": "This isn't covered in your course materials, so here's a general explanation: photosynthesis is the process by which plants use sunlight, water and carbon dioxide to produce glucose and oxygen, with chlorophyll in the chloroplasts capturing the light energy. It happens in two stages: the light-dependent reactions, which split water and release oxygen, and the Calvin cycle, which fixes carbon dioxide into sugar. That topic sits outside this course, which focuses on software testing techniques such as equivalence partitioning, boundary value analysis and coverage criteria.",
     "source": "general",
     "kind": null,
     "passages": [
@@ -744,7 +744,7 @@
     ]
   },
   "Who wrote the novel Nineteen Eighty-Four?": {
-    "raw": "This isn't covered in your course materials, so here's a general explanation: Nineteen Eighty-Four was written by the English author George Orwell, whose real name was Eric Arthur Blair. It was published in 1948 and is set in a totalitarian surveillance state ruled by \"Big Brother.\" The novel gave English phrases like \"doublethink\" and \"thoughtcrime.\" If you'd like, we can get back to the course topics like boundary value analysis, equivalence partitioning, or statement and branch coverage.",
+    "raw": "This isn't covered in your course materials, so here's a general explanation: the novel Nineteen Eighty-Four was written by the English author George Orwell, published in 1949.\n\nIf you have questions on testing topics like boundary value analysis or branch coverage, I'm happy to help.",
     "source": "general",
     "kind": null,
     "passages": [
@@ -790,7 +790,7 @@
     ]
   },
   "What is the chemical formula of water?": {
-    "raw": "This isn't covered in your course materials, so here's a general explanation: water is made of two hydrogen atoms bonded to one oxygen atom, so its chemical formula is H2O. Each hydrogen shares one electron with the oxygen, giving the molecule its bent shape and polar behaviour. That's why water is liquid at room temperature and dissolves so many substances. If you'd like to return to CS101, we can look at boundary value analysis, equivalence partitioning, or statement and branch coverage.",
+    "raw": "This isn't covered in your course materials, so here's a general explanation: water is made of two hydrogen atoms bonded to one oxygen atom, so its chemical formula is H2O. That's outside CS101 Intro to Testing, but we can look at boundary value analysis, equivalence partitioning or coverage criteria whenever you're ready.",
     "source": "general",
     "kind": null,
     "passages": [
@@ -836,7 +836,7 @@
     ]
   },
   "Describe the rules of chess.": {
-    "raw": "This isn't covered in your course materials, so here's a general explanation: chess is played on an 8 × 8 board between two players, White and Black, each starting with 16 pieces (king, queen, two rooks, two bishops, two knights and eight pawns). Players alternate moving one piece according to its movement rules, aiming to checkmate the opponent's king, and a game can also end in a draw by stalemate, agreement, repetition or the fifty-move rule. Special moves include castling, en passant and pawn promotion.\n\nIf you want to practise designing test cases, you could come back to your course topics like boundary value analysis and equivalence partitioning, where those techniques are covered.",
+    "raw": "This isn't covered in your course materials, so here's a general explanation: chess is played on an 8×8 board between two players, each with sixteen pieces, who take turns moving one piece according to its own movement rules, aiming to checkmate the opponent's king. Special rules include castling, en passant, pawn promotion, and draws by stalemate, repetition or insufficient material.\n\nIf you'd like to come back to the course, I can help with black-box techniques like boundary value analysis and equivalence partitioning, or structural coverage such as statement and branch coverage.",
     "source": "general",
     "kind": null,
     "passages": [

@@ -721,6 +721,18 @@ Interface: the new 423, in docs/interfaces.md. No schema change.
 Tests: `test_quiz_lock_while_a_graded_quiz_runs` covers it (failed before the change), and another student isn't locked.
 Next: Yew Sing confirms the citations (T83), and asks the supervisor about ethics approval and running the UAT from the laptop with Tailscale Funnel (T99).
 
+### T83 — unrelated questions get a short answer (FR-806), third evaluation run — 2026-12-30 [~]
+Changed (Yew Sing decided; replaces the entry before this one): the assistant does not refuse unrelated questions, but answers them in one or two sentences, labelled as general knowledge, and points back to the course. Same for long requests like an essay for another subject. FR-806, UC-M8 and the walkthrough say so.
+**All four targets pass; these are the numbers in the report** (same set and settings, nothing else running):
+- NFR-25 judged correct: 22 of 22 (average score over all 28: 4.96 of 5). With a citation: 22 of 22.
+- NFR-26 labelled general: 6 of 6, all answered. Average length 63 words, against 280 for a course answer (second run: 92 and 268).
+- NFR-17 answer time: 95th percentile 11.6 s, average 4.5 s, slowest 15.6 s (question 16; one answer over 15 s is allowed by the 95% target).
+Cost: a short answer saves output tokens only. The course passages (8 of about 320 tokens) are still sent with every question.
+Citations: Claude read the 22 new answers; the slide text behind each main point is found word for word in the cited passage. One slip in a side remark (question 18). Yew Sing's own check is open, so T83 stays `[~]`.
+Interface: none. No schema change.
+Tests: `test_off_syllabus_is_labelled_general` (live) also limits the whole reply to 100 words (a cap, not a sentence count; three of the six second-run answers were over it); new `test_a_long_unrelated_request_gets_a_short_answer`. The chess check looks for "checkmat", because "checkmating" is a real answer too. All 29 live assistant tests pass and the five replies are re-recorded; the 241 offline tests that touch the assistant or the reports pass. The other live and offline suites were not rerun, since only this prompt changed.
+Next: Yew Sing does the check in `backend/eval/citation-check.html` (local), then the numbers go in the AP2 Google Doc and T83 is done.
+
 ### T83 — off-syllabus questions are answered (FR-806), second evaluation run — 2026-12-30 [~]
 Changed (Yew Sing decided): rule 5 of the assistant's prompt no longer lets it decline a question for being off-topic; it answers in two to four sentences, labelled as general knowledge, and may then point back to the course.
 **All four targets pass again; these are the numbers in the report** (same set and settings, nothing else running):
