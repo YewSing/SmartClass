@@ -136,7 +136,7 @@ async def test_explain_only_a_released_wrong_answer_of_ones_own(test_class, fake
 
 # ── FR-820 ───────────────────────────────────────────────────────────────────
 
-async def test_quiz_lock_while_a_graded_quiz_runs(test_class, fake_llm):
+async def test_quiz_lock_while_a_graded_quiz_runs(test_class, fake_llm, monkeypatch):
     c = test_class
     done = await class_took_a_quiz(c)
     running = await quiz_with(c, mcq=1)
@@ -154,7 +154,21 @@ async def test_quiz_lock_while_a_graded_quiz_runs(test_class, fake_llm):
     assert reply["content"] == QUIZ_LOCK_MESSAGE and reply["source_type"] == "refused"
     assert fake_llm == []
 
+    async def no_videos(topic):
+        raise AssertionError("no YouTube search during a graded quiz")
+
+    video_url, video_body = "/student/assistant/youtube", {"course_id": c.course_id, "topic": "Topicword"}
+    monkeypatch.setattr("app.routers.assistant.search_videos", no_videos)
+    r = await call(c, "POST", video_url, 423, uid=c.student_user_ids[0], role="student", json=video_body)
+    assert r["detail"] == QUIZ_LOCK_MESSAGE
+
+    async def videos(topic):
+        return {"enabled": True, "videos": [], "keywords": [topic]}
+
     # another student of the class isn't locked
+    monkeypatch.setattr("app.routers.assistant.search_videos", videos)
+    r = await call(c, "POST", video_url, 200, uid=c.student_user_ids[1], role="student", json=video_body)
+    assert r["keywords"] == ["Topicword"]
     assert (await as_student(c, "GET", WEAK.format(course=c.course_id), i=1))["topics"]
 
 

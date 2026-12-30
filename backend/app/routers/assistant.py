@@ -363,9 +363,12 @@ async def save_practice_score(message_id: int, body: PracticeScore, db: AsyncSes
 @router.post("/student/assistant/youtube", response_model=YoutubeOut)
 async def youtube_suggestions(body: YoutubeCreate, db: AsyncSession = Depends(get_db),
                               user: User = Depends(_student_only)):
-    """Suggested YouTube videos and search keywords for a topic (FR-812, Could Have)."""
+    """Suggested YouTube videos and search keywords for a topic (FR-812, Could Have).
+    Refused while a graded quiz of the course runs (FR-820)."""
     student = await _student(db, user)
-    await _enrolled_course(db, student.id, body.course_id)
+    course = await _enrolled_course(db, student.id, body.course_id)
+    if await quiz_locked(db, student.id, course.id):
+        raise HTTPException(status.HTTP_423_LOCKED, QUIZ_LOCK_MESSAGE)
     return await search_videos(body.topic)
 
 
