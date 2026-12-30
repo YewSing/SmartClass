@@ -219,3 +219,11 @@ not have the course id, which the button needs: is adding `course_id` to it fine
 
 **Status / reply:** done. Shino said OK (through Yew Sing, 2026-12-30); built the same day, with `course_id` added to
 `StudentResultOut`.
+
+## Note for Shino — End class / +15 min are back on the live session screen too — 2026-12-30
+
+FYI, no request. Yew Sing wants a lecturer to be able to end the class from the class session page, so `AttendanceDetail.jsx` (M3) has End class and +15 min again (`session-end`, `session-end-confirm`, `session-keep`, `session-extend`). Your Dashboard card keeps its own buttons and is unchanged; both call the same `doCloseSession` / `doExtendSession`. `e2e-web/live-session.spec.js` and `e2e/live-session.yaml` now end the class from that page; ending it from Home is still covered by your `dashboard.spec.js`.
+
+Also, "Why was I wrong?" on your `QuizResult.jsx` is now a small text link instead of a full-width button. The change is in the shared `WhyWrong.jsx`; your screen's file is unchanged.
+
+**Status / reply:** open (for information)

@@ -15,8 +15,8 @@ function MissedQuestion({ question, courseId, onOpen }) {
   return (
     <View style={styles.question}>
       <Text style={styles.questionText}>{question.question_text}</Text>
-      <Text style={styles.sub}>{question.quiz_title}</Text>
-      <WhyWrong courseId={courseId} quizId={question.quiz_id} questionId={question.question_id} onOpen={onOpen} showAnswers />
+      <WhyWrong courseId={courseId} quizId={question.quiz_id} questionId={question.question_id} onOpen={onOpen}
+        label={question.quiz_title} showAnswers />
     </View>
   )
 }
@@ -113,5 +113,4 @@ const styles = StyleSheet.create({
   missed: { borderTopWidth: 1, borderTopColor: C.border, marginTop: 12 },
   question: { marginTop: 10 },
   questionText: { fontSize: 14, color: C.text, lineHeight: 20 },
-  sub: { fontSize: 12, color: C.textSub, marginTop: 2 },
 })

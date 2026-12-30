@@ -757,3 +757,9 @@ Found by Yew Sing while testing before the merge: the first question of a new st
 Cause: creating the chat triggered the reload meant for coming back from flashcards. The server saves a question only together with its answer, so the empty reply replaced the screen. Changed: `Assistant.jsx` does not reload while an answer is on its way.
 Tests: reproduced and then checked in the browser with stubbed replies (no LLM call, nothing saved), first and second question; student unit tests 196 pass. `e2e/assistant.yaml` now also checks that the question stays visible. NOT RUN: that Maestro flow.
 Interface: none. No schema change.
+
+### End class back on the class session page; smaller "Why was I wrong?" — 2026-12-30
+Changed (Yew Sing decided): `AttendanceDetail.jsx` has End class and +15 min again (Shino moved them to Home on 2026-11-22; Home keeps its own). "Why was I wrong?" is a small text link: beside the quiz name on "From your quizzes", on its own line on the quiz result. The tap area is still 48 high (NFR-44).
+Tests: Playwright `live-session.spec.js` and `dashboard.spec.js` 9 passed, on a temporary database with the fake LLM; student 196 and lecturer 197 unit tests pass. The link was checked in the browser on both screens, with a stubbed explanation. NOT RUN: the Maestro flows `live-session.yaml` (changed to match) and `quiz-feedback.yaml`.
+- TEST-CHANGE: live-session.spec.js and live-session.yaml - they checked that End class is not on the live screen, which is no longer true; they now press Keep running and End now there, and check that Home's button is still shown. Ending from Home stays covered by dashboard.spec.js.
+Interface: none. No schema change. Shino is told in docs/requests-for-shino.md.
