@@ -215,6 +215,7 @@ export default function Assistant({ navigation }) {
   const listRef = useRef(null)
   const nearBottomRef = useRef(true)
   const inputRef = useRef(null)
+  const sendingRef = useRef(false)                   // the server saves a question only with its answer
 
   const course = courses?.find(c => c.course_id === courseId) ?? null
 
@@ -237,10 +238,11 @@ export default function Assistant({ navigation }) {
     return () => { current = false }
   }, [courseId]))
 
-  // Coming back from flashcards/practice: reload the chat, so a new practice score shows
+  // Coming back from flashcards/practice: reload the chat, so a new practice score shows. Not while a
+  // question is being answered: the saved chat doesn't have it yet, so it would vanish from the screen
   useFocusEffect(useCallback(() => {
-    if (!sessionId) return
-    getChatMessages(sessionId).then(setMessages).catch(() => {})
+    if (!sessionId || sendingRef.current) return
+    getChatMessages(sessionId).then(list => { if (!sendingRef.current) setMessages(list) }).catch(() => {})
   }, [sessionId]))
 
   useEffect(() => {
@@ -300,6 +302,7 @@ export default function Assistant({ navigation }) {
     const text = draft.trim()
     if (!text || sending || !courseId) return
     const usedTool = tool
+    sendingRef.current = true
     setSending(true)
     setDraft('')
     setTool(null)
@@ -325,6 +328,7 @@ export default function Assistant({ navigation }) {
       setTool(usedTool)
       showToast(e.message, 'error')
     } finally {
+      sendingRef.current = false
       setSending(false)
     }
   }

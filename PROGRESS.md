@@ -751,3 +751,9 @@ Citations: Claude read the 22 new answers against the cited pages; each main poi
 Interface: none. No schema change.
 Tests: `test_off_syllabus_is_labelled_general` (live) now also needs the sentence that says it is general and a fact from a real answer; the old test passed on a refusal. Its five replies are re-recorded. Live suite: 48 of 49 passed; the one failure, in `test_live_quiz_draft.py` (Module 6, a different prompt: "No indexed course material matches notes"), did not come back when all five tests of that file ran again. The full offline suite (2,259 tests) passed before this change; after it, the 191 tests that touch the assistant or the reports.
 Next: Yew Sing ticks `backend/eval/citation-check.md` (local), then the numbers go in the AP2 Google Doc and T83 is done.
+
+### Assistant: the question vanished in a new chat — 2026-12-30
+Found by Yew Sing while testing before the merge: the first question of a new student chat disappeared and only the answer showed.
+Cause: creating the chat triggered the reload meant for coming back from flashcards. The server saves a question only together with its answer, so the empty reply replaced the screen. Changed: `Assistant.jsx` does not reload while an answer is on its way.
+Tests: reproduced and then checked in the browser with stubbed replies (no LLM call, nothing saved), first and second question; student unit tests 196 pass. `e2e/assistant.yaml` now also checks that the question stays visible. NOT RUN: that Maestro flow.
+Interface: none. No schema change.
