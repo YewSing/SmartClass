@@ -49,7 +49,7 @@ DEVICE_KEY=scd_... SMARTCLASS_API_URL=http://<server>:8000 python -m device_clie
 | `--api` | `SMARTCLASS_API_URL` (then `API_BASE_URL`) | `http://localhost:8000` | server base URL |
 | `--key` | `DEVICE_KEY` | — | this device's key (required) |
 | `--camera` | `CAMERA_INDEX` | `0` | `cv2.VideoCapture` index; 0 = laptop webcam |
-| `--fps` | — | `4` | frames analysed per second |
+| `--fps` | — | `10` | frames analysed per second |
 | `--poll-seconds` | — | `5` | seconds between checks for an open session |
 | `--heartbeat-seconds` | — | `20` | seconds between heartbeats |
 | `--min-face` | — | `60` | smallest face (pixels) the detector reports |
@@ -62,8 +62,7 @@ Flags override the environment. No `.env` file is read.
 Step by step, for the laptop and the Pi: `docs/pi-measurement.md`.
 
 When a session closes, or on Ctrl-C, the client prints `[timing]` lines: frames analysed per second,
-face detection time, and the round trip to the server. Run it with `--fps 10`, so the limit doesn't
-hide what the Pi can do.
+face detection time, and the round trip to the server. The rate can't go above `--fps` (10 by default).
 
 For the recognition time, start the server with `DEVICE_TIMING_LOG=timing.csv`, then run
 `python scripts/device_timing.py timing.csv` in `backend`. The file holds times only, no student.

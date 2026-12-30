@@ -13,7 +13,7 @@ class Config:
     api_url: str = "http://localhost:8000"
     key: str = ""
     camera: int = 0
-    fps: float = 4.0                  # frames analysed per second
+    fps: float = 10.0                 # frames analysed per second; NFR-14 needs 5 or more
     poll_seconds: float = 5.0         # how often to look for / re-check the open session
     heartbeat_seconds: float = 20.0   # server counts a device online for 60 s
     margin: float = 0.3               # added on each side of a face box, as a fraction of its size

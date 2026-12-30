@@ -681,3 +681,8 @@ Seen: 4 of the 23 sessions started for this got no record of their own in time: 
 Database: the laptop's was 31 migrations behind; `alembic upgrade head` ran after a backup. `docs/pi-measurement.md` has no migration step. Sessions 122 to 144 of WIA0000 are from this test and were synced to the local Moodle.
 T47 stays open: the camera has not been run at a door.
 Next: the client's default is still `--fps 4`, under the NFR-14 target, so start it with `--fps 10` or raise the default; sending crops without waiting for the reply would keep the rate up with faces in view.
+
+### Camera client default 10 fps; AP2 Google Doc brought up to date — 2026-12-30
+Changed: the device client's `--fps` default is 10 (was 4), so NFR-14 (5 fps) is reachable without the option; README and a test for the default. The Pi needs the new `device_client/` copied over. The AP2 Google Doc now has the same text as `docs/report/ap2-report.html`: the December requirement numbers, 60 of 68 FRs, the Pi results, 17 flows and 12 specs.
+Interface: none. No schema change.
+Next: T47 at a classroom door.
