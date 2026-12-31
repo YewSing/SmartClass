@@ -786,4 +786,5 @@ Interface: `source_type: "app"` and `app_answers` on the assistant course lists 
 Tests: backend 2366 pass (71 in `test_app_answers.py`); real-LLM sorting 26 of 26, about 1 s added, only for questions with an app or attendance word. Recorded and replayed (`qa.json`). Student unit tests 199, lecturer 204. Maestro `app-answers.yaml` (new) passes; `assistant.yaml`, `ask-before-class.yaml` and Playwright `assistant.spec.js` pass too.
 - E2E sign-in: `assistant.yaml` and `ask-before-class.yaml` type the username again when a slow emulator loses it (no check removed).
 Review fixed: more names masked (short names, "aminahs", names before "'s"), other courses typed in lower case refused, "SEM 2027" no longer read as a course.
+check.sh: all steps pass except 2 live quiz tests of Module 6 (`test_live_quiz_refine.py`: refuses_a_topic, about_the_settings). They fail the same way on `bad9b24`, before this work; noted in docs/requests-for-shino.md. The other 79 live tests pass (2 of them on a second run).
 Next: redesign of the lecturer assistant page, on its own branch.

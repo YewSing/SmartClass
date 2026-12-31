@@ -240,3 +240,9 @@ After pulling, run `alembic upgrade head` (one data-only migration) and restart 
    With both lines it passed 3 of 3 on Yew Sing's laptop (tried in a copy; your file is unchanged).
 
 **Status / reply:** open
+
+## Note: two live quiz tests fail with the real AI — 2027-01-01
+
+`tests/live/test_live_quiz_refine.py`: `test_only_the_material_refuses_a_topic_it_does_not_cover` and `test_a_request_about_the_settings_changes_no_question` expect a refusal (`HTTPException`), but the AI (DeepSeek) now makes a change instead. They fail 2 of 2 on `bad9b24` too, so no change of Yew Sing's caused it. Nothing was changed in Module 6. The normal tests, which replay recordings, still pass.
+
+**Status / reply:** open
