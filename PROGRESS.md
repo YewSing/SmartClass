@@ -788,3 +788,12 @@ Tests: backend 2366 pass (71 in `test_app_answers.py`); real-LLM sorting 26 of 2
 Review fixed: more names masked (short names, "aminahs", names before "'s"), other courses typed in lower case refused, "SEM 2027" no longer read as a course.
 check.sh: all steps pass except 2 live quiz tests of Module 6 (`test_live_quiz_refine.py`: refuses_a_topic, about_the_settings). They fail the same way on `bad9b24`, before this work; noted in docs/requests-for-shino.md. The other 79 live tests pass (2 of them on a second run).
 Next: redesign of the lecturer assistant page, on its own branch.
+
+### Lecturer AI Assistant page redesigned (branch `m8-lecturer-redesign`, on top of `m8-app-answers`) — 2027-01-01
+Changed: the tab opens on the chat (`LecturerAssistant.jsx`, was `LecturerAsk.jsx`) with the course in the middle, chat history (open, rename, delete) behind the clock icon, and **Insights** on the right. `AssistantInsights.jsx` holds what the old page had: What students ask, Materials with Sync, and a way into Before next class. The **Before next class** button also shows in a new chat until the first question.
+Decision (Yew Sing): the tab starts a new chat instead of reopening the latest one; old chats are in the history.
+Interface/schema: none; the history uses the existing `PATCH`/`DELETE /lecturer/assistant/sessions/{id}`. `Modals.jsx` now exports its sheet and buttons.
+- TEST-CHANGE: assistant.spec.js, ask-before-class.yaml, assistant.yaml (lecturer) - "Ask my materials" is no longer a button and page, so they start in the chat, leave through Insights and come back; the checks are kept, and history, suggestions and the disappearing button are added. "Indexed" is now checked after opening the Materials list, which starts collapsed.
+Tests: Maestro `ask-before-class.yaml` and `assistant.yaml` (lecturer) pass; both now retype a lost username and close the emulator's "keeps stopping" dialog. Playwright: assistant (2, one new), tabs, most-missed, smoke and desktop pass; lecturer unit tests 205. check.sh: all steps pass except the same 2 live quiz tests of Module 6 as above; the other 79 live tests pass.
+Review fixed: a question could go to the old course's chat after a failed send and a course change; an answer still on its way was lost when leaving the chat and coming back; a chat of a course no longer taught left the tab stuck.
+Next: Yew Sing's phone test of both branches.

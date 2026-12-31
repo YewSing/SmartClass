@@ -16,3 +16,13 @@ export function appTag(msg) {
     ? { label: 'App help', icon: 'help-buoy-outline' }
     : { label: 'From your SmartClass data', icon: 'server-outline' }
 }
+
+// When a chat was last used, for the chat history: "5 min ago", "3 h ago", then the date
+export function timeAgo(iso, now = Date.now()) {
+  const mins = Math.round((now - new Date(iso).getTime()) / 60000)
+  if (mins < 1) return 'just now'
+  if (mins < 60) return `${mins} min ago`
+  const hrs = Math.round(mins / 60)
+  if (hrs < 24) return `${hrs} h ago`
+  return new Date(iso).toLocaleDateString('en-MY', { day: 'numeric', month: 'short', timeZone: 'Asia/Kuala_Lumpur' })
+}

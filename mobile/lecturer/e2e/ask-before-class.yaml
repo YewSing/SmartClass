@@ -6,8 +6,14 @@
 appId: host.exp.exponent
 ---
 - extendedWaitUntil:
-    visible: "Welcome back|Continue|.*(Start now|End class)"
+    visible: "Welcome back|Continue|.*keeps stopping|.*(Start now|End class)"
     timeout: 180000
+# The test emulator's Bluetooth service sometimes crashes at boot and its dialog covers the app
+- runFlow:
+    when:
+      visible: ".*keeps stopping"
+    commands:
+      - tapOn: "Close app"
 - runFlow:
     when:
       visible: "Continue"
@@ -45,12 +51,9 @@ appId: host.exp.exponent
       id: "assistant-course-picker"
     timeout: 20000
 
-# Ask my materials (FR-815)
-- tapOn:
-    id: "assistant-ask"
-- extendedWaitUntil:
-    visible: "Ask my materials"
-    timeout: 15000
+# The tab opens on a new chat, with "Before next class" at hand until the first question (FR-815)
+- assertVisible:
+    id: "assistant-before-class"
 - tapOn:
     id: "lecturer-ask-input"
 - inputText: "What is boundary value analysis?"
@@ -65,16 +68,29 @@ appId: host.exp.exponent
 - assertVisible:
     id: "lecturer-citation"
 
+- assertNotVisible:
+    id: "assistant-before-class"
+
 # Leaving and coming back continues the same chat
-- back
 - tapOn:
-    id: "assistant-ask"
+    id: "assistant-insights"
+- extendedWaitUntil:
+    visible: "Before next class"
+    timeout: 15000
+- back
 - extendedWaitUntil:
     visible: "What is boundary value analysis\\?"
     timeout: 15000
-- back
 
-# Then read the before-next-class summary (FR-816)
+# A new chat from the chat history brings the button back; read the summary with it (FR-816)
+- tapOn:
+    id: "assistant-history"
+- extendedWaitUntil:
+    visible:
+      id: "history-row"
+    timeout: 15000
+- tapOn:
+    id: "lecturer-new-chat"
 - extendedWaitUntil:
     visible:
       id: "assistant-before-class"

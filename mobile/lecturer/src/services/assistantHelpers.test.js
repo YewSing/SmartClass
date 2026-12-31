@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { appTag, materialsSummary } from './assistantHelpers.js'
+import { appTag, materialsSummary, timeAgo } from './assistantHelpers.js'
 
 test('the collapsed Materials header is empty while loading', () => {
   assert.equal(materialsSummary(null), '')
@@ -24,4 +24,12 @@ test('answers about the app itself carry their own label, other answers none', (
   assert.equal(appTag({ source_type: 'app', payload: { app: 'attendance' } }).label, 'From your SmartClass data')
   assert.equal(appTag({ source_type: 'course', payload: null }), null)
   assert.equal(appTag({ source_type: 'general' }), null)
+})
+
+test('the chat history says how long ago a chat was used, then its date', () => {
+  const now = Date.parse('2027-01-01T04:00:00Z')
+  assert.equal(timeAgo('2027-01-01T03:59:50Z', now), 'just now')
+  assert.equal(timeAgo('2027-01-01T03:55:00Z', now), '5 min ago')
+  assert.equal(timeAgo('2027-01-01T01:00:00Z', now), '3 h ago')
+  assert.match(timeAgo('2026-12-28T04:00:00Z', now), /28 Dec/)
 })

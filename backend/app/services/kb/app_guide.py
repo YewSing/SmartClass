@@ -137,12 +137,16 @@ LECTURER_GUIDE: dict[str, GuideEntry] = {
         "reject."),
     "sync_materials": GuideEntry(
         "update the assistant's course materials from SPeCTRUM",
-        "Open **AI Assistant**, choose the course and tap **Sync materials**. New files are also picked up "
-        "automatically."),
+        "Open **AI Assistant**, choose the course and tap **Insights**, then **Sync materials**. New files are also "
+        "picked up automatically."),
     "before_class": GuideEntry(
         "prepare for the next class, see what students ask the assistant",
-        "Open **AI Assistant** and choose the course. **What students ask** shows the topics, and **Before next "
-        "class** writes a short note on what to revisit."),
+        "Open **AI Assistant**, choose the course and tap **Insights**. **What students ask** shows the topics, and "
+        "**Before next class** writes a short note on what to revisit."),
+    "chat_history": GuideEntry(
+        "find, rename or delete old assistant chats",
+        "Open **AI Assistant** and tap the clock icon at the top left. Tap a chat to open it. Long-press it, or click "
+        "the three dots in a browser, to rename or delete it."),
     "notifications": GuideEntry(
         "read notifications or change which ones I get",
         "Tap the bell on **Home** to read your notifications. To choose what you get, open **Notification settings** "

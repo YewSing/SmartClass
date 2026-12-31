@@ -551,12 +551,17 @@ export const getQuestionTrends = async (courseId) => {
   }
 }
 
-// "Ask my materials" (FR-815): the lecturer's own chat sessions for a course
-export const getLecturerSessions = async (courseId) =>
-  apiCall('GET', `/lecturer/assistant/sessions?course_id=${courseId}`)
+// The lecturer's own private chats (FR-815), newest first, for all their courses
+export const getLecturerSessions = async () => apiCall('GET', '/lecturer/assistant/sessions')
 
 export const createLecturerSession = async (courseId) =>
   apiCall('POST', '/lecturer/assistant/sessions', { course_id: courseId })
+
+export const renameLecturerSession = async (sessionId, title) =>
+  apiCall('PATCH', `/lecturer/assistant/sessions/${sessionId}`, { title })
+
+export const deleteLecturerSession = async (sessionId) =>
+  apiCall('DELETE', `/lecturer/assistant/sessions/${sessionId}`)
 
 export const getLecturerMessages = async (sessionId) =>
   apiCall('GET', `/lecturer/assistant/sessions/${sessionId}/messages`)

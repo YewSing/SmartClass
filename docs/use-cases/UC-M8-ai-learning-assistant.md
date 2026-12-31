@@ -86,7 +86,7 @@
 - **Actor:** Lecturer
 - **Preconditions:** Lecturer teaches the course.
 - **Main Flow:**
-1. Lecturer opens "What students ask" for the course.
+1. Lecturer opens **AI Assistant**, chooses the course and taps **Insights**, which shows "What students ask".
 2. System shows the most-asked topics and most-cited materials over a chosen period. Only topics asked by at least 3 distinct students appear, with no names or chat text (FR-813, NFR-09).
 3. Lecturer can open the cited material sections to decide what to revisit in class.
 
@@ -96,7 +96,7 @@
 
 - **Actor:** Lecturer
 - **Main Flow:**
-1. Lecturer opens "Ask my materials" for a course they teach.
+1. Lecturer opens **AI Assistant**, which starts a new chat, and chooses a course they teach. Older chats are behind the clock icon.
 2. Lecturer asks a question and gets the same cited answer a student would (FR-815).
 3. Lecturer can spot a wrong answer or a gap, then fix or add materials in SPeCTRUM.
 
@@ -106,7 +106,7 @@
 
 - **Actor:** Lecturer
 - **Main Flow:**
-1. Lecturer opens "Before next class" for a course.
+1. Lecturer taps **Before next class** in a new chat, or on the **Insights** page.
 2. System shows a short summary of what to revisit, with material sections, and what the materials don't cover (FR-816).
 
 **Alternative Flows:**
