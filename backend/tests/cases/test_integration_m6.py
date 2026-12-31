@@ -289,6 +289,8 @@ async def test_itc_06_23_no_quiz_is_saved_when_the_ai_is_unavailable(test_class,
     search(passage(1))
     await ask_ai_for_a_quiz(c, "5 MCQ on sorting", expect=503)
     assert (await lecturer(c, "GET", "/lecturer/quizzes"))["quizzes"] == []
+    quiz = await add(c, (await create(c))["id"], mcq("Written by hand?"))      # questions can still be typed in
+    assert texts(quiz) == ["Written by hand?"]
 
 
 async def test_itc_06_24_short_answers_wait_while_the_ai_is_unavailable(test_class, clock, monkeypatch):     # noqa: F811

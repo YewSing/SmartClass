@@ -109,6 +109,7 @@ async def test_itc_02_05_last_moodle_data_is_kept_when_moodle_is_down(client, mo
     assert (await moodle_login(client)).status_code == 200
     after = (await client.get(HOME, headers=signed_in)).json()["moodle"]
     assert after["deadlines"] == before["deadlines"] != []
+    assert after["announcements"] == before["announcements"] != []
     assert after["refreshed_at"] == before["refreshed_at"]
 
 
@@ -182,18 +183,27 @@ async def test_itc_02_12_only_urgent_and_important_are_pushed(test_class, fake_e
     assert (await student(c, 1, "GET", "/notifications"))["unread_count"] == 3
 
 
-async def test_itc_02_13_results_are_emailed_without_marks(test_class, quiz_clock, smtp_on):     # noqa: F811
+async def test_itc_02_13_results_are_sent_without_marks(test_class, quiz_clock, smtp_on,     # noqa: F811
+                                                       fake_expo_push):
     c = test_class
+    await register_phone(c)
     quiz = await submit_quiz(c, 1)
     await act(c, quiz["id"], "close")
     await mailer.drain()
+    await push.drain()
     smtp_on.sent.clear()
+    fake_expo_push.messages.clear()
     await release(c, quiz)
     await mailer.drain()
+    await push.drain()
     mail = next(m for m in smtp_on.sent if m.recipients == ["test.student1@siswa.um.edu.my"])
     assert "Quiz results released" in mail.subject
     text = mail.message.get_content()
     assert "100" not in text and "%" not in text
+    [message] = fake_expo_push.messages
+    assert "Quiz results released" in message["title"]
+    shown = message["title"] + message["body"]
+    assert "100" not in shown and "%" not in shown
 
 
 async def test_itc_02_14_push_carries_the_link_to_its_page(test_class, fake_expo_push):
@@ -320,6 +330,7 @@ async def test_itc_02_24_attendance_and_face_enrolment_events_notify_the_right_u
     assert [n.user_id for n in await notifications("face_enrolment.result")] == [c.student_user_ids[2]]
 
 
+
 # ── Class session lifecycle (FR-219 to FR-221) ──────────────────────────────
 # The `classroom` class is Mondays 08:00 to 10:00 with 3 students.
 
@@ -366,3 +377,13 @@ async def test_itc_02_29_lecturer_ends_a_class_early(lecturer_client, classroom,
     reply = await lecturer_client.put(f"/lecturer/sessions/{row.id}/close")
     assert reply.status_code == 200
     assert (reply.json()["status"], reply.json()["absent"]) == ("closed", 3)
+
+
+async def test_itc_02_30_failed_email_is_retried(test_class, smtp_on):     # noqa: F811
+    c = test_class
+    smtp_on.fail_next = 2
+    await notify.emit("quiz.published", [c.student_user_ids[0]], {"quiz_id": 1, "quiz_title": "Week 3"})
+    await mailer.drain()
+    assert smtp_on.attempts == 3      # 2 failures, then sent
+    [mail] = smtp_on.sent
+    assert "Week 3" in mail.subject
