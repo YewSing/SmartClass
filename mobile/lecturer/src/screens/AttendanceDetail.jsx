@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { useLecturer } from '../context/LecturerContext'
 import Topbar from '../components/Topbar'
 import Badge from '../components/Badge'
+import CourseTitle from '../components/CourseTitle'
 import AuthImage from '../components/AuthImage'
 import AttendanceCounts from '../components/AttendanceCounts'
 import {
@@ -309,7 +310,7 @@ export default function AttendanceDetail({ navigation }) {
     <View>
       <View style={styles.summary}>
         <View style={styles.rowBetween}>
-          <Text style={styles.summaryTitle} numberOfLines={1}>{session.class_name}</Text>
+          <CourseTitle code={session.class_code} name={session.class_name} style={styles.summaryTitle} />
           <Badge variant={sessionStateBadge(status)} dot>{sessionStateLabel(status)}</Badge>
         </View>
         <AttendanceCounts counts={counts} open={open} />
@@ -413,7 +414,7 @@ const styles = StyleSheet.create({
     backgroundColor: C.card, margin: 16, marginBottom: 8, borderRadius: 12,
     borderWidth: 1, borderColor: C.border, padding: 14, gap: 10,
   },
-  summaryTitle: { flex: 1, fontSize: 15, fontWeight: '700', color: C.text, marginRight: 8 },
+  summaryTitle: { flex: 1, marginRight: 8 },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   liveRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.green },

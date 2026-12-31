@@ -1,6 +1,8 @@
 // Pure helpers for the live session, class controls and Moodle sync screens (FR-219–FR-316).
 // No React here, so they run under `npm test`.
 
+import { inDates } from './range.js'
+
 export const STATUSES = ['present', 'late', 'excused', 'absent']
 
 const STATUS_LABELS = {
@@ -107,6 +109,16 @@ export function minutesBetween(fromIso, toIso) {
   return Math.round(ms / 60000)
 }
 
+// How long a class ran. The server may only close a session long after the class ended (it was off at the
+// time), so the class's own end counts when it is the earlier of the two.
+export function sessionMinutes({ opened_at: opened, closed_at: closed, ends_at: ends } = {}) {
+  const toClose = minutesBetween(opened, closed)
+  if (toClose == null) return null
+  const toEnd = minutesBetween(opened, ends)
+  const mins = toEnd == null ? toClose : Math.min(toClose, toEnd)
+  return mins >= 0 ? mins : null
+}
+
 export const isHHMM = (v) => /^([01]\d|2[0-3]):[0-5]\d$/.test(v ?? '')
 
 // Checks a start/end pair (the weekly schedule); null when fine
@@ -143,7 +155,7 @@ export function sessionStateLabel(status) {
     open: 'Open now',
     closed: 'Closed',
     needs_confirmation: 'Confirm if held',
-    cancelled: 'Cancelled',
+    cancelled: 'Not held',   // the lecturer confirmed the class didn't happen (FR-317)
     scheduled: 'Scheduled',
   }[status] ?? status
 }
@@ -151,6 +163,18 @@ export function sessionStateLabel(status) {
 export function sessionStateBadge(status) {
   return { open: 'green', needs_confirmation: 'yellow', cancelled: 'gray', closed: 'gray' }[status] ?? 'gray'
 }
+
+// ─── Filters of the sessions list ─────────────────────────────────────────────
+
+export const ALL_COURSES = 'All'
+
+// The course pills: "All", then each course code once, in order
+export const sessionCourses = (sessions) =>
+  [ALL_COURSES, ...[...new Set(sessions.map(s => s.class_code).filter(Boolean))].sort()]
+
+// Sessions of one course between two dates, both days included
+export const filterSessions = (sessions, { course = ALL_COURSES, from = '', to = '' } = {}) =>
+  sessions.filter(s => (course === ALL_COURSES || s.class_code === course) && inDates(s.date, from, to))
 
 // ─── Moodle sync (FR-311, FR-316) ─────────────────────────────────────────────
 

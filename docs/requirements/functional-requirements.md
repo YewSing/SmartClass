@@ -126,7 +126,7 @@ Role-based dashboards, and in-app, push and email notifications.
 
 | ID | Description | Priority | Actor |
 |----|-------------|----------|-------|
-| FR-401 | The system shall use a Raspberry Pi with a camera module at the classroom entrance, which captures frames only while an attendance session is open for its room. | Must Have | System |
+| FR-401 | The system shall use a Raspberry Pi with a USB webcam (Logitech) at the classroom entrance, which captures frames only while an attendance session is open for its room. | Must Have | System |
 | FR-402 | The Raspberry Pi shall detect faces locally and send only the cropped face images to the backend over an authenticated connection (per-device key). | Must Have | System |
 | FR-403 | The backend shall extract a face embedding from each crop and match it against the registered embeddings of students enrolled in the session's course, accepting a match only at or above a configurable similarity threshold. | Must Have | System |
 | FR-404 | The system shall confirm a student only after they are matched consistently across a configurable number of consecutive frames (default 3). | Must Have | System |

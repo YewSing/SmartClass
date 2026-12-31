@@ -4,7 +4,7 @@ import {
   statusLabel, statusBadge, overrideReasonError, cleanReason, rosterStatus, groupRoster, countStatuses,
   hhmm, timeRange, dayMonth, minutesBetween, timeRangeError, weeklyScheduleError, WEEK_DAYS, timeOptions,
   sessionStateLabel, syncInfo, moodleValueLabel, canTakeMoodle, OVERRIDE_REASON_MAX, STATUSES,
-  sessionCounts, followsLive, flagAlertText, upsertFlag, cropText,
+  sessionMinutes, sessionCourses, filterSessions, sessionCounts, followsLive, flagAlertText, upsertFlag, cropText,
 } from './attendance.js'
 
 test('all four statuses have a label and a colour; no record shows "Not yet"', () => {
@@ -73,6 +73,7 @@ test('the weekly schedule needs a day, a start and an end', () => {
 test('session states read as words', () => {
   assert.equal(sessionStateLabel('needs_confirmation'), 'Confirm if held')
   assert.equal(sessionStateLabel('open'), 'Open now')
+  assert.equal(sessionStateLabel('cancelled'), 'Not held')
 })
 
 test('sync status: none before closing, retry offered unless synced', () => {
@@ -175,4 +176,35 @@ test('the crop note gives the similarity, or says there is none', () => {
     'No unrecognised face from the camera for this student')
   assert.equal(cropText({}),
     'No unrecognised face from the camera for this student')
+})
+
+test('a class closed days late still shows its own length', () => {
+  const opened_at = '2026-12-21T17:52:00'
+  assert.equal(sessionMinutes({ opened_at, ends_at: '2026-12-21T18:52:00', closed_at: '2026-12-31T12:38:00' }), 60)
+  // ended early: the close counts, not the planned end
+  assert.equal(sessionMinutes({ opened_at, ends_at: '2026-12-21T18:52:00', closed_at: '2026-12-21T18:22:00' }), 30)
+  assert.equal(sessionMinutes({ opened_at, ends_at: null, closed_at: '2026-12-21T18:22:00' }), 30)
+  assert.equal(sessionMinutes({ opened_at, ends_at: '2026-12-21T18:52:00', closed_at: null }), null)
+  assert.equal(sessionMinutes({ opened_at: null, closed_at: '2026-12-21T18:22:00' }), null)
+})
+
+test('sessions filter by course and by dates, both days included', () => {
+  const list = [
+    { id: 1, class_code: 'WIA2001', date: '2026-12-29' },
+    { id: 2, class_code: 'WIA0000', date: '2026-12-23', status: 'cancelled' },
+    { id: 3, class_code: 'WIA2001', date: '2026-12-15' },
+  ]
+  const ids = (f) => filterSessions(list, f).map(s => s.id)
+  assert.deepEqual(sessionCourses(list), ['All', 'WIA0000', 'WIA2001'])
+  assert.deepEqual(sessionCourses([]), ['All'])
+  assert.deepEqual(ids(), [1, 2, 3])
+  assert.deepEqual(ids({ course: 'WIA2001' }), [1, 3])
+  assert.deepEqual(ids({ from: '2026-12-23' }), [1, 2])
+  assert.deepEqual(ids({ to: '2026-12-23' }), [2, 3])
+  assert.deepEqual(ids({ course: 'WIA2001', from: '2026-12-15', to: '2026-12-15' }), [3])
+})
+
+test('dates in the wrong order hide nothing', () => {
+  const list = [{ id: 1, class_code: 'A', date: '2026-12-29' }]
+  assert.equal(filterSessions(list, { from: '2026-12-02', to: '2026-12-01' }).length, 1)
 })

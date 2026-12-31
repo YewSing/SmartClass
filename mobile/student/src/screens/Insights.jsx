@@ -8,6 +8,7 @@ import { useFocusEffect } from '@react-navigation/native'
 import { Ionicons } from '@expo/vector-icons'
 import Topbar from '../components/Topbar'
 import Badge from '../components/Badge'
+import CourseTitle from '../components/CourseTitle'
 import { LoadError } from '../components/InteractionParts'
 import { RangeBar } from '../components/PickerParts'
 import { dashStyles } from '../components/DashboardParts'
@@ -250,7 +251,7 @@ export default function Insights({ route }) {
 
         {v ? (
           <View testID={`insights-${v.course.code}`}>
-            <Text style={s.courseName} numberOfLines={2} testID="insights-course-name">{v.course.name}</Text>
+            <CourseTitle code={v.course.code} name={v.course.name} style={s.courseName} nameTestID="insights-course-name" />
 
             <Section icon="calendar-outline" title="Attendance" testID="insights-attendance">
               <Figure value={v.attendance.figure} note={v.attendance.note} enough={v.attendance.enough}
@@ -339,7 +340,7 @@ const s = StyleSheet.create({
   chipOn: { backgroundColor: C.blueLt, borderColor: C.primary },
   chipText: { fontSize: 13, fontWeight: '600', color: C.textSub },
   chipTextOn: { color: C.primary },
-  courseName: { fontSize: 15, fontWeight: '700', color: C.text, marginBottom: 10 },
+  courseName: { marginBottom: 10 },
   empty: { alignItems: 'center', paddingTop: 64, paddingHorizontal: 32, gap: 8 },
   emptyTitle: { fontSize: 15, fontWeight: '600', color: C.text },
   emptyText: { fontSize: 13, color: C.textSub, textAlign: 'center', lineHeight: 19 },

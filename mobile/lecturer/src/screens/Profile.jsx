@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { useLecturer } from '../context/LecturerContext'
 import Topbar from '../components/Topbar'
 import Badge from '../components/Badge'
+import CourseTitle from '../components/CourseTitle'
 import { C } from '../theme'
 
 const INFO_FIELDS = (lecturer) => [
@@ -82,9 +83,13 @@ export default function Profile({ navigation }) {
               testID="profile-class-card"
               onPress={() => navigation.navigate('ClassDetail', { classId: o.id })}
             >
-              {/* Row 1: code · type badge · students */}
+              {/* Row 1: course */}
               <View style={styles.classRow1}>
-                <Text style={styles.classCode}>{o.code}</Text>
+                <CourseTitle code={o.code} name={o.name} style={styles.flex1} />
+                <Ionicons name="chevron-forward" size={16} color={C.gray300} />
+              </View>
+              {/* Row 2: type badge · students */}
+              <View style={styles.classRow1}>
                 <Badge
                   variant={o.type === 'LECTURE' ? 'blue' : 'green'}
                   style={styles.classBadge}
@@ -92,14 +97,10 @@ export default function Profile({ navigation }) {
                 >
                   {o.type === 'LECTURE' ? 'Lec' : (o.label ?? 'Tut')}
                 </Badge>
-                <View style={{ flex: 1 }} />
                 <Badge variant="gray" style={styles.classBadge} textStyle={styles.classBadgeText}>
                   {o.enrolled_count} students
                 </Badge>
-                <Ionicons name="chevron-forward" size={16} color={C.gray300} />
               </View>
-              {/* Row 2: course name */}
-              <Text style={styles.className}>{o.name}</Text>
               {/* Row 3: time + location */}
               <Text style={styles.classTime}>
                 {o.day_of_week} {o.start_time}–{o.end_time}{o.room ? ` · ${o.room}` : ''}
@@ -261,22 +262,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  classCode: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: C.textSub,
-  },
+  flex1: { flex: 1 },
   classBadge: {
     paddingHorizontal: 6,
     paddingVertical: 1,
   },
   classBadgeText: {
     fontWeight: '500',
-  },
-  className: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: C.text,
   },
   classTime: {
     fontSize: 12,

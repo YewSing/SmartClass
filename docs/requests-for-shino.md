@@ -227,3 +227,16 @@ FYI, no request. Yew Sing wants a lecturer to be able to end the class from the 
 Also, "Why was I wrong?" on your `QuizResult.jsx` is now a small text link instead of a full-width button. The change is in the shared `WhyWrong.jsx`; your screen's file is unchanged.
 
 **Status / reply:** open (for information)
+
+## Note for Shino — one course title everywhere, and a failing quiz test — 2026-12-31
+
+After pulling, run `alembic upgrade head` (one data-only migration) and restart `uvicorn` fully: a server still running the old code writes the long names back at the next sign-in.
+
+1. FYI: course names no longer start with their code ("Software Testing", not "WIF3001 Software Testing"), so every API returns `course_name` that way. Yew Sing wants a course written the same way everywhere, code in blue then name in black, so your Dashboard, Home, Quizzes, QuizList and Insights screens now use the shared `src/components/CourseTitle.jsx`. Please use it for new screens. The coloured code chips on the two quiz lists are gone.
+2. Request: `mobile/lecturer/e2e-web/quiz-authoring.spec.js`, "at phone width", fails since your PR 25. Your quiz page is fine; the test is faster than two animations:
+   - Line 252 types the opening time while the "Draft with AI" window is still fading out (about 0.2 s). The window still holds the keyboard focus, so the box stays empty. Before typing, add `await expect(page.locator('[aria-modal="true"]')).toHaveCount(0)`.
+   - Line 261 measures the calendar while it is still sliding up. Before `const pickerBox`, wait until it has settled: `await expect.poll(async () => { const b = await picker.boundingBox(); return b.y + b.height }).toBeLessThanOrEqual(560)`.
+
+   With both lines it passed 3 of 3 on Yew Sing's laptop (tried in a copy; your file is unchanged).
+
+**Status / reply:** open

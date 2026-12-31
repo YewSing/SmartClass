@@ -7,6 +7,7 @@ import { LinearGradient } from 'expo-linear-gradient'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useStudent } from '../context/StudentContext'
 import Badge from '../components/Badge'
+import CourseTitle from '../components/CourseTitle'
 import NotificationBell from '../components/NotificationBell'
 import {
   useDashboard, SectionTitle, LoadingCard, ErrorCard, EmptyRow, PriorityNotifications, dashStyles,
@@ -96,9 +97,8 @@ function Dashboard({ data, navigation, openSession, onSeen }) {
                 testID="dash-today-class"
               >
                 <View style={dashStyles.rowMain}>
-                  <Text style={dashStyles.code}>{c.course_code} · {classTypeLabel(c)}</Text>
-                  <Text style={dashStyles.rowTitle}>{c.course_name}</Text>
-                  {classMeta(c) ? <Text style={dashStyles.rowSub}>{classMeta(c)}</Text> : null}
+                  <CourseTitle code={c.course_code} name={c.course_name} />
+                  <Text style={dashStyles.rowSub}>{[classTypeLabel(c), classMeta(c)].filter(Boolean).join(' · ')}</Text>
                 </View>
                 <Badge variant={b.variant} dot>{b.label}</Badge>
               </TouchableOpacity>
@@ -243,8 +243,7 @@ export default function Home({ navigation }) {
           >
             <View style={[styles.accent, { backgroundColor: course.accentColor }]} />
             <View style={styles.classBody}>
-              <Text style={styles.classCode}>{course.code}</Text>
-              <Text style={styles.classTitle}>{course.name}</Text>
+              <CourseTitle code={course.code} name={course.name} />
               {course.slots.map(slot => (
                 <View key={slot.id} style={styles.slotRow} testID="home-course-slot">
                   <Badge variant={slot.type === 'LECTURE' ? 'blue' : 'green'}>{slot.typeLabel}</Badge>
@@ -389,17 +388,6 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingLeft: 14,
     paddingRight: 6,
-  },
-  classCode: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: C.primary,
-    marginBottom: 4,
-  },
-  classTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: C.text,
   },
   slotRow: {
     flexDirection: 'row',

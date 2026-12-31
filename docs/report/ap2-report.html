@@ -178,7 +178,7 @@ Report date: 14 November 2026, updated 30 December 2026 · Branch: fyp2-loop · 
 <tr><td>Integration with Moodle</td><td>Against the local Moodle: login, sync, attendance sync</td><td>16</td><td><code>python -m pytest -q -m moodle</code></td></tr>
 <tr><td>Live LLM</td><td>Real model answers checked for structure, citations and grounding on a synthetic course</td><td>50</td><td><code>python -m pytest -q -m live</code></td></tr>
 <tr><td>System / E2E (phone)</td><td>Maestro flows on an Android emulator: login, attendance, face enrolment, flag, assistant, study tools, live session, export, verification queue</td><td>17 flows (student 9, lecturer 8)</td><td><code>bash scripts/e2e-mobile.sh &lt;student|lecturer&gt; &lt;flow&gt;</code></td></tr>
-<tr><td>System / E2E (web)</td><td>Playwright on the lecturer web app, including the admin area</td><td>12 spec files</td><td><code>cd mobile/lecturer &amp;&amp; npm run e2e:web</code></td></tr>
+<tr><td>System / E2E (web)</td><td>Playwright on the lecturer web app, including the admin area</td><td>13 spec files</td><td><code>cd mobile/lecturer &amp;&amp; npm run e2e:web</code></td></tr>
 </table>
 <p>Backend total: 2,325 tests. The fast checks (<code>bash scripts/check.sh</code>) run lint, all backend tests except live and Moodle, and both apps' unit tests on every task.</p>
 

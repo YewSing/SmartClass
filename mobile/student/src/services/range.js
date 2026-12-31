@@ -92,3 +92,30 @@ export function rangeSearch(range) {
   const p = rangeParams(range)
   return p.from ? `?from=${encodeURIComponent(p.from)}&to=${encodeURIComponent(p.to)}` : ''
 }
+
+// ─── From–To date filter of the attendance lists ("YYYY-MM-DD" or '') ─────────
+
+// Either date may be left empty; null when fine
+export function dateFilterError(from, to) {
+  if ((from && !parseYmd(from)) || (to && !parseYmd(to))) return 'Enter dates as YYYY-MM-DD.'
+  if (from && to && from > to) return 'The first date must not be after the second.'
+  return null
+}
+
+// Whether a day is between the two dates, both included. Dates that make no sense filter nothing.
+export const inDates = (date, from, to) =>
+  !!dateFilterError(from, to) || ((!from || date >= from) && (!to || date <= to))
+
+// "2026-12-07" → "07/12/2026"
+export const shownDate = (date) => date.split('-').reverse().join('/')
+
+// A calendar month, weeks starting on Monday: its label and its cells (null before the 1st)
+export function monthGrid(year, month) {
+  const blanks = (new Date(year, month - 1, 1).getDay() + 6) % 7
+  const days = new Date(year, month, 0).getDate()
+  return {
+    label: `${FULL_MONTHS[month - 1]} ${year}`,
+    cells: [...Array(blanks).fill(null),
+      ...Array.from({ length: days }, (_, i) => `${year}-${pad(month)}-${pad(i + 1)}`)],
+  }
+}

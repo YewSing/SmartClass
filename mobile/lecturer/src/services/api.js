@@ -6,7 +6,7 @@ import { pushEnv } from './pushDevice'
 import { saveCsv } from './saveCsv'
 import { saveXlsx } from './saveXlsx'
 import { savePdf } from './savePdf'
-import { dayMonth, hhmm, minutesBetween, rosterStatus, cleanReason } from './attendance'
+import { dayMonth, hhmm, sessionMinutes, rosterStatus, cleanReason } from './attendance'
 import { rangeQuery } from './analytics'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -19,7 +19,7 @@ function initials(name = '') {
 function sessionAdapter(s) {
   const shownAt = s.opened_at ?? s.starts_at   // a missed class never opened
   const { day, month } = dayMonth(shownAt)
-  const mins = s.opened_at && s.closed_at ? minutesBetween(s.opened_at, s.closed_at) : null
+  const mins = sessionMinutes(s)
   return {
     id: s.id,
     class_id: s.class_id,
@@ -27,6 +27,7 @@ function sessionAdapter(s) {
     class_name: s.class_name,
     day,
     month,
+    date: (shownAt ?? '').slice(0, 10),   // the day shown on the row, for the date filter
     time: hhmm(shownAt),
     duration: mins != null ? `${mins} min` : null,
     open: s.status === 'open',

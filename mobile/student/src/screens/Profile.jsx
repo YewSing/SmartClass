@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useStudent } from '../context/StudentContext'
 import Badge from '../components/Badge'
+import CourseTitle from '../components/CourseTitle'
 import { C } from '../theme'
 
 const ACCOUNT_FIELDS = (s) => [
@@ -73,7 +74,7 @@ export default function Profile({ navigation }) {
           ) : classes.map(cls => (
             <View key={cls.id} style={styles.classCard}>
               <View style={styles.classRow1}>
-                <Text style={styles.classCode}>{cls.code}</Text>
+                <CourseTitle code={cls.code} name={cls.name} style={styles.flex1} />
                 <Badge
                   variant={cls.type === 'LECTURE' ? 'blue' : 'green'}
                   style={styles.classBadge}
@@ -82,7 +83,6 @@ export default function Profile({ navigation }) {
                   {cls.type === 'LECTURE' ? 'Lecture' : (cls.label ?? 'Tut')}
                 </Badge>
               </View>
-              <Text style={styles.className}>{cls.name}</Text>
               <Text style={styles.classTime}>
                 {cls.day_of_week} {cls.start_time}–{cls.end_time}
                 {cls.venue ? ` · ${cls.venue}` : ''}
@@ -241,22 +241,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  classCode: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: C.textSub,
-  },
+  flex1: { flex: 1 },
   classBadge: {
     paddingHorizontal: 6,
     paddingVertical: 1,
   },
   classBadgeText: {
     fontWeight: '500',
-  },
-  className: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: C.text,
   },
   classTime: {
     fontSize: 12,

@@ -7,6 +7,7 @@ import { useLecturer } from '../context/LecturerContext'
 import { getClassStudents } from '../services/api'
 import Topbar from '../components/Topbar'
 import Badge from '../components/Badge'
+import CourseTitle from '../components/CourseTitle'
 import { C } from '../theme'
 
 function StudentRow({ student }) {
@@ -138,8 +139,7 @@ export default function ClassDetail({ route, navigation }) {
   const header = (
     <View>
       <View style={styles.card}>
-        <Text style={styles.code}>{cls?.code ?? ''}</Text>
-        <Text style={styles.courseName} testID="class-detail-name">{cls?.name ?? ''}</Text>
+        <CourseTitle code={cls?.code ?? ''} name={cls?.name ?? ''} size={16} nameTestID="class-detail-name" />
         {cls ? (
           <>
             <View style={styles.metaRow}>
@@ -229,7 +229,6 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   code: { fontSize: 12, fontWeight: '600', color: C.textSub },
-  courseName: { fontSize: 16, fontWeight: '700', color: C.text, marginBottom: 4 },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   meta: { flex: 1, fontSize: 13, color: C.textSub },
   listHeader: {

@@ -103,7 +103,8 @@ test('a session view keeps the API order and reads the venue from the class look
   assert.equal(open.venue, '—')
   assert.equal(open.lecturer, '—')
   assert.equal(open.overridden, true)
-  assert.equal(open.title, 'WIA1002 · Tutorial Group 1')
+  assert.equal(open.title, 'Tutorial Group 1')
+  assert.equal(open.date, '2026-10-20')
 })
 
 test('a session view falls back to the start time when there is no class date', () => {
@@ -114,7 +115,8 @@ test('a session view falls back to the start time when there is no class date', 
   )
   assert.equal(view.day, '19')
   assert.equal(view.month, 'Oct')
-  assert.equal(view.title, 'WIA1002 · Lecture')
+  assert.equal(view.title, 'Lecture')
+  assert.equal(view.date, '2026-10-19')
   assert.equal(view.sub, 'Mon 19 Oct · 08:00')
 })
 

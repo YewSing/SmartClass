@@ -39,7 +39,10 @@ appId: host.exp.exponent
 
 # The open E2E045 class: no record yet, so the flag button is offered
 - tapOn: "E2E045"
-- tapOn: "E2E045 · Lecture"
+- tapOn:
+    text: "Lecture"
+    childOf:
+      id: "att-course-E2E045"
 - extendedWaitUntil:
     visible:
       id: "att-detail-status"
