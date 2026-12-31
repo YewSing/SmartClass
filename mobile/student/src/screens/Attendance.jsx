@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react'
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet, RefreshControl, ActivityIndicator,
+  useWindowDimensions,
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useFocusEffect } from '@react-navigation/native'
@@ -25,6 +26,7 @@ export default function Attendance({ navigation }) {
   const { state, loadAttendanceCourses } = useStudent()
   const { attendanceCourses, attendanceError } = state
   const insets = useSafeAreaInsets()
+  const narrow = useWindowDimensions().width < 640
   const [collapsed, setCollapsed] = useState({})
   const [activeFilter, setActiveFilter] = useState('All')
   const [from, setFrom] = useState('')
@@ -57,8 +59,8 @@ export default function Attendance({ navigation }) {
       </View>
 
       {/* Filter pills */}
-      <View style={styles.filterRow}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pills} contentContainerStyle={styles.filterContent}>
+      <View style={[styles.filterRow, narrow && styles.filterStack]}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[styles.pills, narrow && styles.pillsStack]} contentContainerStyle={styles.filterContent}>
           {filters.map(f => (
             <TouchableOpacity
               key={f}
@@ -206,13 +208,15 @@ const styles = StyleSheet.create({
   },
   filterRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     alignItems: 'center',
     backgroundColor: C.card,
     borderBottomWidth: 1,
     borderBottomColor: C.border,
   },
-  pills: { flexGrow: 1, flexShrink: 1, flexBasis: 240 },
+  // one above the other on a phone: a wrapping row squeezes the pills there instead of wrapping
+  filterStack: { flexDirection: 'column', alignItems: 'stretch' },
+  pills: { flexGrow: 1, flexShrink: 1 },
+  pillsStack: { flexGrow: 0, flexShrink: 0 },
   dates: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingBottom: 10, paddingTop: 2 },
   dash: { fontSize: 13, color: C.textSub },
   clearBtn: { width: 36, height: 40, alignItems: 'center', justifyContent: 'center' },

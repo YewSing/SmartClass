@@ -10,7 +10,7 @@ const SYSTEM_FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helv
 const WEEK = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 
 const box = {
-  width: 136, height: 40, borderWidth: 1, borderStyle: 'solid', borderColor: C.border, borderRadius: 8,
+  width: 136, minWidth: 112, flexShrink: 1, height: 40, borderWidth: 1, borderStyle: 'solid', borderColor: C.border, borderRadius: 8,
   paddingLeft: 8, paddingRight: 8, backgroundColor: C.card,
 }
 

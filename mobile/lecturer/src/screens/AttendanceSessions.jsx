@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useCallback } from 'react'
 import {
-  View, Text, FlatList, ScrollView, TouchableOpacity, StyleSheet, RefreshControl,
+  View, Text, FlatList, ScrollView, TouchableOpacity, StyleSheet, RefreshControl, useWindowDimensions,
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useLecturer } from '../context/LecturerContext'
@@ -14,11 +14,12 @@ import {
 import { dateFilterError } from '../services/range'
 import { C } from '../theme'
 
-// One row: course pills on the left, the date range on the right. On a phone the dates wrap below the pills.
+// One row: course pills on the left, the date range on the right. On a phone the dates are below the pills.
 function FilterRow({ courses, course, onCourse, from, to, onFrom, onTo }) {
+  const narrow = useWindowDimensions().width < 640
   return (
-    <View style={styles.filterRow}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pills} contentContainerStyle={styles.pillsContent}>
+    <View style={[styles.filterRow, narrow && styles.filterStack]}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[styles.pills, narrow && styles.pillsStack]} contentContainerStyle={styles.pillsContent}>
         {courses.map(c => (
           <TouchableOpacity key={c} testID={`session-course-${c}`} style={[styles.pill, c === course && styles.pillActive]}
             onPress={() => onCourse(c)} hitSlop={{ top: 6, bottom: 6 }}
@@ -157,7 +158,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: C.bg },
   filterRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 8,
     paddingHorizontal: 16,
@@ -166,7 +166,10 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: C.border,
   },
-  pills: { flexGrow: 1, flexShrink: 1, flexBasis: 240 },
+  // one above the other on a phone: a wrapping row squeezes the pills there instead of wrapping
+  filterStack: { flexDirection: 'column', alignItems: 'stretch' },
+  pills: { flexGrow: 1, flexShrink: 1 },
+  pillsStack: { flexGrow: 0, flexShrink: 0 },
   pillsContent: { gap: 8, alignItems: 'center' },
   pill: {
     paddingHorizontal: 14,

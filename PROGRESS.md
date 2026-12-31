@@ -774,3 +774,7 @@ Changed (Yew Sing decided): a course is written once, code in blue then name in 
 Tests: student 198 and lecturer 203 unit tests pass; `test_course_title.py` (11); Playwright attendance-filter, class-detail, dashboard and tabs 19 passed. The phone calendar was checked in the browser only. NOT RUN: the Maestro flows (`attendance.yaml` and `flag.yaml` changed to match the shorter row title).
 Known failure, not from this work: `quiz-authoring.spec.js` "at phone width" also fails with these app changes set aside (3 of 3), since the merge of PR 25. Written up in docs/requests-for-shino.md.
 Interface: `course_name` / `class_name` no longer start with the course code. Data-only migration, no schema change.
+
+### Attendance filter on phones: pills no longer squeezed — 2027-01-01
+Changed (found by Yew Sing on a phone): the course pills and the dates shared a wrapping row, which Android squeezed instead of wrapping, so only "All" showed. Under 640 px wide both apps now put the pills above the dates; wider screens keep one row.
+Checked on the Android emulator with dates picked: student at 393 and 360 dp, lecturer at 393 dp. The browser test did not catch it because browsers wrap the row. Unit tests (198 and 203) and Playwright attendance-filter (2) pass.
