@@ -10,6 +10,7 @@ import { useFocusEffect } from '@react-navigation/native'
 import { Ionicons } from '@expo/vector-icons'
 import Topbar from '../components/Topbar'
 import Badge from '../components/Badge'
+import CourseTitle from '../components/CourseTitle'
 import { IxSheet, LoadError, Loading, Muted } from '../components/InteractionParts'
 import { QuizSection } from '../components/QuizKit'
 import { useLecturer } from '../context/LecturerContext'
@@ -17,7 +18,6 @@ import * as api from '../services/api'
 import { quizPhase } from '../services/quiz'
 import { C } from '../theme'
 
-const TINTS = ['blue', 'green', 'purple', 'yellow', 'orange']
 export default function QuizList({ navigation }) {
   const { showToast } = useLecturer()
   const [courses, setCourses] = useState(null)
@@ -95,23 +95,21 @@ export default function QuizList({ navigation }) {
       </View>
     )
   } else {
-    body = courses.map((course, i) => {
+    body = courses.map((course) => {
       const published = quizzes.filter(q => q.course_id === course.id && q.status !== 'draft')
       const openCount = published.filter(q => quizPhase(q) === 'open').length
       return (
-        <QuizSection key={course.id} tint={TINTS[i % TINTS.length]} badge={course.code}
-          right={
-            <View style={styles.cardRight}>
+        <QuizSection key={course.id}>
+          <TouchableOpacity activeOpacity={0.7} style={styles.courseTap} testID={`quiz-course-${course.code}`}
+            onPress={() => navigation.navigate('CourseQuizzes', { courseId: course.id, code: course.code, name: course.name })}
+            accessibilityRole="button">
+            <View style={styles.courseHead}>
+              <CourseTitle code={course.code} name={course.name} style={styles.courseName} />
               {course.enrolled != null ? (
                 <Badge variant={course.classType === 'TUTORIAL' ? 'green' : 'blue'} dot>{course.enrolled} students</Badge>
               ) : null}
               <Ionicons name="chevron-forward" size={16} color={C.textHint} />
             </View>
-          }>
-          <TouchableOpacity activeOpacity={0.7} style={styles.courseTap} testID={`quiz-course-${course.code}`}
-            onPress={() => navigation.navigate('CourseQuizzes', { courseId: course.id, code: course.code, name: course.name })}
-            accessibilityRole="button">
-            <Text style={styles.courseName}>{course.name}</Text>
             {course.day_of_week ? (
               <Text style={styles.courseMeta}>
                 {course.day_of_week} {course.start_time}–{course.end_time}{course.room ? ` · ${course.room}` : ''}
@@ -172,9 +170,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10, paddingVertical: 8, gap: 4,
   },
   topBtnText: { fontSize: 13, fontWeight: '700', color: '#fff' },
-  cardRight: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  courseHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   courseTap: { paddingVertical: 4, minHeight: 48, justifyContent: 'center' },
-  courseName: { fontSize: 14, fontWeight: '800', color: C.text },
+  courseName: { flex: 1 },
   courseMeta: { fontSize: 11, color: C.textHint, marginTop: 2 },
   courseHint: { fontSize: 11, color: C.primary, fontWeight: '600', marginTop: 4 },
   draftRow: {

@@ -1,19 +1,60 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useMemo, useState, useCallback } from 'react'
 import {
-  View, Text, FlatList, TouchableOpacity, StyleSheet, RefreshControl,
+  View, Text, FlatList, ScrollView, TouchableOpacity, StyleSheet, RefreshControl,
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useLecturer } from '../context/LecturerContext'
 import Topbar from '../components/Topbar'
 import Badge from '../components/Badge'
-import { sessionStateBadge, sessionStateLabel, syncInfo } from '../services/attendance'
+import CourseTitle from '../components/CourseTitle'
+import DateField from '../components/DateField'
+import {
+  ALL_COURSES, filterSessions, sessionCourses, sessionStateBadge, sessionStateLabel, syncInfo,
+} from '../services/attendance'
+import { dateFilterError } from '../services/range'
 import { C } from '../theme'
+
+// One row: course pills on the left, the date range on the right. On a phone the dates wrap below the pills.
+function FilterRow({ courses, course, onCourse, from, to, onFrom, onTo }) {
+  return (
+    <View style={styles.filterRow}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pills} contentContainerStyle={styles.pillsContent}>
+        {courses.map(c => (
+          <TouchableOpacity key={c} testID={`session-course-${c}`} style={[styles.pill, c === course && styles.pillActive]}
+            onPress={() => onCourse(c)} hitSlop={{ top: 6, bottom: 6 }}
+            accessibilityRole="button" accessibilityState={{ selected: c === course }}>
+            <Text style={[styles.pillText, c === course && styles.pillTextActive]}>{c}</Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+      <View style={styles.dates}>
+        <DateField value={from} onChange={onFrom} label="From date" testID="session-from" />
+        <Text style={styles.dash}>–</Text>
+        <DateField value={to} onChange={onTo} label="To date" testID="session-to" />
+        {from || to ? (
+          <TouchableOpacity style={styles.clearBtn} testID="session-dates-clear" accessibilityRole="button"
+            accessibilityLabel="Clear dates" onPress={() => { onFrom(''); onTo('') }}>
+            <Ionicons name="close" size={18} color={C.textSub} />
+          </TouchableOpacity>
+        ) : null}
+      </View>
+    </View>
+  )
+}
 
 export default function AttendanceSessions({ navigation }) {
   const { state, loadSessions, selectSession } = useLecturer()
   const { sessions } = state
 
   useEffect(() => { loadSessions() }, [])
+
+  const [course, setCourse] = useState(ALL_COURSES)
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
+  const courses = useMemo(() => sessionCourses(sessions), [sessions])
+  const activeCourse = courses.includes(course) ? course : ALL_COURSES
+  const shown = useMemo(() => filterSessions(sessions, { course: activeCourse, from, to }), [sessions, activeCourse, from, to])
+  const dateError = dateFilterError(from, to)
 
   const [refreshing, setRefreshing] = useState(false)
   const onRefresh = useCallback(async () => {
@@ -37,7 +78,7 @@ export default function AttendanceSessions({ navigation }) {
           <Text style={[styles.dateMonth, { color: s.open ? C.greenDk : C.gray500 }]}>{s.month}</Text>
         </View>
         <View style={styles.sessionInfo}>
-          <Text style={styles.sessionTitle}>{s.class_code} — {s.class_name}</Text>
+          <CourseTitle code={s.class_code} name={s.class_name} />
           <View style={styles.rowGap}>
             <Text style={styles.sessionSub}>
               {s.time}{!s.open && s.duration ? ` · (${s.duration})` : ''}
@@ -77,18 +118,31 @@ export default function AttendanceSessions({ navigation }) {
   return (
     <View style={styles.flex}>
       <Topbar title="Attendance" sub="All sessions" />
+      {sessions.length > 0 ? (
+        <FilterRow courses={courses} course={activeCourse} onCourse={setCourse}
+          from={from} to={to} onFrom={setFrom} onTo={setTo} />
+      ) : null}
+      {dateError ? <Text style={styles.dateError} testID="session-dates-error" accessibilityLiveRegion="polite">{dateError}</Text> : null}
       <FlatList
-        data={sessions}
+        data={shown}
         keyExtractor={s => String(s.id)}
         renderItem={renderItem}
         ListHeaderComponent={
           sessions.length > 0
-            ? <Text style={styles.countLabel}>{sessions.length} session{sessions.length !== 1 ? 's' : ''}</Text>
+            ? (
+              <Text style={styles.countLabel} testID="session-count">
+                {shown.length < sessions.length ? `${shown.length} of ` : ''}{sessions.length} session{sessions.length !== 1 ? 's' : ''}
+              </Text>
+            )
             : null
         }
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Text style={styles.emptyText}>No sessions yet. Classes open by themselves at their scheduled time, or start one from a class on Home.</Text>
+            <Text style={styles.emptyText}>
+              {sessions.length > 0
+                ? 'No sessions match these filters.'
+                : 'No sessions yet. Classes open by themselves at their scheduled time, or start one from a class on Home.'}
+            </Text>
           </View>
         }
         ListFooterComponent={<View style={{ height: 20 }} />}
@@ -101,6 +155,34 @@ export default function AttendanceSessions({ navigation }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: C.bg },
+  filterRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    backgroundColor: C.card,
+    borderBottomWidth: 1,
+    borderBottomColor: C.border,
+  },
+  pills: { flexGrow: 1, flexShrink: 1, flexBasis: 240 },
+  pillsContent: { gap: 8, alignItems: 'center' },
+  pill: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: C.border,
+    backgroundColor: C.bg,
+  },
+  pillActive: { backgroundColor: C.primary, borderColor: C.primary },
+  pillText: { fontSize: 12, fontWeight: '600', color: C.textSub },
+  pillTextActive: { color: '#fff' },
+  dates: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  dash: { fontSize: 13, color: C.textSub },
+  clearBtn: { width: 36, height: 40, alignItems: 'center', justifyContent: 'center' },
+  dateError: { fontSize: 12, color: C.redDk, paddingHorizontal: 16, paddingTop: 8 },
   list: { flex: 1 },
   empty: {
     flex: 1,
@@ -151,11 +233,6 @@ const styles = StyleSheet.create({
   sessionInfo: {
     flex: 1,
     gap: 4,
-  },
-  sessionTitle: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: C.text,
   },
   sessionSub: {
     fontSize: 12,

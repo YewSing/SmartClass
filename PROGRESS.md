@@ -763,3 +763,14 @@ Changed (Yew Sing decided): `AttendanceDetail.jsx` has End class and +15 min aga
 Tests: Playwright `live-session.spec.js` and `dashboard.spec.js` 9 passed, on a temporary database with the fake LLM; student 196 and lecturer 197 unit tests pass. The link was checked in the browser on both screens, with a stubbed explanation. NOT RUN: the Maestro flows `live-session.yaml` (changed to match) and `quiz-feedback.yaml`.
 - TEST-CHANGE: live-session.spec.js and live-session.yaml - they checked that End class is not on the live screen, which is no longer true; they now press Keep running and End now there, and check that Home's button is still shown. Ending from Home stays covered by dashboard.spec.js.
 Interface: none. No schema change. Shino is told in docs/requests-for-shino.md.
+
+### Attendance list: course and date filter, "Not held", class length — 2026-12-31
+Changed (Shino suggested the filter; Yew Sing chose one row, no Status filter): `AttendanceSessions.jsx` has course pills and a From–To date range in one row (on a phone the dates wrap below). New `DateField.jsx`: the browser's date picker on web, typed YYYY-MM-DD on a phone. A `cancelled` session now reads "Not held" and stays in the list; nothing is deleted. The class length stops at the class's own end, so a session closed days late (backend was off) no longer shows "14086 min".
+Tests: lecturer unit tests 201 pass; Playwright `attendance-filter.spec.js` (new), `live-session.spec.js` and `tabs.spec.js` 9 passed. NOT RUN: the phone app itself (only the browser at phone width).
+Interface: none. No schema change.
+
+### One course title in both apps; date filter for students — 2026-12-31
+Changed (Yew Sing decided): a course is written once, code in blue then name in black on one line, by the shared `CourseTitle.jsx` (Home, Attendance, Profile, Quiz, Insights, class and session details). Moodle names start with the code, so `moodle_sync.course_title` now removes it when a course is read, and migration `b2c3d4e5f6a8` cleans the saved ones. The student Attendance page has the same From–To filter (`DateField.jsx`: browser picker on web, a small calendar on a phone); the rate and counts stay those of the whole course. Session rows there say "Lecture" without the code.
+Tests: student 198 and lecturer 203 unit tests pass; `test_course_title.py` (11); Playwright attendance-filter, class-detail, dashboard and tabs 19 passed. The phone calendar was checked in the browser only. NOT RUN: the Maestro flows (`attendance.yaml` and `flag.yaml` changed to match the shorter row title).
+Known failure, not from this work: `quiz-authoring.spec.js` "at phone width" also fails with these app changes set aside (3 of 3), since the merge of PR 25. Written up in docs/requests-for-shino.md.
+Interface: `course_name` / `class_name` no longer start with the course code. Data-only migration, no schema change.

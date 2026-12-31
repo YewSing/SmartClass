@@ -7,6 +7,7 @@ import { useFocusEffect } from '@react-navigation/native'
 import { useStudent } from '../context/StudentContext'
 import Topbar from '../components/Topbar'
 import Badge from '../components/Badge'
+import CourseTitle from '../components/CourseTitle'
 import { findSession, canFlag, flagView } from '../services/attendance'
 import { C } from '../theme'
 
@@ -106,7 +107,7 @@ export default function AttSessionDetail({ route, navigation }) {
       >
         {/* Hero */}
         <View style={styles.hero}>
-          <Text style={styles.heroTitle}>{`${session.courseCode} — ${session.courseName}`}</Text>
+          <CourseTitle code={session.courseCode} name={session.courseName} size={18} />
           <Text style={styles.heroMeta}>{`${session.classLabel} · ${session.dateLong}`}</Text>
 
           <View style={[styles.statusRow, { backgroundColor: cfg.rowBg, borderColor: cfg.rowBorder }]}>
@@ -210,11 +211,6 @@ const styles = StyleSheet.create({
     padding: 16,
     borderBottomWidth: 1,
     borderBottomColor: C.border,
-  },
-  heroTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: C.text,
   },
   heroMeta: {
     fontSize: 13,

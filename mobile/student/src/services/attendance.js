@@ -75,7 +75,8 @@ export function toSessionView(s, course, meta = {}) {
     label: info.label,
     badge: info.badge,
     ...dayMonth(dateIso),
-    title: `${course.course_code} · ${classLabel(s)}`,
+    date: (dateIso ?? '').slice(0, 10),   // the day shown on the row, for the date filter
+    title: classLabel(s),                  // the course is already on the card above
     sub: [dateLabel(dateIso), hhmm(s.starts_at)].filter(Boolean).join(' · '),
     dateLong: dateLabel(dateIso),
     time: hhmm(s.starts_at) || null,

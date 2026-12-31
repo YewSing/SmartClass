@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { useFocusEffect } from '@react-navigation/native'
 import { useLecturer } from '../context/LecturerContext'
 import Badge from '../components/Badge'
+import CourseTitle from '../components/CourseTitle'
 import AttendanceCounts from '../components/AttendanceCounts'
 import InteractionHomeCard from '../components/InteractionHomeCard'
 import NotificationBell from '../components/NotificationBell'
@@ -66,9 +67,9 @@ function LatestOverview({ data, openClass, openInteraction, refreshKey }) {
             <TouchableOpacity style={dashStyles.card} onPress={() => openClass(o.occurrence_id)} testID="dash-overview">
               <View style={styles.overviewTop}>
                 <View style={dashStyles.rowMain}>
-                  <Text style={dashStyles.code}>{o.course_code} · {classTypeLabel(o)}</Text>
+                  <CourseTitle code={o.course_code} name={o.course_name} />
                   <Text style={dashStyles.rowSub}>
-                    {o.session_status === 'open' ? 'Live now' : `Ended · ${o.date ?? ''}`} · {o.enrolled} enrolled
+                    {classTypeLabel(o)} · {o.session_status === 'open' ? 'Live now' : `Ended · ${o.date ?? ''}`} · {o.enrolled} enrolled
                   </Text>
                 </View>
                 {o.session_status === 'closed'
@@ -217,13 +218,8 @@ export default function Dashboard({ navigation }) {
   const badgeVariant = sessionOpen ? 'green' : firstClass ? 'yellow' : 'gray'
   const badgeText    = sessionOpen ? 'Session Open' : firstClass ? 'Class Ongoing' : 'No Class Now'
 
-  const headerTitle = firstClass
-    ? `${firstClass.code} — ${firstClass.name}`
-    : nextClass
-      ? `${nextClass.code} — ${nextClass.name}`
-      : 'No classes this week'
-
-  const headerClassId = firstClass?.id ?? nextClass?.id
+  const headerClass = firstClass ?? nextClass
+  const headerClassId = headerClass?.id
   const openClass = (classId) => navigation.navigate('ClassDetail', { classId })
 
   const headerMeta = firstClass
@@ -279,7 +275,9 @@ export default function Dashboard({ navigation }) {
             onPress={() => openClass(headerClassId)}
           >
             <View style={styles.tappableText}>
-              <Text style={styles.className}>{headerTitle}</Text>
+              {headerClass
+                ? <CourseTitle code={headerClass.code} name={headerClass.name} size={16} style={styles.headerCourse} />
+                : <Text style={styles.className}>No classes this week</Text>}
               {headerMeta ? <Text style={styles.classMeta}>{headerMeta}</Text> : null}
             </View>
             {headerClassId ? <Ionicons name="chevron-forward" size={16} color={C.gray300} /> : null}
@@ -336,7 +334,7 @@ export default function Dashboard({ navigation }) {
                     onPress={() => openClass(c.id)}
                   >
                     <View style={styles.tappableText}>
-                      <Text style={styles.cardExtraTitle}>{c.code} — {c.name}</Text>
+                      <CourseTitle code={c.code} name={c.name} size={13} style={styles.headerCourse} />
                       <Text style={styles.cardExtraMeta}>
                         {nextLabel(c)}{c.room ? ` · ${c.room}` : ''}
                       </Text>
@@ -549,6 +547,7 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 10,
   },
+  headerCourse: { marginBottom: 2 },
   className: {
     fontSize: 16,
     fontWeight: '700',

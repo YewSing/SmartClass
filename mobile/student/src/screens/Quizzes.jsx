@@ -9,12 +9,9 @@ import Topbar from '../components/Topbar'
 import { LoadError } from '../components/InteractionParts'
 import { QuizCard, useQuizCards, openQuizCard } from '../components/QuizParts'
 import { dashStyles } from '../components/DashboardParts'
+import CourseTitle from '../components/CourseTitle'
 import { byCourse, openNow } from '../services/quiz'
 import { C } from '../theme'
-
-const TINTS = [
-  [C.blueLt, C.primary], [C.greenLt, C.greenDk], [C.purpleLt, C.purple], [C.orangeLt, C.orangeDk], [C.yellowLt, C.yellowDk],
-]
 
 export default function Quizzes({ navigation, route }) {
   const { cards, error, load } = useQuizCards()
@@ -60,18 +57,14 @@ export default function Quizzes({ navigation, route }) {
 
             <Text style={styles.section}>Your courses</Text>
             <View testID="quizzes-list">
-              {courses.map((g, i) => {
-                const [bg, fg] = TINTS[i % TINTS.length]
+              {courses.map((g) => {
                 const open = g.cards.filter(c => c.state === 'open').length
                 return (
                   <TouchableOpacity key={g.id} style={[dashStyles.card, styles.course]} testID={`quizzes-course-${g.code}`}
                     onPress={() => navigation.navigate('CourseQuizzes', { courseId: g.id, code: g.code, name: g.name })}
                     accessibilityRole="button" accessibilityLabel={`${g.code} quizzes`}>
-                    <View style={[styles.chip, { backgroundColor: bg }]}>
-                      <Text style={[styles.chipText, { color: fg }]}>{g.code}</Text>
-                    </View>
                     <View style={styles.courseMain}>
-                      <Text style={styles.courseName} numberOfLines={1}>{g.name}</Text>
+                      <CourseTitle code={g.code} name={g.name} />
                       <Text style={styles.count}>
                         {g.cards.length} quiz{g.cards.length === 1 ? '' : 'zes'}{open ? ` · ${open} open` : ''}
                       </Text>
@@ -103,6 +96,5 @@ const styles = StyleSheet.create({
   section: { fontSize: 13, fontWeight: '700', color: C.textSub, marginTop: 6, marginBottom: 8 },
   course: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   courseMain: { flex: 1, minWidth: 0 },
-  courseName: { fontSize: 14, fontWeight: '700', color: C.text },
   count: { fontSize: 12, color: C.textHint, marginTop: 2 },
 })

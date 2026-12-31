@@ -124,9 +124,21 @@ def update_lecturer_profile(lecturer: Lecturer, fields: dict[str, str | None]) -
     return changed
 
 
+def course_title(code: str, fullname: str) -> str:
+    """The course's name without its code: Moodle full names often start with it
+    ("WIA2005 Algorithm Design"), and every screen, report and prompt shows the code beside the name."""
+    if code and fullname.startswith(code):
+        rest = fullname[len(code):]
+        title = rest.lstrip(" \t:–—-")
+        if title and title != rest:   # "WIA2005X Lab" is not "WIA2005" + a name
+            return title
+    return fullname
+
+
 def course_from_enrolled(course: dict, enrolled: list[dict]) -> MoodleCourse:
-    mc = MoodleCourse(id=int(course["id"]), shortname=(course.get("shortname") or "").strip(),
-                      fullname=(course.get("fullname") or "").strip())
+    code = (course.get("shortname") or "").strip()
+    mc = MoodleCourse(id=int(course["id"]), shortname=code,
+                      fullname=course_title(code, (course.get("fullname") or "").strip()))
     for u in enrolled:
         roles = {r.get("shortname") for r in u.get("roles", [])}
         if roles & TEACHER_ROLES:

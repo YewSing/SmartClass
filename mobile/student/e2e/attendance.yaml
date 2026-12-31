@@ -62,7 +62,7 @@ appId: host.exp.exponent
 
 # Filter to the course, then open the excused session (19 Oct) from its history
 - tapOn: "E2E039"
-- assertVisible: "E2E039 · Lecture"
+- assertVisible: "Lecture"
 - tapOn: ".*19 Oct.*"
 - extendedWaitUntil:
     visible:
