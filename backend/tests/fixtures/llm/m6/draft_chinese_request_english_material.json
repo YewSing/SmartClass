@@ -1,0 +1,13 @@
+{
+  "name": "draft_chinese_request_english_material",
+  "calls": [
+    {
+      "prompt_sha256": "da2c44b8106342839d59dd53cbbb213c13cfbf9e3eb18c0d7cd7c259f8d51330",
+      "raw": "{\"title\":\"Boundary Value Analysis MCQs\",\"type\":null,\"mcq_count\":2,\"short_count\":0,\"timer_mode\":null,\"timer_seconds\":null,\"opens_at\":null,\"closes_at\":null,\"shuffle\":null,\"release\":null,\"release_marks\":null,\"release_answers\":null,\"speed_bonus\":null,\"difficulty\":null,\"only_material\":true,\"topics\":[\"boundary value analysis\"],\"sections\":[]}"
+    },
+    {
+      "prompt_sha256": "1ae02d31ca7bd4bf91b220a0005901bb01af61d3e4c54f3359eccf548520f847",
+      "raw": "{\"questions\": [\n  {\n    \"type\": \"mcq\",\n    \"text\": \"Which set of test values should be used for an input field that accepts integers from 1 to 100 inclusive according to boundary value analysis?\",\n    \"options\": [\n      \"1, 50, 100\",\n      \"0, 1, 2, 99, 100, 101\",\n      \"1, 2, 99, 100\",\n      \"-1, 0, 1, 100, 101, 102\"\n    ],\n    \"answer\": 1,\n    \"answer_text\": \"0, 1, 2, 99, 100, 101\",\n    \"topic\": \"Boundary Value Analysis\",\n    \"origin\": \"from_material\",\n    \"source\": 1,\n    \"explanation\": \"These values cover the minimum, just below and above it, the maximum, and just below and above the maximum, matching BVA's three‑point rule.\"\n  },\n  {\n    \"type\": \"mcq\",\n    \"text\": \"What is the primary purpose of boundary value analysis in software testing?\",\n    \"options\": [\n      \"To ensure every possible input value is tested\",\n      \"To replace equivalence partitioning entirely\",\n      \"To focus on values where off‑by‑one errors are most likely\",\n      \"To test only the middle of each equivalence class\"\n    ],\n    \"answer\": 2,\n    \"answer_text\": \"To focus on values where off‑by‑one errors are most likely\",\n    \"topic\": \"Boundary Value Analysis\",\n    \"origin\": \"from_material\",\n    \"source\": 1,\n    \"explanation\": \"BVA targets the edges of input ranges because programmers most often make off‑by‑one mistakes there.\"\n  }\n]}"
+    }
+  ]
+}

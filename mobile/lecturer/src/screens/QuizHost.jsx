@@ -122,11 +122,16 @@ function QuestionPanel({ s, left }) {
 }
 
 // Every question of the finished game: the right answer, how the class answered, the explanation
-function GameReview({ review, error }) {
+function GameReview({ review, error, onRetry }) {
   return (
     <Card testID="game-review" style={styles.panel}>
       <SectionHead icon="list-outline" title="Review the questions" tone="purple" />
-      {error ? <Muted testID="game-review-error">{error}</Muted> : null}
+      {error ? (
+        <>
+          <Muted testID="game-review-error">{error}</Muted>
+          <Btn label="Try loading the questions again" icon="refresh" onPress={onRetry} testID="game-review-retry" />
+        </>
+      ) : null}
       {!review && !error ? <Muted>Loading the questions…</Muted> : null}
       {review?.questions.map(q => (
         <View key={q.id} style={styles.rq} testID="game-review-question">
@@ -194,6 +199,7 @@ export default function QuizHost({ navigation, route }) {
   const [advLeft, setAdvLeft] = useState(0)
   const [review, setReview] = useState(null)
   const [reviewError, setReviewError] = useState(null)
+  const [reviewTry, setReviewTry] = useState(0)
   const deadline = useRef(0)
   const zeroAt = useRef(0)
   const alive = useRef(true)
@@ -262,10 +268,13 @@ export default function QuizHost({ navigation, route }) {
   const over = game?.phase === 'ended'
   useEffect(() => {
     if (!over) return
+    let current = true
+    setReviewError(null)
     api.getGameReview(quizId)
-      .then(r => { if (alive.current) { setReview(r); setReviewError(null) } })
-      .catch(e => { if (alive.current) setReviewError(e.message ?? 'Could not load the questions') })
-  }, [over, quizId])
+      .then(r => { if (current && alive.current) setReview(r) })
+      .catch(e => { if (current && alive.current) setReviewError(e.message ?? 'Could not load the questions') })
+    return () => { current = false }
+  }, [over, quizId, reviewTry])
 
   // "Tap again to end" is for the step on screen only: the game moved on, ask again
   const phaseNow = `${game?.phase}:${game?.current_number}`
@@ -377,7 +386,8 @@ export default function QuizHost({ navigation, route }) {
                 </View>
               </Card>
             ) : null}
-            {ended ? <GameReview review={review} error={reviewError} /> : null}
+            {ended ? <GameReview review={review} error={reviewError}
+              onRetry={() => setReviewTry(n => n + 1)} /> : null}
           </View>
           <View style={[wide ? styles.side : null]}>
             <Leaderboard board={board} error={boardError} />

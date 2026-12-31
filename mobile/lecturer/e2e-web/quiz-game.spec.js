@@ -160,12 +160,20 @@ test.describe('at 1280 px', () => {
       await expect(visible(page.getByTestId('game-board'))).toContainText('Final results')
       await expect(all(page, 'game-board-row')).toHaveCount(players.length)
       await expect(all(page, 'game-controls')).toHaveCount(0)
+      await expect(visible(page.getByTestId('game-review'))).toBeVisible()
+      await expect(all(page, 'game-review-question')).toHaveCount(3)
+      await expect(all(page, 'game-review-counts').first())
+        .toHaveText(`${players.length} answered · ${right.length} right · 1 wrong`)
+      await expect(all(page, 'game-review-error')).toHaveCount(0)
       await noSidewaysScroll(page, 1280)
 
-      // A student sees the same end
+      // Students can open their own answers in the finished-game review too
       const final = await asStudent(right[0], 'GET', '')
       expect(final.phase).toBe('ended')
       expect(final.points).toBeGreaterThan(200)
+      const studentReview = await asStudent(wrong, 'GET', '/review')
+      expect(studentReview.course_id).toBeTruthy()
+      expect(studentReview.questions[0].my_correct).toBe(false)
 
       // The quiz is closed now; the course's list shows it as closed
       await visible(page.getByLabel('Back')).click()

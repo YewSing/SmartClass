@@ -79,11 +79,13 @@ def question_counts(plan: PlanReply) -> dict[str, int]:
 
 def quiz_settings(plan: PlanReply, course: Course) -> dict:
     """The full settings of the new quiz; 422 when the prompt's settings don't fit together."""
-    return quiz_store.resolve_settings(None, {
+    values = quiz_store.resolve_settings(None, {
         "type": "graded",       # private and never ranked, unless the prompt says game (FR-605)
         "title": f"{course.code} quiz"[:TITLE_MAX_CHARS],
         **plan.settings(),
     })
+    quiz_store.ensure_future_close(values)
+    return values
 
 
 # ── passages (FR-814) ────────────────────────────────────────────────────────
@@ -155,9 +157,10 @@ async def find_passages(course_id: int, prompt: str, plan: PlanReply,
 # ── questions (FR-602, FR-603) ───────────────────────────────────────────────
 
 async def write_questions(course: Course, prompt: str, passages: list[Passage], counts: dict[str, int],
-                          only_material: bool, taken: Iterable[str] = ()) -> list[QuestionIn]:
+                          only_material: bool, taken: Iterable[str] = (),
+                          difficulty: str = "intermediate") -> list[QuestionIn]:
     messages = prompts.draft_messages(f"{course.code} {course.name}", prompt, passages, mcq=counts["mcq"],
-                                      short=counts["short"], only_material=only_material)
+                                      short=counts["short"], only_material=only_material, difficulty=difficulty)
 
     def check(data: dict) -> list[QuestionIn]:
         return check_questions(data, passages, counts=counts, only_material=only_material, taken=taken)
@@ -186,7 +189,9 @@ async def create_draft(db: AsyncSession, actor: User, body: QuizDraftIn) -> Quiz
     values = quiz_settings(plan, course)
     only_material = bool(plan.only_material)
     passages = await find_passages(course.id, body.prompt, plan, body.material_ids)
-    questions = await write_questions(course, body.prompt, passages, counts, only_material)
-    scope = AiScope(only_material=only_material, material_ids=body.material_ids, sections=plan.sections)
+    difficulty = plan.difficulty or "intermediate"
+    questions = await write_questions(course, body.prompt, passages, counts, only_material, difficulty=difficulty)
+    scope = AiScope(only_material=only_material, material_ids=body.material_ids, sections=plan.sections,
+                    difficulty=difficulty)
     # create() checks the course access again: it may have changed while the LLM worked
     return await quiz_store.create(db, actor, QuizCreate(course_id=course.id, **values), questions, scope)

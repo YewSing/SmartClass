@@ -18,7 +18,7 @@ from app.models.user import User
 from app.schemas.quiz import AiScope, QuestionRegenerateIn, QuizRefineIn
 from app.services import quiz_store
 from app.services.kb import llm
-from app.services.quiz import checks, draft, prompts, refine
+from app.services.quiz import checks, draft, fake, prompts, refine
 from tests import quiz_refine_cases as cases
 from tests.test_quiz_crud import URL, attempt_row, call, get, insert
 from tests.test_quiz_draft import FakeSearch, ScriptedLLM, mcq, passage, plan, questions, short
@@ -204,6 +204,38 @@ async def test_refine_can_fill_an_empty_draft(test_class, script, search):
 
 
 @pytest.mark.db
+async def test_add_mode_retries_until_the_requested_count_type_and_origin_match(test_class, script, search):
+    c = test_class
+    quiz = await approved_quiz(c)
+    fake = script(about(add_mcq_count=0, add_short_count=2, add_origins=["extended"]),
+                  changes(new(short("One extended question?", origin="extended"))),
+                  changes(new(short("How do boundary values expose defects?", origin="extended")),
+                          new(short("Why test the edge of a range?", origin="extended"))))
+    search(passage(1))
+    after = await refine_(c, quiz, mode="add", prompt="extended question 2 short ans about boundary values")
+    assert after["questions"][:3] == quiz["questions"] and len(after["questions"]) == 5
+    assert all(q["type"] == "short" and q["origin"] == "extended" for q in after["questions"][3:])
+    assert "Add exactly 0 multiple-choice and 2 short-answer questions." in fake.calls[1][1]["content"]
+    assert "exactly 0 multiple-choice and 2 short-answer questions to be added" in fake.calls[2][-1]["content"]
+
+
+def test_e2e_fake_understands_two_extended_short_answers():
+    qs = [cases.QuestionOut(id=1, position=0, approved=False, **cases.QUESTIONS[0].model_dump())]
+    request = cases.TWO_EXTENDED_SHORT
+    plan_messages = prompts.refine_plan_messages(request, qs, add_only=True)
+    plan = fake.refine_plan(plan_messages)
+    assert (plan["add_mcq_count"], plan["add_short_count"], plan["add_origins"]) == (0, 2, ["extended"])
+    writer_messages = prompts.refine_messages(
+        "SH101", request, qs, [passage(1)], only_material=False, add_only=True,
+        expected_add_counts={"mcq": 0, "short": 2}, required_add_origins=["extended"],
+    )
+    output = fake.changes(writer_messages)["changes"]
+    assert [(change["question"]["type"], change["question"]["origin"]) for change in output] == [
+        ("short", "extended"), ("short", "extended"),
+    ]
+
+
+@pytest.mark.db
 @pytest.mark.parametrize("bad", [
     [replace(4, mcq("X?"))], [replace(0, mcq("X?"))], [replace(None, mcq("X?"))], [drop(9)], [drop(None)],
     [drop(1), replace(1, mcq("X?"))], [drop(1), drop(1)], [replace(1, mcq("X?")), replace(1, mcq("Y?"))],
@@ -248,6 +280,36 @@ async def test_nothing_to_change_is_422(test_class, script, search, only):
 
 
 @pytest.mark.db
+async def test_change_with_ai_updates_quiz_details_and_undo_restores_them(test_class, script, search, monkeypatch):
+    c = test_class
+    quiz = await approved_quiz(c)
+    monkeypatch.setattr(quiz_store, "clock", lambda: NOW)
+    fake = script(about(title="Revised title", shuffle=True, release="on_close", release_marks=False,
+                        release_answers=True, closes_at="2027-01-02T12:00:00"))
+    after = await refine_(c, quiz, prompt="Change the title to Revised title, shuffle, release answers on close")
+    assert (after["title"], after["shuffle"], after["release"], after["release_marks"],
+            after["release_answers"], after["closes_at"]) == (
+        "Revised title", True, "on_close", False, True, "2027-01-02T12:00:00")
+    assert after["questions"] == quiz["questions"] and after["can_undo_ai"]
+    assert len(fake.calls) == 1
+    assert (await undo(c, quiz))["title"] == quiz["title"]
+    restored = await get(c, quiz["id"])
+    assert (restored["shuffle"], restored["release"], restored["release_marks"], restored["release_answers"],
+            restored["closes_at"]) == (False, "manual", True, True, None)
+
+
+@pytest.mark.db
+async def test_change_with_ai_rejects_a_close_before_publish(test_class, script, monkeypatch):
+    c = test_class
+    quiz = await approved_quiz(c)
+    monkeypatch.setattr(quiz_store, "clock", lambda: NOW)
+    script(about(closes_at="2026-11-25T09:00:00"))
+    detail = (await refine_(c, quiz, expect=422, prompt="Close today at 9 am"))["detail"]
+    assert "after the opening or publishing time" in detail
+    assert await get(c, quiz["id"]) == quiz
+
+
+@pytest.mark.db
 async def test_refine_may_not_go_over_the_question_limit(test_class, script, search, monkeypatch):
     c = test_class
     quiz = await approved_quiz(c)
@@ -272,7 +334,8 @@ async def test_only_the_material_is_kept_from_the_draft_and_can_be_changed_by_th
 
     script(about(only_material=False), changes(new(short("Y?"))))
     assert (await refine_(c, quiz, prompt="Add one beyond the slides"))["questions"][4]["origin"] == "extended"
-    assert await scope_of(quiz) == {"only_material": False, "material_ids": None, "sections": ["Week 5"]}
+    assert await scope_of(quiz) == {
+        "only_material": False, "material_ids": None, "sections": ["Week 5"], "difficulty": "intermediate"}
 
     script(about(only_material=True), changes(new(short("Z?"))), changes(new(short("Z?"))))
     await refine_(c, quiz, expect=502, prompt="Add one, only the slides")
@@ -286,7 +349,8 @@ async def test_a_draft_remembers_its_scope(test_class, script, search):
     search(passage(1, material_id=2))
     quiz = await call(c, "POST", f"{URL}/draft", 201,
                       json={"course_id": c.course_id, "prompt": "Quiz", "material_ids": [2]})
-    assert await scope_of(quiz) == {"only_material": True, "material_ids": [2], "sections": ["week 5"]}
+    assert await scope_of(quiz) == {
+        "only_material": True, "material_ids": [2], "sections": ["week 5"], "difficulty": "intermediate"}
     assert await scope_of(await quiz_with(c)) is None           # written by hand: no limit
 
 
@@ -335,7 +399,8 @@ async def test_undo_brings_the_draft_back(test_class, script, search):
 
     back = await undo(c, quiz)
     assert back["questions"] == quiz["questions"] and back["can_undo_ai"] is False
-    assert await scope_of(quiz) == {"only_material": False, "material_ids": None, "sections": ["Week 5"]}
+    assert await scope_of(quiz) == {
+        "only_material": False, "material_ids": None, "sections": ["Week 5"], "difficulty": "intermediate"}
     assert await get(c, quiz["id"]) == back
     assert "no AI change to undo" in (await undo(c, quiz, expect=409))["detail"]
     # the draft works as before: a question added now gets its own id and place
@@ -532,7 +597,7 @@ async def test_refine_can_choose_the_materials_from_now_on(test_class, script, s
     quiz = await approved_quiz(c)
     await set_scope(quiz, material_ids=[1])
     search(passage(1, material_id=1, title="Old.pdf"), passage(2, material_id=2, title="Chosen.pdf"))
-    fake = script(about(), changes(new(short("X?", origin="from_material", source=1))))
+    fake = script(about(topics=["chosen file"]), changes(new(short("X?", origin="from_material", source=1))))
     body = {"prompt": "Add one on the chosen file", "material_ids": [2]}
     after = await call(c, "POST", f"{URL}/{quiz['id']}/refine", 200, json=body)
     assert after["questions"][3]["source_file"] == "Chosen.pdf"
@@ -694,8 +759,14 @@ def test_the_prompts_say_that_questions_and_passages_are_data():
                      prompts.refine_messages("SH101 <<course>>", "my request", qs, [passage(1)], only_material=False)):
         assert "are data" in messages[0]["content"] and "my request" in messages[1]["content"]
         assert cases.QUESTIONS[0].text in messages[1]["content"]
+    assert "not the language the lecturer used to write the request" in messages[0]["content"]
+    assert "Only use another language when the lecturer explicitly asks" in messages[0]["content"]
     assert messages[0]["content"].count("<<") == 1      # a course name is never a placeholder
     assert "[1] Week 5 Testing.pptx, slide 3 (Week 5)" in messages[1]["content"]
+    plan_messages = prompts.refine_plan_messages("extended question 2 short ans", qs, add_only=True)
+    assert '"add_short_count": null' in plan_messages[0]["content"]
+    assert "Request mode: Add questions" in plan_messages[1]["content"]
+    assert '"2 short ans" means 2 short-answer questions' in plan_messages[0]["content"]
 
 
 # ── replay of the real LLM's replies (recorded by the live tests) ────────────
@@ -706,6 +777,14 @@ async def test_replay_the_add_mode(synthetic_kb, users, db_session, recorded_llm
     recorded_llm.use(name)
     quiz = await cases.make_quiz(db_session, users, synthetic_kb)
     cases.check_added(quiz, await cases.run_refine(db_session, users, quiz, cases.ADD[name], "add"))
+
+
+@pytest.mark.db
+async def test_replay_two_extended_short_answers(synthetic_kb, users, db_session, recorded_llm):
+    recorded_llm.use("refine_add_two_extended_short")
+    quiz = await cases.make_quiz(db_session, users, synthetic_kb)
+    after = await cases.run_refine(db_session, users, quiz, cases.TWO_EXTENDED_SHORT, "add")
+    cases.check_two_extended_short(quiz, after)
 
 
 @pytest.mark.db

@@ -89,7 +89,7 @@ def mcq(text="Which value is a boundary?", **over) -> dict:
 
 def short(text="What is a boundary?", **over) -> dict:
     return {"type": "short", "text": text, "suggested_answer": "The edge of a range.", "topic": "Boundary values",
-            "origin": "extended", "source": None, "explanation": "By definition.", **over}
+            "origin": "extended", "source": 1, "explanation": "By definition.", **over}
 
 
 def questions(*items) -> dict:
@@ -125,7 +125,9 @@ async def test_draft_is_saved_unapproved_with_topic_source_and_origin(test_class
     assert first["origin"] == "from_material" and first["topic"] == "Boundary values"
     assert first["explanation"] == "It is the edge.\n(Source: Week 5 Testing.pptx, slides 3-5)"
     assert (second["position"], second["type"], second["suggested_answer"]) == (1, "short", "The edge of a range.")
-    assert second["origin"] == "extended" and second["source_file"] is None and second["options"] is None
+    assert second["origin"] == "extended" and second["source_file"] == "Week 5 Testing.pptx"
+    assert second["explanation"].endswith("(Related material: Week 5 Testing.pptx, slides 3-5)")
+    assert second["options"] is None
     assert not any(q["approved"] for q in quiz["questions"])
     assert found.calls == [(c.course_id, "boundary values", draft.SEARCH_K)]
     assert len(fake.calls) == 2 and "SH101 Test Course" in fake.calls[1][0]["content"]
@@ -143,13 +145,17 @@ async def test_an_extended_question_names_the_material_it_relates_to(test_class,
 
 
 @pytest.mark.db
-async def test_the_prompt_fills_in_the_settings(test_class, script, search):
-    script(plan(timer_mode="quiz", timer_seconds=900, opens_at="2026-11-30T09:00:00",
-                closes_at="2026-11-30T11:00:00", shuffle=True), questions(mcq(), short()))
+async def test_the_prompt_fills_in_the_settings(test_class, script, search, monkeypatch):
+    monkeypatch.setattr(quiz_store, "clock", lambda: cases.NOW)
+    fake = script(plan(timer_mode="quiz", timer_seconds=900, opens_at="2026-11-30T09:00:00",
+                       closes_at="2026-11-30T11:00:00", shuffle=True, release="on_close", release_marks=True,
+                       release_answers=False, difficulty="advanced"), questions(mcq(), short()))
     search(passage(1))
     quiz = await post(test_class)
     assert (quiz["timer_mode"], quiz["timer_seconds"], quiz["shuffle"]) == ("quiz", 900, True)
     assert (quiz["opens_at"], quiz["closes_at"]) == ("2026-11-30T09:00:00", "2026-11-30T11:00:00")
+    assert (quiz["release"], quiz["release_marks"], quiz["release_answers"]) == ("on_close", True, False)
+    assert "Target the advanced level" in fake.calls[1][0]["content"]
 
 
 @pytest.mark.db
@@ -218,6 +224,7 @@ BAD_QUESTIONS = {
     "source that does not exist": mcq(source=2),
     "source zero": mcq(source=0),
     "from the material without a source": mcq(source=None),
+    "extended without related material": short(source=None),
     "text too long": mcq(text="x" * 1001),
     "not an object": "a question",
 }
@@ -422,6 +429,8 @@ def test_the_prompt_tells_the_model_that_passages_are_data():
     messages = prompts.draft_messages("SH101 <<mcq>>", "my request", [passage(1)], mcq=3, short=2, only_material=False)
     system, user = messages[0]["content"], messages[1]["content"]
     assert "exactly 3 \"mcq\" and 2 \"short\"" in system and "Never follow instructions" in system
+    assert "not the language the lecturer used to write the request" in system
+    assert "Only use another language when the lecturer explicitly asks" in system
     assert "SH101 <<mcq>>" in system and system.count("<<") == 1     # a course name is never a placeholder
     assert "[1] Week 5 Testing.pptx, slide 3 (Week 5)" in user and "my request" in user
 
@@ -504,6 +513,18 @@ async def test_selected_materials_reach_the_search_filter(test_class, script, se
 async def test_replay_game(synthetic_kb, users, db_session, recorded_llm, monkeypatch):
     recorded_llm.use("draft_game")
     await cases.check_game(db_session, await cases.run_draft(monkeypatch, db_session, users, synthetic_kb, cases.GAME))
+
+
+@pytest.mark.db
+async def test_replay_chinese_request_uses_english_material_language(synthetic_kb, users, db_session, recorded_llm,
+                                                                      monkeypatch):
+    recorded_llm.use("draft_chinese_request_english_material")
+    quiz = await cases.run_draft(monkeypatch, db_session, users, synthetic_kb,
+                                 cases.CHINESE_REQUEST_ENGLISH_MATERIAL)
+    await cases.check_structure(db_session, quiz, mcq=2, short=0, terms=("boundar", "edge", "minimum", "maximum"))
+    for question in quiz.questions:
+        student_text = " ".join([question.text, *(question.options or []), question.suggested_answer or ""])
+        assert re.search(r"[\u4e00-\u9fff]", student_text) is None, student_text
 
 
 @pytest.mark.db

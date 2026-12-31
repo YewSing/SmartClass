@@ -56,6 +56,17 @@ def _invalid(detail: str) -> HTTPException:
     return HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=detail)
 
 
+def ensure_future_close(values: dict[str, Any]) -> None:
+    """A scheduled close must be after both the opening time and the time it is published."""
+    closes_at = values.get("closes_at")
+    if closes_at is None:
+        return
+    now = clock()
+    opens_at = values.get("opens_at")
+    if closes_at <= max(now, opens_at or now):
+        raise _invalid("The closing time must be after the opening or publishing time")
+
+
 # ── settings ─────────────────────────────────────────────────────────────────
 
 def _default_seconds(timer_mode: str) -> int:
@@ -180,20 +191,28 @@ def options_out(question: QuizQuestion, item: dict) -> list[AttemptOptionOut] | 
     """A question's options in the order of the layout's `item` (`QuizAttempt`, `Game`); None for a short answer."""
     if question.type != "mcq":
         return None
-    return [AttemptOptionOut(index=i, text=question.options[i]) for i in item["options"]]
+    order = item.get("options")
+    if order is None:
+        order = range(len(question.options))
+    return [AttemptOptionOut(index=i, text=question.options[i]) for i in order]
 
 
-def fingerprint(questions: Sequence[QuizQuestion]) -> str:
-    """The same for the same questions with the same content in the same order; approval doesn't count."""
+def fingerprint(quiz: Quiz, questions: Sequence[QuizQuestion]) -> str:
+    """Same quiz settings, AI scope and question content; approval alone does not count."""
     rows = [[q.id, *(getattr(q, name) for name in QUESTION_CONTENT)] for q in questions]
-    return hashlib.sha256(json.dumps(rows).encode()).hexdigest()
+    state = {
+        "settings": {name: getattr(quiz, name) for name in SETTINGS},
+        "scope": quiz.ai_scope,
+        "questions": rows,
+    }
+    return hashlib.sha256(json.dumps(state, default=str, sort_keys=True).encode()).hexdigest()
 
 
 def can_undo_ai(quiz: Quiz, questions: Sequence[QuizQuestion]) -> bool:
     """The last AI change can be taken back: the draft's questions are still as it left them, so nothing
     the lecturer changed since is lost."""
     return (quiz.status == "draft" and quiz.ai_undo is not None
-            and quiz.ai_undo["after"] == fingerprint(questions))
+            and quiz.ai_undo["after"] == fingerprint(quiz, questions))
 
 
 async def detail(db: AsyncSession, quiz: Quiz) -> QuizDetailOut:

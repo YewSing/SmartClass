@@ -13,19 +13,19 @@ from app.services import quiz_grading, quiz_read, quiz_release, quiz_timer
 from app.services.game import engine
 from app.services.kb import llm
 from tests.cases.steps import as_user, lecturer, notifications, student
-from tests.test_quiz_attempts import quiz_ids, quiz_with
-from tests.test_quiz_crud import create
-from tests.test_quiz_draft import mcq as ai_question
-from tests.test_quiz_draft import passage, plan, script, search  # noqa: F401 (script, search: fixtures)
-from tests.test_quiz_draft import questions as ai_questions
-from tests.test_quiz_game_auto import auto
-from tests.test_quiz_games import as_student, choose, host, join, playing, seen, seen_by_host
-from tests.test_quiz_grading import grader  # noqa: F401 (fixture)
-from tests.test_quiz_leaderboard import board
-from tests.test_quiz_publish import NOW, act, audits, cards, clock, ready  # noqa: F401 (clock: fixture)
-from tests.test_quiz_questions import add, approve, edit, ids, mcq, order, remove, texts
-from tests.test_quiz_refine import about, changes, drop, new, refine_, regenerate, replace, undo
-from tests.test_quiz_results import release, result, results, take
+from tests.cases.support.quiz_attempts import quiz_ids, quiz_with
+from tests.cases.support.quiz_crud import create
+from tests.cases.support.quiz_draft import mcq as ai_question
+from tests.cases.support.quiz_draft import passage, plan, script, search  # noqa: F401 (script, search: fixtures)
+from tests.cases.support.quiz_draft import questions as ai_questions
+from tests.cases.support.quiz_game_auto import auto
+from tests.cases.support.quiz_games import as_student, choose, host, join, playing, seen, seen_by_host
+from tests.cases.support.quiz_grading import grader  # noqa: F401 (fixture)
+from tests.cases.support.quiz_leaderboard import board
+from tests.cases.support.quiz_publish import NOW, act, audits, cards, clock, ready  # noqa: F401 (clock: fixture)
+from tests.cases.support.quiz_questions import add, approve, edit, ids, mcq, order, remove, texts
+from tests.cases.support.quiz_refine import about, changes, drop, new, refine_, regenerate, replace, undo
+from tests.cases.support.quiz_results import release, result, results, take
 
 pytestmark = pytest.mark.db
 
@@ -289,6 +289,8 @@ async def test_itc_06_23_no_quiz_is_saved_when_the_ai_is_unavailable(test_class,
     search(passage(1))
     await ask_ai_for_a_quiz(c, "5 MCQ on sorting", expect=503)
     assert (await lecturer(c, "GET", "/lecturer/quizzes"))["quizzes"] == []
+    quiz = await add(c, (await create(c))["id"], mcq("Written by hand?"))      # questions can still be typed in
+    assert texts(quiz) == ["Written by hand?"]
 
 
 async def test_itc_06_24_short_answers_wait_while_the_ai_is_unavailable(test_class, clock, monkeypatch):     # noqa: F811

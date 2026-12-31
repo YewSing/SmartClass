@@ -28,6 +28,7 @@ EASIER = "An easier one, about what a boundary value is"
 HARDER = "Make question 2 harder, remove question 3 and add one short-answer question on branch coverage."
 ONLY_MATERIAL = "Replace question 1 with a question on equivalence partitioning, using only the notes."
 NOT_COVERED = "Add two questions about photosynthesis in plants."
+TWO_EXTENDED_SHORT = "extended question 2 short ans about boundary value analysis"
 # Requests for more questions that don't say "add", in the languages lecturers use (fixture name: prompt)
 ADD = {
     "refine_add_english": "Give me 2 MCQ on branch coverage",
@@ -119,6 +120,15 @@ def check_added(before: QuizDetailOut, after: QuizDetailOut) -> None:
     for q in after.questions[3:]:
         assert q.type == "mcq" and q.approved is False
     assert COVERAGE in {q.source_file for q in after.questions[3:]}
+
+
+def check_two_extended_short(before: QuizDetailOut, after: QuizDetailOut) -> None:
+    assert after.questions[:len(before.questions)] == before.questions
+    added = after.questions[len(before.questions):]
+    assert len(added) == 2
+    for q in added:
+        assert q.type == "short" and q.origin == "extended" and not q.approved
+        assert q.suggested_answer and q.source_file in TITLES.values() and q.source_page is not None
 
 
 def check_chinese_plan(plan: PlanReply) -> None:

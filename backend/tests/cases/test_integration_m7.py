@@ -16,12 +16,12 @@ from app.models.audit import AuditLog
 from app.services import session_service
 from app.services.analytics import alerts
 from tests.cases.steps import as_user, lecturer, notifications, student
-from tests.test_analytics_alerts import T0, eval_clock, week_session  # noqa: F401 (eval_clock: fixture)
-from tests.test_analytics_indicators_db import events, term, week
-from tests.test_analytics_views import full_term
-from tests.test_quiz_attempts import quiz_with
-from tests.test_quiz_publish import act, clock  # noqa: F401 (clock: fixture)
-from tests.test_quiz_results import release, take
+from tests.cases.support.analytics_alerts import T0, eval_clock, week_session  # noqa: F401 (eval_clock: fixture)
+from tests.cases.support.analytics_indicators_db import events, term, week
+from tests.cases.support.analytics_views import full_term
+from tests.cases.support.quiz_attempts import quiz_with
+from tests.cases.support.quiz_publish import act, clock  # noqa: F401 (clock: fixture)
+from tests.cases.support.quiz_results import release, take
 
 pytestmark = pytest.mark.db
 

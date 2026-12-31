@@ -11,10 +11,10 @@ from app.models.interaction import InteractionEvent
 from app.services import session_schedule
 from tests.cases.steps import as_user, end_class, lecturer, notifications, student
 from tests.class_helpers import build_test_class
-from tests.test_interaction_history import set_day
-from tests.test_interaction_signals import clock  # noqa: F401 (fixture)
-from tests.test_interaction_summary import second_session
-from tests.test_interaction_ws import hello, ws
+from tests.cases.support.interaction_history import set_day
+from tests.cases.support.interaction_signals import clock  # noqa: F401 (fixture)
+from tests.cases.support.interaction_summary import second_session
+from tests.cases.support.interaction_ws import hello, ws
 
 pytestmark = pytest.mark.db
 

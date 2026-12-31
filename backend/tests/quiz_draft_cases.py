@@ -22,6 +22,7 @@ ONLY_MATERIAL = ("Graded quiz, 4 MCQ on statement and branch coverage. Use only 
                  "Open on 30 November 2026 at 9 am and close at 11 am the same day.")
 SELECTED = "2 MCQ and 1 short answer question about this material"
 NOT_COVERED = "Graded quiz, 3 MCQ on photosynthesis in plants, only from the course material"
+CHINESE_REQUEST_ENGLISH_MATERIAL = "请根据 boundary value analysis 的课程材料出 2 道 MCQ。"
 
 
 async def run_draft(monkeypatch, db, users, kb, prompt: str, stems: tuple[str, ...] = ()) -> QuizDetailOut:
