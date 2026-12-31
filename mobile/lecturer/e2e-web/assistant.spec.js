@@ -61,6 +61,15 @@ test('a lecturer asks their materials, opens a citation, keeps the chat, and rea
   await tab.close()
   await expect(page.getByText('Cited passage', { exact: true })).toHaveCount(0)
 
+  // App help and attendance answers (FR-825, FR-827) come in the same chat, each with its label
+  await page.getByTestId('lecturer-ask-input').fill('How do I extend a class?')
+  await page.getByTestId('lecturer-ask-send').click()
+  await expect(visible(page.getByText('App help', { exact: true }))).toBeVisible()
+  await expect(visible(page.getByText(/While the class is running, open/))).toBeVisible()
+  await page.getByTestId('lecturer-ask-input').fill('Who has low attendance?')
+  await page.getByTestId('lecturer-ask-send').click()
+  await expect(visible(page.getByText('From your SmartClass data', { exact: true }))).toBeVisible()
+
   // Leaving and coming back continues the same chat
   await visible(page.getByLabel('Back')).click()
   await page.getByTestId('assistant-ask').click()
@@ -69,6 +78,7 @@ test('a lecturer asks their materials, opens a citation, keeps the chat, and rea
   // and "New chat" starts an empty one
   await visible(page.getByTestId('lecturer-new-chat')).click()
   await expect(page.getByText('What is boundary value analysis?', { exact: true })).toHaveCount(0)
+  await expect(visible(page.getByTestId('lecturer-app-hint'))).toBeVisible()
   await visible(page.getByLabel('Back')).click()
 
   // The Materials list starts collapsed and opens on tap

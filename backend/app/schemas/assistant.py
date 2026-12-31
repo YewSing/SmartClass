@@ -9,6 +9,7 @@ class AssistantCourseOut(BaseModel):
     code: str
     name: str
     indexed_materials: int   # 0 = the assistant has nothing to answer from yet
+    app_answers: bool = False   # the chat also answers about attendance and the app (FR-825 to FR-828)
 
 
 class SessionCreate(BaseModel):
@@ -60,10 +61,10 @@ class MessageOut(BaseModel):
     role: str                # user | assistant
     content: str
     citations: list[Citation] = []
-    source_type: Optional[str] = None   # course | general | refused (assistant messages)
+    source_type: Optional[str] = None   # course | general | refused | app
     created_at: datetime
     kind: str = "chat"       # chat | summary | study_guide | flashcards | practice_questions
-    payload: Optional[dict] = None      # study tool data (cards / questions / last_score)
+    payload: Optional[dict] = None      # study tool data, or {"app": "help" | "attendance"}
     topic: Optional[str] = None         # short topic label (assistant messages), e.g. for videos
 
     model_config = {"from_attributes": True}

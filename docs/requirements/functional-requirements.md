@@ -290,6 +290,17 @@ Module 8 turns each course's lecturer materials into a course knowledge base. St
 | FR-823 | The system shall explain why a student's quiz answer was wrong, citing the materials. | Should | Student |
 | FR-824 | The system shall summarise, for lecturers, the topics and questions the class most often answers incorrectly, with the related material sections to revisit. | Should | Lecturer |
 
+### 8E. App help and attendance answers (off unless `ASSISTANT_APP_ANSWERS_ENABLED` is on)
+
+Read-only answers inside the existing assistant chats. A language model only sorts the question; the answers are fixed text or figures filled in by code.
+
+| ID | Description | Priority | Actor |
+|----|-------------|----------|-------|
+| FR-825 | The system shall answer questions about using the SmartClass app only from a fixed app guide for the user's role, and shall say so when the guide does not cover the question. | Could Have | Student, Lecturer |
+| FR-826 | The system shall answer a student's questions about their own attendance (rate, counts, missed and recent classes, for one or all of their courses) with the same figures as the Attendance page, and shall refuse questions about another student. | Could Have | Student |
+| FR-827 | The system shall answer a lecturer's questions about the attendance of courses they teach (class rate, students below the course's minimum attendance, students absent several times in a row) with the same figures as the Attendance and Analytics services, and shall refuse other courses. | Could Have | Lecturer |
+| FR-828 | The system shall label these answers "App help" or "From your SmartClass data", shall never send attendance data or an answer holding student names to the language model provider, shall hide the names and matric numbers of the user's course mates or students in the question it sorts, shall leave them out of the question trends (FR-813), and shall give no course help through them during a graded quiz (FR-820). | Could Have | System |
+
 ---
 
 ## Notes and assumptions

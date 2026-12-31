@@ -187,6 +187,7 @@ export default function LecturerAssistant({ navigation }) {
             testID="assistant-ask"
             onPress={() => navigation.navigate('LecturerAsk', {
               courseId, courseCode: courses.find(c => c.id === courseId)?.code ?? '',
+              appAnswers: !!courses.find(c => c.id === courseId)?.appAnswers,
             })}
           >
             <Ionicons name="chatbubble-ellipses-outline" size={16} color={C.primary} />

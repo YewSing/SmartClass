@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   TOOLS, toolFor, inputPlaceholder, scoreLabel, countCorrect, answerIndex, isNearBottom, canFindVideos,
-  videoTopic, youtubeSearchUrl, courseLabel, timeAgo, weakTopicsLabel
+  videoTopic, youtubeSearchUrl, courseLabel, timeAgo, weakTopicsLabel, appTag,
 } from './assistantView.js'
 
 test('the study tools menu has summary, flashcards and practice', () => {
@@ -85,4 +85,11 @@ test('chats say how long ago they were used', () => {
   assert.equal(timeAgo('2026-11-13T09:59:50Z', now), 'just now')
   assert.equal(timeAgo('2026-11-13T09:30:00Z', now), '30 min ago')
   assert.equal(timeAgo('2026-11-13T07:00:00Z', now), '3 h ago')
+})
+
+test('answers about the app itself carry their own label, other answers none', () => {
+  assert.equal(appTag({ source_type: 'app', payload: { app: 'help' } }).label, 'App help')
+  assert.equal(appTag({ source_type: 'app', payload: { app: 'attendance' } }).label, 'From your SmartClass data')
+  assert.equal(appTag({ source_type: 'course', payload: null }), null)
+  assert.equal(appTag({ source_type: 'general' }), null)
 })

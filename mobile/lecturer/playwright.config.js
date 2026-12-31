@@ -33,6 +33,7 @@ module.exports = defineConfig({
       // No schedule job, and test sessions are never written into Moodle
       env: {
         LLM_FAKE: '1',
+        ASSISTANT_APP_ANSWERS_ENABLED: 'true',   // app help and attendance answers (FR-825)
         YOUTUBE_API_KEY: '',        // never the real YouTube API in E2E
         SESSION_SCHEDULER_INTERVAL_SECONDS: '0',
         MOODLE_ATTENDANCE_SYNC_INTERVAL_SECONDS: '0',

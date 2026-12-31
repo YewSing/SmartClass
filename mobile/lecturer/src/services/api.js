@@ -519,6 +519,7 @@ export const getAssistantCourses = async () => {
     code: c.code,
     name: courseName(c.code, c.name),
     indexedMaterials: c.indexed_materials ?? 0,
+    appAnswers: !!c.app_answers,
   }))
 }
 

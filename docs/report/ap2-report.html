@@ -104,8 +104,12 @@ Report date: 14 November 2026, updated 30 December 2026 · Branch: fyp2-loop · 
 <tr><td>FR-822</td><td>Personalised material recommendations per weak topic</td><td>Must</td><td>Done</td><td>test_weak_topics_are_per_student, test_weak_topics_with_sections; Maestro quiz-feedback.yaml</td></tr>
 <tr><td>FR-823</td><td>Explain why a quiz answer was wrong</td><td>Should</td><td>Done</td><td>test_explain_a_wrong_answer; live LLM suite; Maestro quiz-feedback.yaml</td></tr>
 <tr><td>FR-824</td><td>Class-wide weak topics for the lecturer</td><td>Should</td><td>Done</td><td>Lecturer BeforeClass screen; Playwright most-missed.spec.js</td></tr>
+<tr><td>FR-825</td><td>App help from a fixed guide in the assistant</td><td>Could</td><td>In progress</td><td>test_app_help_is_the_guide_text_word_for_word; switched off by default</td></tr>
+<tr><td>FR-826</td><td>Student asks about own attendance in the assistant</td><td>Could</td><td>In progress</td><td>test_student_figures_equal_the_attendance_endpoint; switched off by default</td></tr>
+<tr><td>FR-827</td><td>Lecturer asks about class attendance in the assistant</td><td>Could</td><td>In progress</td><td>test_lecturer_figures_equal_the_attendance_and_analytics_endpoints; switched off by default</td></tr>
+<tr><td>FR-828</td><td>Labels, privacy, trends and quiz lock for these answers</td><td>Could</td><td>In progress</td><td>test_no_names_or_figures_ever_reach_the_llm, test_quiz_lock_allows_app_answers_but_no_course_help</td></tr>
 </table>
-<p><b>Summary:</b> 68 functional requirements in my modules. 66 Done, 1 In progress (FR-401), 0 Partly built, 1 Not done (FR-411, Could Have). Every Must Have is built; FR-401 still needs its run at a classroom door (T47).</p>
+<p><b>Summary:</b> 72 functional requirements in my modules. 66 Done, 5 In progress (FR-401, FR-825 to FR-828), 0 Partly built, 1 Not done (FR-411, Could Have). Every Must Have is built; FR-401 still needs its run at a classroom door (T47).</p>
 
 <h3>2.2 Non-functional requirements</h3>
 <table>
@@ -177,7 +181,7 @@ Report date: 14 November 2026, updated 30 December 2026 · Branch: fyp2-loop · 
 <tr><td>Integration (API + database)</td><td>Every endpoint through HTTP with a real PostgreSQL test database; Moodle and the LLM replaced by fakes or recorded responses (all eight modules)</td><td>1,645</td><td><code>python -m pytest -q -m "db and not live and not moodle"</code></td></tr>
 <tr><td>Integration with Moodle</td><td>Against the local Moodle: login, sync, attendance sync</td><td>16</td><td><code>python -m pytest -q -m moodle</code></td></tr>
 <tr><td>Live LLM</td><td>Real model answers checked for structure, citations and grounding on a synthetic course</td><td>50</td><td><code>python -m pytest -q -m live</code></td></tr>
-<tr><td>System / E2E (phone)</td><td>Maestro flows on an Android emulator: login, attendance, face enrolment, flag, assistant, study tools, live session, export, verification queue</td><td>17 flows (student 9, lecturer 8)</td><td><code>bash scripts/e2e-mobile.sh &lt;student|lecturer&gt; &lt;flow&gt;</code></td></tr>
+<tr><td>System / E2E (phone)</td><td>Maestro flows on an Android emulator: login, attendance, face enrolment, flag, assistant, study tools, live session, export, verification queue</td><td>18 flows (student 10, lecturer 8)</td><td><code>bash scripts/e2e-mobile.sh &lt;student|lecturer&gt; &lt;flow&gt;</code></td></tr>
 <tr><td>System / E2E (web)</td><td>Playwright on the lecturer web app, including the admin area</td><td>13 spec files</td><td><code>cd mobile/lecturer &amp;&amp; npm run e2e:web</code></td></tr>
 </table>
 <p>Backend total: 2,325 tests. The fast checks (<code>bash scripts/check.sh</code>) run lint, all backend tests except live and Moodle, and both apps' unit tests on every task.</p>

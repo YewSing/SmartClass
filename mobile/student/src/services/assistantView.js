@@ -89,3 +89,11 @@ export function timeAgo(iso, now = Date.now()) {
   if (hrs < 24) return `${hrs} h ago`
   return new Date(iso).toLocaleDateString('en-MY', { day: 'numeric', month: 'short', timeZone: 'Asia/Kuala_Lumpur' })
 }
+
+// The label on an answer about the app itself (FR-825): its text and icon, or null for other answers
+export function appTag(msg) {
+  if (msg?.source_type !== 'app') return null
+  return msg.payload?.app === 'help'
+    ? { label: 'App help', icon: 'help-buoy-outline' }
+    : { label: 'From your SmartClass data', icon: 'server-outline' }
+}

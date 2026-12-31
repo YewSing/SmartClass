@@ -11,7 +11,7 @@ import { useFocusEffect } from '@react-navigation/native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import MarkdownText from '../components/MarkdownText'
-import { CitationChips, GeneralTag, RelatedVideos } from '../components/AssistantParts'
+import { AppTag, CitationChips, GeneralTag, RelatedVideos } from '../components/AssistantParts'
 import {
   Sheet, ModalTitle, BtnOutline, BtnDanger, BtnPrimary, BtnRow, SheetOption, modalStyles,
 } from '../components/Modals'
@@ -81,6 +81,7 @@ function AssistantMessage({ msg, onOpenCitation, onOpenTool, videos, onFindVideo
   return (
     <View style={[styles.bubble, styles.botBubble]}>
       {msg.source_type === 'general' ? <GeneralTag /> : null}
+      <AppTag msg={msg} />
       {tool && !isDeck ? (
         <View style={styles.kindTag}>
           <Ionicons name={tool.icon} size={12} color={C.primary} />
@@ -426,6 +427,11 @@ export default function Assistant({ navigation }) {
                 ? `Ask anything about ${course.code}. Answers come from ${course.indexed_materials} materials on SPeCTRUM.`
                 : 'No materials yet for this course, so answers are general knowledge only.'}
             </Text>
+            {course?.app_answers ? (
+              <Text style={styles.hint} testID="assistant-app-hint">
+                You can also ask about your attendance or how to use the app.
+              </Text>
+            ) : null}
             {weakTopics.length ? (
               <TouchableOpacity
                 style={styles.quizHelp}

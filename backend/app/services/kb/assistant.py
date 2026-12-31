@@ -1,6 +1,7 @@
 """Answer a student's question from their course materials (retrieval-augmented generation).
 
 Flow for one question:
+0. app answers   - only when switched on: app help or the user's attendance (app_answers.py)
 1. quiz lock     - refuse while a graded quiz attempt is open in this course
 2. rewrite       - turn a follow-up ("what about its drawbacks?") into a standalone query
 3. retrieve      - hybrid search for the top passages in this course only
@@ -22,6 +23,7 @@ from app.models.ai_chat import ChatMessage, ChatSession
 from app.models.class_ import Course
 from app.services.kb import llm
 from app.services.kb.answer_format import clean_latex
+from app.services.kb.app_answers import SOURCE_APP, try_app_answer
 from app.services.kb.integrations import quiz_locked
 from app.services.kb.search import Passage, search_materials
 
@@ -120,10 +122,12 @@ def parse_answer(raw: str, passages: list[Passage]) -> tuple[str, list[dict], st
 
 
 async def _history(db: AsyncSession, session_id: int) -> list[dict]:
+    """Recent turns to send with a question. App answers hold attendance and names: they never leave (NFR-04)."""
     turns = settings.ASSISTANT_HISTORY_TURNS * 2
     rows = (await db.execute(
         select(ChatMessage).where(ChatMessage.session_id == session_id,
-                                       ChatMessage.source_type.is_distinct_from(SOURCE_REFUSED))
+                                       ChatMessage.source_type.is_distinct_from(SOURCE_REFUSED),
+                                       ChatMessage.source_type.is_distinct_from(SOURCE_APP))
         .order_by(ChatMessage.id.desc()).limit(turns)
     )).scalars().all()
     return [{"role": m.role, "content": m.content} for m in reversed(rows)]
@@ -185,6 +189,20 @@ async def _label_topic(question: str, existing: list[str] | None = None) -> str 
 
 async def answer_question(db: AsyncSession, session: ChatSession, course: Course, question: str) -> ChatMessage:
     """Save the student's question and the assistant's answer; return the answer message."""
+    # Before the quiz lock: these answers hold no course help, and anything else still meets the lock below
+    app_answer = await try_app_answer(db, session, course, question)
+    if app_answer:
+        db.add(ChatMessage(session_id=session.id, role="user", content=question, source_type=SOURCE_APP))
+        await db.flush()
+        reply = ChatMessage(session_id=session.id, role="assistant", content=app_answer.content, citations=[],
+                            source_type=SOURCE_APP, payload=app_answer.payload)
+        db.add(reply)
+        if not session.title:
+            session.title = question[:60]
+        session.updated_at = now_myt()
+        await db.flush()
+        return reply
+
     history = await _history(db, session.id)
     user_msg = ChatMessage(session_id=session.id, role="user", content=question)
     db.add(user_msg)

@@ -1332,3 +1332,17 @@ for what a student sees, after checking enrolment / teaching (NFR-04):
 `sections` items have the citation fields (`n, material_id, title, section, location, location_type, location_start,
 location_end, snippet, file_url`). A game answer counts half of a graded one for weak topics; pending answers count
 neither way; questions without a topic are left out of the topic lists.
+
+## App answers in the assistant chat (Module 8, FR-825 to FR-828)
+
+Off by default (`ASSISTANT_APP_ANSWERS_ENABLED=false`). No new endpoint and no schema change. When on:
+
+- `POST /student/assistant/sessions/{id}/messages` and `POST /lecturer/assistant/sessions/{id}/messages` may return
+  `source_type: "app"` with `payload: {"app": "help", "topic"}` or `{"app": "attendance", "report", "course", "period"}`
+  (`"refused": "person" | "course"` for a refusal). `citations` is empty and `topic` is null. The user's message
+  is saved with `source_type: "app"` too, so neither is sent to the LLM as history.
+- `GET /student/assistant/courses` and `GET /lecturer/assistant/courses` items have `app_answers: bool` (the switch).
+
+Reads Module 7's `rule_settings.for_course` (minimum attendance and absences in a row) and Module 3's
+`attendance_read` / `attendance_stats`. The help texts are in `backend/app/services/kb/app_guide.py`: change an entry
+there when its screen changes.

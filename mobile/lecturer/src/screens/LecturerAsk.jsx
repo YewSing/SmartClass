@@ -9,6 +9,7 @@ import { useLecturer } from '../context/LecturerContext'
 import {
   createLecturerSession, getLecturerMessages, getLecturerSessions, sendLecturerMessage,
 } from '../services/api'
+import { appTag } from '../services/assistantHelpers'
 import { openAtLabel, openLecturerSource } from '../services/openSource'
 import { C } from '../theme'
 
@@ -34,8 +35,15 @@ function Message({ msg, onOpenCitation }) {
       </View>
     )
   }
+  const tag = appTag(msg)
   return (
     <View style={[styles.bubble, styles.botBubble]}>
+      {tag ? (
+        <View style={styles.appTag} testID="app-answer-tag">
+          <Ionicons name={tag.icon} size={12} color={C.blueDk} />
+          <Text style={styles.appTagText}>{tag.label}</Text>
+        </View>
+      ) : null}
       {msg.source_type === 'general' ? (
         <View style={styles.generalTag}>
           <Ionicons name="globe-outline" size={12} color={C.orangeDk} />
@@ -49,7 +57,7 @@ function Message({ msg, onOpenCitation }) {
 }
 
 export default function LecturerAsk({ route, navigation }) {
-  const { courseId, courseCode } = route.params
+  const { courseId, courseCode, appAnswers } = route.params
   const { showToast } = useLecturer()
   const [sessionId, setSessionId] = useState(null)
   const [messages, setMessages] = useState([])
@@ -160,6 +168,11 @@ export default function LecturerAsk({ route, navigation }) {
               <Text style={styles.emptyText}>
                 See exactly what your students are told, with the same citations. Tap a source to open it.
               </Text>
+              {appAnswers ? (
+                <Text style={styles.emptyText} testID="lecturer-app-hint">
+                  You can also ask about class attendance or how to use the app.
+                </Text>
+              ) : null}
             </View>
           )}
         />
@@ -211,6 +224,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start',
     backgroundColor: C.orangeLt, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3, marginBottom: 8,
   },
+  appTag: {
+    flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start',
+    backgroundColor: C.blueLt, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3, marginBottom: 8,
+  },
+  appTagText: { fontSize: 11, fontWeight: '600', color: C.blueDk },
   generalText: { fontSize: 11, fontWeight: '600', color: C.orangeDk },
   chips: { marginTop: 10, gap: 6 },
   chip: {

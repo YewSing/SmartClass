@@ -20,6 +20,15 @@ appId: host.exp.exponent
       - tapOn:
           id: "login-username"
       - inputText: "lecturer1"
+      # On a slow emulator the first text typed after the app loads can get lost: type it again if it did
+      - runFlow:
+          when:
+            notVisible: "lecturer1"
+          commands:
+            - tapOn:
+                id: "login-username"
+            - inputText: "lecturer1"
+      - assertVisible: "lecturer1"
       - tapOn:
           id: "login-password"
       - inputText: "Lecturer123!"

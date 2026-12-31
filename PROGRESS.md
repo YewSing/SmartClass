@@ -778,3 +778,12 @@ Interface: `course_name` / `class_name` no longer start with the course code. Da
 ### Attendance filter on phones: pills no longer squeezed — 2027-01-01
 Changed (found by Yew Sing on a phone): the course pills and the dates shared a wrapping row, which Android squeezed instead of wrapping, so only "All" showed. Under 640 px wide both apps now put the pills above the dates; wider screens keep one row.
 Checked on the Android emulator with dates picked: student at 393 and 360 dp, lecturer at 393 dp. The browser test did not catch it because browsers wrap the row. Unit tests (198 and 203) and Playwright attendance-filter (2) pass.
+
+### App help and attendance answers in the AI Assistant (FR-825 to FR-828), switched off — 2027-01-01
+Changed: with `ASSISTANT_APP_ANSWERS_ENABLED=true` the student and lecturer chats also answer app questions (fixed texts, `kb/app_guide.py`) and attendance questions (figures from the Attendance and Analytics services). `kb/app_answers.py`: a word check in code, then one LLM call that only returns labels; names and matric numbers are masked first. Both apps show "App help" or "From your SmartClass data".
+Decisions: failed, slow (6 s) or unsure sorting gives the normal course answer. These messages never enter the chat history sent to the LLM, or the trends. Limits: a name typed in a question that ends up as a course question goes to the LLM, as before; so does a name from outside the user's courses, unless it stands before "'s".
+Interface: `source_type: "app"` and `app_answers` on the assistant course lists (docs/interfaces.md). No schema change.
+Tests: backend 2366 pass (71 in `test_app_answers.py`); real-LLM sorting 26 of 26, about 1 s added, only for questions with an app or attendance word. Recorded and replayed (`qa.json`). Student unit tests 199, lecturer 204. Maestro `app-answers.yaml` (new) passes; `assistant.yaml`, `ask-before-class.yaml` and Playwright `assistant.spec.js` pass too.
+- E2E sign-in: `assistant.yaml` and `ask-before-class.yaml` type the username again when a slow emulator loses it (no check removed).
+Review fixed: more names masked (short names, "aminahs", names before "'s"), other courses typed in lower case refused, "SEM 2027" no longer read as a course.
+Next: redesign of the lecturer assistant page, on its own branch.
