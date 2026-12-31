@@ -577,6 +577,7 @@ class StudentResultOut(BaseModel):
     """The student's own result. `marks` and `questions` are null until that part is released (FR-616)."""
     quiz_id: int
     title: str
+    course_id: int
     course_code: str
     status: Literal["in_progress", "submitted"]
     submitted_at: Optional[datetime]

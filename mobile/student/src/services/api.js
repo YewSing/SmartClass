@@ -253,6 +253,13 @@ export const savePracticeScore = (messageId, correct, total) =>
 export const getRelatedVideos = (courseId, topic) =>
   apiCall('POST', '/student/assistant/youtube', { course_id: courseId, topic })
 
+// Learning help from released quiz answers (FR-821 to FR-823). No topics while a graded quiz runs.
+export const getWeakTopics = async (courseId) =>
+  (await apiCall('GET', `/student/assistant/courses/${courseId}/weak-topics`)).topics ?? []
+
+export const explainQuizAnswer = (courseId, quizId, questionId) =>
+  apiCall('POST', `/student/assistant/courses/${courseId}/quizzes/${quizId}/questions/${questionId}/explain`)
+
 // ─── Face enrolment (FR-109, FR-110, FR-115, FR-116) ──────────────────────────
 
 export const getFaceConsent = () => apiCall('GET', '/student/me/face-consent')

@@ -9,7 +9,8 @@ from typing import Any, Callable
 
 from device_client.api import ApiError, ApiUnreachable, AuthError
 from device_client.config import Config
-from device_client.crops import crop_faces
+from device_client.crops import crop_faces, rotate_frame
+from device_client.timing import Timing
 
 
 class CameraError(Exception):
@@ -35,6 +36,7 @@ class DeviceRunner:
         self._log = log
         self.running = True
         self._last_heartbeat: float | None = None
+        self.timing = Timing()
 
     def stop(self) -> None:
         self.running = False
@@ -75,13 +77,17 @@ class DeviceRunner:
 
     def process_frame(self, frame: Any) -> str:
         """Detect, crop and send one frame. Returns "no_face", "sent" or "session_closed"."""
+        started = self._clock()
         boxes = self._detector.detect(frame)
+        self.timing.detect.append(self._clock() - started)
         if not boxes:
             return "no_face"
         crops = crop_faces(frame, boxes, self.config.margin, self.config.max_crops, self.config.max_side)
         if not crops:
             return "no_face"
+        started = self._clock()
         result = self.api.send_faces(crops)
+        self.timing.send.append(self._clock() - started)
         if result is None:
             return "session_closed"
         for r in result.get("results", []):
@@ -100,6 +106,7 @@ class DeviceRunner:
         last_check = self._clock()
         last_frame: float | None = None
         failures = 0
+        self.timing = Timing()
         try:
             while self.running:
                 self.tick_heartbeat()
@@ -124,8 +131,9 @@ class DeviceRunner:
                 if last_frame is not None and now - last_frame < 1 / self.config.fps - _PACING_EPSILON:
                     continue   # read but skip analysing, so the camera buffer stays fresh
                 last_frame = now
+                self.timing.started.append(now)
                 try:
-                    outcome = self.process_frame(frame)
+                    outcome = self.process_frame(rotate_frame(frame, self.config.rotate))
                 except AuthError:
                     raise
                 except ApiUnreachable as exc:
@@ -140,6 +148,8 @@ class DeviceRunner:
                     break
         finally:
             camera.release()
+            for line in self.timing.summary(self.config.fps):
+                self._log(line)
 
     def run(self, max_sessions: int | None = None) -> None:
         """Wait for a session, capture it, and repeat until stopped (`max_sessions` is for tests)."""

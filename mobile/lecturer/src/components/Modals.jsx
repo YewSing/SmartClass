@@ -276,8 +276,8 @@ function WeeklyScheduleModal({ visible, onClose, data }) {
 // ─── ExportModal ───────────────────────────────────────────────────────────────
 
 function ExportModal({ visible, onClose, data }) {
-  const { exportCsv, closeModal } = useLecturer()
-  const [busy, setBusy] = useState(false)
+  const { exportCsv, exportPdf, closeModal } = useLecturer()
+  const [busy, setBusy] = useState(null)        // 'csv' | 'pdf' | null
   const [folder, setFolder] = useState(null)
 
   useEffect(() => {
@@ -289,15 +289,15 @@ function ExportModal({ visible, onClose, data }) {
     setFolder(null)
   }
 
-  const handleExport = async () => {
+  const handleExport = async (format) => {
     if (busy || !data) return
-    setBusy(true)
+    setBusy(format)
     try {
-      await exportCsv(data)
+      await (format === 'pdf' ? exportPdf : exportCsv)(data)
     } catch {
-      // showToast already called inside exportCsv
+      // showToast already called inside exportCsv / exportPdf
     } finally {
-      setBusy(false)
+      setBusy(null)
       closeModal()   // also on failure: toasts show behind an open dialog
     }
   }
@@ -340,10 +340,17 @@ function ExportModal({ visible, onClose, data }) {
         )}
       </View>
       <BtnPrimary
-        label={busy ? 'Exporting…' : 'Export CSV'}
-        icon={busy ? undefined : 'download-outline'}
-        onPress={handleExport}
-        disabled={busy || !data}
+        label={busy === 'csv' ? 'Exporting…' : 'Export CSV'}
+        icon={busy === 'csv' ? undefined : 'download-outline'}
+        onPress={() => handleExport('csv')}
+        disabled={!!busy || !data}
+      />
+      <View style={styles.exportGap} />
+      <BtnPrimary
+        label={busy === 'pdf' ? 'Exporting…' : 'Export PDF'}
+        icon={busy === 'pdf' ? undefined : 'document-text-outline'}
+        onPress={() => handleExport('pdf')}
+        disabled={!!busy || !data}
       />
       <Divider />
       <BtnOutline label="Cancel" onPress={onClose} />
@@ -691,6 +698,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
     gap: 10,
   },
+  exportGap: { height: 10 },
   exportSummaryRow: {
     flexDirection: 'row',
     alignItems: 'center',

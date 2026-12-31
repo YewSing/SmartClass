@@ -118,7 +118,7 @@ On Shino's instruction (plan-shino.md S38a), M3 now treats one timetable slot as
 - FR-824: `quiz_read.course_answers(db, course_id)`: the whole class, for lecturers only.
 - They check no permissions (NFR-04): check the caller first, as with `attendance_read`.
 
-**Status / reply:** open
+**Status / reply:** done (Yew Sing, 2026-12-17). T109 uses `has_active_graded_attempt` for the quiz lock (`kb/integrations.quiz_locked`; the `get_active_attempt` stub is gone), `student_answers(audience="student")` for weak topics and "explain my wrong answer", and `course_answers` for the lecturer's most-missed list, each after the enrolment / teaching check. Endpoints in `docs/interfaces.md`. A question for you: may T110 add a "Why was I wrong?" button to your `QuizResult.jsx` (it calls `POST /student/assistant/courses/{c}/quizzes/{q}/questions/{id}/explain`)?
 
 ---
 
@@ -197,3 +197,33 @@ On Shino's instruction, the NFRs are now numbered 01 to 49 in order, category by
 The docs, code comments, `.claude/plans/`, your AP2 report and your AP2 slides (`build_slides.js` and the `.pptx`) use the new numbers. **`PLAN.md` and `PROGRESS.md` still use the old ones**, because they are yours to edit; so does the AP2 report in Google Docs. `docs/archive/` has its own FYP1 numbering and is unchanged.
 
 **Status / reply:** open
+
+## Note for Shino — "Export PDF" button in your Analytics export sheet — 2026-12-30
+
+FYI, no request. Attendance reports can now also be saved as PDF (FR-313). The class report is only reachable from your `components/AnalyticsExportSheet.jsx`, so its "Export Attendance" part has one more button, "Export PDF", under "Export CSV" (`testID="analytics-attendance-pdf"`). It calls the context's new `exportPdf`. Your Analytics part and `saveXlsx.js` are unchanged.
+
+**Status / reply:** open (for information)
+
+## Request — "Why was I wrong?" on your QuizResult screen (M6) — opened 2026-12-30
+
+**Why:** a student looking at a released result is where they'd most want to know why an answer was wrong (FR-823).
+The button already works on the Assistant's own "From your quizzes" screen (T110), but only for weak topics.
+
+**Asked:** OK to add one button to `mobile/student/src/screens/QuizResult.jsx`, under a wrong question once its answers
+are released? It calls `explainQuizAnswer(courseId, quizId, questionId)` in `services/api.js` and shows the explanation
+with its sources in the same card. Nothing else on the screen changes. The result response has the course code but may
+not have the course id, which the button needs: is adding `course_id` to it fine with you?
+
+**What Yew Sing's side provides:** `POST /student/assistant/courses/{course_id}/quizzes/{quiz_id}/questions/{question_id}/explain`
+(docs/interfaces.md): only the student's own released wrong answers, and refused (423) during a graded quiz.
+
+**Status / reply:** done. Shino said OK (through Yew Sing, 2026-12-30); built the same day, with `course_id` added to
+`StudentResultOut`.
+
+## Note for Shino — End class / +15 min are back on the live session screen too — 2026-12-30
+
+FYI, no request. Yew Sing wants a lecturer to be able to end the class from the class session page, so `AttendanceDetail.jsx` (M3) has End class and +15 min again (`session-end`, `session-end-confirm`, `session-keep`, `session-extend`). Your Dashboard card keeps its own buttons and is unchanged; both call the same `doCloseSession` / `doExtendSession`. `e2e-web/live-session.spec.js` and `e2e/live-session.yaml` now end the class from that page; ending it from Home is still covered by your `dashboard.spec.js`.
+
+Also, "Why was I wrong?" on your `QuizResult.jsx` is now a small text link instead of a full-width button. The change is in the shared `WhyWrong.jsx`; your screen's file is unchanged.
+
+**Status / reply:** open (for information)

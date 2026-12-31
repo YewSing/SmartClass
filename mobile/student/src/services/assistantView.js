@@ -76,6 +76,11 @@ export function courseLabel(course, { long = false } = {}) {
   return name ? `${course.code} · ${name}` : course.code
 }
 
+// The Assistant's "From your quizzes" card (FR-821)
+export function weakTopicsLabel(count) {
+  return `${count} topic${count === 1 ? '' : 's'} to go over`
+}
+
 export function timeAgo(iso, now = Date.now()) {
   const mins = Math.round((now - new Date(iso).getTime()) / 60000)
   if (mins < 1) return 'just now'

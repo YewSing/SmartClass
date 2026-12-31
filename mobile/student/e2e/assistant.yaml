@@ -63,6 +63,8 @@ appId: host.exp.exponent
 - extendedWaitUntil:
     visible: "This is a test answer from your course materials \\[1\\]\\."
     timeout: 60000
+# The question stays above its answer, also in a new chat
+- assertVisible: "What is a greedy algorithm\\?"
 - assertVisible: "\\[1\\]"
 - assertNotVisible: "General knowledge · not from your course materials"
 

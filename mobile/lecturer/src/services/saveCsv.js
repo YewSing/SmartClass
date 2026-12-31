@@ -7,7 +7,7 @@ import * as Sharing from 'expo-sharing'
 // iPhone: no shared folders to write to, so the share sheet ("Save to Files").
 // The browser version is saveCsv.web.js.
 const SAF = FileSystem.StorageAccessFramework
-const FOLDER_KEY = 'csv_save_folder'
+export const FOLDER_KEY = 'csv_save_folder'
 
 // Tree URI → readable path, e.g. ".../tree/primary%3ADownload%2FSmartClass" → "Download/SmartClass".
 function folderLabel(uri) {

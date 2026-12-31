@@ -7,11 +7,12 @@ import { Ionicons } from '@expo/vector-icons'
 import { useFocusEffect } from '@react-navigation/native'
 import Topbar from '../components/Topbar'
 import Badge from '../components/Badge'
+import WhyWrong from '../components/WhyWrong'
 import { Btn, LoadError } from '../components/InteractionParts'
 import { useStudent } from '../context/StudentContext'
 import * as api from '../services/api'
 import { openCitation } from '../services/openSource'
-import { marksLabel, percentLabel, resultView, questionVerdict, optionMark, whenLabel, sourceLabel } from '../services/quiz'
+import { marksLabel, percentLabel, resultView, questionVerdict, canExplain, optionMark, whenLabel, sourceLabel } from '../services/quiz'
 import { C } from '../theme'
 
 const OPTION_LOOK = {
@@ -65,7 +66,8 @@ function SourceLink({ source, navigation }) {
   )
 }
 
-function ResultQuestion({ q, navigation }) {
+function ResultQuestion({ q, courseId, quizId, navigation }) {
+  const { showToast } = useStudent()
   const v = questionVerdict(q)
   return (
     <View style={styles.card} testID={`result-question-${q.number}`}>
@@ -103,6 +105,10 @@ function ResultQuestion({ q, navigation }) {
       {q.feedback ? <Block kind="lecturer" title="Lecturer's feedback" testID="result-feedback">{q.feedback}</Block> : null}
       {q.explanation ? <Block kind="explain" title="Explanation">{q.explanation}</Block> : null}
       {q.source ? <SourceLink source={q.source} navigation={navigation} /> : null}
+      {canExplain(q) ? (
+        <WhyWrong courseId={courseId} quizId={quizId} questionId={q.id}
+          onOpen={c => openCitation(c, navigation).catch(e => showToast(e.message, 'error'))} />
+      ) : null}
     </View>
   )
 }
@@ -186,7 +192,7 @@ export default function QuizResult({ navigation, route }) {
           </View>
         ) : null}
         {view.kind === 'released' && view.answers
-          ? (result.questions ?? []).map(q => <ResultQuestion key={q.id} q={q} navigation={navigation} />)
+          ? (result.questions ?? []).map(q => <ResultQuestion key={q.id} q={q} courseId={result.course_id} quizId={result.quiz_id} navigation={navigation} />)
           : null}
       </ScrollView>
     </View>

@@ -9,14 +9,14 @@ import { C } from '../theme'
 
 // The Analytics top bar's one Export: a sheet with two parts.
 // 1. "Export Attendance": M3's per-student, per-class attendance report (FR-309), its title, summary and
-//    "Export CSV" button as before; it only calls the context's exportCsv, M3's own export code is unchanged.
+//    "Export CSV" and "Export PDF" (FR-313) buttons; it only calls the context's exportCsv / exportPdf.
 // 2. "Analytics": categories with checkboxes (FR-707), the tab being viewed ticked on opening (Overview = All).
 //    One ticked downloads its CSV, two or more one Excel file with a sheet per category, for the chosen range.
 // `attendance` is the data M3's export takes ({ scope, id, filename, dateParams, subtitle, sessionCount,
 // studentCount }); `onDownload(plan)` downloads an exportPlan().
 export default function AnalyticsExportSheet({ visible, onClose, attendance, tabKey, code, params, rangeText, onDownload }) {
-  const { exportCsv } = useLecturer()
-  const [busy, setBusy] = useState(null)        // 'attendance' | 'analytics' | null
+  const { exportCsv, exportPdf } = useLecturer()
+  const [busy, setBusy] = useState(null)        // 'attendance' | 'attendance-pdf' | 'analytics' | null
   const [folder, setFolder] = useState(null)
   const [picked, setPicked] = useState(() => defaultCategories(tabKey))
   const plan = exportPlan(picked, code, params)
@@ -44,6 +44,7 @@ export default function AnalyticsExportSheet({ visible, onClose, attendance, tab
     }
   }
   const exportAttendance = run('attendance', () => exportCsv(attendance))
+  const exportAttendancePdf = run('attendance-pdf', () => exportPdf(attendance))
   const exportAnalytics = run('analytics', () => onDownload(plan))
 
   const plural = (n, word) => `${n} ${word}${n !== 1 ? 's' : ''}`
@@ -83,6 +84,8 @@ export default function AnalyticsExportSheet({ visible, onClose, attendance, tab
         </View>
         <Btn label={busy === 'attendance' ? 'Exporting…' : 'Export CSV'} icon="download-outline" kind="primary" wide
           onPress={exportAttendance} disabled={!attendance || !!busy} testID="analytics-attendance-csv" />
+        <Btn label={busy === 'attendance-pdf' ? 'Exporting…' : 'Export PDF'} icon="document-text-outline" kind="primary" wide
+          onPress={exportAttendancePdf} disabled={!attendance || !!busy} testID="analytics-attendance-pdf" />
       </View>
 
       <View style={[s.block, s.second]}>

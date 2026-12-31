@@ -5,7 +5,7 @@ import {
   whenLabel, clockLabel, timerLabel, deadlineFrom, secondsLeft, isLowTime,
   cardBadge, cardAction, cardWhen, cardMeta, activeCards,
   answersFrom, answerBody, isAnswered, answeredCount, countdownSeconds, isLastQuestion, isTimeUp, saveLabel,
-  createAutosaver, marksLabel, percentLabel, resultView, questionVerdict, optionMark, quizScreen, sourceLabel,
+  createAutosaver, marksLabel, percentLabel, resultView, questionVerdict, canExplain, optionMark, quizScreen, sourceLabel,
 } from './quiz.js'
 
 // ─── times ───────────────────────────────────────────────────────────────────
@@ -292,4 +292,11 @@ test('what a quiz card (or its notification) opens follows the quiz state', () =
 
 test('a question source names the file and the page or slide', () => {
   assert.equal(sourceLabel({ title: 'Week 5 slides', location_type: 'slide', open_page: 12 }), 'Week 5 slides · slide 12')
+})
+
+test('"Why was I wrong?" shows only under a released answer that is not right', () => {
+  assert.equal(canExplain({ correct: false, pending: false }), true)
+  assert.equal(canExplain({ correct: true, pending: false }), false)
+  assert.equal(canExplain({ correct: null, pending: false }), false)     // marks or answers not out yet
+  assert.equal(canExplain({ correct: false, pending: true }), false)     // still being marked
 })

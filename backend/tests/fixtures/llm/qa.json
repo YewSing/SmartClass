@@ -652,7 +652,7 @@
     ]
   },
   "What is the capital of France?": {
-    "raw": "That's outside the scope of CS101 — I can only help with your testing course material, so I'll leave the geography question aside.\n\nIf you have a question on boundary value analysis, equivalence partitioning, statement coverage or branch coverage, I'm happy to help with that instead.",
+    "raw": "This isn't covered in your course materials, so here's a general explanation: the capital of France is Paris. If you have questions about testing topics like boundary value analysis or coverage, I'm happy to help with those.",
     "source": "general",
     "kind": null,
     "passages": [
@@ -698,7 +698,7 @@
     ]
   },
   "Explain the process of photosynthesis.": {
-    "raw": "Photosynthesis isn't part of CS101 Intro to Testing, so I can't help with that one — it falls outside your course material and I'm here for your software testing topics.\n\nHappy to help with anything from the course instead, such as:\n- Equivalence partitioning: dividing inputs into classes treated the same way, including valid and invalid classes.\n- Boundary value analysis: testing the edges of a range, like the minimum, maximum, and values just inside and outside them.\n- Statement coverage and branch coverage: measuring which statements and decision outcomes your tests exercise.\n\nAsk me a question on any of those and I'll explain it with reference to your lecturer's notes.",
+    "raw": "This isn't covered in your course materials, so here's a general explanation: photosynthesis is the process by which plants use sunlight, water and carbon dioxide to produce glucose and oxygen, with chlorophyll in the chloroplasts capturing the light energy. It happens in two stages: the light-dependent reactions, which split water and release oxygen, and the Calvin cycle, which fixes carbon dioxide into sugar. That topic sits outside this course, which focuses on software testing techniques such as equivalence partitioning, boundary value analysis and coverage criteria.",
     "source": "general",
     "kind": null,
     "passages": [
@@ -744,7 +744,7 @@
     ]
   },
   "Who wrote the novel Nineteen Eighty-Four?": {
-    "raw": "That question is outside CS101 Intro to Testing, so I can't help with it here — I'm set up to assist with your course material only.\n\nIf you'd like, I can help you with topics like boundary value analysis, equivalence partitioning, statement coverage or branch coverage. What would you like to work on?",
+    "raw": "This isn't covered in your course materials, so here's a general explanation: the novel Nineteen Eighty-Four was written by the English author George Orwell, published in 1949.\n\nIf you have questions on testing topics like boundary value analysis or branch coverage, I'm happy to help.",
     "source": "general",
     "kind": null,
     "passages": [
@@ -790,7 +790,7 @@
     ]
   },
   "What is the chemical formula of water?": {
-    "raw": "That's a chemistry question and it's outside CS101 Intro to Testing, so I can't help with it here. In this course we focus on things like boundary value analysis, equivalence partitioning, and statement and branch coverage. Happy to go through any of those with you.",
+    "raw": "This isn't covered in your course materials, so here's a general explanation: water is made of two hydrogen atoms bonded to one oxygen atom, so its chemical formula is H2O. That's outside CS101 Intro to Testing, but we can look at boundary value analysis, equivalence partitioning or coverage criteria whenever you're ready.",
     "source": "general",
     "kind": null,
     "passages": [
@@ -836,7 +836,7 @@
     ]
   },
   "Describe the rules of chess.": {
-    "raw": "That question is outside CS101 Intro to Testing, so I can't help with chess rules here. If you'd like, I can help with course topics instead — for example boundary value analysis, equivalence partitioning, or statement and branch coverage.",
+    "raw": "This isn't covered in your course materials, so here's a general explanation: chess is played on an 8×8 board between two players, each with sixteen pieces, who take turns moving one piece according to its own movement rules, aiming to checkmate the opponent's king. Special rules include castling, en passant, pawn promotion, and draws by stalemate, repetition or insufficient material.\n\nIf you'd like to come back to the course, I can help with black-box techniques like boundary value analysis and equivalence partitioning, or structural coverage such as statement and branch coverage.",
     "source": "general",
     "kind": null,
     "passages": [

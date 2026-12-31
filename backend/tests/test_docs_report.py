@@ -33,19 +33,20 @@ def test_every_fr_of_my_modules_has_a_status():
 
 def test_statuses_use_the_report_words_and_the_summary_adds_up():
     counts = Counter(_status_rows().values())
-    assert set(counts) <= {"Done", "In progress", "Partly", "Not done", "Deferred on M6"}, counts
+    assert set(counts) <= {"Done", "In progress", "Partly", "Not done"}, counts
     m = re.search(r"(\d+) functional requirements in my modules\. (\d+) Done, (\d+) In progress .*?"
-                  r"(\d+) Partly .*?(\d+) Not done .*?(\d+) Deferred on M6", _report())
+                  r"(\d+) Partly .*?(\d+) Not done", _report())
     assert m, "summary line not found"
-    total, done, in_progress, partly, not_done, deferred = map(int, m.groups())
+    total, done, in_progress, partly, not_done = map(int, m.groups())
     assert total == sum(counts.values())
-    assert (done, in_progress, partly, not_done, deferred) == (
-        counts["Done"], counts["In progress"], counts["Partly"], counts["Not done"], counts["Deferred on M6"])
+    assert (done, in_progress, partly, not_done) == (
+        counts["Done"], counts["In progress"], counts["Partly"], counts["Not done"])
 
 
-def test_deferred_frs_are_the_m6_ones():
-    deferred = {fr for fr, s in _status_rows().items() if s == "Deferred on M6"}
-    assert deferred == {"FR-820", "FR-821", "FR-822", "FR-823", "FR-824"}
+def test_quiz_help_frs_are_done_and_nothing_is_deferred():
+    rows = _status_rows()
+    assert {rows[f"FR-82{n}"] for n in range(5)} == {"Done"}      # T109-T111, on Shino's Module 6
+    assert "Deferred on M6" not in _report()
 
 
 def test_cited_tests_exist():

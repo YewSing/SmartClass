@@ -18,6 +18,7 @@ dist/
 
 # Logs
 *.log
+backend/timing*.csv
 npm-debug.log*
 
 # Editor

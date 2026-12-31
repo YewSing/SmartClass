@@ -56,6 +56,7 @@ from app.models.session import AttendanceSession
 from app.models.user import Lecturer, Student, User
 from app.services.analytics import alerts
 from app.services.interaction import sessions as interaction_sessions
+from scripts.demo_quiz_questions import questions_for
 
 MANIFEST = Path(__file__).with_name(".demo_data.json")
 DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
@@ -220,14 +221,12 @@ async def _quiz(db, course: Course, lec_user_id: int | None, title: str, kind: s
     db.add(quiz)
     await db.flush()
     questions = []
-    for i in range(8 if kind == "graded" else 6):
-        topic = names[i % len(names)]
+    for i, (topic, text, options, answer, explanation) in enumerate(
+        questions_for(names, 8 if kind == "graded" else 6, rng)
+    ):
         q = QuizQuestion(quiz_id=quiz.id, position=i, type="mcq",
-                         text=f"{topic}: which statement is correct? ({i + 1})",
-                         options=["The correct statement", "A common mistake", "A related but wrong idea",
-                                  "An unrelated idea"],
-                         answer=0, topic=topic, origin="extended",
-                         explanation="The first statement is the textbook one.",
+                         text=text, options=options, answer=answer, topic=topic, origin="extended",
+                         explanation=explanation,
                          approved=True, created_at=quiz.created_at, updated_at=quiz.created_at)
         db.add(q)
         questions.append(q)
@@ -251,8 +250,9 @@ async def _quiz(db, course: Course, lec_user_id: int | None, title: str, kind: s
         await db.flush()
         for q in questions:
             right = rng.random() < max(.05, min(.97, profile["skill"] - topics[q.topic]))
+            wrong_options = [i for i in range(len(q.options)) if i != q.answer]
             db.add(QuizAnswer(attempt_id=attempt.id, question_id=q.id,
-                              option_index=0 if right else rng.randint(1, 3), correct=right,
+                              option_index=q.answer if right else rng.choice(wrong_options), correct=right,
                               score=1 if right else 0, answered_at=attempt.submitted_at, graded_by="auto",
                               graded_at=attempt.submitted_at,
                               points_possible=1000 if kind == "game" else None,

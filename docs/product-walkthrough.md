@@ -42,7 +42,7 @@ A plain-language picture of the finished plan for Yew Sing's modules (M1, M3, M4
 **Studying with the AI**
 1. Opens the Assistant tab, picks an enrolled course, and starts or continues a chat. Other courses' materials can't be reached.
 2. Asks a question. The answer cites the file and page or slide, and tapping a citation opens the source there.
-3. If the materials don't cover it, the answer says so and is labelled as general knowledge.
+3. If the materials don't cover it, the answer says so and is labelled as general knowledge. Questions unrelated to the course get only a one or two sentence answer.
 4. Follow-up questions work, like "what about its disadvantages?".
 5. Can rename and delete chats. No one else can read them, including lecturers.
 6. Can generate a summary, flashcards, and non-graded practice questions from the tools menu. They arrive as chat messages; flashcards and practice open full screen, and the last practice score is kept.
@@ -103,7 +103,6 @@ The old `frontend/admin` site was deleted on 2026-11-13 (T96). Shino confirmed s
 | Graded quizzes and AI question drafting | Shino's M6. The quiz screens in the lecturer app stay a mock-up |
 | Analytics and at-risk alerts | Shino's M7. It reads our attendance data |
 | AI lock during a quiz, weak-topic recommendations, explaining wrong quiz answers | Mine, but they need M6 quiz results first |
-| PDF attendance reports | A nice-to-have in the requirements, with no task in the plan |
 | OCR for scanned PDFs | Skipped for now. Lecturers see "no extractable text" |
 | The student Participation screen | Stays a mock-up until Shino's M5 |
 

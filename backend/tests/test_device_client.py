@@ -10,9 +10,10 @@ import pytest
 from device_client.api import ApiError, ApiUnreachable, AuthError, DeviceApi
 from device_client.cli import main
 from device_client.config import Config, parse_args
-from device_client.crops import crop_faces, expand_box
+from device_client.crops import crop_faces, expand_box, rotate_frame
 from device_client.detector import HaarDetector
 from device_client.runner import CameraError, DeviceRunner
+from device_client.timing import Timing, p95
 
 
 class FakeClock:
@@ -380,6 +381,46 @@ def test_parse_args_reads_env_and_flags_override():
     assert config.key == ""
 
 
+def test_parse_args_rotate_from_env_and_flag():
+    assert parse_args([], env={}).rotate == 0
+    assert parse_args([], env={"CAMERA_ROTATE": "180"}).rotate == 180
+    assert parse_args(["--rotate", "90"], env={"CAMERA_ROTATE": "180"}).rotate == 90
+    with pytest.raises(SystemExit):
+        parse_args(["--rotate", "45"], env={})
+    with pytest.raises(SystemExit):
+        parse_args([], env={"CAMERA_ROTATE": "upside"})
+
+
+def test_rotate_frame_turns_clockwise():
+    img = np.zeros((2, 3, 3), np.uint8)
+    img[0, 0] = 255                      # top-left pixel marked
+    assert rotate_frame(img, 0) is img
+    assert rotate_frame(img, 180)[1, 2, 0] == 255        # top-left -> bottom-right
+    turned = rotate_frame(img, 90)
+    assert turned.shape[:2] == (3, 2) and turned[0, 1, 0] == 255   # top-left -> top-right
+    assert rotate_frame(img, 270)[2, 0, 0] == 255        # top-left -> bottom-left
+
+
+def test_capture_rotates_frames_before_detection():
+    clock = FakeClock()
+    upside_down = np.zeros((480, 640, 3), np.uint8)
+    upside_down[470:, :] = 255           # bright band at the bottom
+
+    class SeesFrame(FakeDetector):
+        def detect(self, frame):
+            self.seen = frame
+            return super().detect(frame)
+
+    detector = SeesFrame([])
+    camera = FakeCamera([upside_down], clock, frame_dt=0.1)
+    api = FakeApi(sessions=[7, None])
+    runner = DeviceRunner(api, lambda: camera, detector, cfg(rotate=180, poll_seconds=0.15),
+                          clock=clock, sleep=clock.sleep, log=lambda line: None)
+    runner.capture(7)
+
+    assert detector.seen[:10].min() == 255 and detector.seen[470:].max() == 0   # band now on top
+
+
 def test_cli_without_key_exits_2(monkeypatch, capsys):
     monkeypatch.delenv("DEVICE_KEY", raising=False)
     assert main([]) == 2
@@ -388,3 +429,39 @@ def test_cli_without_key_exits_2(monkeypatch, capsys):
 
 def test_haar_detector_loads_and_finds_nothing_in_noise():
     assert HaarDetector().detect(np.zeros((480, 640, 3), np.uint8)) == []
+
+
+# ── Speed (NFR-14) ───────────────────────────────────────────────────────────
+
+def test_default_frame_rate_allows_the_nfr_14_target():
+    assert parse_args([], env={}).fps >= 5
+
+
+def test_capture_prints_the_speed_when_the_session_closes():
+    clock = FakeClock()
+    camera = FakeCamera([frame()] * 50, clock, frame_dt=0.1)
+
+    class SlowDetector(FakeDetector):
+        def detect(self, image):
+            clock.t += 0.05
+            return super().detect(image)
+
+    reply = {"session_id": 7, "results": []}
+    api = FakeApi(sessions=[7], faces_replies=[reply] * 10 + [None])
+    logs = []
+    DeviceRunner(api, lambda: camera, SlowDetector([(100, 100, 100, 100)]), cfg(fps=100, poll_seconds=100),
+                 clock=clock, sleep=clock.sleep, log=logs.append).capture(7)
+
+    timing = [line for line in logs if line.startswith("[timing]")]
+    assert "frames analysed: 11 in 1.5 s = 6.7 fps" in timing[0]      # 0.1 s to read + 0.05 s to detect
+    assert "face detection: average 50 ms, 95th percentile 50 ms (11 times)" in timing[1]
+    assert "send + server reply" in timing[2]
+
+
+def test_speed_needs_at_least_two_frames():
+    assert Timing().summary(4.0) == ["[timing] not enough frames to measure"]
+
+
+def test_p95_is_the_nearest_rank():
+    assert p95([float(n) for n in range(1, 101)]) == 95
+    assert p95([3.0]) == 3
