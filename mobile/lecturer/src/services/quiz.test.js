@@ -3,12 +3,13 @@ import assert from 'node:assert/strict'
 import {
   originLabel, sourceLabel, statusBadge, shownTime, timerLabel, quizRow, publishState, moveId,
   settingsForm, settingsPatch, parseTime, emptyQuestion, questionForm, questionBody,
-  quizPhase, phaseBadge, filterQuizzes, quizMeta, detailsForm, detailsPatch, publishPlan, finishHint, changeSummary, NEW_DETAILS,
+  quizPhase, phaseBadge, filterQuizzes, quizMeta, detailsForm, detailsPatch, publishPlan, finishHint, changeSummary,
+  normalizeTimeInput, NEW_DETAILS,
 } from './quiz.js'
 
 const QUIZ = {
   id: 7, title: 'Boundary values quiz', type: 'graded', status: 'draft', timer_mode: 'quiz', timer_seconds: 600,
-  opens_at: '2026-12-01T09:00:00', closes_at: null, shuffle: false, release: 'on_close', release_marks: true,
+  opens_at: '2030-12-01T09:00:00', closes_at: null, shuffle: false, release: 'on_close', release_marks: true,
   release_answers: false, speed_bonus: true, question_count: 3, approved_count: 1,
   questions: [{ approved: true }, { approved: false }, { approved: false }],
 }
@@ -53,15 +54,29 @@ test('times are read as YYYY-MM-DD HH:MM', () => {
   assert.equal(parseTime('tomorrow'), undefined)
 })
 
+test('typed dates normalize to the displayed local format', () => {
+  assert.equal(normalizeTimeInput('2030-12-1T9:5'), '2030-12-01 09:05')
+  assert.equal(normalizeTimeInput('31/12/2030 8:05'), '2030-12-31 08:05')
+  assert.equal(normalizeTimeInput('2030/12/31 08:05:45'), '2030-12-31 08:05')
+  assert.equal(normalizeTimeInput('31/12/2030 '), '31/12/2030 ')
+  assert.equal(normalizeTimeInput('31/12/2030 08:0', true), '31/12/2030 08:0')
+  assert.equal(normalizeTimeInput('31/12/2030 08:00'), '2030-12-31 08:00')
+  assert.equal(normalizeTimeInput('31/12/2030 08:00', true), '2030-12-31 08:00')
+  assert.equal(normalizeTimeInput('2030-02-30 09:00'), '2030-02-30 09:00')
+  assert.equal(normalizeTimeInput(''), '')
+})
+
 test('the settings form sends only what changed', () => {
   const form = settingsForm(QUIZ)
-  assert.equal(form.opens_at, '2026-12-01 09:00')
+  assert.equal(form.opens_at, '2030-12-01 09:00')
   assert.deepEqual(settingsPatch(form, QUIZ), { body: {} })
   assert.deepEqual(settingsPatch({ ...form, title: '  New title ', shuffle: true }, QUIZ),
     { body: { title: 'New title', shuffle: true } })
   assert.deepEqual(settingsPatch({ ...form, opens_at: '' }, QUIZ), { body: { opens_at: null } })
-  assert.deepEqual(settingsPatch({ ...form, closes_at: '2026-12-02 17:00' }, QUIZ),
-    { body: { closes_at: '2026-12-02T17:00:00' } })
+  assert.deepEqual(settingsPatch({ ...form, closes_at: '2030-12-02 17:00' }, QUIZ),
+    { body: { closes_at: '2030-12-02T17:00:00' } })
+  assert.match(settingsPatch({ ...form, opens_at: '', closes_at: '2020-01-01 09:00' }, QUIZ).error,
+    /closing time must be in the future/)
 })
 
 test('a game always times each question', () => {
@@ -76,7 +91,7 @@ test('the settings form refuses what the server would', () => {
   assert.match(settingsPatch({ ...form, timer_mode: 'question', timer_seconds: '601' }, QUIZ).error, /5 to 600/)
   assert.match(settingsPatch({ ...form, timer_seconds: '2.5' }, QUIZ).error, /timer/)
   assert.match(settingsPatch({ ...form, opens_at: 'soon' }, QUIZ).error, /YYYY-MM-DD HH:MM/)
-  assert.match(settingsPatch({ ...form, closes_at: '2026-12-01 08:00' }, QUIZ).error, /after the opening/)
+  assert.match(settingsPatch({ ...form, closes_at: '2030-12-01 08:00' }, QUIZ).error, /after the opening/)
 })
 
 test('a multiple-choice question: blank options dropped, answer follows its option', () => {

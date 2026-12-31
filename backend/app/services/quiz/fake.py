@@ -60,6 +60,7 @@ def plan(request: str) -> dict:
         "topics": [topic] if topic else [],
         "sections": [m.group(0) for m in re.finditer(r"\bweek\s*\d+", text)],
     }
+    reply.update(_settings(request))
     if reply["mcq_count"] is None and reply["short_count"] is None and total:
         reply["mcq_count"] = _int(total.group(1))
     if reply["mcq_count"] is not None and reply["short_count"] is None:
@@ -71,6 +72,48 @@ def plan(request: str) -> dict:
     elif minutes:
         reply |= {"timer_mode": "quiz", "timer_seconds": int(minutes.group(1)) * 60}
     return reply
+
+
+def _settings(request: str) -> dict:
+    text = request.casefold()
+    out: dict = {}
+    title = re.search(r"\b(?:title|name)\s+(?:to|as)\s+['\"“]?(.+?)['\"”]?(?=[,.;]|$)", request,
+                      flags=re.IGNORECASE)
+    if title:
+        out["title"] = title.group(1).strip(" '\"“”")
+    if "game" in text:
+        out["type"] = "game"
+    elif "graded" in text or "assessment" in text:
+        out["type"] = "graded"
+    seconds = re.search(r"(\d+)\s*(?:s|sec|secs|seconds?)\b", text)
+    minutes = re.search(r"(\d+)\s*(?:min|mins|minutes?)\b", text)
+    if seconds:
+        out.update(timer_mode="question", timer_seconds=int(seconds.group(1)))
+    elif minutes:
+        out.update(timer_mode="quiz", timer_seconds=int(minutes.group(1)) * 60)
+    for field, term in (("opens_at", r"\bopen(?:s|ing)?\s+(?:at\s+)?"),
+                        ("closes_at", r"\bclos(?:e|es|ing)\s+(?:at\s+)?")):
+        match = re.search(term + r"(\d{4}-\d{2}-\d{2}[ T]\d{1,2}:\d{2})", request, flags=re.IGNORECASE)
+        if match:
+            out[field] = match.group(1).replace(" ", "T") + ":00"
+    if re.search(r"\b(?:do not|don't|no)\s+shuffle\b", text):
+        out["shuffle"] = False
+    elif "shuffle" in text or "randomise" in text or "randomize" in text:
+        out["shuffle"] = True
+    if "when it closes" in text or "on close" in text or "when the quiz closes" in text:
+        out["release"] = "on_close"
+    elif "manually release" in text or "manual release" in text:
+        out["release"] = "manual"
+    for field, terms in (("release_marks", ("mark", "score")), ("release_answers", ("answer", "solution"))):
+        if any(term in text for term in terms) and ("release" in text or "show" in text):
+            out[field] = not bool(re.search(r"\b(?:do not|don't|not|no)\s+(?:show|release)\b", text))
+    if "speed bonus" in text:
+        out["speed_bonus"] = not bool(re.search(
+            r"\b(?:do not|don't|no|not)\s+(?:use|give|enable|include)?\s*speed bonus\b", text))
+    level = re.search(r"\b(?:level\s*:\s*)?(beginner|intermediate|advanced)\b", text)
+    if level:
+        out["difficulty"] = level.group(1)
+    return out
 
 
 def _question(kind: str, *, origin: str = "from_material", topic: str = "Course basics") -> dict:
@@ -114,8 +157,36 @@ def _named(request: str, total: int) -> list[int]:
 
 def refine_plan(messages: list[dict]) -> dict:
     request = _request(messages)
-    return {"questions": _named(request, len(_current(messages))), "topics": [], "sections": [],
-            "only_material": None}
+    mcq_count, short_count = _requested_add_counts(request)
+    add_only = "Request mode: Add questions" in messages[1]["content"]
+    question_numbers = [] if add_only and (mcq_count is not None or short_count is not None) \
+        else _named(request, len(_current(messages)))
+    origins = _requested_origins(request)
+    return {"questions": question_numbers, "topics": [], "sections": [],
+            "add_mcq_count": mcq_count, "add_short_count": short_count, "add_origins": origins,
+            "only_material": None, **_settings(request)}
+
+
+def _requested_add_counts(request: str) -> tuple[int | None, int | None]:
+    text = request.casefold()
+    mcq = re.search(_N + r"\s*(?:multiple[- ]choice|mcqs?)\b", text)
+    short = re.search(_N + r"\s*short(?:[- ]answer)?(?:\s+ans(?:wer)?)?\b", text)
+    total = re.search(_N + r"\s+(?:new\s+)?questions?\b", text)
+    if mcq or short:
+        return (_int(mcq.group(1)) if mcq else 0, _int(short.group(1)) if short else 0)
+    if total:
+        return _int(total.group(1)), 0
+    return None, None
+
+
+def _requested_origins(request: str) -> list[str]:
+    text = request.casefold()
+    origins = []
+    if "from material" in text or "from the material" in text:
+        origins.append("from_material")
+    if re.search(r"\bextended\b", text):
+        origins.append("extended")
+    return origins
 
 
 def changes(messages: list[dict]) -> dict:
@@ -125,10 +196,24 @@ def changes(messages: list[dict]) -> dict:
     out: list[dict] = [{"action": "replace", "number": n,
                         "question": _question(current[n - 1]["type"], topic=current[n - 1].get("topic") or "Course basics")}
                        for n in _named(request, len(current)) if not add_only]
-    number = re.search(r"\b(\d+) (?:more )?(?:mcq|questions?)\b", request.casefold())
-    more = int(number.group(1)) if number else int(bool(re.search(r"\badd\b", request.casefold())))
-    out += [{"action": "add", "question": _question("mcq")} for _ in range(more)]
+    mcq_count, short_count = _requested_add_counts(request)
+    if mcq_count is None and short_count is None:
+        number = re.search(r"\b(\d+) (?:more )?(?:mcq|questions?)\b", request.casefold())
+        more = int(number.group(1)) if number else int(bool(re.search(r"\badd\b", request.casefold())))
+        out += [{"action": "add", "question": _question("mcq")} for _ in range(more)]
+    else:
+        origins = _requested_origins(request)
+        out += [{"action": "add", "question": _question("mcq", origin=_origin_for(i, origins))}
+                for i in range(mcq_count or 0)]
+        out += [{"action": "add", "question": _question("short", origin=_origin_for(i + (mcq_count or 0), origins))}
+                for i in range(short_count or 0)]
     return {"changes": out}
+
+
+def _origin_for(index: int, origins: list[str]) -> str:
+    if len(origins) > 1:
+        return origins[index % len(origins)]
+    return origins[0] if origins else "from_material"
 
 
 def _words(text: str) -> set[str]:

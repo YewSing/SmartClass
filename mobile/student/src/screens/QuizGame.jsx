@@ -13,8 +13,10 @@ import { Ionicons } from '@expo/vector-icons'
 import Topbar from '../components/Topbar'
 import { Btn, LoadError } from '../components/InteractionParts'
 import { ClockPill } from '../components/QuizParts'
+import WhyWrong from '../components/WhyWrong'
 import { useStudent } from '../context/StudentContext'
 import * as api from '../services/api'
+import { openCitation } from '../services/openSource'
 import { BASE, getToken, refreshAccessToken } from '../services/client'
 import {
   answerBody, boardKey, canAnswer, connectGameLive, entryName, feedback, gameView, newerState, optionLabel,
@@ -86,7 +88,7 @@ function BoardList({ board }) {
 }
 
 // One question of the finished game: the right answer, the student's own, and the explanation
-function ReviewQuestion({ q }) {
+function ReviewQuestion({ q, courseId, quizId, onOpen }) {
   const mineGiven = q.my_option_index != null || !!q.my_answer_text
   return (
     <View style={styles.rq} testID="game-review-question">
@@ -124,7 +126,13 @@ function ReviewQuestion({ q }) {
           </View>
         </>
       )}
-      {q.explanation ? <Text style={styles.rqExplain}>{q.explanation}</Text> : null}
+      {q.explanation ? (
+        <View style={styles.rqWhy}>
+          <Text style={styles.rqWhyLabel}>{q.my_correct === false ? 'Why your answer was wrong' : 'Explanation'}</Text>
+          <Text style={styles.rqExplain}>{q.explanation}</Text>
+        </View>
+      ) : null}
+      {q.my_correct === false ? <WhyWrong courseId={courseId} quizId={quizId} questionId={q.id} onOpen={onOpen} /> : null}
     </View>
   )
 }
@@ -163,6 +171,8 @@ export default function QuizGame({ navigation, route }) {
   const [outcomes, setOutcomes] = useState({})
   const [advLeft, setAdvLeft] = useState(0)
   const [review, setReview] = useState(null)
+  const [reviewError, setReviewError] = useState(null)
+  const [reviewTry, setReviewTry] = useState(0)
   const deadline = useRef(0)
   const alive = useRef(true)
 
@@ -232,8 +242,15 @@ export default function QuizGame({ navigation, route }) {
   const over = game?.phase === 'ended'
   useEffect(() => {
     if (!over) return
-    api.getMyGameReview(quizId).then(r => { if (alive.current) setReview(r) }).catch(() => {})
-  }, [over, quizId])
+    let current = true
+    setReviewError(null)
+    api.getMyGameReview(quizId)
+      .then(r => { if (current && alive.current) setReview(r) })
+      .catch(e => { if (current && alive.current) setReviewError(e.message ?? 'Could not load the questions') })
+    return () => { current = false }
+  }, [over, quizId, reviewTry])
+  const onOpenCitation = (citation) =>
+    openCitation(citation, navigation).catch(e => showToast(e.message, 'error'))
 
   // Outcomes for the streak, kept per game while the app runs
   const gameId = game?.game_id
@@ -434,10 +451,19 @@ export default function QuizGame({ navigation, route }) {
             <BoardList board={finalBoard} />
           </Panel>
         ) : null}
-        {view === 'ended' && review?.questions?.length ? (
+        {view === 'ended' ? (
           <Panel testID="game-review">
             <Text style={styles.reviewTitle}>Review the questions</Text>
-            {review.questions.map(q => <ReviewQuestion key={q.id} q={q} />)}
+            {reviewError ? (
+              <>
+                <Text style={styles.reviewError} testID="game-review-error">{reviewError}</Text>
+                <Btn label="Try loading the questions again" icon="refresh" kind="outline"
+                  onPress={() => setReviewTry(n => n + 1)} testID="game-review-retry" />
+              </>
+            ) : review ? review.questions.length ? review.questions.map(q => (
+              <ReviewQuestion key={q.id} q={q} courseId={review.course_id} quizId={quizId} onOpen={onOpenCitation} />
+            )) : <Text style={styles.muted}>There are no questions to review.</Text>
+              : <Text style={styles.muted} testID="game-review-loading">Loading the questions…</Text>}
           </Panel>
         ) : null}
       </ScrollView>
@@ -498,6 +524,7 @@ const styles = StyleSheet.create({
   boardName: { flex: 1, fontSize: 14, color: C.text },
   boardPoints: { fontSize: 14, fontWeight: '700', color: C.text },
   reviewTitle: { fontSize: 16, fontWeight: '700', color: C.text, marginBottom: 4 },
+  reviewError: { fontSize: 13, color: C.redDk, marginBottom: 8 },
   rq: { borderTopWidth: 1, borderTopColor: C.border, paddingVertical: 12, gap: 6 },
   rqHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   rqNum: { backgroundColor: C.purpleLt, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2 },
@@ -517,7 +544,9 @@ const styles = StyleSheet.create({
   rqBox: { backgroundColor: C.blueLt, borderRadius: 10, padding: 12, borderLeftWidth: 3, borderLeftColor: C.primary },
   rqBoxLabel: { fontSize: 12, fontWeight: '600', color: C.blueDk, marginBottom: 2 },
   rqBoxText: { fontSize: 14, color: C.text },
-  rqExplain: { fontSize: 13, color: C.textSub, lineHeight: 19, backgroundColor: C.gray50, borderRadius: 8, padding: 10 },
+  rqWhy: { backgroundColor: C.gray50, borderRadius: 8, padding: 10 },
+  rqWhyLabel: { fontSize: 12, fontWeight: '700', color: C.text, marginBottom: 3 },
+  rqExplain: { fontSize: 13, color: C.textSub, lineHeight: 19 },
   rank: { fontSize: 14, fontWeight: '600', color: C.text, textAlign: 'center' },
   podium: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 8, marginVertical: 8, alignSelf: 'stretch' },
   step: { flex: 1, alignItems: 'center', gap: 4, maxWidth: 120 },

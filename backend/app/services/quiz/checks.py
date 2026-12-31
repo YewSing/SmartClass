@@ -13,7 +13,7 @@ from typing import Annotated, Literal, Optional
 from pydantic import BaseModel, Field, ValidationError
 
 from app.models.quiz import QUESTION_TYPES, REASON_MAX_CHARS, TITLE_MAX_CHARS
-from app.schemas.quiz import Moment, QuestionIn, QuizType, TimerMode
+from app.schemas.quiz import Moment, QuestionIn, QuizType, Release, TimerMode
 from app.services.kb.search import Passage
 
 MAX_TOPICS = 5
@@ -53,6 +53,11 @@ class PlanReply(BaseModel):
     opens_at: Moment = None
     closes_at: Moment = None
     shuffle: Optional[bool] = None
+    release: Optional[Release] = None
+    release_marks: Optional[bool] = None
+    release_answers: Optional[bool] = None
+    speed_bonus: Optional[bool] = None
+    difficulty: Optional[Literal["beginner", "intermediate", "advanced"]] = None
     only_material: Optional[bool] = None
     topics: Optional[list[str]] = None
     sections: Optional[list[str]] = None
@@ -60,7 +65,8 @@ class PlanReply(BaseModel):
     def settings(self) -> dict:
         """The quiz settings the prompt gives (FR-606), ready for `quiz_store.resolve_settings`."""
         given = {name: getattr(self, name)
-                 for name in ("type", "timer_mode", "timer_seconds", "opens_at", "closes_at", "shuffle")}
+                 for name in ("type", "timer_mode", "timer_seconds", "opens_at", "closes_at", "shuffle",
+                              "release", "release_marks", "release_answers", "speed_bonus")}
         out = {name: value for name, value in given.items() if value is not None}
         title = " ".join((self.title or "").replace("\x00", "").split())[:TITLE_MAX_CHARS].strip()
         if title:
@@ -120,6 +126,8 @@ def check_question(raw: dict, passages: list[Passage], *, only_material: bool) -
         raise ValueError(f'"source" must be a passage number from 1 to {len(passages)}')
     if extra.origin == "from_material" and extra.source is None:
         raise ValueError('a "from_material" question needs its "source" passage number')
+    if extra.origin == "extended" and extra.source is None:
+        raise ValueError('an "extended" question needs its related "source" passage number')
 
     values = {k: raw[k] for k in _CONTENT if raw.get(k) not in (None, "", [])}   # models pad unused fields
     values |= {"topic": extra.topic, "origin": extra.origin}
@@ -194,7 +202,38 @@ class RefinePlan(BaseModel):
     questions: list[int] = []
     topics: list[str] = []
     sections: list[str] = []
+    add_mcq_count: Optional[Count] = None
+    add_short_count: Optional[Count] = None
+    add_origins: list[Literal["from_material", "extended"]] = []
     only_material: Optional[bool] = None
+    title: Optional[str] = None
+    type: Optional[QuizType] = None
+    timer_mode: Optional[TimerMode] = None
+    timer_seconds: Optional[Annotated[int, Field(ge=1, le=10**6)]] = None
+    opens_at: Moment = None
+    closes_at: Moment = None
+    clear_opens_at: Optional[bool] = None
+    clear_closes_at: Optional[bool] = None
+    shuffle: Optional[bool] = None
+    release: Optional[Release] = None
+    release_marks: Optional[bool] = None
+    release_answers: Optional[bool] = None
+    speed_bonus: Optional[bool] = None
+    difficulty: Optional[Literal["beginner", "intermediate", "advanced"]] = None
+
+    def settings(self) -> dict:
+        names = ("title", "type", "timer_mode", "timer_seconds", "opens_at", "closes_at", "shuffle",
+                 "release", "release_marks", "release_answers", "speed_bonus")
+        out = {name: getattr(self, name) for name in names if getattr(self, name) is not None}
+        if self.clear_opens_at:
+            out["opens_at"] = None
+        if self.clear_closes_at:
+            out["closes_at"] = None
+        if self.title is not None:
+            title = " ".join(self.title.replace("\x00", "").split())[:TITLE_MAX_CHARS].strip()
+            if title:
+                out["title"] = title
+        return out
 
 
 def check_refine_plan(data: dict, total: int) -> RefinePlan:
@@ -207,6 +246,10 @@ def check_refine_plan(data: dict, total: int) -> RefinePlan:
     plan.questions = [n for n in dict.fromkeys(plan.questions) if 1 <= n <= total]
     plan.topics = _clean(plan.topics, MAX_TOPICS)
     plan.sections = _clean(plan.sections, MAX_SECTIONS)
+    plan.add_origins = list(dict.fromkeys(plan.add_origins))
+    if plan.add_mcq_count is not None or plan.add_short_count is not None:
+        plan.add_mcq_count = plan.add_mcq_count or 0
+        plan.add_short_count = plan.add_short_count or 0
     return plan
 
 
@@ -229,7 +272,8 @@ class Changes:
 
 
 def check_changes(data: dict, passages: list[Passage], texts: list[str], *, only_material: bool,
-                  add_only: bool = False) -> Changes:
+                  add_only: bool = False, expected_add_counts: dict[str, int] | None = None,
+                  required_add_origins: list[str] | None = None) -> Changes:
     """The changes to a draft whose questions have these `texts`; every new question is checked like
     a drafted one. With `add_only` the existing questions may not be touched. Empty when the model says
     there is nothing to change."""
@@ -269,6 +313,21 @@ def check_changes(data: dict, passages: list[Passage], texts: list[str], *, only
         if key in seen:
             problems.append(f"Change {n}: this question is already in the quiz")
         seen.add(key)
+    if expected_add_counts is not None:
+        actual = {kind: sum(q.type == kind for q in out.added) for kind in ("mcq", "short")}
+        if actual != expected_add_counts:
+            problems.append(
+                f"The request requires exactly {expected_add_counts['mcq']} multiple-choice and "
+                f"{expected_add_counts['short']} short-answer questions to be added; "
+                f"the response added {actual['mcq']} multiple-choice and {actual['short']} short-answer questions"
+            )
+    origins = required_add_origins or []
+    if len(origins) == 1 and any(q.origin != origins[0] for q in out.added):
+        problems.append(f"Every added question must be {origins[0]!r} as requested")
+    elif len(origins) > 1:
+        missing = [origin for origin in origins if not any(q.origin == origin for q in out.added)]
+        if missing:
+            problems.append(f"The added questions must include each requested origin: {', '.join(missing)}")
     if reply.changes and not problems and not seen:
         problems.append("The quiz must keep at least one question")
     if problems:

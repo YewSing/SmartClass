@@ -63,7 +63,7 @@ async def _review(db: AsyncSession, quiz: Quiz, game: Game, student_id: int | No
             my_correct=own.correct if own else None, my_points=own.points if own else None))
     my_points = (sum((a.points or 0) for a in mine.values()) if student_id in player_ids else None)
     return GameReviewOut(
-        game_id=game.id, quiz_id=quiz.id, title=quiz.title,
+        game_id=game.id, quiz_id=quiz.id, course_id=quiz.course_id, title=quiz.title,
         course_code=await db.scalar(select(Course.code).where(Course.id == quiz.course_id)),
         ended_at=game.ended_at, player_count=len(player_ids), my_points=my_points, questions=out)
 

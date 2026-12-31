@@ -4,7 +4,7 @@ from sqlalchemy import select
 
 from app.core.config import settings
 from app.core.database import AsyncSessionLocal
-from app.models.quiz import QuizAttempt
+from app.models.quiz import Game, QuizAttempt
 from app.services.game import engine
 from tests.test_quiz_attempts import SEC
 from tests.test_quiz_crud import URL, call, get, graded, create
@@ -142,11 +142,19 @@ async def test_the_review_opens_when_the_game_is_over(test_class, clock):     # 
     await host(c, quiz, "release", 3)
     await host(c, quiz, "end")                                     # question 3 was still running
 
+    # Older games can have question IDs without the option-order key in their stored layout.
+    async with AsyncSessionLocal() as db:
+        game = await db.scalar(select(Game).where(Game.quiz_id == quiz["id"]))
+        game.layout = [{"question_id": item["question_id"]} for item in game.layout]
+        await db.commit()
+
     out = await review(c, quiz)
     assert (out["player_count"], out["my_points"], out["title"], out["course_code"]) == (2, None, "Week 5", "SH101")
+    assert out["course_id"] == quiz["course_id"]
     first, second, third = out["questions"]
     assert [x["number"] for x in out["questions"]] == [1, 2, 3]
     assert (first["played"], second["played"], third["played"]) == (True, True, False)
+    assert [option["index"] for option in first["options"]] == [0, 1, 2, 3]
     assert first["correct_option_index"] == 2 and first["option_counts"][2] == 1 and first["option_counts"][0] == 1
     assert (first["answered_count"], first["correct_count"], first["incorrect_count"]) == (2, 1, 1)
     assert (second["answered_count"], third["answered_count"]) == (1, 0)

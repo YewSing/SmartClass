@@ -5,9 +5,9 @@ from types import SimpleNamespace
 import pytest
 
 from app.services.analytics import alerts, indicators, rules, views
-from tests.test_analytics_indicators import build, counts, rate, rows, score, topic
-from tests.test_analytics_rules import RS as DEFAULT_RULES
-from tests.test_analytics_rules import with_attendance, with_participation, with_scores
+from tests.cases.support.analytics_indicators import build, counts, rate, rows, score, topic
+from tests.cases.support.analytics_rules import RS as DEFAULT_RULES
+from tests.cases.support.analytics_rules import with_attendance, with_participation, with_scores
 
 
 def flags(student, settings=DEFAULT_RULES):

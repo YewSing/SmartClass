@@ -118,6 +118,23 @@ export function parseTime(text) {
   return `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:00`
 }
 
+// Accept the displayed format, ISO's T separator, YYYY/MM/DD, and Malaysia's DD/MM/YYYY.
+export function normalizeTimeInput(text, whileTyping = false) {
+  const raw = String(text ?? '')
+  const value = raw.trim()
+  if (!value) return ''
+  const match = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})[ T](\d{1,2}):(\d{1,2})(?::\d{1,2})?$/.exec(value)
+    ?? /^(\d{1,2})\/(\d{1,2})\/(\d{4})[ T](\d{1,2}):(\d{1,2})$/.exec(value)
+  if (!match) return raw
+  if (whileTyping && match[5].length < 2) return raw
+  const parts = match[1].length === 4
+    ? [match[1], match[2], match[3], match[4], match[5]]
+    : [match[3], match[2], match[1], match[4], match[5]]
+  const canonical = parts.map((part, i) => i === 0 ? part.padStart(4, '0') : part.padStart(2, '0'))
+  const result = `${canonical[0]}-${canonical[1]}-${canonical[2]} ${canonical[3]}:${canonical[4]}`
+  return parseTime(result) ? result : raw
+}
+
 // The PATCH body with only what changed, or { error }. A game always times each question.
 export function settingsPatch(form, quiz) {
   const title = form.title.trim()
@@ -133,6 +150,9 @@ export function settingsPatch(form, quiz) {
   const closes = parseTime(form.closes_at)
   if (opens === undefined || closes === undefined) return { error: 'Write times as YYYY-MM-DD HH:MM, or leave them empty.' }
   if (opens && closes && closes <= opens) return { error: 'The closing time must be after the opening time.' }
+  if (closes && new Date(closes) <= new Date()) {
+    return { error: opens ? 'The closing time must be after now and the opening time.' : 'The closing time must be in the future.' }
+  }
 
   const next = {
     title, type: form.type, timer_mode: timerMode, timer_seconds: seconds, opens_at: opens, closes_at: closes,

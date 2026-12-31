@@ -124,6 +124,7 @@ class AiScope(BaseModel):
     only_material: bool = False
     material_ids: Optional[list[int]] = None        # None = every material of the course
     sections: list[str] = []                        # weeks or chapters named in the prompt
+    difficulty: Literal["beginner", "intermediate", "advanced"] = "intermediate"
 
 
 class QuestionIn(BaseModel):
@@ -378,6 +379,7 @@ class GameReviewOut(BaseModel):
     """Every question of a game, once it is over."""
     game_id: int
     quiz_id: int
+    course_id: int
     title: str
     course_code: str
     ended_at: datetime
