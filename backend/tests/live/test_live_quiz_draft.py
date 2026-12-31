@@ -2,6 +2,8 @@
 
 Run and record:  cd backend && python -m pytest -m live -q --record-llm tests/live/test_live_quiz_draft.py
 """
+import re
+
 import pytest
 from fastapi import HTTPException
 
@@ -20,6 +22,16 @@ async def test_only_the_material_has_no_extended_questions(synthetic_kb, users, 
     recorded_llm.use("draft_only_material")
     quiz = await cases.run_draft(monkeypatch, db_session, users, synthetic_kb, cases.ONLY_MATERIAL)
     await cases.check_only_material(db_session, quiz)
+
+
+async def test_chinese_request_uses_english_material_language(synthetic_kb, users, db_session, recorded_llm, monkeypatch):
+    recorded_llm.use("draft_chinese_request_english_material")
+    quiz = await cases.run_draft(monkeypatch, db_session, users, synthetic_kb,
+                                 cases.CHINESE_REQUEST_ENGLISH_MATERIAL)
+    await cases.check_structure(db_session, quiz, mcq=2, short=0, terms=("boundar", "edge", "minimum", "maximum"))
+    for question in quiz.questions:
+        student_text = " ".join([question.text, *(question.options or []), question.suggested_answer or ""])
+        assert re.search(r"[\u4e00-\u9fff]", student_text) is None, student_text
 
 
 async def test_selected_material_is_the_only_source(synthetic_kb, users, db_session, recorded_llm, monkeypatch):

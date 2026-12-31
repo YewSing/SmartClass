@@ -77,7 +77,8 @@ def test_utc_06_05_only_the_material_refuses_other_questions():
     extended = ai_question(origin="extended", source=None)
     with pytest.raises(ValueError, match="only the material"):
         check_draft(extended, only_material=True)
-    assert len(check_draft(extended, only_material=False)) == 1
+    with pytest.raises(ValueError, match="related.*source"):
+        check_draft(extended, only_material=False)
 
 
 def test_utc_06_06_same_question_is_not_drafted_twice():

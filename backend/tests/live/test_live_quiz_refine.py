@@ -9,7 +9,7 @@ from fastapi import HTTPException
 from app.models.quiz import Quiz
 from app.schemas.quiz import AiScope
 from app.services import quiz_store
-from app.services.quiz import draft
+from app.services.quiz import draft, refine
 from tests import quiz_refine_cases as cases
 
 pytestmark = [pytest.mark.db, pytest.mark.live]
@@ -35,6 +35,27 @@ async def test_the_add_mode_only_adds_in_any_language(synthetic_kb, users, db_se
     cases.check_added(quiz, after)
     if name == "refine_add_chinese":
         assert all(any("\u4e00" <= ch <= "\u9fff" for ch in q.text) for q in after.questions[3:])
+
+
+async def test_add_mode_honours_two_extended_short_answer_request(
+    synthetic_kb, users, db_session, recorded_llm, monkeypatch
+):
+    recorded_llm.use("refine_add_two_extended_short")
+    quiz = await cases.make_quiz(db_session, users, synthetic_kb)
+    planned = []
+    read_request = refine.read_request
+
+    async def capture_plan(*args, **kwargs):
+        plan = await read_request(*args, **kwargs)
+        planned.append(plan)
+        return plan
+
+    monkeypatch.setattr(refine, "read_request", capture_plan)
+    after = await cases.run_refine(db_session, users, quiz, cases.TWO_EXTENDED_SHORT, "add")
+    assert (planned[0].add_mcq_count, planned[0].add_short_count, planned[0].add_origins) == (
+        0, 2, ["extended"],
+    )
+    cases.check_two_extended_short(quiz, after)
 
 
 async def test_a_request_that_does_not_say_to_replace_adds_questions(synthetic_kb, users, db_session, recorded_llm):

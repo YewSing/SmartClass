@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from datetime import datetime
 
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,7 +26,9 @@ from app.core.config import settings
 from app.models.class_ import Course
 from app.models.quiz import Quiz, QuizQuestion
 from app.models.user import User
-from app.schemas.quiz import AiScope, QuestionIn, QuestionOut, QuestionRegenerateIn, QuizDetailOut, QuizRefineIn
+from app.schemas.quiz import (
+    AiScope, QuestionIn, QuestionOut, QuestionRegenerateIn, QuizDetailOut, QuizRefineIn, QuizUpdate,
+)
 from app.services import quiz_questions, quiz_store
 from app.services.kb import llm
 from app.services.kb.search import Passage
@@ -41,6 +44,7 @@ class Draft:
     course: Course
     scope: AiScope
     questions: list[QuestionOut]
+    settings: dict
 
 
 async def _read(db: AsyncSession, actor: User, quiz_id: int) -> Draft:
@@ -49,7 +53,8 @@ async def _read(db: AsyncSession, actor: User, quiz_id: int) -> Draft:
     return Draft(
         course=await db.get(Course, quiz.course_id),
         scope=AiScope.model_validate(quiz.ai_scope or {}),
-        questions=[QuestionOut.model_validate(q) for q in await quiz_store.questions_of(db, quiz.id)])
+        questions=[QuestionOut.model_validate(q) for q in await quiz_store.questions_of(db, quiz.id)],
+        settings={name: getattr(quiz, name) for name in quiz_store.SETTINGS})
 
 
 async def _lock(db: AsyncSession, actor: User, quiz_id: int) -> tuple[Quiz, list[QuizQuestion]]:
@@ -83,13 +88,17 @@ def _query(q: QuestionOut) -> str:
 
 def _before(quiz: Quiz, rows: list[QuizQuestion]) -> dict:
     """The draft as it is now, to keep in `ai_undo` once the AI's change is made."""
-    return {"scope": quiz.ai_scope,
+    settings = {name: getattr(quiz, name) for name in quiz_store.SETTINGS}
+    for name in ("opens_at", "closes_at"):
+        if settings[name] is not None:
+            settings[name] = settings[name].isoformat()
+    return {"scope": quiz.ai_scope, "settings": settings,
             "questions": [{"id": q.id, "approved": q.approved, "content": quiz_questions.content(q)} for q in rows]}
 
 
 async def _saved(db: AsyncSession, quiz: Quiz, before: dict) -> QuizDetailOut:
     await db.flush()
-    quiz.ai_undo = {**before, "after": quiz_store.fingerprint(await quiz_store.questions_of(db, quiz.id))}
+    quiz.ai_undo = {**before, "after": quiz_store.fingerprint(quiz, await quiz_store.questions_of(db, quiz.id))}
     return await quiz_questions.saved(db, quiz)
 
 
@@ -101,7 +110,8 @@ async def undo(db: AsyncSession, actor: User, quiz_id: int) -> QuizDetailOut:
         raise HTTPException(status.HTTP_409_CONFLICT,
                             detail="There is no AI change to undo, or the questions were changed after it.")
     now_by_id = {q.id: q for q in rows}
-    old = quiz.ai_undo["questions"]
+    old_state = quiz.ai_undo
+    old = old_state["questions"]
     for row in rows:
         if row.id not in {q["id"] for q in old}:
             await quiz_questions.remove(db, quiz, row)
@@ -116,7 +126,11 @@ async def undo(db: AsyncSession, actor: User, quiz_id: int) -> QuizDetailOut:
             row.approved = q["approved"]
         restored.append(row)
     quiz_questions.renumber(quiz, restored)
-    quiz.ai_scope, quiz.ai_undo = quiz.ai_undo["scope"], None
+    quiz.ai_scope, quiz.ai_undo = old_state["scope"], None
+    for name, value in old_state.get("settings", {}).items():
+        if name in {"opens_at", "closes_at"} and value is not None:
+            value = datetime.fromisoformat(value)
+        setattr(quiz, name, value)
     return await quiz_questions.saved(db, quiz)
 
 
@@ -138,7 +152,8 @@ async def regenerate(db: AsyncSession, actor: User, quiz_id: int, question_id: i
     others = [q.text for q in draft.questions if q.id != old.id]
     counts = {"mcq": 0, "short": 0, old.type: 1}
     [new] = await write_questions(draft.course, prompts.regenerate_request(old, others, body.instruction), passages,
-                                  counts, scope.only_material, taken=[old.text, *others])
+                                  counts, scope.only_material, taken=[old.text, *others],
+                                  difficulty=scope.difficulty)
 
     quiz, rows = await _lock(db, actor, quiz_id)
     row = next((r for r in rows if r.id == old.id), None)
@@ -151,9 +166,11 @@ async def regenerate(db: AsyncSession, actor: User, quiz_id: int, question_id: i
 
 # ── the whole draft ──────────────────────────────────────────────────────────
 
-async def read_request(prompt: str, questions: list[QuestionOut]) -> RefinePlan:
+async def read_request(prompt: str, questions: list[QuestionOut], current_settings: dict | None = None, *,
+                       add_only: bool = False) -> RefinePlan:
     try:
-        return await ask(prompts.refine_plan_messages(prompt, questions),
+        return await ask(prompts.refine_plan_messages(prompt, questions, current_settings, quiz_store.clock(),
+                                                       add_only=add_only),
                          lambda data: check_refine_plan(data, len(questions)),
                          max_tokens=settings.QUIZ_DRAFT_PLAN_TOKENS)
     except ValueError as exc:
@@ -184,13 +201,19 @@ async def request_passages(course_id: int, prompt: str, plan: RefinePlan, questi
 
 
 async def write_changes(draft: Draft, prompt: str, passages: list[Passage], only_material: bool,
-                        add_only: bool = False) -> Changes:
+                        add_only: bool = False, difficulty: str | None = None,
+                        expected_add_counts: dict[str, int] | None = None,
+                        required_add_origins: list[str] | None = None) -> Changes:
     messages = prompts.refine_messages(f"{draft.course.code} {draft.course.name}", prompt, draft.questions, passages,
-                                       only_material=only_material, add_only=add_only)
+                                       only_material=only_material, add_only=add_only,
+                                       difficulty=difficulty or draft.scope.difficulty,
+                                       expected_add_counts=expected_add_counts,
+                                       required_add_origins=required_add_origins or [])
     texts = [q.text for q in draft.questions]
     try:
         changes = await ask(messages, lambda data: check_changes(data, passages, texts, only_material=only_material,
-                                                             add_only=add_only),
+                                                             add_only=add_only, expected_add_counts=expected_add_counts,
+                                                             required_add_origins=required_add_origins),
                             max_tokens=settings.QUIZ_DRAFT_OUTPUT_TOKENS)
     except ValueError as exc:
         raise llm.LLMMalformedOutput(f"changes: {exc}") from None
@@ -207,17 +230,47 @@ async def refine(db: AsyncSession, actor: User, quiz_id: int, body: QuizRefineIn
     draft = await _read(db, actor, quiz_id)
     await db.commit()
 
-    plan = await read_request(body.prompt, draft.questions)
+    plan = await read_request(body.prompt, draft.questions, draft.settings, add_only=body.mode == "add")
+    settings_changes = QuizUpdate.model_validate(plan.settings()).model_dump(exclude_unset=True)
+    resolved_settings = quiz_store.resolve_settings(draft.settings, settings_changes) if settings_changes else None
+    if resolved_settings is not None:
+        quiz_store.ensure_future_close(resolved_settings)
     scope = draft.scope
     if "material_ids" in body.model_fields_set:
         scope = scope.model_copy(update={"material_ids": body.material_ids or None})
     if plan.only_material is not None:
         scope = scope.model_copy(update={"only_material": plan.only_material})
+    if plan.difficulty is not None:
+        scope = scope.model_copy(update={"difficulty": plan.difficulty})
+
+    question_request = bool(plan.questions or plan.topics or plan.sections or plan.only_material is not None
+                            or plan.add_mcq_count is not None or plan.add_short_count is not None or plan.add_origins)
+    if (settings_changes or scope != draft.scope) and not question_request:
+        quiz, rows = await _lock(db, actor, quiz_id)
+        if len(rows) != len(draft.questions) or not all(map(_same, rows, draft.questions)):
+            raise _changed()
+        if {name: getattr(quiz, name) for name in quiz_store.SETTINGS} != draft.settings:
+            raise _changed()
+        before = _before(quiz, rows)
+        if resolved_settings is not None:
+            for name, value in resolved_settings.items():
+                setattr(quiz, name, value)
+        if scope != draft.scope:
+            quiz.ai_scope = scope.model_dump()
+        quiz.updated_at = quiz_store.clock()
+        return await _saved(db, quiz, before)
+
     passages = await request_passages(draft.course.id, body.prompt, plan, draft.questions, scope)
-    changes = await write_changes(draft, body.prompt, passages, scope.only_material, body.mode == "add")
+    expected_add_counts = None
+    if plan.add_mcq_count is not None or plan.add_short_count is not None:
+        expected_add_counts = {"mcq": plan.add_mcq_count or 0, "short": plan.add_short_count or 0}
+    changes = await write_changes(draft, body.prompt, passages, scope.only_material, body.mode == "add",
+                                  scope.difficulty, expected_add_counts, plan.add_origins)
 
     quiz, rows = await _lock(db, actor, quiz_id)
     if len(rows) != len(draft.questions) or not all(map(_same, rows, draft.questions)):
+        raise _changed()
+    if {name: getattr(quiz, name) for name in quiz_store.SETTINGS} != draft.settings:
         raise _changed()
     before = _before(quiz, rows)
     kept = [row for n, row in enumerate(rows, start=1) if n not in changes.removed]
@@ -231,4 +284,8 @@ async def refine(db: AsyncSession, actor: User, quiz_id: int, body: QuizRefineIn
         quiz_questions.append(db, quiz, i, new)
     if scope != draft.scope:
         quiz.ai_scope = scope.model_dump()
+    if resolved_settings is not None:
+        for name, value in resolved_settings.items():
+            setattr(quiz, name, value)
+    quiz.updated_at = quiz_store.clock()
     return await _saved(db, quiz, before)

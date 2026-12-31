@@ -29,8 +29,8 @@ import { C } from '../interactionTheme'
 
 const LEVELS = ['beginner', 'intermediate', 'advanced']
 const AI_MODES = [
-  { key: 'add', label: 'Add questions', hint: 'Your current questions stay as they are. For example “2 MCQ on test oracles”.' },
-  { key: 'change', label: 'Change existing', hint: 'The AI may rewrite or remove questions. For example “make question 3 harder”.' },
+  { key: 'add', label: 'Add questions', hint: 'Questions only add. You can also ask to update quiz details.' },
+  { key: 'change', label: 'Change existing', hint: 'The AI may rewrite or remove questions and update quiz details you request.' },
 ]
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1)
 
@@ -258,7 +258,8 @@ export default function CreateQuiz({ navigation, route }) {
     if (!text) { setAiError('Write what the AI should do, like the example above.'); return }
     setAiError(null)
     try {
-      await aiChange('ai', () => api.refineQuiz(quiz.id, text, aiMode, chosen), 'Draft updated')
+      const next = await aiChange('ai', () => api.refineQuiz(quiz.id, text, aiMode, chosen), 'Draft updated')
+      setForm(detailsForm(next))
       setPrompt(''); setSheet(null)
     } catch (e) {
       setAiError(e.message ?? 'The AI could not change the draft')
@@ -268,7 +269,8 @@ export default function CreateQuiz({ navigation, route }) {
   // An AI change to the questions, with what it did for the Undo line
   const aiChange = async (key, call, done) => {
     const next = await run(key, call, { done, quiet: true })
-    setAiDone(changeSummary(quiz.questions, next.questions))
+    const summary = changeSummary(quiz.questions, next.questions)
+    setAiDone(summary === 'Nothing changed' ? 'quiz details updated' : summary)
     return next
   }
 
@@ -402,7 +404,8 @@ export default function CreateQuiz({ navigation, route }) {
         <QuizSection tint="purple" badge="Build questions">
           <Text style={kit.hint}>
             <Text style={styles.bold}>Draft with AI</Text> picks the class and materials, reads your message and level, then
-            drafts the questions and fills the details below. Or add questions by hand.
+            drafts the questions and fills the details below. Include a title, schedule, shuffle or result-release request
+            to have those details filled too. Or add questions by hand.
           </Text>
           <View style={styles.buildRow}>
             <TouchableOpacity style={[styles.buildBtn, { backgroundColor: C.blueLt, borderColor: C.blueBd }]} onPress={openAi}
@@ -489,11 +492,11 @@ export default function CreateQuiz({ navigation, route }) {
           <View style={styles.detailRow}>
             <View style={styles.detailCol}>
               <Text style={kit.subLabel}>Open</Text>
-              <DateTimeField value={form.opens_at} onChange={set('opens_at')} placeholder="when published" testID="quiz-opens" />
+              <DateTimeField value={form.opens_at} onChange={set('opens_at')} testID="quiz-opens" />
             </View>
             <View style={styles.detailCol}>
               <Text style={kit.subLabel}>Close</Text>
-              <DateTimeField value={form.closes_at} onChange={set('closes_at')} placeholder="when I close it" testID="quiz-closes" />
+              <DateTimeField value={form.closes_at} onChange={set('closes_at')} testID="quiz-closes" />
             </View>
           </View>
           <SwitchRow label="Shuffle questions and options" value={form.shuffle} onChange={set('shuffle')} testID="quiz-shuffle" />
@@ -583,6 +586,8 @@ export default function CreateQuiz({ navigation, route }) {
             ) : <Text style={kit.hint}>No indexed materials in this course yet.</Text>}
             <Text style={kit.subLabel}>{aiMode === 'add' ? 'What to add' : 'What to change'}</Text>
             <TextInput style={[kit.input, styles.multi]} multiline value={prompt} onChangeText={setPrompt} maxLength={PROMPT_MAX}
+              placeholder="e.g. Make question 3 harder; set the title and release marks when it closes"
+              placeholderTextColor={C.textHint}
               editable={busy !== 'ai'} testID="quiz-refine-input" textAlignVertical="top" />
             {aiError ? <Text style={styles.error} testID="quiz-refine-error">{aiError}</Text> : null}
             <TouchableOpacity style={[kit.btn, kit.btnPrimary, busy === 'ai' && styles.dim]} onPress={refine} disabled={busy === 'ai'}
