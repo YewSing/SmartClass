@@ -19,6 +19,17 @@ appId: host.exp.exponent
       visible: "Continue"
     commands:
       - tapOn: "Continue"
+# "Continue" only ends the intro: Expo Go's developer menu then opens over the login form, with its Reload
+# row on top of the username field. Close it, or the tap on the username restarts the app. Its X has no label,
+# so it is tapped at the right end of the menu's title row ("back" would leave the app).
+- runFlow:
+    when:
+      visible: "Go Home"
+    commands:
+      - tapOn:
+          text: "SmartClass Lecturer"
+          point: "97%,40%"
+- assertNotVisible: "Go Home"
 - runFlow:
     when:
       visible: "Welcome back"
