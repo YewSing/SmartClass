@@ -23,7 +23,7 @@ const TONE = {
 
 function Section({ icon, title, right, children, testID }) {
   return (
-    <View style={dashStyles.card} testID={testID}>
+    <View style={[dashStyles.card, s.section]} testID={testID}>
       <View style={s.head}>
         <View style={s.headIcon}><Ionicons name={icon} size={16} color={C.primary} /></View>
         <Text style={s.headTitle}>{title}</Text>
@@ -207,7 +207,7 @@ export default function Insights({ route }) {
 
   return (
     <View style={s.flex}>
-      <Topbar title="Insights" sub="Your own progress, per course" />
+      <Topbar title="Insights" />
       <ScrollView
         contentContainerStyle={s.body}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.primary} colors={[C.primary]} />}
@@ -243,7 +243,6 @@ export default function Insights({ route }) {
           <View style={s.empty} testID="insights-empty">
             <Ionicons name="stats-chart-outline" size={36} color={C.gray400} />
             <Text style={s.emptyTitle}>No courses yet</Text>
-            <Text style={s.emptyText}>Your progress shows here once you're enrolled in a class.</Text>
           </View>
         ) : null}
 
@@ -271,14 +270,12 @@ export default function Insights({ route }) {
                     )} />
                 </View>
               ) : null}
-              <Text style={s.hint}>Late counts as attended; excused classes are left out of the rate.</Text>
             </Section>
 
             <Section icon="chatbubbles-outline" title="Engagement in class" testID="insights-engagement">
               <Figure value={v.engagement.figure} note={v.engagement.note} enough={v.engagement.enough}
                 tone="blue" testID="insights-engagement-figure" />
               <Counts items={v.engagement.counts} />
-              <Text style={s.hint}>{v.engagement.hint}</Text>
             </Section>
 
             <Section icon="document-text-outline" title="Graded quizzes" testID="insights-graded"
@@ -297,7 +294,6 @@ export default function Insights({ route }) {
                     <Text style={[s.scoreValue, { color: TONE[q.tone] }]}>{q.score}</Text>
                   </View>
                 )} />
-              <Text style={s.hint}>Only results your lecturer has released are counted.</Text>
             </Section>
 
             <Section icon="game-controller-outline" title="Class games" testID="insights-games">
@@ -343,9 +339,9 @@ const s = StyleSheet.create({
   courseName: { marginBottom: 10 },
   empty: { alignItems: 'center', paddingTop: 64, paddingHorizontal: 32, gap: 8 },
   emptyTitle: { fontSize: 15, fontWeight: '600', color: C.text },
-  emptyText: { fontSize: 13, color: C.textSub, textAlign: 'center', lineHeight: 19 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 },
   headIcon: { width: 28, height: 28, borderRadius: 8, backgroundColor: C.blueLt, alignItems: 'center', justifyContent: 'center' },
+  section: { paddingVertical: 16 },
   headTitle: { flex: 1, fontSize: 14, fontWeight: '700', color: C.text },
   figureRow: { marginBottom: 10 },
   figure: { fontSize: 26, fontWeight: '700', color: C.text },
@@ -353,7 +349,7 @@ const s = StyleSheet.create({
   figureNote: { fontSize: 12, color: C.textSub, marginTop: 2 },
   counts: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   count: {
-    minWidth: 92, flexGrow: 1, backgroundColor: C.gray50, borderRadius: 10, borderWidth: 1, borderColor: C.gray100,
+    minWidth: 70, flexGrow: 1, backgroundColor: C.gray50, borderRadius: 10, borderWidth: 1, borderColor: C.gray100,
     paddingVertical: 8, paddingHorizontal: 10,
   },
   countValue: { fontSize: 16, fontWeight: '700', color: C.text },
@@ -362,7 +358,6 @@ const s = StyleSheet.create({
   sessions: { marginTop: 12, borderTopWidth: 1, borderTopColor: C.gray100, paddingTop: 8 },
   session: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 4 },
   sessionDate: { fontSize: 13, color: C.text },
-  hint: { fontSize: 11, color: C.textHint, marginTop: 10 },
   line: { fontSize: 13, color: C.text },
   score: {
     flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7,

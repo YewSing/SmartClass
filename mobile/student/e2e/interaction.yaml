@@ -48,7 +48,7 @@ appId: host.exp.exponent
     visible: "Live class"
     timeout: 30000
 - extendedWaitUntil:
-    visible: "Ask, vote, answer and react."
+    visible: "Live"
     timeout: 30000
 
 # One page, latest only: the open quick question is shown, the earlier closed one is not
@@ -241,7 +241,7 @@ appId: host.exp.exponent
 # The lecturer (actor) starts the class again in its slot (same session). Without leaving the
 # screen it turns Live again within a few seconds and the classmate's new question arrives live
 - extendedWaitUntil:
-    visible: "Ask, vote, answer and react."
+    visible: "Live"
     timeout: 90000
 - assertNotVisible:
     id: "live-ended"

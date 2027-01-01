@@ -26,7 +26,6 @@ function QuestionsPart({ summary }) {
         <Stat label="Anonymous" value={qc.anonymous} testID="ix-summary-anonymous" />
         <Stat label="Upvotes" value={qc.upvotes} testID="ix-summary-upvotes" />
       </View>
-      {!summary.questions.length ? <Card><Muted>No questions this class.</Muted></Card> : null}
       {summary.questions.map(q => <QuestionRow key={q.id} q={q} testID="ix-summary-question" />)}
     </View>
   )
@@ -72,17 +71,13 @@ function ReactionsPart({ summary }) {
   const rows = reactionTimelineRows(summary.reaction_timeline)
   return (
     <View testID="ix-summary-part-reactions">
-      <Heading right={<Text style={styles.meta} testID="ix-summary-reactions-total">{students(summary.reactors)} reacted</Text>}>
-        Reactions
-      </Heading>
       {/* Students, not taps: a reaction is on until it is taken back */}
       <Card>
-        <Text style={[styles.meta, styles.gapBelow]}>How many students used each reaction</Text>
+        <Text style={[ixStyles.title, styles.gapBelow]} testID="ix-summary-reactions-total">{students(summary.reactors)} reacted</Text>
         <ReactionGrid counts={summary.reaction_people} testIDPrefix="ix-summary-reaction" />
       </Card>
-      <Heading>During the class</Heading>
-      <Card testID="ix-summary-reaction-timeline">
-        {!rows.length ? <Muted>No reactions this class.</Muted> : null}
+      {rows.length ? <Heading>During the class</Heading> : null}
+      {rows.length ? <Card testID="ix-summary-reaction-timeline">
         {rows.map((r, i) => (
           <View key={r.start} style={[ixStyles.row, styles.timeRow, i > 0 && styles.timeBorder]}>
             <Text style={styles.time}>{r.label}</Text>
@@ -93,7 +88,7 @@ function ReactionsPart({ summary }) {
             </View>
           </View>
         ))}
-      </Card>
+      </Card> : null}
     </View>
   )
 }
@@ -102,14 +97,12 @@ function ConfusionPart({ summary }) {
   const c = summary.confusion
   return (
     <View testID="ix-summary-part-confusion">
-      <Heading>"I don't understand"</Heading>
       <Card testID="ix-summary-confusion">
         <Text style={ixStyles.title}>
           <Text testID="ix-summary-confusion-total">{c.people}</Text> {c.people === 1 ? 'student' : 'students'} ·{' '}
           <Text testID="ix-summary-spikes">{c.spikes}</Text>{' '}
           {c.spikes === 1 ? 'spike' : 'spikes'}
         </Text>
-        <Text style={styles.meta}>When students pressed it</Text>
         <ConfusionTimeline timeline={c.timeline} testID="ix-summary-confusion-bar" />
         <TopicList topics={c.topics} testID="ix-summary-topic" />
       </Card>
@@ -117,27 +110,26 @@ function ConfusionPart({ summary }) {
   )
 }
 
+const PARTICIPATION = [
+  ['questions', 'question', 'questions'], ['polls_answered', 'poll', 'polls'],
+  ['quick_answers', 'quick answer', 'quick answers'], ['reactions', 'reaction', 'reactions'],
+]
+
 function ParticipationOverview({ summary }) {
   return (
     <Card testID="ix-summary-participants">
-      <Heading>Participation overview</Heading>
-      <Text style={styles.meta} testID="ix-summary-participant-total">
-        {summary.participants} of {summary.enrolled_students} enrolled students participated
+      <Text style={ixStyles.title} testID="ix-summary-participant-total">
+        {summary.participants} of {summary.enrolled_students} students took part
       </Text>
-      <Text style={styles.meta}>
-        Names below come from non-anonymous actions. Anonymous questions and confusion are counted without identifying students.
-      </Text>
+      <Text style={styles.meta}>Anonymous questions and confusion are not listed by name.</Text>
       {summary.identified_participants.length ? summary.identified_participants.map((p) => (
         <View key={p.matric_no} style={styles.participantRow} testID="ix-summary-participant">
-          <View style={styles.flex1}>
-            <Text style={ixStyles.title}>{p.name}</Text>
-            <Text style={styles.meta}>{p.matric_no}</Text>
-          </View>
-          <Text style={[styles.meta, styles.participantCounts]}>
-            {`${p.polls_answered} polls · ${p.questions} questions · ${p.quick_answers} quick answers · ${p.reactions} reactions`}
+          <Text style={ixStyles.title}>{p.name}<Text style={styles.matric}>{`  ${p.matric_no}`}</Text></Text>
+          <Text style={styles.meta}>
+            {PARTICIPATION.filter(([k]) => p[k] > 0).map(([k, one, many]) => `${p[k]} ${p[k] === 1 ? one : many}`).join(' · ')}
           </Text>
         </View>
-      )) : <Muted>No named participation to list.</Muted>}
+      )) : null}
     </Card>
   )
 }
@@ -207,16 +199,12 @@ export default function InteractionSummary({ route, navigation }) {
       >
         {error ? <LoadError message={error} onRetry={load} testID="ix-summary-error" /> : null}
         <View style={styles.toolbar}>
-          <Text style={[styles.meta, styles.flex1]}>
-            {summary.course_name}{st.ended ? '' : ' · class still running, numbers so far'}
-          </Text>
-          <View style={ixStyles.wrap}>
-            <Btn kind="primary" icon="download-outline" label="Export report" busy={exportingWorkbook}
-              onPress={exportWorkbook} testID="ix-summary-export" />
-          </View>
+          <Text style={[styles.meta, styles.flex1]}>{summary.course_name}</Text>
+          <Btn kind="primary" icon="download-outline" label="Export report" busy={exportingWorkbook}
+            onPress={exportWorkbook} testID="ix-summary-export" />
         </View>
         <Pills items={summaryPills(summary)} value={part} onChange={setPart} />
-        <Part summary={summary} />
+        <View style={styles.part}><Part summary={summary} /></View>
       </ScrollView>
     </View>
   )
@@ -226,10 +214,10 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.bg },
   flex1: { flex: 1 },
   content: { padding: 16, paddingBottom: 32, width: '100%' },
-  toolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginBottom: 12 },
-  participantRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10,
-    borderTopWidth: 1, borderTopColor: C.border, paddingVertical: 9 },
-  participantCounts: { maxWidth: '100%' },
+  toolbar: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 },
+  part: { marginTop: 4 },
+  participantRow: { borderTopWidth: 1, borderTopColor: C.border, paddingVertical: 12, marginTop: 12, marginBottom: -12 },
+  matric: { fontSize: 12, fontWeight: '400', color: C.textHint },
   gapBelow: { marginBottom: 8 },
   meta: { fontSize: 12, color: C.textSub, marginTop: 4 },
   timeRow: { alignItems: 'flex-start', paddingVertical: 8 },

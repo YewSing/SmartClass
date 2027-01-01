@@ -8,11 +8,9 @@ import { prefsUpdate } from '../services/notifications'
 import Topbar from '../components/Topbar'
 import { C } from '../theme'
 
-const GENERAL_EXAMPLES = 'Other class updates'
-
 const CHANNELS = [
-  { key: 'push',  label: 'Push notifications', hint: 'On your phone, when you use the SmartClass app (Android).' },
-  { key: 'email', label: 'Email',              hint: 'To your university email address.' },
+  { key: 'push',  label: 'Push notifications' },
+  { key: 'email', label: 'Email' },
 ]
 
 export default function NotificationPrefs({ navigation }) {
@@ -54,20 +52,15 @@ export default function NotificationPrefs({ navigation }) {
           ) : <ActivityIndicator style={{ marginTop: 40 }} color={C.primary} />
         ) : (
           <>
-            <Text style={styles.intro}>
-              Urgent and important notifications (confused students, attendance flags, at-risk alerts) always reach you.
-              You choose whether general ones do too. Every notification is always in the app.
-            </Text>
             {CHANNELS.map(ch => (
               <View key={ch.key} style={styles.card}>
                 <Text style={styles.cardTitle}>{ch.label}</Text>
-                <Text style={styles.cardHint}>{ch.hint}</Text>
                 <Row group={ch.label} label="Urgent" value locked />
                 <Row group={ch.label} label="Important" value locked />
                 <Row
                   group={ch.label}
                   label="General"
-                  sub={GENERAL_EXAMPLES}
+                  sub="Other class updates"
                   value={!!prefs[ch.key]?.general}
                   busy={saving === ch.key}
                   onChange={(v) => toggle(ch.key, v)}
@@ -114,15 +107,13 @@ function Row({ group, label, sub, value, locked = false, busy = false, onChange,
 
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: C.bg },
-  content: { padding: 16, gap: 12, paddingBottom: 32 },
-  intro: { fontSize: 13, color: C.textSub, lineHeight: 19 },
-  card: { backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 12, padding: 14 },
-  cardTitle: { fontSize: 15, fontWeight: '600', color: C.text },
-  cardHint: { fontSize: 12, color: C.textSub, marginTop: 2, marginBottom: 6 },
+  content: { padding: 16, gap: 16, paddingBottom: 32 },
+  card: { backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 8 },
+  cardTitle: { fontSize: 15, fontWeight: '600', color: C.text, paddingVertical: 8 },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, minHeight: 48, borderTopWidth: 1, borderTopColor: C.border, gap: 8 },
   rowLabel: { fontSize: 14, color: C.text },
   rowSub: { fontSize: 12, color: C.textHint, marginTop: 1 },
-  test: { borderWidth: 1, borderColor: C.primary, borderRadius: 10, minHeight: 48, justifyContent: 'center', alignItems: 'center', backgroundColor: C.card },
+  test: { borderWidth: 1, borderColor: C.primary, borderRadius: 10, backgroundColor: C.card, minHeight: 48, justifyContent: 'center', alignItems: 'center' },
   testText: { fontSize: 14, fontWeight: '600', color: C.primary },
   disabled: { opacity: 0.5 },
   retry: { alignSelf: 'center', marginTop: 40, backgroundColor: C.primary, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 20 },

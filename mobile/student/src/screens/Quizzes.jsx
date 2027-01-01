@@ -24,7 +24,6 @@ export default function Quizzes({ navigation, route }) {
     <View style={styles.flex}>
       <Topbar
         title="Quizzes"
-        sub="Graded quizzes and live games of your courses"
         onBack={route.name === 'Quizzes' ? () => navigation.goBack() : undefined}
       />
       <ScrollView
@@ -37,7 +36,6 @@ export default function Quizzes({ navigation, route }) {
           <View style={styles.empty} testID="quizzes-empty">
             <Ionicons name="document-text-outline" size={36} color={C.gray400} />
             <Text style={styles.emptyTitle}>No quizzes yet</Text>
-            <Text style={styles.emptyText}>Quizzes your lecturers publish show up here.</Text>
           </View>
         ) : null}
 
@@ -47,7 +45,6 @@ export default function Quizzes({ navigation, route }) {
               <View style={[styles.chip, { backgroundColor: C.greenLt }]}>
                 <Text style={[styles.chipText, { color: C.greenDk }]}>Open now</Text>
               </View>
-              <Text style={styles.headHint}>closing soonest first</Text>
             </View>
             <View style={dashStyles.card} testID="quizzes-open">
               {open.length ? open.map((c, i) => (
@@ -87,14 +84,12 @@ const styles = StyleSheet.create({
   spinner: { marginTop: 48 },
   empty: { alignItems: 'center', paddingTop: 64, paddingHorizontal: 32, gap: 8 },
   emptyTitle: { fontSize: 15, fontWeight: '600', color: C.text },
-  emptyText: { fontSize: 13, color: C.textSub, textAlign: 'center', lineHeight: 19 },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
-  headHint: { fontSize: 12, color: C.textHint },
   chip: { borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 },
   chipText: { fontSize: 12, fontWeight: '800' },
   none: { fontSize: 13, color: C.textSub, paddingVertical: 6 },
   section: { fontSize: 13, fontWeight: '700', color: C.textSub, marginTop: 6, marginBottom: 8 },
-  course: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  course: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 14, marginBottom: 10 },
   courseMain: { flex: 1, minWidth: 0 },
   count: { fontSize: 12, color: C.textHint, marginTop: 2 },
 })

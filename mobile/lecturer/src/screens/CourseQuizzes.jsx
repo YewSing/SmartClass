@@ -59,11 +59,11 @@ export default function CourseQuizzes({ navigation, route }) {
         </View>
         {error && quizzes == null ? <LoadError message={error} onRetry={load} testID="quiz-list-error" />
           : quizzes == null ? <Loading text="Loading quizzes…" />
-            : shown.length ? shown.map(q => <QuizRow key={q.id} quiz={q} code={code} onPress={() => open(q)} />) : (
+            : shown.length ? shown.map(q => <QuizRow key={q.id} quiz={q} onPress={() => open(q)} />) : (
               <View style={styles.empty} testID="quiz-empty">
                 <Ionicons name="help-circle-outline" size={32} color={C.gray300} />
                 <Text style={styles.emptyText}>
-                  {quizzes.length ? `No ${filter} quizzes.` : 'No published quizzes yet. Drafts are under “Draft” on the Quiz page.'}
+                  {quizzes.length ? `No ${filter} quizzes.` : 'No published quizzes yet.'}
                 </Text>
               </View>
             )}

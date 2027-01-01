@@ -104,7 +104,6 @@ export function engagementView(e) {
       { key: 'upvotes', label: 'Upvotes', value: e?.upvotes ?? 0 },
       { key: 'confusion', label: '"I don\'t understand"', value: e?.confusion ?? 0 },
     ],
-    hint: 'Anonymous questions are not counted here.',
   }
 }
 

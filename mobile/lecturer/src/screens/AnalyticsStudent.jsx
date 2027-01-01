@@ -159,7 +159,7 @@ function Student({ view, minAttendance }) {
 
       {view.at_risk.length ? (
         <View style={s.risk} testID="analytics-student-risk-card">
-          <Text style={s.riskTitle}>{`At risk: ${view.at_risk.length} rule${view.at_risk.length === 1 ? '' : 's'} met`}</Text>
+          <Text style={s.riskTitle}>At risk</Text>
           {view.at_risk.map(h => (
             <View key={h.rule} style={s.hit} testID="analytics-student-risk">
               <Ionicons name="alert-circle" size={18} color={C.red} />
@@ -173,7 +173,7 @@ function Student({ view, minAttendance }) {
       ) : (
         <View style={s.ok} testID="analytics-student-risk-card">
           <Ionicons name="checkmark-circle" size={18} color={C.green} />
-          <Text style={s.okText} testID="analytics-student-no-risk">No at-risk rule holds for this student.</Text>
+          <Text style={s.okText} testID="analytics-student-no-risk">Not at risk</Text>
         </View>
       )}
 
@@ -204,7 +204,7 @@ function Student({ view, minAttendance }) {
         badge={<TrendBadge trend={graded.trend} testID="analytics-student-trend" />}>
         {quizzes.points.length > 1 ? (
           <LineChart series={quizzes} name="Quiz score" testID="analytics-student-quiz-chart" />
-        ) : <Muted>{graded.scores.length ? 'A line shows here after a second marked quiz.' : 'No graded quizzes taken.'}</Muted>}
+        ) : graded.scores.length ? null : <Muted>No graded quizzes taken.</Muted>}
         {graded.scores.length ? (
           <Rows list={graded.scores} noun="quizzes" testID="analytics-student-scores" render={q => (
             <Row key={q.quiz_id} testID="analytics-student-quiz" title={q.quiz_title} sub={shortDate(q.date)}
@@ -226,13 +226,12 @@ function Student({ view, minAttendance }) {
         figure={`${part.participation} action${part.participation === 1 ? '' : 's'} in ${part.sessions} class${part.sessions === 1 ? '' : 'es'}`}>
         {partSeries.points.length > 1 ? (
           <>
-            <Text style={s.subhead}>Poll answers, questions and reactions per class</Text>
+            <Text style={s.subhead}>Actions per class</Text>
             <LineChart series={partSeries} name="Actions" showTones={false} testID="analytics-student-part-chart" />
           </>
         ) : null}
         <Figures items={[['Poll answers', String(part.polls_answered)], ['Questions', String(part.questions)],
           ['Reactions', String(part.reactions)], ['Quick answers', String(part.quick_answers)], ['Upvotes', String(part.upvotes)]]} />
-        <Muted>Anonymous questions are counted only for the class, never per student.</Muted>
       </Section>
     </>
   )

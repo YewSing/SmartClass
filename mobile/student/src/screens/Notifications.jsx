@@ -86,7 +86,6 @@ export default function Notifications({ navigation }) {
       <View style={styles.empty} testID="notif-empty">
         <Ionicons name="notifications-off-outline" size={36} color={C.gray400} />
         <Text style={styles.emptyTitle}>No notifications yet</Text>
-        <Text style={styles.emptyText}>Class updates, quizzes and announcements will show up here.</Text>
       </View>
     )
   }
@@ -162,7 +161,6 @@ const styles = StyleSheet.create({
   more: { marginVertical: 12 },
   empty: { alignItems: 'center', paddingTop: 64, paddingHorizontal: 32, gap: 8 },
   emptyTitle: { fontSize: 15, fontWeight: '600', color: C.text },
-  emptyText: { fontSize: 13, color: C.textSub, textAlign: 'center', lineHeight: 19 },
   retry: { marginTop: 8, backgroundColor: C.primary, borderRadius: 10, minHeight: 48, justifyContent: 'center', paddingHorizontal: 20 },
   retryText: { fontSize: 14, fontWeight: '600', color: '#fff' },
 })

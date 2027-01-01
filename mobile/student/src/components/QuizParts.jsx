@@ -15,7 +15,8 @@ export function openQuizCard(navigation, card) {
   if (target) navigation.navigate(target.screen, target.params)
 }
 
-export function QuizCard({ card, onPress, first }) {
+// `hideCourse`: on a course's own page the code says nothing new
+export function QuizCard({ card, onPress, first, hideCourse }) {
   const b = cardBadge(card)
   const action = cardAction(card)
   return (
@@ -29,7 +30,7 @@ export function QuizCard({ card, onPress, first }) {
     >
       <View style={dashStyles.rowMain}>
         <Text style={dashStyles.rowTitle} numberOfLines={2}>{card.title}</Text>
-        <Text style={dashStyles.rowSub}>{cardMeta(card)}</Text>
+        <Text style={dashStyles.rowSub}>{hideCourse ? cardMeta(card).replace(`${card.course_code} · `, '') : cardMeta(card)}</Text>
         <Text style={dashStyles.rowSub}>{cardWhen(card)}</Text>
       </View>
       <Badge variant={b.variant}>{b.label}</Badge>
@@ -76,7 +77,7 @@ export function QuizHomeSection({ navigation }) {
             <EmptyRow text={`${error} Tap to retry.`} />
           </TouchableOpacity>
         ) : null}
-        {cards != null && active.length === 0 ? <EmptyRow text="No quizzes to do right now." testID="dash-quizzes-empty" /> : null}
+        {cards != null && active.length === 0 ? <EmptyRow text="No quizzes to do." testID="dash-quizzes-empty" /> : null}
         {active.map((c, i) => (
           <QuizCard key={c.id} card={c} first={i === 0} onPress={() => openQuizCard(navigation, c)} />
         ))}

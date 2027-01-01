@@ -147,9 +147,6 @@ function Dashboard({ data, navigation, openSession, onSeen }) {
             <MoodleRow key={`a${a.id}`} item={a} sub={timeLabel(a.date)} first={i === 0} testID="dash-announcement"
               onSeen={onSeen} />
           ))}
-        {moodle.announcements.length > 0
-          ? <Text style={dashStyles.note}>The newest from all your courses. Open a course below for all of its announcements.</Text>
-          : null}
         <Text style={dashStyles.note} testID="dash-moodle-refreshed">{refreshedLabel(moodle.refreshed_at)}</Text>
       </View>
     </>
@@ -178,8 +175,6 @@ export default function Home({ navigation }) {
     if (n.link) openNotificationLink(n.link)
   }, [markNotificationRead, openNotificationLink, dashDispatch])
 
-  const todayCount = dash.data?.today_classes?.length
-
   return (
     <View style={styles.flex}>
       <ScrollView
@@ -199,13 +194,6 @@ export default function Home({ navigation }) {
             <NotificationBell light count={feed.unread} onPress={() => navigation.navigate('Notifications')} />
           </View>
           <Text style={styles.greetingName}>{student?.name ?? '—'}</Text>
-          <Text style={styles.greetingSub}>
-            {todayCount != null
-              ? (todayCount ? `${todayCount} class${todayCount !== 1 ? 'es' : ''} today` : 'No classes today')
-              : classes.length > 0
-                ? `${classes.length} enrolled class${classes.length !== 1 ? 'es' : ''}`
-                : 'Loading classes…'}
-          </Text>
         </LinearGradient>
 
         <View style={styles.dash}>
@@ -227,7 +215,7 @@ export default function Home({ navigation }) {
         </View>
 
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>My Courses</Text>
+          <SectionTitle>My courses</SectionTitle>
         </View>
 
         {courseCards(classes).map(course => (
@@ -275,7 +263,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: C.bg },
   banner: {
     paddingHorizontal: 20,
-    paddingBottom: 28,
+    paddingBottom: 20,
   },
   bannerTop: {
     flexDirection: 'row',
@@ -292,11 +280,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#fff',
     marginTop: 4,
-  },
-  greetingSub: {
-    fontSize: 13,
-    color: '#BFDBFE',
-    marginTop: 6,
   },
   dash: {
     paddingHorizontal: 16,
@@ -358,15 +341,6 @@ const styles = StyleSheet.create({
   },
   sectionHeader: {
     paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 8,
-  },
-  sectionTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: C.textHint,
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
   },
   classCard: {
     flexDirection: 'row',

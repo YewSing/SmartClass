@@ -57,7 +57,9 @@ function useTopicLoader(loaders) {
 
 // ─── Status banner ───────────────────────────────────────────────────────────
 
+// While the class is live the top bar's badge is enough
 function StatusBanner({ st }) {
+  if (st.open) return null
   if (st.ended) {
     return (
       <Card style={styles.banner} testID="live-ended">
@@ -65,7 +67,6 @@ function StatusBanner({ st }) {
           <Badge variant={st.variant} style={styles.onTint}>{st.label}</Badge>
           <Text style={[ixStyles.title, styles.flex1]}>The class has ended</Text>
         </View>
-        <Muted>Interaction is closed. You can still read everything below.</Muted>
       </Card>
     )
   }
@@ -145,7 +146,7 @@ function QuickSection({ sessionId, qq, open, act, onTyping }) {
           />
           <View style={[ixStyles.row, styles.gapAboveSm]}>
             <Text style={[ixStyles.meta, styles.flex1]}>
-              {charsLeft(text, qq.max_chars)} characters left · only the lecturer sees answers, without names
+              {charsLeft(text, qq.max_chars)} left · sent without your name
             </Text>
             {editing ? <Btn kind="subtle" label="Cancel" onPress={() => { setEditing(false); setError(null) }} testID="live-quick-cancel" /> : null}
             <Btn kind="primary" tone="purple" icon="send" label={mine ? 'Update' : 'Answer'} busy={busy} onPress={send} testID="live-quick-send" />
@@ -197,7 +198,6 @@ function PollSection({ sessionId, poll, open, act }) {
         <>
           <Text style={[ixStyles.meta, styles.gapAboveSm]}>
             {poll.multiple ? 'Pick one or more' : 'Pick one'}
-            {poll.show_results && !mine.length ? ' · results show after you vote' : ''}
           </Text>
           {poll.options.map((o, i) => (
             <OptionPick
@@ -225,8 +225,8 @@ function PollSection({ sessionId, poll, open, act }) {
             ) : (
               <Text style={[ixStyles.meta, styles.flex1]} testID="live-poll-closed-note">
                 {!mine.length ? "You didn't vote in this poll."
-                  : pollOpen ? "Your vote is in. The lecturer isn't showing results yet."
-                    : "Your vote was counted. The lecturer isn't showing results."}
+                  : pollOpen ? "Your vote is in. Results aren't shown yet."
+                    : "Your vote was counted. Results aren't shown."}
               </Text>
             )}
             {pollOpen ? (
@@ -322,8 +322,8 @@ function ReactSection({ sessionId, open, signals, setSignals, reload, showToast,
           <Text style={[styles.lostTitle, on.confused && styles.lostTextOn]}>I don't understand</Text>
           <Text style={[styles.lostSub, on.confused && styles.lostTextOn]} testID="live-confused-state">
             {on.confused
-              ? `Sent without your name${on.topic ? ` · ${on.topic}` : ''} · tap again to take back`
-              : 'Tap to tell the lecturer, without your name'}
+              ? `Sent without your name${on.topic ? ` · ${on.topic}` : ''}`
+              : 'Sent without your name'}
           </Text>
         </View>
         {on.confused ? <Ionicons name="checkmark-circle" size={22} color="#fff" /> : null}
@@ -361,7 +361,7 @@ function AskSection({ sessionId, open, act, onTyping }) {
       <SectionHead icon="create" title="Ask a question" tone="teal" />
       <TextInput
         style={[ixStyles.input, styles.multiline]} value={text} maxLength={QUESTION_MAX_CHARS} multiline
-        placeholder="Ask the lecturer a question" placeholderTextColor={C.textHint} editable={open}
+        placeholder="Your question" placeholderTextColor={C.textHint} editable={open}
         onChangeText={t => { setText(t); setError(null) }} onFocus={onTyping} testID="live-ask-input"
       />
       <View style={[ixStyles.row, styles.gapAbove]}>
@@ -370,7 +370,6 @@ function AskSection({ sessionId, open, act, onTyping }) {
         <Btn kind="primary" tone="teal" icon="send" label="Send" disabled={!open || !text.trim()} busy={busy}
           onPress={send} testID="live-ask-send" />
       </View>
-      {anonymous ? <Muted style={styles.small}>Your name isn't shown to the lecturer or the class.</Muted> : null}
       {error ? <Text style={[ixStyles.formError, styles.gapAboveSm]} testID="live-ask-error">{error}</Text> : null}
     </Card>
   )
@@ -414,7 +413,7 @@ function QuestionsSection({ sessionId, questions, open, act }) {
           <Btn kind="soft" tone="teal" label={`See all ${questions.length}`} onPress={() => setAll(true)} testID="live-questions-all" />
         ) : null}
       />
-      {!questions.length ? <Muted testID="live-questions-empty">No questions yet. Be the first to ask.</Muted> : null}
+      {!questions.length ? <Muted testID="live-questions-empty">No questions yet.</Muted> : null}
       {onPage.map(q => <QuestionRow key={q.id} sessionId={sessionId} q={q} open={open} act={act} />)}
       <IxSheet visible={all} title={`All questions (${questions.length})`} onClose={() => setAll(false)} testID="live-questions-sheet">
         {questions.map(q => <QuestionRow key={q.id} sessionId={sessionId} q={q} open={open} act={act} />)}
@@ -632,7 +631,6 @@ const styles = StyleSheet.create({
   qFoot: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: 6 },
   gapAbove: { marginTop: 10 },
   gapAboveSm: { marginTop: 6 },
-  small: { fontSize: 12 },
   answer: {
     backgroundColor: C.greenLt, borderWidth: 1, borderColor: C.greenBd, borderRadius: 10, paddingHorizontal: 12,
     paddingVertical: 10, marginTop: 10, gap: 4,

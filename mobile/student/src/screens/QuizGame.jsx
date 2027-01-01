@@ -346,24 +346,24 @@ export default function QuizGame({ navigation, route }) {
 
         {view === 'waiting' ? (
           <Centre icon="hourglass-outline" title="Waiting for your lecturer" testID="game-waiting"
-            text="The game hasn't started yet. This page joins it as soon as your lecturer starts it." />
+            text="The game hasn't started yet." />
         ) : null}
 
         {view === 'join' ? (
-          <Centre icon="game-controller-outline" tone="orange" title={title} testID="game-join-card"
-            text={`${progressLabel(game)} · answer each one before the countdown ends. Faster right answers${game.speed_bonus ? ' earn more points' : ' all earn the same'}.`}>
+          <Centre icon="game-controller-outline" tone="orange" title={progressLabel(game)} testID="game-join-card"
+            text={game.speed_bonus ? 'Faster right answers earn more points.' : null}>
             <Btn kind="primary" wide label="Join game" onPress={join} busy={busy} testID="game-join" />
           </Centre>
         ) : null}
 
         {view === 'lobby' ? (
           <Centre icon="people-outline" tone="green" title="You're in!" testID="game-lobby"
-            text="Waiting for the first question. Keep this page open." />
+            text="Waiting for the first question." />
         ) : null}
 
         {view === 'skipped' ? (
           <Centre icon="play-skip-forward-outline" tone="gray" title={`Question ${game.current_number} was skipped`}
-            text="It counts for nothing. Wait for the next one." testID="game-skipped" />
+            text="It gives no points." testID="game-skipped" />
         ) : null}
 
         {view === 'paused' ? (
@@ -407,7 +407,7 @@ export default function QuizGame({ navigation, route }) {
               </>
             ) : null}
             {game.answer && view !== 'revealed' ? (
-              <Text style={styles.sent} testID="game-answer-sent">Answer sent. Wait for the reveal.</Text>
+              <Text style={styles.sent} testID="game-answer-sent">Answer sent</Text>
             ) : null}
             {view === 'question' && !game.answer && left <= 0 ? (
               <Text style={styles.sent}>Time is up…</Text>
@@ -453,7 +453,7 @@ export default function QuizGame({ navigation, route }) {
         ) : null}
         {view === 'ended' ? (
           <Panel testID="game-review">
-            <Text style={styles.reviewTitle}>Review the questions</Text>
+            <Text style={styles.reviewTitle}>Questions</Text>
             {reviewError ? (
               <>
                 <Text style={styles.reviewError} testID="game-review-error">{reviewError}</Text>

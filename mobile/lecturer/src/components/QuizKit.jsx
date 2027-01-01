@@ -43,12 +43,12 @@ const ACTION = {
   gray: { bg: C.card, fg: C.textSub, bd: C.border },
 }
 
-/** A small coloured button with an icon and an optional label, one colour per kind of action. */
-export function ActionPill({ icon, label, tone = 'gray', onPress, disabled, testID }) {
+/** A small coloured button, one colour per kind of action; without a `label`, `hint` names it. */
+export function ActionPill({ icon, label, hint, tone = 'gray', onPress, disabled, testID }) {
   const t = ACTION[tone] ?? ACTION.gray
   return (
     <TouchableOpacity onPress={onPress} disabled={disabled} testID={testID} accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={label || hint}
       style={[s.action, { backgroundColor: t.bg, borderColor: t.bd ?? t.bg }, disabled && s.dim]}>
       <Ionicons name={icon} size={14} color={t.fg} />
       {label ? <Text style={[s.actionText, { color: t.fg }]}>{label}</Text> : null}
@@ -91,7 +91,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 const DAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 
 /** Editable date-time field ("YYYY-MM-DD HH:MM" or '') with a calendar picker and quick chips. */
-export function DateTimeField({ value, onChange, placeholder = 'YYYY-MM-DD HH:MM', testID }) {
+export function DateTimeField({ value, onChange, placeholder = 'Not set', testID }) {
   const { height: windowHeight } = useWindowDimensions()
   const [open, setOpen] = useState(false)
   const [pickerHeight, setPickerHeight] = useState(0)
@@ -236,15 +236,15 @@ function StatusPill({ quiz }) {
   )
 }
 
-export function QuizRow({ quiz, code, onPress }) {
+export function QuizRow({ quiz, onPress }) {
   return (
     <TouchableOpacity style={rs.quizCard} onPress={onPress} testID="quiz-row">
       <View style={rs.flex1}>
         <View style={rs.quizTitleRow}>
-          <Text style={rs.quizTitle} numberOfLines={1}>{quiz.title || 'Untitled quiz'}</Text>
+          <Text style={rs.quizTitle} numberOfLines={2}>{quiz.title || 'Untitled quiz'}</Text>
           <StatusPill quiz={quiz} />
         </View>
-        <Text style={rs.quizMeta}>{quizMeta(quiz, code)}</Text>
+        <Text style={rs.quizMeta}>{quizMeta(quiz)}</Text>
         {quiz.closes_at && quiz.status !== 'draft' ? (
           <Text style={rs.quizMeta}>until {shownTime(quiz.closes_at)}</Text>
         ) : null}
@@ -263,7 +263,7 @@ const rs = StyleSheet.create({
   },
   quizTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   quizTitle: { fontSize: 14, fontWeight: '700', color: C.text, flexShrink: 1 },
-  quizMeta: { fontSize: 11, color: C.textHint, marginTop: 2 },
+  quizMeta: { fontSize: 12, color: C.textSub, marginTop: 2 },
   pill: {
     flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: C.gray50, borderRadius: 8,
     paddingHorizontal: 6, paddingVertical: 2,
@@ -309,7 +309,7 @@ const s = StyleSheet.create({
   ...kit,
   flex1: { flex: 1 },
   dim: { opacity: 0.45 },
-  section: { backgroundColor: C.card, borderRadius: 12, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: C.border },
+  section: { backgroundColor: C.card, borderRadius: 12, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: C.border },
   sectionHead: { flexDirection: 'row', alignItems: 'center', marginBottom: 10, gap: 8 },
   sectionBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
   sectionBadgeText: { fontSize: 12, fontWeight: '800' },

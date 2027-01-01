@@ -237,12 +237,12 @@ export function csvFilename(code, section, params = {}) {
 // Keys are the server's section names; the order is the workbook's sheet order.
 
 export const EXPORT_CATEGORIES = [
-  { key: 'students', label: 'Students summary', sub: 'One row per student, all indicators' },
-  { key: 'attendance', label: 'Attendance', sub: 'Each class: present, late, excused, absent' },
-  { key: 'participation', label: 'Participation', sub: 'Each class: questions, polls, reactions' },
-  { key: 'participation_details', label: 'Student participation', sub: 'Each student in each class: polls, questions, reactions and answers' },
-  { key: 'quizzes', label: 'Quizzes', sub: 'Graded quizzes, live games, weakest topics first' },
-  { key: 'at_risk', label: 'At risk', sub: 'The current list of open alerts' },
+  { key: 'students', label: 'Students summary' },
+  { key: 'attendance', label: 'Attendance' },
+  { key: 'participation', label: 'Participation' },
+  { key: 'participation_details', label: 'Student participation' },
+  { key: 'quizzes', label: 'Quizzes' },
+  { key: 'at_risk', label: 'At risk' },
 ]
 const CATEGORY_KEYS = EXPORT_CATEGORIES.map(c => c.key)
 

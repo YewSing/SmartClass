@@ -724,3 +724,10 @@ Tests: lecturer unit 95/95; Playwright dashboard, live-session, desktop pass. NO
 - Behaviour change: a topic that isn't in the chosen file no longer stops at the search. With "only the material" the lecturer gets "doesn't cover this request"; otherwise the AI may write questions marked extended.
 - Tests: new cases in `test_quiz_draft.py`. The `search` test fixture also answers for `selected_passages`; no test removed or weakened.
 - Full backend run: 2306 passed. 6 fail the same way without this change (`test_interaction_summary`, `test_interaction_history`, `test_analytics_views`, `test_analytics_section_csv`, `test_char_attendance`, `test_char_sessions`), and `test_shino_loop_script.py` has 9 errors because `scripts/shino/run-tasks.sh` is not found. Both apps' unit tests pass. LIVE TESTS PENDING (quota): 4 of 23 M6 live tests passed before the Gemini quota ran out; run `python -m pytest -m live tests/live/test_live_quiz*.py` again.
+
+### Simpler screens in M2, M5, M6 and M7 — 2027-01-02
+- Changed (Shino's request): subtitles, explanations and repeated text removed from every dashboard, notification, interaction, quiz, analytics and insights screen of both apps, with small spacing fixes. Colours, coloured labels and chips stay as they were. No feature, API or schema change.
+- TEST-CHANGE: mobile/student/e2e/interaction.yaml - waits for "Live"; the line "Ask, vote, answer and react." is gone.
+- TEST-CHANGE: mobile/student/src/services/quiz.test.js (timer label, card text) - "15 min for the quiz" is now "15 min".
+- TEST-CHANGE: mobile/lecturer/e2e-web/quiz-authoring.spec.js - a quiz row on a course's page no longer repeats the course code.
+- Tests: unit tests pass (203 lecturer, 198 student); ruff and the web export pass; backend 2306 passed with the same 6 failures and 9 errors as in the entry above. Playwright: 27 passed, 8 failed, and the same 8 fail on the code before this change (`analytics`:128, `dashboard`:46, both `interaction-history`, `interaction`:86 and :292, `most-missed`, `quiz-authoring`:238). Maestro NOT RUN: the emulator did not start (too little free memory).

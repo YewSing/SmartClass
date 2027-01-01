@@ -142,8 +142,8 @@ export default function InteractionSessions({ navigation }) {
           <View style={styles.empty} testID="ix-history-empty">
             <Text style={styles.emptyText}>
               {course === 'all' && range.kind === 'semester'
-                ? 'No class interaction yet. Questions, polls, quick questions and reactions from your classes appear here.'
-                : 'No class interaction for this course and time range.'}
+                ? 'No class interaction yet.'
+                : 'No class interaction in this period.'}
             </Text>
           </View>
         }
@@ -161,7 +161,7 @@ export default function InteractionSessions({ navigation }) {
 
   return (
     <View style={styles.flex}>
-      <Topbar title="Interaction" sub="Questions, polls and reactions by class" />
+      <Topbar title="Interaction" />
       {filters}
       {body}
     </View>
@@ -174,7 +174,7 @@ const styles = StyleSheet.create({
   padX: { paddingHorizontal: 16, paddingTop: 12 },
   empty: { alignItems: 'center', justifyContent: 'center', padding: 24 },
   emptyText: { fontSize: 14, color: C.textSub, textAlign: 'center' },
-  countLabel: { padding: 12, paddingBottom: 4, fontSize: 12, color: C.textSub },
+  countLabel: { paddingHorizontal: 16, paddingVertical: 12, fontSize: 12, color: C.textSub },
   row: {
     flexDirection: 'row', alignItems: 'center', backgroundColor: C.card, marginHorizontal: 16, marginBottom: 8,
     borderRadius: 12, padding: 12, borderWidth: 1, borderColor: C.border, gap: 16,

@@ -51,7 +51,6 @@ export default function AnnouncementSheet({ visible, classes, onClose, onPosted 
         <TextInput value={message} onChangeText={v => { setMessage(v); setError(null) }} multiline
           style={[ixStyles.input, s.message]} maxLength={ANNOUNCEMENT_MESSAGE_MAX} testID="announce-message"
           accessibilityLabel="Announcement message" />
-        <Text style={ixStyles.meta}>Posted to the course's SPeCTRUM announcements and sent to all its students.</Text>
         {error ? <Text style={ixStyles.formError} testID="announce-error">{error}</Text> : null}
         <Btn label={busy ? 'Posting…' : 'Post'} kind="primary" wide onPress={post} disabled={busy} testID="announce-post" />
       </View>

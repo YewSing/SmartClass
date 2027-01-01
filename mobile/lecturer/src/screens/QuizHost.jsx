@@ -69,7 +69,7 @@ function QuestionPanel({ s, left }) {
       <Card testID="game-lobby" style={styles.panel}>
         <SectionHead icon="people-outline" title="Waiting for players" tone="blue" />
         <Text style={styles.big} testID="game-players">{playersLabel(s.player_count)}</Text>
-        <Muted>Students join from the quiz card or the notification on their phone. Start the first question when the class is in.</Muted>
+        <Muted>Students join from the quiz on their phone.</Muted>
       </Card>
     )
   }
@@ -77,7 +77,7 @@ function QuestionPanel({ s, left }) {
     return (
       <Card testID="game-ended" style={styles.panel}>
         <SectionHead icon="flag-outline" title="The game has ended" tone="gray" />
-        <Muted>{playersLabel(s.player_count)} played. The players' points are saved and the quiz is closed.</Muted>
+        <Muted>{playersLabel(s.player_count)} played.</Muted>
       </Card>
     )
   }
@@ -85,7 +85,7 @@ function QuestionPanel({ s, left }) {
     return (
       <Card testID="game-skipped" style={styles.panel}>
         <SectionHead icon="play-skip-forward-outline" title={`Question ${s.current_number} was skipped`} tone="gray" />
-        <Muted>It counts for nothing. {isLastDone(s) ? 'That was the last question.' : 'Start the next one when ready.'}</Muted>
+        <Muted>{isLastDone(s) ? 'That was the last question.' : 'It gives no points.'}</Muted>
       </Card>
     )
   }
@@ -95,7 +95,7 @@ function QuestionPanel({ s, left }) {
   return (
     <Card testID="game-question" style={styles.panel}>
       <View style={styles.qHead}>
-        <Text style={styles.qNum}>{progressLabel(s)} · {q?.type === 'mcq' ? 'Multiple choice' : 'Short answer'}</Text>
+        <Text style={styles.qNum}>{q?.type === 'mcq' ? 'Multiple choice' : 'Short answer'}</Text>
         {s.phase !== 'revealed' ? <Clock seconds={left} paused={s.phase === 'paused'} /> : null}
       </View>
       <Text style={styles.qText} testID="game-question-text">{q?.text}</Text>
@@ -110,7 +110,7 @@ function QuestionPanel({ s, left }) {
         <Ionicons name="people-outline" size={16} color={C.textSub} />
         <Text style={styles.answeredText} testID="game-answered">{answeredLabel(s)}</Text>
       </View>
-      {s.phase === 'paused' ? <Text style={styles.paused} testID="game-paused">Paused. Students can't answer until you resume.</Text> : null}
+      {s.phase === 'paused' ? <Text style={styles.paused} testID="game-paused">Students can't answer until you resume.</Text> : null}
       {r ? (
         <View style={styles.reveal}>
           <Text style={styles.revealSummary} testID="game-reveal-summary">{revealSummary(r)}</Text>
@@ -125,7 +125,7 @@ function QuestionPanel({ s, left }) {
 function GameReview({ review, error, onRetry }) {
   return (
     <Card testID="game-review" style={styles.panel}>
-      <SectionHead icon="list-outline" title="Review the questions" tone="purple" />
+      <SectionHead icon="list-outline" title="Questions" tone="purple" />
       {error ? (
         <>
           <Muted testID="game-review-error">{error}</Muted>
@@ -335,8 +335,7 @@ export default function QuizHost({ navigation, route }) {
           <Card testID="game-start-card" style={styles.panel}>
             <SectionHead icon="game-controller-outline" title="Start the live game" tone="orange" />
             <Muted>
-              Starting opens the lobby and tells the course's students to join. You then release one question at a time;
-              each runs on the server's countdown. A game is played once.
+              Students are notified to join. A game can be played only once.
             </Muted>
             <View style={styles.top}>
               <Btn kind="primary" tone="orange" icon="play" label="Start game" busy={busy === 'start'} disabled={!!busy}
@@ -354,10 +353,12 @@ export default function QuizHost({ navigation, route }) {
     <View style={styles.flex}>
       {header}
       <ScrollView contentContainerStyle={styles.pad}>
-        <View style={styles.statusRow}>
-          <Text style={styles.status} testID="game-progress">{progressLabel(game)}</Text>
-          <Text style={styles.status} testID="game-player-count">{playersLabel(game.player_count)}</Text>
-        </View>
+        {!ended ? (
+          <View style={styles.statusRow}>
+            <Text style={styles.status} testID="game-progress">{progressLabel(game)}</Text>
+            <Text style={styles.status} testID="game-player-count">{playersLabel(game.player_count)}</Text>
+          </View>
+        ) : null}
         <View style={[styles.cols, wide && styles.colsWide]}>
           <View style={[wide ? styles.main : null]}>
             <QuestionPanel s={game} left={left} />
@@ -375,23 +376,26 @@ export default function QuizHost({ navigation, route }) {
                     testID="game-end" onPress={end} />
                 </View>
                 {confirmEnd && game.phase === 'question'
-                  ? <Text style={styles.warn}>The question running now will count for nothing.</Text> : null}
+                  ? <Text style={styles.warn}>The current question will give no points.</Text> : null}
                 {advanceLabel(game, advLeft) ? (
                   <Text style={styles.advance} testID="game-advance">{advanceLabel(game, advLeft)}</Text>
                 ) : null}
                 <View style={styles.autoRow}>
-                  <Toggle label="Go on by itself: the next question (or the end) comes a few seconds after each answer is shown"
+                  <Toggle label="Go to the next question automatically"
                     value={game.auto_advance} disabled={!!busy} testID="game-auto"
                     onChange={(v) => run('auto', () => api.setGameAuto(quizId, v))} />
                 </View>
               </Card>
             ) : null}
+            {ended && !wide ? <Leaderboard board={board} error={boardError} /> : null}
             {ended ? <GameReview review={review} error={reviewError}
               onRetry={() => setReviewTry(n => n + 1)} /> : null}
           </View>
-          <View style={[wide ? styles.side : null]}>
-            <Leaderboard board={board} error={boardError} />
-          </View>
+          {wide || !ended ? (
+            <View style={[wide ? styles.side : null]}>
+              <Leaderboard board={board} error={boardError} />
+            </View>
+          ) : null}
         </View>
       </ScrollView>
     </View>

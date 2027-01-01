@@ -6,7 +6,7 @@ import { View, Text, ScrollView, StyleSheet, RefreshControl, ActivityIndicator, 
 import Topbar from '../components/Topbar'
 import { LoadError } from '../components/InteractionParts'
 import { QuizCard, useQuizCards, openQuizCard } from '../components/QuizParts'
-import { dashStyles } from '../components/DashboardParts'
+import { EmptyRow, dashStyles } from '../components/DashboardParts'
 import { courseFilter, COURSE_FILTERS } from '../services/quiz'
 import { C } from '../theme'
 
@@ -43,8 +43,8 @@ export default function CourseQuizzes({ navigation, route }) {
             </View>
             <View style={dashStyles.card} testID="course-quizzes-list">
               {shown.length ? shown.map((c, i) => (
-                <QuizCard key={c.id} card={c} first={i === 0} onPress={() => openQuizCard(navigation, c)} />
-              )) : <Text style={styles.none}>No quizzes here.</Text>}
+                <QuizCard key={c.id} card={c} first={i === 0} hideCourse onPress={() => openQuizCard(navigation, c)} />
+              )) : <EmptyRow text="No quizzes here." />}
             </View>
           </>
         ) : null}
@@ -59,9 +59,8 @@ const styles = StyleSheet.create({
   spinner: { marginTop: 48 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
   pillTouch: { minHeight: 48, justifyContent: 'center' },
-  pill: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14, backgroundColor: C.gray100, borderWidth: 1, borderColor: C.border },
+  pill: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 18, backgroundColor: C.gray100, borderWidth: 1, borderColor: C.border },
   pillOn: { backgroundColor: C.primary, borderColor: C.primary },
   pillText: { fontSize: 12, fontWeight: '700', color: C.textSub },
   pillTextOn: { color: '#fff' },
-  none: { fontSize: 13, color: C.textSub, paddingVertical: 6 },
 })

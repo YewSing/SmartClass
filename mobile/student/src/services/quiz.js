@@ -34,10 +34,10 @@ function durationLabel(seconds) {
   return `${Math.floor(s / 60)} min ${s % 60} s`
 }
 
-// "20 min for the quiz" / "30 s per question"
+// "20 min" (the whole quiz) / "30 s per question"
 export function timerLabel(q) {
   const d = durationLabel(q.timer_seconds)
-  return q.timer_mode === 'question' ? `${d} per question` : `${d} for the quiz`
+  return q.timer_mode === 'question' ? `${d} per question` : d
 }
 
 // A local deadline from the server's remaining seconds, and the seconds left at `now` (ms)

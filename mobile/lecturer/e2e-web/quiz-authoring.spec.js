@@ -223,7 +223,7 @@ test.describe('at 1280 px', () => {
       await openCourse(page)
       const row = visible(all(page, 'quiz-row').filter({ hasText: 'E2E updated boundary quiz' }))
       await expect(row.getByTestId('quiz-row-status')).toHaveText('Open')
-      await expect(row).toContainText('5 questions · 30 s each · live game · WIA0000')
+      await expect(row).toContainText('5 questions · 30 s each · live game')
       const quiz = await (await page.request.get(`${API}/lecturer/quizzes?course_id=${await courseId(page)}`, {
         headers: { Authorization: `Bearer ${await token(page)}` } })).json()
       const saved = quiz.quizzes.find(q => q.title === 'E2E updated boundary quiz')

@@ -70,7 +70,7 @@ function LatestOverview({ data, openClass, openInteraction, refreshKey }) {
                 <View style={dashStyles.rowMain}>
                   <CourseTitle code={o.course_code} name={o.course_name} />
                   <Text style={dashStyles.rowSub}>
-                    {classTypeLabel(o)} · {o.session_status === 'open' ? 'Live now' : `Ended · ${o.date ?? ''}`} · {o.enrolled} enrolled
+                    {[classTypeLabel(o), o.session_status === 'open' ? null : o.date, `${o.enrolled} enrolled`].filter(Boolean).join(' · ')}
                   </Text>
                 </View>
                 {o.session_status === 'closed'
@@ -91,7 +91,7 @@ function LatestOverview({ data, openClass, openInteraction, refreshKey }) {
             <>
               <SectionTitle>Interaction</SectionTitle>
               <InteractionHomeCard
-                sessionId={o.session_id} live={o.session_status === 'open'} label={o.course_code}
+                sessionId={o.session_id} live={o.session_status === 'open'}
                 testID="dash-overview-summary" refreshKey={refreshKey} onPress={() => openInteraction(o)}
                 participation={participationLine(data.participation, o.session_id)}
               />
@@ -128,7 +128,7 @@ function SessionControls({ session, onChanged }) {
           </TouchableOpacity>
           <TouchableOpacity style={[styles.ctrlBtn, styles.ctrlDanger, busy && styles.btnDisabled]} disabled={busy}
             testID="home-session-end-confirm" onPress={() => run(() => doCloseSession(session.id), true)}>
-            <Ionicons name="stop-circle-outline" size={15} color="#fff" />
+            <Ionicons name="stop-circle-outline" size={16} color="#fff" />
             <Text style={styles.toggleText}>{busy ? 'Ending…' : 'End now'}</Text>
           </TouchableOpacity>
         </View>
@@ -139,12 +139,12 @@ function SessionControls({ session, onChanged }) {
     <View style={[styles.btnRow, styles.controls]}>
       <TouchableOpacity style={[styles.ctrlBtn, styles.ctrlOutline, busy && styles.btnDisabled]} disabled={busy}
         testID="home-session-extend" onPress={() => run(() => doExtendSession(session.id, EXTEND_MINUTES))}>
-        <Ionicons name="add-circle-outline" size={15} color={C.text} />
+        <Ionicons name="add-circle-outline" size={16} color={C.text} />
         <Text style={styles.ctrlOutlineText}>+{EXTEND_MINUTES} min</Text>
       </TouchableOpacity>
       <TouchableOpacity style={[styles.ctrlBtn, styles.ctrlDanger, busy && styles.btnDisabled]} disabled={busy}
         testID="home-session-end" onPress={() => setConfirmEnd(true)}>
-        <Ionicons name="stop-circle-outline" size={15} color="#fff" />
+        <Ionicons name="stop-circle-outline" size={16} color="#fff" />
         <Text style={styles.toggleText}>End class</Text>
       </TouchableOpacity>
     </View>
@@ -227,9 +227,6 @@ export default function Dashboard({ navigation }) {
     }
   }
 
-  const badgeVariant = sessionOpen ? 'green' : firstClass ? 'yellow' : 'gray'
-  const badgeText    = sessionOpen ? 'Session Open' : firstClass ? 'Class Ongoing' : 'No Class Now'
-
   const headerClass = activeSession
     ? activeClass ?? { id: activeSession.class_id, code: activeSession.class_code, name: activeSession.class_name }
     : startClass
@@ -295,42 +292,32 @@ export default function Dashboard({ navigation }) {
           >
             <View style={styles.tappableText}>
               {headerClass
-                ? <CourseTitle code={headerClass.code} name={headerClass.name} size={16} style={styles.headerCourse} />
+                ? <CourseTitle code={headerClass.code} name={headerClass.name} size={16} />
                 : <Text style={styles.className}>No classes this week</Text>}
               {headerMeta ? <Text style={styles.classMeta}>{headerMeta}</Text> : null}
             </View>
             {headerClassId ? <Ionicons name="chevron-forward" size={16} color={C.gray300} /> : null}
           </TouchableOpacity>
-          <Badge variant={badgeVariant} dot>{badgeText}</Badge>
+          {sessionOpen ? <Badge variant="green" dot>Live</Badge> : firstClass ? <Badge variant="yellow">Not started</Badge> : null}
         </View>
-        <View style={styles.dashHeaderBot}>
-          {sessionOpen ? (
-            <View style={styles.rowGap}>
-              <Ionicons name="time-outline" size={12} color={C.textSub} />
-              <Text style={styles.metaSmall}>Opened {activeSession.time}</Text>
-            </View>
-          ) : (
-            <Text style={styles.metaSmall}>{firstClass ? 'Ready to open' : 'No active session'}</Text>
-          )}
-          {/* Once the class is open the card controls it (End class / +15 min below); the
-              Attendance card opens the live screen */}
-          {!sessionOpen && (
-            <TouchableOpacity
-              style={[styles.sessionToggleBtn, styles.toggleOpen, (starting || !allClasses.length) && styles.btnDisabled]}
-              testID="home-start-now"
-              onPress={handleSessionButton}
-              disabled={starting || !allClasses.length}
-            >
-              <Ionicons name="play-circle-outline" size={16} color="#fff" />
-              <Text style={styles.toggleText}>{starting ? ' …' : ' Start now'}</Text>
-            </TouchableOpacity>
-          )}
-        </View>
+        {/* Once the class is open the card controls it (End class / +15 min below); the
+            Attendance card opens the live screen */}
+        {!sessionOpen && (
+          <TouchableOpacity
+            style={[styles.startBtn, (starting || !allClasses.length) && styles.btnDisabled]}
+            testID="home-start-now"
+            onPress={handleSessionButton}
+            disabled={starting || !allClasses.length}
+          >
+            <Ionicons name="play-circle-outline" size={18} color="#fff" />
+            <Text style={styles.toggleText}>{starting ? 'Starting…' : 'Start now'}</Text>
+          </TouchableOpacity>
+        )}
 
         {sessionOpen && <SessionControls session={activeSession} onChanged={onSessionChanged} />}
         {sessions.filter(s => s.open && s.id !== activeSession?.id).map(s => {
           const c = allClasses.find(row => row.id === s.class_id)
-          return <TouchableOpacity key={s.id} style={[styles.cardExtra, { marginTop: 8 }]} testID="home-additional-live-session"
+          return <TouchableOpacity key={s.id} style={styles.cardExtra} testID="home-additional-live-session"
             onPress={() => openLive(s)}>
             <Ionicons name="radio-outline" size={14} color={C.green} />
             <Text style={styles.cardExtraText}>{c ? `${c.code} · ${c.label || (c.type === 'LECTURE' ? 'Lecture' : 'Tutorial')}` : s.class_code} · live · opened {s.time}</Text>
@@ -338,47 +325,27 @@ export default function Dashboard({ navigation }) {
           </TouchableOpacity>
         })}
 
-        {!sessionOpen && (
-          <>
-            <View style={styles.cardDivider} />
-            {firstClass ? (
-              <View style={styles.cardExtra}>
-                <Ionicons name="school" size={14} color={C.green} style={{ marginTop: 1 }} />
-                <Text style={styles.cardExtraText}>
-                  {firstClass.code} is ongoing — tap Start now to take attendance.
-                </Text>
-              </View>
-            ) : nextClasses.length ? (
-              <View>
-                <View style={styles.cardExtraHeader}>
-                  <Ionicons name="calendar-outline" size={13} color={C.textSub} />
-                  <Text style={styles.cardExtraLabel}>Upcoming</Text>
+        {!sessionOpen && !firstClass && nextClasses.length ? (
+          <View style={styles.upcoming}>
+            <Text style={styles.cardExtraMeta}>Upcoming</Text>
+            {nextClasses.map((c, i) => (
+              <TouchableOpacity
+                key={c.id}
+                style={[dashStyles.row, i > 0 && dashStyles.rowBorder]}
+                testID="home-upcoming-class"
+                onPress={() => openClass(c.id)}
+              >
+                <View style={dashStyles.rowMain}>
+                  <CourseTitle code={c.code} name={c.name} size={14} />
+                  <Text style={dashStyles.rowSub}>
+                    {c.label || (c.type === 'LECTURE' ? 'Lecture' : 'Tutorial')} · {nextLabel(c)}{c.room ? ` · ${c.room}` : ''}
+                  </Text>
                 </View>
-                {nextClasses.map((c, i) => (
-                  <TouchableOpacity
-                    key={c.id}
-                    style={[styles.nextClassRow, i > 0 && styles.nextClassRowBorder]}
-                    testID="home-upcoming-class"
-                    onPress={() => openClass(c.id)}
-                  >
-                    <View style={styles.tappableText}>
-                      <CourseTitle code={c.code} name={c.name} size={13} style={styles.headerCourse} />
-                      <Text style={styles.cardExtraMeta}>
-                        {c.label || (c.type === 'LECTURE' ? 'Lecture' : 'Tutorial')} · {nextLabel(c)}{c.room ? ` · ${c.room}` : ''}
-                      </Text>
-                    </View>
-                    <Ionicons name="chevron-forward" size={16} color={C.gray300} />
-                  </TouchableOpacity>
-                ))}
-              </View>
-            ) : (
-              <View style={styles.cardExtra}>
-                <Ionicons name="hourglass-outline" size={14} color={C.textSub} style={{ marginTop: 1 }} />
-                <Text style={styles.cardExtraText}>No classes scheduled this week.</Text>
-              </View>
-            )}
-          </>
-        )}
+                <Ionicons name="chevron-forward" size={16} color={C.gray300} />
+              </TouchableOpacity>
+            ))}
+          </View>
+        ) : null}
       </View>
       <StartSessionDialog visible={startDialog} cls={startClass} sessions={sessions} classes={allClasses}
         busy={starting} onClose={() => setStartDialog(false)} onStart={confirmStart} />
@@ -398,30 +365,22 @@ export default function Dashboard({ navigation }) {
       {sessionOpen && (
         <>
           {/* Attendance */}
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Attendance</Text>
-          </View>
+          <SectionTitle>Attendance</SectionTitle>
           <TouchableOpacity
-            style={styles.card}
+            style={dashStyles.card}
             testID="home-attendance"
+            accessibilityRole="button"
             onPress={() => openLive(activeSession)}
           >
-            <Text style={styles.cardExtraMeta}>{activeSession.class_code} · live</Text>
             <View style={styles.attendCounts}>
               <AttendanceCounts counts={sessionCounts(activeSession)} open testIDPrefix="home-count" />
-            </View>
-            <View style={styles.cardFooter}>
-              <Ionicons name="chevron-forward" size={12} color={C.textHint} />
-              <Text style={styles.cardFooterText}> Tap to view full attendance</Text>
             </View>
           </TouchableOpacity>
 
           {/* The running class's questions, polls and signals (Module 5) */}
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Interaction</Text>
-          </View>
+          <SectionTitle>Interaction</SectionTitle>
           <InteractionHomeCard
-            sessionId={activeSession.id} live label={activeSession.class_code}
+            sessionId={activeSession.id} live
             testID="home-interaction" refreshKey={refreshKey}
             participation={participationLine(dash.data?.participation, activeSession.id)}
             onPress={() => navigation.navigate('LiveInteraction', { sessionId: activeSession.id })}
@@ -461,19 +420,19 @@ export default function Dashboard({ navigation }) {
               setAnnouncing(false)
               showToast(`Announcement sent to ${a.recipient_count} student${a.recipient_count === 1 ? '' : 's'} and being posted to SPeCTRUM`, 'success')
             }} />
-          <View style={styles.card}>
+          <View style={dashStyles.card}>
             {allClasses.map((c, i) => (
               <TouchableOpacity
                 key={c.id}
-                style={[styles.myClassRow, i > 0 && styles.nextClassRowBorder]}
+                style={[dashStyles.row, i > 0 && dashStyles.rowBorder]}
                 testID="home-my-class"
                 onPress={() => openClass(c.id)}
               >
-                <View style={styles.tappableText}>
-                  <Text style={styles.cardExtraTitle}>
+                <View style={dashStyles.rowMain}>
+                  <Text style={dashStyles.rowTitle}>
                     {c.code} {c.label || (c.type === 'LECTURE' ? 'Lecture' : 'Tutorial')}
                   </Text>
-                  <Text style={styles.cardExtraMeta}>
+                  <Text style={dashStyles.rowSub}>
                     {c.day_of_week ? `${c.day_of_week} ${c.start_time}–${c.end_time}` : 'No fixed time'}
                     {c.room ? ` · ${c.room}` : ''}
                   </Text>
@@ -495,271 +454,48 @@ export default function Dashboard({ navigation }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: C.bg },
-  content: {
-    backgroundColor: C.bg,
-    paddingHorizontal: 16,
-    paddingBottom: 20,
-  },
+  content: { backgroundColor: C.bg, paddingHorizontal: 16, paddingBottom: 20 },
   faceBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    backgroundColor: C.orangeLt,
-    borderWidth: 1,
-    borderColor: C.orange,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    marginTop: 12,
+    flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, backgroundColor: C.orangeLt,
+    borderWidth: 1, borderColor: C.orange, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 12,
+    marginBottom: 20,
   },
-  faceBannerText: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: '600',
-    color: C.orangeDk,
-  },
-  appHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 14,
-  },
-  brand: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  logoIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 8,
-    backgroundColor: C.blueLt,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  brandName: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: C.text,
-    letterSpacing: -0.3,
-  },
-  headerActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-  },
+  faceBannerText: { flex: 1, fontSize: 14, fontWeight: '600', color: C.orangeDk },
+  appHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  logoIcon: { width: 32, height: 32, borderRadius: 8, backgroundColor: C.blueLt, alignItems: 'center', justifyContent: 'center' },
+  brandName: { fontSize: 18, fontWeight: '700', color: C.text },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   profileTouch: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   profileBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: C.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
+    width: 36, height: 36, borderRadius: 18, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center',
   },
-  profileInitials: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#fff',
-  },
+  profileInitials: { fontSize: 13, fontWeight: '600', color: '#fff' },
   dashHeader: {
-    backgroundColor: C.card,
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 14,
-    borderWidth: 1,
-    borderColor: C.border,
+    backgroundColor: C.card, borderRadius: 12, padding: 16, marginBottom: 20, borderWidth: 1, borderColor: C.border,
+    gap: 12,
   },
-  dashHeaderTop: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    gap: 8,
-    marginBottom: 10,
-  },
-  headerCourse: { marginBottom: 2 },
-  className: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: C.text,
-    marginBottom: 2,
-  },
-  classMeta: {
-    fontSize: 12,
-    color: C.textSub,
-  },
-  dashHeaderBot: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  metaSmall: {
-    fontSize: 12,
-    color: C.textSub,
-  },
-  rowGap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  sessionToggleBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 8,
-    gap: 4,
-  },
-  toggleOpen: {
+  dashHeaderTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  className: { fontSize: 16, fontWeight: '600', color: C.text },
+  classMeta: { fontSize: 13, color: C.textSub },
+  startBtn: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 48, borderRadius: 10,
     backgroundColor: C.green,
   },
-  toggleText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#fff',
-  },
-  btnDisabled: {
-    opacity: 0.45,
-  },
-  controls: {
-    marginTop: 12,
-    gap: 8,
-  },
-  btnRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  ctrlBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-    minHeight: 48,
-    borderRadius: 8,
-  },
-  ctrlOutline: {
-    borderWidth: 1.5,
-    borderColor: C.border,
-    backgroundColor: C.card,
-  },
-  ctrlDanger: {
-    backgroundColor: C.red,
-  },
-  ctrlOutlineText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: C.text,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 6,
-    marginBottom: 6,
-  },
-  sectionTitle: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: C.textHint,
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
-  },
-  card: {
-    backgroundColor: C.card,
-    borderRadius: 12,
-    padding: 14,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: C.border,
-  },
-  attendCounts: {
-    marginTop: 8,
-    marginBottom: 12,
-  },
-  overviewTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  cardFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: C.border,
-  },
-  cardFooterText: {
-    fontSize: 12,
-    color: C.textHint,
-  },
-  cardDivider: {
-    height: 1,
-    backgroundColor: C.border,
-    marginVertical: 12,
-  },
-  cardExtra: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 8,
-  },
-  cardExtraText: {
-    flex: 1,
-    fontSize: 12,
-    color: C.textSub,
-    lineHeight: 18,
-  },
-  cardExtraHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    marginBottom: 8,
-  },
-  cardExtraLabel: {
-    fontSize: 10,
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
-    color: C.textHint,
-    marginBottom: 2,
-  },
-  cardExtraTitle: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: C.text,
-    marginBottom: 2,
-  },
-  cardExtraMeta: {
-    fontSize: 12,
-    color: C.textSub,
-  },
-  nextClassRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingTop: 8,
-    gap: 8,
-  },
-  tappableClass: {
-    flex: 1,
-    minHeight: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  tappableText: {
-    flex: 1,
-    gap: 2,
-  },
-  myClassRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: 52,
-    gap: 8,
-  },
-  nextClassRowBorder: {
-    borderTopWidth: 1,
-    borderTopColor: C.border,
-    marginTop: 8,
-  },
+  toggleText: { fontSize: 14, fontWeight: '600', color: '#fff' },
+  btnDisabled: { opacity: 0.45 },
+  controls: { gap: 8 },
+  btnRow: { flexDirection: 'row', gap: 8 },
+  ctrlBtn: { flex: 1, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', minHeight: 48, borderRadius: 10 },
+  ctrlOutline: { borderWidth: 1, borderColor: C.border, backgroundColor: C.card },
+  ctrlDanger: { backgroundColor: C.red },
+  ctrlOutlineText: { fontSize: 14, fontWeight: '600', color: C.text },
+  attendCounts: { paddingVertical: 8 },
+  overviewTop: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
+  upcoming: { borderTopWidth: 1, borderTopColor: C.border, paddingTop: 12, marginBottom: -8 },
+  cardExtra: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },
+  cardExtraText: { flex: 1, fontSize: 13, color: C.textSub, lineHeight: 19 },
+  cardExtraMeta: { fontSize: 12, color: C.textSub },
+  tappableClass: { flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  tappableText: { flex: 1, gap: 3 },
 })

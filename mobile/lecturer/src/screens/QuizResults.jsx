@@ -13,13 +13,13 @@ import { Ionicons } from '@expo/vector-icons'
 import { useFocusEffect } from '@react-navigation/native'
 import Topbar from '../components/Topbar'
 import Badge from '../components/Badge'
-import { Btn, Card, IxSheet, LoadError, Loading, Muted, ixStyles } from '../components/InteractionParts'
+import { Btn, IxSheet, LoadError, Loading, Muted, ixStyles } from '../components/InteractionParts'
 import { QuizSection } from '../components/QuizKit'
 import { Choice } from '../components/QuizParts'
 import { useLecturer } from '../context/LecturerContext'
 import * as api from '../services/api'
 import {
-  attemptBadge, attemptScore, attemptState, distributionBars,
+  attemptBadge, attemptState, distributionBars,
   liveCells, marksLabel, mostMissed, progressNote, questionRows,
   releaseBody, releaseState, scoreBody, scoreForm, summaryStats, FEEDBACK_MAX, RELEASE_CHOICES, SCORE_STEPS,
 } from '../services/quizResults'
@@ -63,7 +63,7 @@ function QuestionLine({ q, testID }) {
         <Text style={[s.qRate, q.missed && s.qRateMissed]} testID={`${testID}-rate`}>{q.rate}</Text>
       </View>
       <Bar share={q.share} tone={q.missed ? C.orange : C.green} />
-      <Text style={s.meta}>{[q.type, q.topic, q.counts].filter(Boolean).join(' · ')}</Text>
+      <Text style={s.meta}>{[q.topic, q.counts].filter(Boolean).join(' · ')}</Text>
     </View>
   )
 }
@@ -95,7 +95,7 @@ export function ScoreSheet({ answer, onClose, onSave }) {
           <Text style={s.said}>{answer.text}</Text>
           <Text style={s.meta}>Suggested answer: {answer.suggested_answer}</Text>
           {answer.reason ? <Text style={s.reason}>AI: {answer.reason}</Text> : null}
-          <Text style={[ixStyles.label, s.top]}>Score (share of the question's mark)</Text>
+          <Text style={[ixStyles.label, s.top]}>Score</Text>
           <Choice items={SCORE_STEPS.map(v => ({ key: v, label: String(v) }))} value={form.score} disabled={busy}
             onChange={(v) => setForm(f => ({ ...f, score: v }))} testIDPrefix="results-score" />
           <Text style={[ixStyles.label, s.top]}>Feedback for the student</Text>
@@ -148,12 +148,12 @@ function QuestionResult({ q, row, detail }) {
         </View>
       ) : detail?.suggested_answer ? (
         <View style={s.idealBox}>
-          <Text style={s.idealLabel}>Ideal answer (grading reference)</Text>
+          <Text style={s.idealLabel}>Ideal answer</Text>
           <Text style={s.idealText}>{detail.suggested_answer}</Text>
         </View>
       ) : null}
       <Bar share={row.share} tone={row.missed ? C.orange : C.green} />
-      <Text style={s.meta}>{[q.topic && `Topic: ${q.topic}`, row.counts].filter(Boolean).join(' · ')}</Text>
+      <Text style={s.meta}>{[q.topic, row.counts].filter(Boolean).join(' · ')}</Text>
     </QuizSection>
   )
 }
@@ -191,7 +191,7 @@ export default function QuizResults({ navigation, route }) {
   }, [live, load]))
 
   const header = (
-    <Topbar title="Live Results" sub={quiz ? `${quiz.course_code} · ${quiz.title}` : title} onBack={() => navigation.goBack()}
+    <Topbar title={quiz?.title ?? title} sub={quiz?.course_code} onBack={() => navigation.goBack()}
       right={
         <TouchableOpacity style={s.refresh} onPress={load} testID="results-refresh" accessibilityRole="button" accessibilityLabel="Refresh">
           <Ionicons name="refresh-outline" size={18} color={C.primary} />
@@ -286,8 +286,7 @@ export default function QuizResults({ navigation, route }) {
               <Text style={s.statusText}>{phase.label}</Text>
             </View>
             <Text style={s.statusMeta} numberOfLines={1}>
-              {quiz.closes_at ? `closes ${shownTime(quiz.closes_at)}` : quiz.status === 'published' ? 'open until you close it' : ''}
-              {live ? ' · updating live' : ''}
+              {quiz.closes_at ? `closes ${shownTime(quiz.closes_at)}` : ''}
             </Text>
             <View style={s.grow} />
             <Btn kind="soft" tone="green" icon="send-outline" label="Release results" disabled={!!busy}
@@ -304,7 +303,7 @@ export default function QuizResults({ navigation, route }) {
         </QuizSection>
 
         <View style={s.tabBar}>
-          <Tab on={tab === 'attempts'} icon="people-outline" label={`Student attempts (${results.submissions.length})`}
+          <Tab on={tab === 'attempts'} icon="people-outline" label={`Students (${results.submissions.length})`}
             onPress={() => setTab('attempts')} testID="results-tab-attempts" />
           <Tab on={tab === 'questions'} icon="help-circle-outline" label={`Questions (${results.questions.length})`}
             onPress={() => setTab('questions')} testID="results-tab-questions" />
@@ -312,7 +311,6 @@ export default function QuizResults({ navigation, route }) {
 
         {tab === 'attempts' ? (
           <>
-            <Text style={s.listTitle}>Attempts</Text>
             <View style={s.list} testID="results-submissions">
               {results.submissions.length ? results.submissions.map((sub, i) => {
                 const st = attemptState(sub)
@@ -323,13 +321,12 @@ export default function QuizResults({ navigation, route }) {
                     <View style={s.grow}>
                       <Text style={s.rowStudent} numberOfLines={1}>{sub.student_name}</Text>
                       <Text style={s.rowMeta}>
-                        {sub.matric_no}{sub.auto_submitted ? ' · auto-submitted when time ran out' : ''}
+                        {sub.matric_no}{sub.auto_submitted ? ' · time ran out' : ''}
                       </Text>
-                      <Text style={s.rowMeta} testID="results-submission-marks">{marksLabel(sub.marks)}</Text>
                     </View>
                     <View style={s.rowRight}>
                       <Badge variant={b.variant} dot>{b.label}</Badge>
-                      <Text style={s.rowScore}>{attemptScore(sub)}</Text>
+                      {sub.marks ? <Text style={s.rowScore} testID="results-submission-marks">{marksLabel(sub.marks)}</Text> : null}
                     </View>
                   </TouchableOpacity>
                 )
@@ -337,7 +334,6 @@ export default function QuizResults({ navigation, route }) {
                 <View style={s.empty} testID="results-submissions-empty">
                   <Ionicons name="people-outline" size={32} color={C.textHint} />
                   <Text style={s.emptyText}>No attempts yet</Text>
-                  <Text style={s.emptySub}>Students take the quiz from the student app; this page updates by itself.</Text>
                 </View>
               )}
             </View>
@@ -396,16 +392,14 @@ const s = StyleSheet.create({
   filterPillOn: { backgroundColor: C.primary, borderColor: C.primary },
   filterText: { fontSize: 12, fontWeight: '700', color: C.textSub },
   filterTextOn: { color: '#fff' },
-  listTitle: { fontSize: 15, fontWeight: '700', color: C.text, marginTop: 8, marginBottom: 8 },
   listSub: { fontSize: 12, fontWeight: '400', color: C.textSub },
   list: { backgroundColor: C.card, borderRadius: 12, borderWidth: 1, borderColor: C.border, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 12 },
   rowBorder: { borderTopWidth: 1, borderTopColor: C.border },
   rowStudent: { fontSize: 14, fontWeight: '700', color: C.text },
-  rowMeta: { fontSize: 11, color: C.textHint, marginTop: 2 },
+  rowMeta: { fontSize: 12, color: C.textSub, marginTop: 2 },
   rowRight: { alignItems: 'flex-end', minWidth: 110, gap: 4 },
   rowScore: { fontSize: 15, fontWeight: '800', color: C.text },
-  emptySub: { fontSize: 13, color: C.textSub, textAlign: 'center' },
   statusRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 10 },
   statusPill: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: C.gray100, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 },
   dot: { width: 7, height: 7, borderRadius: 4 },
