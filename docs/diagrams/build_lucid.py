@@ -545,7 +545,7 @@ def page_nav_lecturer():
     tabs = [("Home", BLUE, [("Dashboard", "today's classes"), ("ClassDetail", "live session, roster"), ("AttendanceDetail", "override, flags"), ("FaceVerification", "pending faces"), "Profile"]),
             ("Attendance", BLUE, [("AttendanceSessions", "all sessions"), "AttendanceDetail"]),
             ("Quiz", PURPLE, [("QuizList", "Shino, M6 mock"), "CreateQuiz", "LiveResults", "ResultsClosed", "Breakdown"]),
-            ("AI Assistant", BLUE, [("LecturerAssistant", "materials, trends"), ("LecturerAsk", "ask my materials"), ("BeforeClass", "before next class")]),
+            ("AI Assistant", BLUE, [("LecturerAssistant", "chat + history"), ("AssistantInsights", "materials, trends"), ("BeforeClass", "before next class")]),
             ("Analytics", PURPLE, [("Analytics", "Shino, M7")]),
             ("Admin (web only)", ORANGE, [("Accounts", "admin role"), ("Face verification", "fallback queue"), "Audit log", ("SPeCTRUM sync", "Moodle sync"), ("Devices", "camera keys")])]
     S, L = nav_page("navl", "SmartClass - Navigation: lecturer app (phone + browser)",

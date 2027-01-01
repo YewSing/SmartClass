@@ -1,18 +1,22 @@
 import { useEffect, useMemo, useState, useCallback } from 'react'
 import {
-  View, Text, FlatList, ScrollView, TouchableOpacity, StyleSheet, RefreshControl, useWindowDimensions,
+  View, Text, ScrollView, TouchableOpacity, StyleSheet, RefreshControl, useWindowDimensions, Modal, Pressable,
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useLecturer } from '../context/LecturerContext'
 import Topbar from '../components/Topbar'
 import Badge from '../components/Badge'
 import CourseTitle from '../components/CourseTitle'
 import DateField from '../components/DateField'
 import {
-  ALL_COURSES, filterSessions, sessionCourses, sessionStateBadge, sessionStateLabel, syncInfo,
+  ALL_COURSES, filterSessions, sessionCourses, sessionsByCourse, sessionStateBadge, sessionStateLabel, syncInfo,
 } from '../services/attendance'
 import { dateFilterError } from '../services/range'
+import { useWideLayout } from '../hooks/useWideLayout'
 import { C } from '../theme'
+
+const LATEST = 5   // classes shown per course before "Show all"
 
 // One row: course pills on the left, the date range on the right. On a phone the dates are below the pills.
 function FilterRow({ courses, course, onCourse, from, to, onFrom, onTo }) {
@@ -43,19 +47,45 @@ function FilterRow({ courses, course, onCourse, from, to, onFrom, onTo }) {
   )
 }
 
+function CountChips({ session: s }) {
+  const chip = (n, label, bg, color) => (
+    <View style={[styles.chip, { backgroundColor: bg }]}>
+      <Text style={[styles.chipText, { color }]}>{n} {label}</Text>
+    </View>
+  )
+  return (
+    <View style={styles.chipsRow}>
+      {chip(s.present, 'Present', C.greenLt, C.greenDk)}
+      {s.late > 0 ? chip(s.late, 'Late', C.orangeLt, C.orangeDk) : null}
+      {s.excused > 0 ? chip(s.excused, 'Excused', C.blueLt, C.blueDk) : null}
+      {chip(s.absent, 'Absent', C.redLt, C.redDk)}
+    </View>
+  )
+}
+
 export default function AttendanceSessions({ navigation }) {
   const { state, loadSessions, selectSession } = useLecturer()
-  const { sessions } = state
+  const { sessions, allClasses } = state
+  const insets = useSafeAreaInsets()
+  const wide = useWideLayout()
 
   useEffect(() => { loadSessions() }, [])
 
   const [course, setCourse] = useState(ALL_COURSES)
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
+  const [toggled, setToggled] = useState({})       // course code -> opened or closed by hand
+  const [showAll, setShowAll] = useState({})
+  const [rateInfo, setRateInfo] = useState(false)
   const courses = useMemo(() => sessionCourses(sessions), [sessions])
   const activeCourse = courses.includes(course) ? course : ALL_COURSES
-  const shown = useMemo(() => filterSessions(sessions, { course: activeCourse, from, to }), [sessions, activeCourse, from, to])
+  const cards = useMemo(() => sessionsByCourse(filterSessions(sessions, { course: activeCourse }), allClasses),
+    [sessions, activeCourse, allClasses])
   const dateError = dateFilterError(from, to)
+  const filtering = !dateError && Boolean(from || to)
+  // The first course starts open, and one with a class running now; with dates picked all are, to show what matches
+  const pickDates = (setDate) => (value) => { setDate(value); setToggled({}) }
+  const isOpen = (card, index) => toggled[card.code] ?? (index === 0 || filtering || card.sessions.some(s => s.open))
 
   const [refreshing, setRefreshing] = useState(false)
   const onRefresh = useCallback(async () => {
@@ -69,48 +99,30 @@ export default function AttendanceSessions({ navigation }) {
     navigation.navigate('AttendanceDetail')
   }
 
-  const renderItem = ({ item: s }) => {
+  const renderSession = (s) => {
     const sync = syncInfo(s)
-    const badgeStyle = { paddingVertical: 2, paddingHorizontal: 6 }
+    const counts = s.status === 'open' || s.status === 'closed' ? <CountChips session={s} /> : null
     return (
-      <TouchableOpacity style={styles.sessionItem} testID="session-row" onPress={() => handleSessionClick(s)}>
-        <View style={[styles.dateBlock, { backgroundColor: s.open ? C.greenLt : C.gray100 }]}>
-          <Text style={[styles.dateDay, { color: s.open ? C.green : C.gray600 }]}>{s.day}</Text>
-          <Text style={[styles.dateMonth, { color: s.open ? C.greenDk : C.gray500 }]}>{s.month}</Text>
+      <TouchableOpacity key={s.id} style={[styles.sessionItem, s.open && styles.sessionLive]} testID="session-row"
+        onPress={() => handleSessionClick(sessions.find(x => x.id === s.id))}>
+        <View style={styles.dateBlock}>
+          <Text style={styles.dateDay}>{s.day}</Text>
+          <Text style={styles.dateMonth}>{s.month}</Text>
         </View>
         <View style={styles.sessionInfo}>
-          <CourseTitle code={s.class_code} name={s.class_name} />
+          <Text style={styles.sessionTitle}>{s.title}</Text>
           <View style={styles.rowGap}>
-            <Text style={styles.sessionSub}>
-              {s.time}{!s.open && s.duration ? ` · (${s.duration})` : ''}
-            </Text>
+            <Text style={styles.sessionSub}>{s.when}</Text>
             {s.status !== 'closed' ? (
-              <Badge variant={sessionStateBadge(s.status)} dot style={badgeStyle}>{sessionStateLabel(s.status)}</Badge>
+              <Badge variant={sessionStateBadge(s.status)} dot style={styles.stateBadge}>{sessionStateLabel(s.status)}</Badge>
             ) : sync && sync.badge !== 'green' ? (
-              <Badge variant={sync.badge} dot style={badgeStyle}>{sync.label}</Badge>
+              <Badge variant={sync.badge} dot style={styles.stateBadge}>{sync.label}</Badge>
             ) : null}
           </View>
-          {s.status === 'open' || s.status === 'closed' ? (
-            <View style={styles.chipsRow}>
-              <View style={[styles.chip, { backgroundColor: C.greenLt }]}>
-                <Text style={[styles.chipText, { color: C.greenDk }]}>{s.present} Present</Text>
-              </View>
-              {s.late > 0 && (
-                <View style={[styles.chip, { backgroundColor: C.orangeLt }]}>
-                  <Text style={[styles.chipText, { color: C.orangeDk }]}>{s.late} Late</Text>
-                </View>
-              )}
-              {s.excused > 0 && (
-                <View style={[styles.chip, { backgroundColor: C.blueLt }]}>
-                  <Text style={[styles.chipText, { color: C.blueDk }]}>{s.excused} Excused</Text>
-                </View>
-              )}
-              <View style={[styles.chip, { backgroundColor: C.redLt }]}>
-                <Text style={[styles.chipText, { color: C.redDk }]}>{s.absent} Absent</Text>
-              </View>
-            </View>
-          ) : null}
+          {wide ? null : counts}
         </View>
+        {wide ? counts : null}
+        {s.rate || wide ? <Text style={styles.rate} testID="session-rate">{s.rate}</Text> : null}
         <Ionicons name="chevron-forward" size={14} color={C.gray300} />
       </TouchableOpacity>
     )
@@ -118,38 +130,68 @@ export default function AttendanceSessions({ navigation }) {
 
   return (
     <View style={styles.flex}>
-      <Topbar title="Attendance" sub="All sessions" />
+      <Topbar title="Attendance" right={(
+        <TouchableOpacity style={styles.infoBtn} onPress={() => setRateInfo(true)} testID="session-rate-info"
+          accessibilityRole="button" accessibilityLabel="How the rate works">
+          <Ionicons name="information-circle-outline" size={22} color={C.textSub} />
+        </TouchableOpacity>
+      )} />
+      <Modal visible={rateInfo} transparent animationType="fade" onRequestClose={() => setRateInfo(false)}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={() => setRateInfo(false)} accessibilityRole="button"
+          accessibilityLabel="Close" />
+        <View style={[styles.rateCard, { top: insets.top + 56 }]}>
+          <Text style={styles.rateCardTitle}>How the rate works</Text>
+          <Text style={styles.rateCardText}>Late counts as attended.</Text>
+          <Text style={styles.rateCardText}>Excused students are not counted.</Text>
+        </View>
+      </Modal>
       {sessions.length > 0 ? (
         <FilterRow courses={courses} course={activeCourse} onCourse={setCourse}
-          from={from} to={to} onFrom={setFrom} onTo={setTo} />
+          from={from} to={to} onFrom={pickDates(setFrom)} onTo={pickDates(setTo)} />
       ) : null}
       {dateError ? <Text style={styles.dateError} testID="session-dates-error" accessibilityLiveRegion="polite">{dateError}</Text> : null}
-      <FlatList
-        data={shown}
-        keyExtractor={s => String(s.id)}
-        renderItem={renderItem}
-        ListHeaderComponent={
-          sessions.length > 0
-            ? (
-              <Text style={styles.countLabel} testID="session-count">
-                {shown.length < sessions.length ? `${shown.length} of ` : ''}{sessions.length} session{sessions.length !== 1 ? 's' : ''}
-              </Text>
-            )
-            : null
-        }
-        ListEmptyComponent={
-          <View style={styles.empty}>
-            <Text style={styles.emptyText}>
-              {sessions.length > 0
-                ? 'No sessions match these filters.'
-                : 'No sessions yet. Classes open by themselves at their scheduled time, or start one from a class on Home.'}
-            </Text>
-          </View>
-        }
-        ListFooterComponent={<View style={{ height: 20 }} />}
+      <ScrollView
         style={styles.list}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.primary} colors={[C.primary]} />}
-      />
+      >
+        {sessions.length === 0 ? (
+          <View style={styles.empty}>
+            <Text style={styles.emptyText}>
+              No sessions yet. Classes open by themselves at their scheduled time, or start one from a class on Home.
+            </Text>
+          </View>
+        ) : null}
+        {cards.map((card, index) => {
+          const open = isOpen(card, index)
+          const shown = filterSessions(card.sessions, { from, to })
+          const listed = showAll[card.code] ? shown : shown.slice(0, LATEST)
+          const total = card.sessions.length
+          return (
+            <View key={card.code} style={styles.courseCard} testID={`session-card-${card.code}`}>
+              <TouchableOpacity style={styles.courseHeader} accessibilityRole="button" accessibilityState={{ expanded: open }}
+                testID={`session-toggle-${card.code}`}
+                onPress={() => setToggled(prev => ({ ...prev, [card.code]: !open }))}>
+                <View style={styles.courseName}><CourseTitle code={card.code} name={card.name} /></View>
+                <Text style={styles.classCount} testID={`session-count-${card.code}`}>{total} class{total === 1 ? '' : 'es'}</Text>
+                <Ionicons name={open ? 'chevron-down' : 'chevron-forward'} size={18} color={C.textHint} />
+              </TouchableOpacity>
+              {open && filtering ? (
+                <Text style={styles.shownText} testID={`session-shown-${card.code}`}>
+                  {shown.length ? `${shown.length} of ${total} classes are on these dates` : 'No classes between these dates'}
+                </Text>
+              ) : null}
+              {open && listed.map(renderSession)}
+              {open && listed.length < shown.length ? (
+                <TouchableOpacity style={styles.showAll} testID={`session-show-all-${card.code}`} accessibilityRole="button"
+                  onPress={() => setShowAll(prev => ({ ...prev, [card.code]: true }))}>
+                  <Text style={styles.showAllText}>Show all {shown.length} classes</Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          )
+        })}
+        <View style={{ height: 24 }} />
+      </ScrollView>
     </View>
   )
 }
@@ -198,36 +240,47 @@ const styles = StyleSheet.create({
     color: C.textSub,
     textAlign: 'center',
   },
-  countLabel: {
-    padding: 12,
-    paddingBottom: 4,
-    fontSize: 12,
-    color: C.textSub,
+  infoBtn: { width: 44, height: 44, marginRight: -11, alignItems: 'center', justifyContent: 'center' },
+  rateCard: {
+    position: 'absolute', right: 14, width: 232, paddingHorizontal: 14, paddingVertical: 12,
+    backgroundColor: C.card, borderRadius: 12, borderWidth: 1, borderColor: C.border, elevation: 6,
+    shadowColor: '#000', shadowOpacity: 0.14, shadowRadius: 14, shadowOffset: { width: 0, height: 4 },
   },
+  rateCardTitle: { fontSize: 13, lineHeight: 20, fontWeight: '600', color: C.text },
+  rateCardText: { fontSize: 13, lineHeight: 20, color: C.textSub },
+  courseCard: {
+    backgroundColor: C.card, marginHorizontal: 16, marginTop: 12, borderRadius: 12,
+    borderWidth: 1, borderColor: C.border, padding: 12,
+  },
+  courseHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  courseName: { flex: 1 },
+  classCount: { fontSize: 12, color: C.textSub },
+  shownText: { fontSize: 12, color: C.textSub, marginTop: 10 },
+  showAll: { minHeight: 44, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
+  showAllText: { fontSize: 13, fontWeight: '600', color: C.primary },
   sessionItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: C.card,
-    marginHorizontal: 16,
-    marginBottom: 8,
-    borderRadius: 12,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: C.border,
-    gap: 16,
+    flexDirection: 'row', alignItems: 'center', marginTop: 8, borderRadius: 10, padding: 10,
+    borderWidth: 1, borderColor: C.border, gap: 14,
   },
+  sessionLive: { borderColor: C.primary, borderWidth: 1.5 },
+  sessionTitle: { fontSize: 14, fontWeight: '600', color: C.text },
+  stateBadge: { paddingVertical: 2, paddingHorizontal: 6 },
+  rate: { minWidth: 52, textAlign: 'right', fontSize: 16, fontWeight: '800', color: C.primary },
   dateBlock: {
     width: 44,
     height: 50,
     borderRadius: 8,
+    backgroundColor: C.gray100,
     alignItems: 'center',
     justifyContent: 'center',
   },
   dateDay: {
     fontSize: 20,
     fontWeight: '800',
+    color: C.text,
   },
   dateMonth: {
+    color: C.textSub,
     fontSize: 10,
     fontWeight: '600',
     textTransform: 'uppercase',
@@ -250,7 +303,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 6,
-    marginTop: 2,
   },
   chip: {
     paddingHorizontal: 8,

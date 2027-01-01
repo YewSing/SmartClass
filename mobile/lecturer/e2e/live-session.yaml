@@ -7,13 +7,33 @@
 appId: host.exp.exponent
 ---
 - extendedWaitUntil:
-    visible: "Welcome back|Continue|.*(Start now|End class)"
+    visible: "Welcome back|Continue|.*(Start now|End class)|.*keeps stopping"
     timeout: 180000
+# The test emulator's Bluetooth service sometimes crashes at boot and its dialog covers the app
+- runFlow:
+    when:
+      visible: ".*keeps stopping"
+    commands:
+      - tapOn: "Close app"
+- extendedWaitUntil:
+    visible: "Welcome back|Continue|.*(Start now|End class)"
+    timeout: 60000
 - runFlow:
     when:
       visible: "Continue"
     commands:
       - tapOn: "Continue"
+# "Continue" only ends the intro: Expo Go's developer menu then opens over the login form, with its Reload
+# row on top of the username field. Close it, or the tap on the username restarts the app. Its X has no label,
+# so it is tapped at the right end of the menu's title row ("back" would leave the app).
+- runFlow:
+    when:
+      visible: "Go Home"
+    commands:
+      - tapOn:
+          text: "SmartClass Lecturer"
+          point: "97%,40%"
+- assertNotVisible: "Go Home"
 - runFlow:
     when:
       visible: "Welcome back"
@@ -21,6 +41,14 @@ appId: host.exp.exponent
       - tapOn:
           id: "login-username"
       - inputText: "lecturer1"
+      # On a slow emulator the first text typed after the app loads can get lost: type it again if it did
+      - runFlow:
+          when:
+            notVisible: "lecturer1"
+          commands:
+            - tapOn:
+                id: "login-username"
+            - inputText: "lecturer1"
       - tapOn:
           id: "login-password"
       - inputText: "Lecturer123!"
@@ -32,10 +60,10 @@ appId: host.exp.exponent
 
 # Home lists every class taught; open WIF3001's lecture
 - scrollUntilVisible:
-    element: "WIF3001 Lecture"
+    element: "WIF3001 Lecture.*"
     direction: DOWN
     timeout: 30000
-- tapOn: "WIF3001 Lecture"
+- tapOn: "WIF3001 Lecture.*"
 - extendedWaitUntil:
     visible:
       id: "weekly-schedule"
@@ -106,10 +134,13 @@ appId: host.exp.exponent
 # Home shows the same five counts (no "Unidentified") and its Attendance card goes back to the live class
 - back
 - back
-- extendedWaitUntil:
-    visible:
-      id: "home-attendance"
-    timeout: 15000
+# Home keeps its place at My classes, below the Attendance card: go to the top and let it settle
+- scrollUntilVisible:
+    element:
+      id: "home-session-end"
+    direction: UP
+    timeout: 20000
+- waitForAnimationToEnd
 - scrollUntilVisible:
     element:
       id: "home-count-not-yet"

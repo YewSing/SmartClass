@@ -292,7 +292,7 @@ export function StudentProvider({ children }) {
     }
   }, [showToast])
 
-  // "I'm here — not recognised" (FR-314)
+  // "Tell My Lecturer I'm Here" (FR-314)
   const sendFlag = useCallback(async (sessionId) => {
     try {
       const flag = await api.flagNotRecognised(sessionId)

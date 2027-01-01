@@ -11,12 +11,14 @@ import { getRelatedVideos, getWeakTopics } from '../services/api'
 import { openCitation } from '../services/openSource'
 import { C } from '../theme'
 
-function MissedQuestion({ question, courseId, onOpen }) {
+function MissedQuestion({ question, courseId, onOpen, first }) {
   return (
-    <View style={styles.question}>
+    <View style={[styles.question, first && styles.questionFirst]}>
       <Text style={styles.questionText}>{question.question_text}</Text>
-      <WhyWrong courseId={courseId} quizId={question.quiz_id} questionId={question.question_id} onOpen={onOpen}
-        label={question.quiz_title} showAnswers />
+      <View style={styles.why}>
+        <WhyWrong courseId={courseId} quizId={question.quiz_id} questionId={question.question_id} onOpen={onOpen}
+          label={question.quiz_title} showAnswers />
+      </View>
     </View>
   )
 }
@@ -50,8 +52,8 @@ function TopicCard({ topic, courseId, onOpen }) {
       <RelatedVideos state={videos} onFind={findVideos} />
       <View style={styles.missed}>
         <Text style={styles.label}>Questions you missed</Text>
-        {topic.questions.map(q => (
-          <MissedQuestion key={`${q.quiz_id}-${q.question_id}`} question={q} courseId={courseId} onOpen={onOpen} />
+        {topic.questions.map((q, i) => (
+          <MissedQuestion first={i === 0} key={`${q.quiz_id}-${q.question_id}`} question={q} courseId={courseId} onOpen={onOpen} />
         ))}
       </View>
     </View>
@@ -86,7 +88,7 @@ export default function QuizHelp({ navigation, route }) {
         {error ? <LoadError title="Couldn't load your topics" message={error} onRetry={load} testID="quiz-help-error" /> : null}
         {!topics && !error ? <ActivityIndicator style={styles.spinner} color={C.primary} /> : null}
         {topics?.length ? (
-          <Text style={styles.intro}>Topics you got wrong most, from quizzes your lecturer has released.</Text>
+          <Text style={styles.intro}>The topics you got wrong most in quizzes.</Text>
         ) : null}
         {topics && !topics.length && !error ? (
           <Text style={styles.intro} testID="quiz-help-empty">Nothing to go over right now.</Text>
@@ -111,6 +113,8 @@ const styles = StyleSheet.create({
   },
   label: { fontSize: 12, fontWeight: '600', color: C.textSub, marginTop: 10, marginBottom: -4 },
   missed: { borderTopWidth: 1, borderTopColor: C.border, marginTop: 12 },
-  question: { marginTop: 10 },
+  question: { marginTop: 16, paddingTop: 16, borderTopWidth: 1, borderTopColor: C.border },
+  questionFirst: { marginTop: 14, paddingTop: 0, borderTopWidth: 0 },
+  why: { marginTop: 8 },
   questionText: { fontSize: 14, color: C.text, lineHeight: 20 },
 })

@@ -42,7 +42,7 @@ import AdminMoodleSync from '../screens/AdminMoodleSync'
 import AdminDevices from '../screens/AdminDevices'
 
 import LecturerAssistant from '../screens/LecturerAssistant'
-import LecturerAsk from '../screens/LecturerAsk'
+import AssistantInsights from '../screens/AssistantInsights'
 import BeforeClass from '../screens/BeforeClass'
 
 const Stack = createNativeStackNavigator()
@@ -119,7 +119,7 @@ function AssistantStack() {
   return (
     <Stack.Navigator screenOptions={useStackOptions()}>
       <Stack.Screen name="LecturerAssistant" component={LecturerAssistant} />
-      <Stack.Screen name="LecturerAsk" component={LecturerAsk} />
+      <Stack.Screen name="AssistantInsights" component={AssistantInsights} />
       <Stack.Screen name="BeforeClass" component={BeforeClass} />
     </Stack.Navigator>
   )

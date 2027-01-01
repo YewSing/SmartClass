@@ -19,7 +19,7 @@ import {
 // ─── Sheet wrapper ─────────────────────────────────────────────────────────────
 
 // Bottom sheet on phones; a centred dialog on wide (desktop browser) screens.
-function Sheet({ visible, onClose, children }) {
+export function Sheet({ visible, onClose, children }) {
   const { bottom } = useSafeAreaInsets()
   const wide = useWideLayout()
   return (
@@ -41,7 +41,7 @@ function Sheet({ visible, onClose, children }) {
 
 // ─── Reusable sub-components ──────────────────────────────────────────────────
 
-function ModalTitle({ children }) {
+export function ModalTitle({ children }) {
   return <Text style={styles.modalTitle}>{children}</Text>
 }
 
@@ -53,12 +53,13 @@ function Divider() {
   return <View style={styles.divider} />
 }
 
-function BtnPrimary({ label, onPress, icon, disabled }) {
+export function BtnPrimary({ label, onPress, icon, disabled, testID }) {
   return (
     <TouchableOpacity
       style={[styles.btn, styles.btnPrimary, disabled && styles.btnDisabled]}
       onPress={onPress}
       disabled={disabled}
+      testID={testID}
     >
       {icon && <Ionicons name={icon} size={16} color="#fff" style={{ marginRight: 6 }} />}
       <Text style={styles.btnPrimaryText}>{label}</Text>
@@ -66,7 +67,7 @@ function BtnPrimary({ label, onPress, icon, disabled }) {
   )
 }
 
-function BtnOutline({ label, onPress, icon }) {
+export function BtnOutline({ label, onPress, icon }) {
   return (
     <TouchableOpacity style={[styles.btn, styles.btnOutline]} onPress={onPress}>
       {icon && <Ionicons name={icon} size={16} color={C.text} style={{ marginRight: 6 }} />}
@@ -75,16 +76,16 @@ function BtnOutline({ label, onPress, icon }) {
   )
 }
 
-function BtnDanger({ label, onPress, icon }) {
+export function BtnDanger({ label, onPress, icon, testID }) {
   return (
-    <TouchableOpacity style={[styles.btn, styles.btnDanger]} onPress={onPress}>
+    <TouchableOpacity style={[styles.btn, styles.btnDanger]} onPress={onPress} testID={testID}>
       {icon && <Ionicons name={icon} size={16} color="#fff" style={{ marginRight: 6 }} />}
       <Text style={styles.btnPrimaryText}>{label}</Text>
     </TouchableOpacity>
   )
 }
 
-function BtnRow({ children }) {
+export function BtnRow({ children }) {
   return <View style={styles.btnRow}>{children}</View>
 }
 

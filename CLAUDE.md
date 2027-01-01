@@ -75,14 +75,14 @@ Both phone and laptop must be on the same WiFi network.
 
 ### Student (`mobile/student/`)
 - React Native app (Expo SDK 54), runs on physical Android/iOS via Expo Go
-- Screens: Login, Home, CoursePage, Notifications, NotificationPrefs, LiveClass, Attendance, AttSessionDetail, AttReportStatus, Quizzes, CourseQuizzes, QuizAttempt, QuizResult, QuizGame, Insights, Profile, FaceConsent, FaceEnrolment, FaceCapture, Assistant (one-screen AI chat with study tools), QuizHelp (weak topics from quizzes), AssistantPdf, Flashcards, Practice
+- Screens: Login, Home, CoursePage, Notifications, NotificationPrefs, LiveClass, Attendance, AttSessionDetail, Quizzes, CourseQuizzes, QuizAttempt, QuizResult, QuizGame, Insights, Profile, FaceConsent, FaceEnrolment, FaceCapture, Assistant (one-screen AI chat with study tools), QuizHelp (weak topics from quizzes), AssistantPdf, Flashcards, Practice
 - Navigation: React Navigation 6 — bottom tabs + native stack per tab
 - API base URL set via `EXPO_PUBLIC_API_URL` in `.env`
 
 ### Lecturer (`mobile/lecturer/`)
 - React Native app (Expo SDK 54), runs on physical Android/iOS via Expo Go, and in a browser via Expo web
 - Admin area (browser only, role `admin`): `AdminAccounts`, `AdminMoodleSync`, `AdminDevices`, `AdminAudit` screens; face-verification queue as the admin fallback
-- Screens: Dashboard, ClassDetail, AttendanceSessions, AttendanceDetail, LecturerAssistant, LecturerAsk, BeforeClass, FaceVerification, Notifications, NotificationPrefs, LiveInteraction, InteractionSessions, InteractionSummary, QuizList, CourseQuizzes, CreateQuiz, QuizHost, QuizResults, QuizAttemptDetail, AnalyticsHome, AnalyticsStudent, Profile, Login
+- Screens: Dashboard, ClassDetail, AttendanceSessions, AttendanceDetail, LecturerAssistant (chat), AssistantInsights, BeforeClass, FaceVerification, Notifications, NotificationPrefs, LiveInteraction, InteractionSessions, InteractionSummary, QuizList, CourseQuizzes, CreateQuiz, QuizHost, QuizResults, QuizAttemptDetail, AnalyticsHome, AnalyticsStudent, Profile, Login
 - Navigation: React Navigation 6 — bottom tabs + native stack per tab
 - State in `src/context/LecturerContext.jsx`
 - API base URL set via `EXPO_PUBLIC_API_URL` in `.env`

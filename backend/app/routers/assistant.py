@@ -7,6 +7,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.database import get_db
 from app.core.deps import require_role
 from app.models.ai_chat import ChatMessage, ChatSession
@@ -91,7 +92,8 @@ async def list_assistant_courses(db: AsyncSession = Depends(get_db), user: User 
             KbMaterial.course_id.in_([c.id for c in courses]), KbMaterial.status == MAT_INDEXED
         ).group_by(KbMaterial.course_id)
     )).all()) if courses else {}
-    return [AssistantCourseOut(course_id=c.id, code=c.code, name=c.name, indexed_materials=counts.get(c.id, 0))
+    return [AssistantCourseOut(course_id=c.id, code=c.code, name=c.name, indexed_materials=counts.get(c.id, 0),
+                               app_answers=settings.ASSISTANT_APP_ANSWERS_ENABLED)
             for c in courses]
 
 
@@ -198,7 +200,8 @@ async def list_lecturer_courses(db: AsyncSession = Depends(get_db), user: User =
             KbMaterial.course_id.in_([c.id for c in courses]), KbMaterial.status == MAT_INDEXED
         ).group_by(KbMaterial.course_id)
     )).all()) if courses else {}
-    return [AssistantCourseOut(course_id=c.id, code=c.code, name=c.name, indexed_materials=counts.get(c.id, 0))
+    return [AssistantCourseOut(course_id=c.id, code=c.code, name=c.name, indexed_materials=counts.get(c.id, 0),
+                               app_answers=settings.ASSISTANT_APP_ANSWERS_ENABLED)
             for c in courses]
 
 

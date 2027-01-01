@@ -6,8 +6,14 @@
 appId: host.exp.exponent
 ---
 - extendedWaitUntil:
-    visible: "Welcome back|Continue|.*(Start now|End class)"
+    visible: "Welcome back|Continue|.*keeps stopping|.*(Start now|End class)"
     timeout: 180000
+# The test emulator's Bluetooth service sometimes crashes at boot and its dialog covers the app
+- runFlow:
+    when:
+      visible: ".*keeps stopping"
+    commands:
+      - tapOn: "Close app"
 - runFlow:
     when:
       visible: "Continue"
@@ -20,6 +26,15 @@ appId: host.exp.exponent
       - tapOn:
           id: "login-username"
       - inputText: "lecturer1"
+      # On a slow emulator the first text typed after the app loads can get lost: type it again if it did
+      - runFlow:
+          when:
+            notVisible: "lecturer1"
+          commands:
+            - tapOn:
+                id: "login-username"
+            - inputText: "lecturer1"
+      - assertVisible: "lecturer1"
       - tapOn:
           id: "login-password"
       - inputText: "Lecturer123!"
@@ -36,6 +51,14 @@ appId: host.exp.exponent
       id: "assistant-course-picker"
     timeout: 20000
 
+# Materials and trends are on the Insights page
+- tapOn:
+    id: "assistant-insights"
+- extendedWaitUntil:
+    visible:
+      id: "assistant-sync"
+    timeout: 15000
+
 # Sync materials (FR-803) and see the statuses
 - tapOn:
     id: "assistant-sync"
@@ -45,7 +68,6 @@ appId: host.exp.exponent
 - extendedWaitUntil:
     visible: "Testing notes \\(E2E\\)"
     timeout: 30000
-- assertVisible: "Indexed"
 
 # All three anonymised trend lists (FR-813)
 - scrollUntilVisible:
@@ -63,3 +85,16 @@ appId: host.exp.exponent
     direction: DOWN
     timeout: 20000
 - assertVisible: "quantum entanglement"
+
+# The Materials list is last and starts collapsed (FR-804)
+- scrollUntilVisible:
+    element:
+      id: "assistant-materials-toggle"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: "assistant-materials-toggle"
+- scrollUntilVisible:
+    element: "Indexed"
+    direction: DOWN
+    timeout: 20000

@@ -11,7 +11,7 @@ import AuthImage from '../components/AuthImage'
 import AttendanceCounts from '../components/AttendanceCounts'
 import {
   statusLabel, statusBadge, groupRoster, countStatuses, timeRange, sessionStateLabel, sessionStateBadge,
-  syncInfo, moodleValueLabel, canTakeMoodle, hhmm, cropText,
+  syncInfo, moodleValueLabel, canTakeMoodle, hhmm, cropText, dateLabel,
 } from '../services/attendance'
 import { flagCropPath } from '../services/api'
 import { C } from '../theme'
@@ -97,7 +97,17 @@ function ConfirmHeld({ session }) {
   )
 }
 
-// SPeCTRUM (Moodle) sync status, Retry, and the conflict choice (FR-311, FR-316)
+// When the marks are in SPeCTRUM one line says so; the card below is for what needs the lecturer
+function SyncedLine() {
+  return (
+    <View style={styles.syncedLine} testID="sync-status">
+      <Ionicons name="checkmark" size={14} color={C.green} />
+      <Text style={styles.syncedText}>Synced to SPeCTRUM</Text>
+    </View>
+  )
+}
+
+// SPeCTRUM (Moodle) sync not done yet: its status, Retry, and the conflict choice (FR-311, FR-316)
 function SyncStatus({ session }) {
   const { doRetrySync, doResolveConflict } = useLecturer()
   const [busy, setBusy] = useState(null)
@@ -281,9 +291,8 @@ export default function AttendanceDetail({ navigation }) {
   const open = status === 'open'
   const canOverride = status === 'open' || status === 'closed' || status === 'needs_confirmation'
 
-  const title = session ? `${session.class_code} — ${session.month} ${session.day}` : 'Attendance Detail'
   const times = session?.starts_at && session?.ends_at ? timeRange(session.starts_at, session.ends_at) : session?.time
-  const sub = session ? [times, open ? null : session.duration].filter(Boolean).join(' · ') : ''
+  const synced = status === 'closed' && session.moodle_sync_status === 'synced'
 
   const renderItem = ({ item: s, index }) => (
     <TouchableOpacity
@@ -291,17 +300,19 @@ export default function AttendanceDetail({ navigation }) {
       testID="attendance-student"
       disabled={!canOverride}
       onPress={() => openModal('student', s)}
+      accessibilityHint="Change this student's status"
     >
       <View style={[styles.avatar, { backgroundColor: s.avatarBg ?? AVATAR_BG_CYCLE[index % 3] }]}>
         <Text style={[styles.avatarText, { color: s.avatarColor ?? AVATAR_CLR_CYCLE[index % 3] }]}>{s.initials}</Text>
       </View>
-      <View style={styles.flex}>
+      <View style={styles.rowMain}>
         <Text style={styles.studentName}>{s.name}</Text>
         <Text style={styles.studentId}>{s.id}{s.arrivedAt ? ` · ${s.arrivedAt}` : ''}</Text>
       </View>
       <View style={styles.rowRight}>
         {s.overridden && <Text style={styles.overrideIcon}>✎ </Text>}
         <Badge variant={statusBadge(s.status)} dot>{statusLabel(s.status)}</Badge>
+        {canOverride ? <Ionicons name="chevron-forward" size={15} color={C.gray300} style={styles.rowArrow} /> : null}
       </View>
     </TouchableOpacity>
   )
@@ -313,6 +324,16 @@ export default function AttendanceDetail({ navigation }) {
           <CourseTitle code={session.class_code} name={session.class_name} style={styles.summaryTitle} />
           <Badge variant={sessionStateBadge(status)} dot>{sessionStateLabel(status)}</Badge>
         </View>
+        <View style={styles.whenRow} testID="session-when">
+          <View style={styles.whenItem}>
+            <Ionicons name="calendar-outline" size={15} color={C.primary} />
+            <Text style={styles.whenText}>{dateLabel(session.date)}</Text>
+          </View>
+          <View style={styles.whenItem}>
+            <Ionicons name="time-outline" size={15} color={C.primary} />
+            <Text style={styles.whenText}>{times}</Text>
+          </View>
+        </View>
         <AttendanceCounts counts={counts} open={open} />
         {open ? (
           <View style={styles.liveRow}>
@@ -321,9 +342,10 @@ export default function AttendanceDetail({ navigation }) {
           </View>
         ) : null}
         {open ? <OpenControls key={session.id} session={session} /> : null}
+        {synced ? <SyncedLine /> : null}
       </View>
       {status === 'needs_confirmation' ? <ConfirmHeld session={session} /> : null}
-      {status === 'closed' ? <SyncStatus session={session} /> : null}
+      {status === 'closed' && !synced ? <SyncStatus session={session} /> : null}
       <FlagList flags={flags} />
 
       <View style={styles.searchBar}>
@@ -343,7 +365,7 @@ export default function AttendanceDetail({ navigation }) {
       </View>
       <View style={styles.sortRow}>
         <Text style={styles.sortLabel}>
-          {students.length} enrolled{canOverride ? ' · tap a student to change their status' : ''}
+          {students.length} student{students.length === 1 ? '' : 's'}
         </Text>
         <TouchableOpacity style={styles.sortBtn} onPress={() => setSortAZ(v => !v)}>
           <Ionicons name="swap-vertical-outline" size={14} color={C.primary} />
@@ -356,8 +378,7 @@ export default function AttendanceDetail({ navigation }) {
   return (
     <View style={styles.flex}>
       <Topbar
-        title={title}
-        sub={sub}
+        title="Session Detail"
         onBack={() => navigation.goBack()}
         right={
           session && !open && status === 'closed' ? (
@@ -416,6 +437,14 @@ const styles = StyleSheet.create({
   },
   summaryTitle: { flex: 1, marginRight: 8 },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  whenRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 4, marginTop: -4 },
+  whenItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  whenText: { fontSize: 14, fontWeight: '600', color: C.text },
+  syncedLine: {
+    flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2, paddingTop: 10,
+    borderTopWidth: 1, borderTopColor: C.border,
+  },
+  syncedText: { fontSize: 12, color: C.greenDk },
   liveRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.green },
   liveText: { fontSize: 12, color: C.textSub },
@@ -483,6 +512,8 @@ const styles = StyleSheet.create({
   avatarText: { fontSize: 14, fontWeight: '600' },
   studentName: { fontSize: 14, fontWeight: '500', color: C.text },
   studentId: { fontSize: 12, color: C.textSub, marginTop: 1 },
+  rowMain: { flex: 1 },
+  rowArrow: { marginLeft: 6 },
   rowRight: { flexDirection: 'row', alignItems: 'center' },
   overrideIcon: { fontSize: 11, color: C.textHint, marginRight: 4 },
   emptyText: { fontSize: 13, color: C.textSub, textAlign: 'center', paddingVertical: 24 },

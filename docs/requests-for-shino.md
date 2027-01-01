@@ -240,3 +240,21 @@ After pulling, run `alembic upgrade head` (one data-only migration) and restart 
    With both lines it passed 3 of 3 on Yew Sing's laptop (tried in a copy; your file is unchanged).
 
 **Status / reply:** open
+
+## Note: two live quiz tests fail with the real AI — 2027-01-01
+
+`tests/live/test_live_quiz_refine.py`: `test_only_the_material_refuses_a_topic_it_does_not_cover` and `test_a_request_about_the_settings_changes_no_question` expect a refusal (`HTTPException`), but the AI (DeepSeek) now makes a change instead. They fail 2 of 2 on `bad9b24` too, so no change of Yew Sing's caused it. Nothing was changed in Module 6. The normal tests, which replay recordings, still pass.
+
+**Status / reply:** open
+
+## Note for Shino: My classes on the lecturer Home — 2027-01-01
+
+FYI, no request. Yew Sing wanted My classes on the lecturer Home to look like the student Home, so that part of your `mobile/lecturer/src/screens/Dashboard.jsx` changed: one card per course with its lecture and tutorial lines, using your `courseCards` from `services/dashboard.js` (not changed). Each line opens its class, as the old rows did, and keeps `testID="home-my-class"`, the Live badge and Post announcement. In `e2e/live-session.yaml` and `e2e/flag-alert.yaml` the row is now found by `"WIF3001 Lecture.*"`.
+
+Two more changes in the same file:
+1. The bug you reported: with no live class, Home no longer shows the "Latest class" and "Interaction" cards (`LatestOverview` is removed). The API still returns `attendance_overview`. An ended class is under the Attendance and Interaction tabs.
+2. A bug found while testing: with two classes open at once, the top card could name one class while End class and +15 min acted on the other. The card now shows the running class, with its session's times.
+
+`e2e-web/dashboard.spec.js` and `e2e-web/interaction.spec.js` are updated to match. Your other pages are unchanged.
+
+**Status / reply:** open (for information)

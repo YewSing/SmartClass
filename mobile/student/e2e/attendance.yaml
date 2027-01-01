@@ -6,8 +6,17 @@
 appId: host.exp.exponent
 ---
 - extendedWaitUntil:
-    visible: "Welcome back|Continue"
+    visible: "Welcome back|Continue|.*keeps stopping"
     timeout: 180000
+# The test emulator's Bluetooth service sometimes crashes at boot and its dialog covers the app
+- runFlow:
+    when:
+      visible: ".*keeps stopping"
+    commands:
+      - tapOn: "Close app"
+- extendedWaitUntil:
+    visible: "Welcome back|Continue"
+    timeout: 60000
 - runFlow:
     when:
       visible: "Continue"
@@ -20,6 +29,15 @@ appId: host.exp.exponent
 - tapOn:
     id: "login-username"
 - inputText: "student4"
+# On a slow emulator the first text typed after the app loads can get lost: type it again if it did
+- runFlow:
+    when:
+      notVisible: "student4"
+    commands:
+      - tapOn:
+          id: "login-username"
+      - inputText: "student4"
+- assertVisible: "student4"
 - tapOn:
     id: "login-password"
 - inputText: "Student123!"
@@ -45,7 +63,7 @@ appId: host.exp.exponent
     text: "66.7%"
 - assertVisible:
     id: "att-note-E2E039"
-    text: "2 of 3 classes attended"
+    text: "2 of 3"
 - assertVisible:
     id: "att-count-present-E2E039"
     text: "Present 1"
@@ -59,15 +77,27 @@ appId: host.exp.exponent
     id: "att-count-absent-E2E039"
     text: "Absent 1"
 - takeScreenshot: attendance-courses
+- tapOn:
+    id: "att-rate-info"
+- extendedWaitUntil:
+    visible: "Late counts as attended."
+    timeout: 10000
+- assertVisible: "Excused classes are not counted."
+- tapOn:
+    point: "50%,80%"
+- extendedWaitUntil:
+    notVisible: "Late counts as attended."
+    timeout: 10000
 
 # Filter to the course, then open the excused session (19 Oct) from its history
 - tapOn: "E2E039"
 - assertVisible: "Lecture"
-- tapOn: ".*19 Oct.*"
+- tapOn: "19"
 - extendedWaitUntil:
     visible:
       id: "att-detail-status"
       text: "Excused"
     timeout: 30000
+- assertVisible: "Lecture, Mon 19 Oct"
 - assertVisible: "Excused classes don't count against.*"
 - takeScreenshot: attendance-session-excused

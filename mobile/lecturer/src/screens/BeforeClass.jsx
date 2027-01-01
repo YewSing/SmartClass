@@ -8,15 +8,15 @@ import { getBeforeClass, getMostMissed } from '../services/api'
 import { openAtLabel, openLecturerSource } from '../services/openSource'
 import { C } from '../theme'
 
-function SourceChips({ sources, testID }) {
+function SourceChips({ sources, testID, roomy }) {
   const { showToast } = useLecturer()
   if (!sources?.length) return null
   return (
-    <View style={styles.chips}>
+    <View style={[styles.chips, roomy && styles.chipsRoomy]}>
       {sources.map(c => (
         <TouchableOpacity
           key={c.n}
-          style={styles.chip}
+          style={[styles.chip, roomy && styles.chipRoomy]}
           testID={testID}
           onPress={() => openLecturerSource(c).catch(e => showToast(e.message, 'error'))}
         >
@@ -29,11 +29,14 @@ function SourceChips({ sources, testID }) {
   )
 }
 
-function CardHead({ icon, title }) {
+function CardHead({ icon, title, sub }) {
   return (
     <View style={styles.cardHead}>
-      <Ionicons name={icon} size={16} color={C.primary} />
-      <Text style={styles.cardTitle}>{title}</Text>
+      <View style={styles.cardHeadRow}>
+        <Ionicons name={icon} size={16} color={C.primary} />
+        <Text style={styles.cardTitle}>{title}</Text>
+      </View>
+      {sub ? <Text style={styles.cardSub}>{sub}</Text> : null}
     </View>
   )
 }
@@ -42,40 +45,37 @@ function CardHead({ icon, title }) {
 function MostMissed({ missed }) {
   const { topics, questions } = missed
   return (
-    <>
-      <View style={[styles.card, styles.missedCard]} testID="most-missed">
-        <CardHead icon="alert-circle-outline" title="Most missed in quizzes" />
-        {!topics.length && !questions.length ? (
-          <Text style={styles.muted} testID="most-missed-empty">No topic or question was missed by 2 or more students yet.</Text>
-        ) : null}
-        {topics.map(t => (
-          <View key={t.topic} style={styles.topic} testID="most-missed-topic">
-            <View style={styles.topicRow}>
-              <Text style={styles.topicName}>{t.topic}</Text>
-              <Text style={styles.count}>{t.students_missed} of {t.students_answered} students</Text>
-            </View>
-            <View style={styles.bar}>
-              <View style={[styles.barFill, { width: `${(t.students_missed / t.students_answered) * 100}%` }]} />
-            </View>
-            <SourceChips sources={t.sections} testID="most-missed-section" />
+    <View style={[styles.card, styles.missedCard]} testID="most-missed">
+      <CardHead icon="alert-circle-outline" title="Most missed in quizzes" sub="What at least 20% of the students who answered, and never fewer than 3, got wrong." />
+      {!topics.length && !questions.length ? (
+        <Text style={styles.muted} testID="most-missed-empty">None yet.</Text>
+      ) : null}
+      {topics.map((t, i) => (
+        <View key={t.topic} style={i > 0 && styles.divided} testID="most-missed-topic">
+          <View style={styles.topicRow}>
+            <Text style={styles.topicName}>{t.topic}</Text>
+            <Text style={styles.topicCount}>{t.students_missed} of {t.students_answered} students wrong</Text>
           </View>
-        ))}
-        {questions.length ? <Text style={styles.label}>Questions</Text> : null}
-        {questions.map(q => (
-          <View key={`${q.quiz_id}-${q.question_number}`} style={styles.question} testID="most-missed-question">
-            <Text style={styles.questionText}>{q.question_text}</Text>
-            <Text style={styles.count}>{q.quiz_title}, Q{q.question_number} · {q.wrong} of {q.answered} wrong</Text>
-            {q.correct_answer ? (
-              <View style={styles.right}>
-                <Ionicons name="checkmark-circle-outline" size={14} color={C.greenDk} />
-                <Text style={styles.rightText}>{q.correct_answer}</Text>
-              </View>
-            ) : null}
-          </View>
-        ))}
-      </View>
-      <Text style={styles.hint}>Counts only, with no names. Shows what at least 2 students missed.</Text>
-    </>
+          {t.sections?.length ? <Text style={[styles.label, styles.sectionsLabel]}>Where it is in your slides</Text> : null}
+          <SourceChips sources={t.sections} testID="most-missed-section" roomy />
+        </View>
+      ))}
+      {questions.length ? (
+        <Text style={[styles.label, topics.length > 0 && styles.divided]}>Questions they got wrong</Text>
+      ) : null}
+      {questions.map((q, i) => (
+        <View key={`${q.quiz_id}-${q.question_number}`} style={[styles.question, i > 0 && styles.divided]} testID="most-missed-question">
+          <Text style={styles.questionText}>{q.question_text}</Text>
+          {q.correct_answer ? (
+            <View style={styles.right}>
+              <Ionicons name="checkmark-circle-outline" size={16} color={C.greenDk} />
+              <Text style={styles.rightText}>{q.correct_answer}</Text>
+            </View>
+          ) : null}
+          <Text style={styles.count}>{q.quiz_title}, Q{q.question_number}, {q.wrong} of {q.answered} wrong</Text>
+        </View>
+      ))}
+    </View>
   )
 }
 
@@ -125,11 +125,10 @@ export default function BeforeClass({ route, navigation }) {
         ) : (
           <>
             <View style={styles.card}>
-              <CardHead icon="chatbubbles-outline" title="What students asked" />
+              <CardHead icon="chatbubbles-outline" title="What students asked" sub={`Topics that at least ${summary.min_students} students asked about.`} />
               <MarkdownText>{summary.content}</MarkdownText>
               <SourceChips sources={summary.citations} testID="before-class-citation" />
             </View>
-            <Text style={styles.hint}>Built from what students ask — only topics asked by at least 3 students, with no names.</Text>
           </>
         )}
         {missed ? <MostMissed missed={missed} /> : null}
@@ -143,29 +142,38 @@ const styles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 32 },
   card: { backgroundColor: C.card, borderRadius: 12, padding: 14, borderWidth: 1, borderColor: C.border },
   missedCard: { marginTop: 16 },
-  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 },
+  cardHead: { marginBottom: 12 },
+  cardHeadRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  cardSub: { fontSize: 12, lineHeight: 17, color: C.textSub, marginTop: 2 },
   cardTitle: { fontSize: 14, fontWeight: '700', color: C.text },
   muted: { fontSize: 13, color: C.textSub, lineHeight: 19 },
-  topic: { marginTop: 6, marginBottom: 10 },
+  divided: { marginTop: 18, paddingTop: 18, borderTopWidth: 1, borderTopColor: C.border },
   topicRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  topicName: { flex: 1, fontSize: 14, fontWeight: '600', color: C.text },
+  topicName: { flex: 1, fontSize: 15, fontWeight: '600', color: C.text },
+  topicCount: {
+    fontSize: 12, fontWeight: '600', color: C.redDk, backgroundColor: C.redLt,
+    borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, overflow: 'hidden',
+  },
   count: { fontSize: 12, color: C.textSub },
-  bar: { height: 6, borderRadius: 3, backgroundColor: C.gray100, marginTop: 7, overflow: 'hidden' },
-  barFill: { height: 6, borderRadius: 3, backgroundColor: C.orange },
-  label: { fontSize: 12, fontWeight: '600', color: C.textSub, marginTop: 6 },
-  question: { marginTop: 8, gap: 2 },
+  label: { fontSize: 12, fontWeight: '600', color: C.textSub },
+  sectionsLabel: { marginTop: 14 },
+  question: { marginTop: 12, gap: 8 },
   questionText: { fontSize: 14, color: C.text, lineHeight: 20 },
-  right: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
-  rightText: { flex: 1, fontSize: 13, color: C.greenDk },
+  right: {
+    flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.greenLt,
+    borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10,
+  },
+  rightText: { flex: 1, fontSize: 13, lineHeight: 18, color: C.greenDk },
   empty: { alignItems: 'center', marginTop: 24, gap: 10, paddingHorizontal: 24 },
   emptyTitle: { fontSize: 16, fontWeight: '700', color: C.text },
   emptyText: { fontSize: 13, color: C.textSub, textAlign: 'center', lineHeight: 19 },
   chips: { marginTop: 12, gap: 6 },
+  chipsRoomy: { marginTop: 6, gap: 8 },
+  chipRoomy: { paddingVertical: 9 },
   chip: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
     backgroundColor: C.blueLt, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 6,
   },
   chipNum: { fontSize: 12, fontWeight: '700', color: C.primary },
   chipText: { flex: 1, fontSize: 12, color: C.blueDk },
-  hint: { fontSize: 12, color: C.textHint, textAlign: 'center', marginTop: 12, lineHeight: 17 },
 })

@@ -160,7 +160,7 @@ echo "== starting backend on :$API_PORT (LLM_FAKE=${E2E_LLM_FAKE:-1})"
 # The schedule job and the Moodle Attendance sync are off: flows start classes themselves, and test
 # sessions must never be written into Moodle. YouTube is off too (no key), so "Find related videos"
 # shows search keywords instead of calling the real API. Notifications are never emailed or pushed.
-(cd "$root/backend" && LLM_FAKE="${E2E_LLM_FAKE:-1}" YOUTUBE_API_KEY="" SMTP_HOST="" PUSH_ENABLED=0 SESSION_SCHEDULER_INTERVAL_SECONDS=0 \
+(cd "$root/backend" && LLM_FAKE="${E2E_LLM_FAKE:-1}" ASSISTANT_APP_ANSWERS_ENABLED=true YOUTUBE_API_KEY="" SMTP_HOST="" PUSH_ENABLED=0 SESSION_SCHEDULER_INTERVAL_SECONDS=0 \
   MOODLE_ATTENDANCE_SYNC_INTERVAL_SECONDS=0 MOODLE_ATTENDANCE_CHECK_INTERVAL_SECONDS=0 MOODLE_SNAPSHOT_REFRESH_INTERVAL_SECONDS=0 REMINDER_INTERVAL_SECONDS=0 exec python -m uvicorn app.main:app --host 0.0.0.0 --port "$API_PORT") \
   > "$logdir/e2e-backend-$stamp.log" 2>&1 &
 started_pids+=($!)
@@ -192,7 +192,13 @@ wait_for 300 "Expo Go install" sh -c "adb shell pm list packages $EXPO_GO | grep
 echo "== opening $APP in Expo Go"
 adb reverse "tcp:$EXPO_PORT" "tcp:$EXPO_PORT" >/dev/null 2>&1 || true
 adb shell pm clear "$EXPO_GO" >/dev/null 2>&1 || true   # the apps remember the sign-in; flows start signed out
-adb shell am start -a android.intent.action.VIEW -d "exp://127.0.0.1:$EXPO_PORT" "$EXPO_GO" >/dev/null
+# Just after boot the emulator sometimes closes Expo Go again: open it until it stays in front
+for try in 1 2 3 4; do
+  adb shell am start -a android.intent.action.VIEW -d "exp://127.0.0.1:$EXPO_PORT" "$EXPO_GO" >/dev/null
+  sleep 8
+  adb shell dumpsys activity activities 2>/dev/null | grep -i "ResumedActivity" | grep -q "$EXPO_GO" && break
+  echo "== Expo Go is not in front (try $try)"
+done
 
 if [ -f "$flow_setup" ]; then
   # flow setup scripts that call the API in the background read this

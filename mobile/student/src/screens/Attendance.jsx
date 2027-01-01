@@ -1,7 +1,7 @@
 import { useState, useCallback } from 'react'
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet, RefreshControl, ActivityIndicator,
-  useWindowDimensions,
+  useWindowDimensions, Modal, Pressable,
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useFocusEffect } from '@react-navigation/native'
@@ -22,12 +22,16 @@ const BADGE_COLORS = {
   gray:   { bg: C.gray100,  fg: C.gray500 },
 }
 
+const LATEST = 5   // classes shown per course before "Show all"
+
 export default function Attendance({ navigation }) {
   const { state, loadAttendanceCourses } = useStudent()
   const { attendanceCourses, attendanceError } = state
   const insets = useSafeAreaInsets()
   const narrow = useWindowDimensions().width < 640
-  const [collapsed, setCollapsed] = useState({})
+  const [toggled, setToggled] = useState({})       // course code -> opened or closed by hand
+  const [showAll, setShowAll] = useState({})
+  const [rateInfo, setRateInfo] = useState(false)
   const [activeFilter, setActiveFilter] = useState('All')
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
@@ -46,7 +50,9 @@ export default function Attendance({ navigation }) {
   const visibleCourses = activeFilter === 'All' ? courses : courses.filter(c => c.code === activeFilter)
   const dateError = dateFilterError(from, to)
   const filtering = !dateError && Boolean(from || to)
-  const toggleCourse = (code) => setCollapsed(prev => ({ ...prev, [code]: !prev[code] }))
+  // The first course starts open, the others closed; with dates picked all are open, to show what matches
+  const pickDates = (setDate) => (value) => { setDate(value); setToggled({}) }
+  const isOpen = (code, index) => toggled[code] ?? (index === 0 || filtering)
 
   const loading = attendanceCourses === null && !attendanceError
 
@@ -55,8 +61,20 @@ export default function Attendance({ navigation }) {
       {/* Header */}
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <Text style={styles.headerTitle}>My Attendance</Text>
-        <Text style={styles.headerSub}>Rate per course · Late counts as attended, Excused isn't counted</Text>
+        <TouchableOpacity style={styles.infoBtn} onPress={() => setRateInfo(true)} testID="att-rate-info"
+          accessibilityRole="button" accessibilityLabel="How your rate works">
+          <Ionicons name="information-circle-outline" size={22} color={C.textSub} />
+        </TouchableOpacity>
       </View>
+      <Modal visible={rateInfo} transparent animationType="fade" onRequestClose={() => setRateInfo(false)}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={() => setRateInfo(false)} accessibilityRole="button"
+          accessibilityLabel="Close" />
+        <View style={[styles.rateCard, { top: insets.top + 48 }]}>
+          <Text style={styles.rateCardTitle}>How your rate works</Text>
+          <Text style={styles.rateCardText}>Late counts as attended.</Text>
+          <Text style={styles.rateCardText}>Excused classes are not counted.</Text>
+        </View>
+      </Modal>
 
       {/* Filter pills */}
       <View style={[styles.filterRow, narrow && styles.filterStack]}>
@@ -72,9 +90,9 @@ export default function Attendance({ navigation }) {
           ))}
         </ScrollView>
         <View style={styles.dates}>
-          <DateField value={from} onChange={setFrom} label="From date" testID="att-from" />
+          <DateField value={from} onChange={pickDates(setFrom)} label="From date" testID="att-from" />
           <Text style={styles.dash}>–</Text>
-          <DateField value={to} onChange={setTo} label="To date" testID="att-to" />
+          <DateField value={to} onChange={pickDates(setTo)} label="To date" testID="att-to" />
           {from || to ? (
             <TouchableOpacity style={styles.clearBtn} testID="att-dates-clear" accessibilityRole="button"
               accessibilityLabel="Clear dates" onPress={() => { setFrom(''); setTo('') }}>
@@ -102,26 +120,34 @@ export default function Attendance({ navigation }) {
           <View style={styles.empty}>
             <Text style={styles.emptyText}>You are not enrolled in any course yet.</Text>
           </View>
-        ) : visibleCourses.map(course => {
+        ) : visibleCourses.map((course, index) => {
+          const open = isOpen(course.code, index)
           const shown = course.sessions.filter(s => inDates(s.date, from, to))
+          const listed = showAll[course.code] ? shown : shown.slice(0, LATEST)
           return (
           <View key={course.id} testID={`att-course-${course.code}`} style={styles.courseCard}>
-            <TouchableOpacity style={styles.courseHeader} onPress={() => toggleCourse(course.code)}>
+            <TouchableOpacity style={styles.courseHeader} accessibilityRole="button"
+              accessibilityState={{ expanded: open }}
+              onPress={() => setToggled(prev => ({ ...prev, [course.code]: !open }))}>
               <View style={styles.courseNames}>
                 <CourseTitle code={course.code} name={course.name} />
               </View>
               <View style={styles.rateBlock}>
                 <Text testID={`att-rate-${course.code}`} style={styles.rateValue}>{course.rateText}</Text>
-                <Text style={styles.rateLbl}>rate</Text>
+                {course.hasRate ? (
+                  <Text testID={`att-note-${course.code}`} style={styles.rateLbl}>{course.note}</Text>
+                ) : null}
               </View>
               <Ionicons
-                name={collapsed[course.code] ? 'chevron-forward' : 'chevron-down'}
-                size={14}
-                color={C.textSub}
+                name={open ? 'chevron-down' : 'chevron-forward'}
+                size={18}
+                color={C.textHint}
               />
             </TouchableOpacity>
 
-            <Text testID={`att-note-${course.code}`} style={styles.rateNote}>{course.note}</Text>
+            {course.hasRate ? null : (
+              <Text testID={`att-note-${course.code}`} style={styles.rateNote}>{course.note}</Text>
+            )}
 
             <View style={styles.countsRow}>
               {STATUSES.map(status => {
@@ -139,19 +165,18 @@ export default function Attendance({ navigation }) {
               })}
             </View>
 
-            {!collapsed[course.code] && course.sessions.length === 0 && (
+            {open && course.sessions.length === 0 && (
               <Text style={styles.noRecordText}>No classes yet for this course.</Text>
             )}
 
             {/* The rate and counts above stay those of the whole course */}
-            {!collapsed[course.code] && filtering && course.sessions.length > 0 && (
+            {open && filtering && course.sessions.length > 0 && (
               <Text style={styles.shownText} testID={`att-shown-${course.code}`}>
-                {shown.length ? `Showing ${shown.length} of ${course.sessions.length} classes` : 'No classes between these dates'}
+                {shown.length ? `${shown.length} of ${course.sessions.length} classes are on these dates` : 'No classes between these dates'}
               </Text>
             )}
 
-            {!collapsed[course.code] && shown.map(session => {
-              const colors = BADGE_COLORS[session.badge] ?? BADGE_COLORS.gray
+            {open && listed.map(session => {
               return (
                 <TouchableOpacity
                   key={session.id}
@@ -162,15 +187,13 @@ export default function Attendance({ navigation }) {
                     sessionId: session.id,
                   })}
                 >
-                  <View style={[styles.dateBlock, { backgroundColor: colors.bg }]}>
-                    <Text style={[styles.dateDay, { color: colors.fg }]}>{session.day}</Text>
-                    <Text style={[styles.dateMonth, { color: colors.fg }]}>{session.month}</Text>
+                  <View style={styles.dateBlock}>
+                    <Text style={styles.dateDay}>{session.day}</Text>
+                    <Text style={styles.dateMonth}>{session.month}</Text>
                   </View>
                   <View style={styles.sessionInfo}>
                     <Text style={styles.sessionTitle} numberOfLines={1}>{session.title}</Text>
-                    <Text style={styles.sessionSub} numberOfLines={1}>
-                      {session.sub}{session.overridden ? ' · changed by lecturer' : ''}
-                    </Text>
+                    <Text style={styles.sessionSub} numberOfLines={1}>{session.sub}</Text>
                   </View>
                   <Badge variant={session.badge} dot={session.isLive}>
                     {session.isLive && session.status === 'not_recorded' ? 'In progress' : session.label}
@@ -178,6 +201,12 @@ export default function Attendance({ navigation }) {
                 </TouchableOpacity>
               )
             })}
+            {open && listed.length < shown.length ? (
+              <TouchableOpacity style={styles.showAll} testID={`att-show-all-${course.code}`} accessibilityRole="button"
+                onPress={() => setShowAll(prev => ({ ...prev, [course.code]: true }))}>
+                <Text style={styles.showAllText}>Show all {shown.length} classes</Text>
+              </TouchableOpacity>
+            ) : null}
           </View>
           )
         })}
@@ -190,6 +219,9 @@ export default function Attendance({ navigation }) {
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: C.bg },
   header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     backgroundColor: C.card,
     borderBottomWidth: 1,
     borderBottomColor: C.border,
@@ -201,11 +233,16 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: C.text,
   },
-  headerSub: {
-    fontSize: 12,
-    color: C.textSub,
-    marginTop: 2,
+  infoBtn: { width: 44, height: 44, marginVertical: -11, marginRight: -11, alignItems: 'center', justifyContent: 'center' },
+  rateCard: {
+    position: 'absolute', right: 14, width: 232, paddingHorizontal: 14, paddingVertical: 12,
+    backgroundColor: C.card, borderRadius: 12, borderWidth: 1, borderColor: C.border, elevation: 6,
+    shadowColor: '#000', shadowOpacity: 0.14, shadowRadius: 14, shadowOffset: { width: 0, height: 4 },
   },
+  rateCardTitle: { fontSize: 13, lineHeight: 20, fontWeight: '600', color: C.text },
+  rateCardText: { fontSize: 13, lineHeight: 20, color: C.textSub },
+  showAll: { minHeight: 44, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
+  showAllText: { fontSize: 13, fontWeight: '600', color: C.primary },
   filterRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -273,18 +310,18 @@ const styles = StyleSheet.create({
     color: C.primary,
   },
   rateLbl: {
-    fontSize: 10,
+    fontSize: 12,
     color: C.textSub,
   },
   rateNote: {
     fontSize: 11,
     color: C.textSub,
     marginTop: 4,
-    marginBottom: 10,
   },
   countsRow: {
     flexDirection: 'row',
     gap: 6,
+    marginTop: 8,
     marginBottom: 4,
   },
   countChip: {
@@ -315,15 +352,18 @@ const styles = StyleSheet.create({
     width: 44,
     height: 50,
     borderRadius: 8,
+    backgroundColor: C.gray100,
     alignItems: 'center',
     justifyContent: 'center',
   },
   dateDay: {
     fontSize: 20,
     fontWeight: '800',
+    color: C.text,
   },
   dateMonth: {
     fontSize: 10,
+    color: C.textSub,
     fontWeight: '600',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
