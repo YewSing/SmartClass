@@ -275,10 +275,10 @@ Module 8 turns each course's lecturer materials into a course knowledge base. St
 
 | ID | Description | Priority | Actor |
 |----|-------------|----------|-------|
-| FR-813 | The system shall show lecturers anonymised aggregates of what students ask the assistant (most-asked topics, the materials cited most often, and most-asked topics the materials don't cover). A topic is shown only when at least 3 distinct students asked about it. Lecturers shall never be able to read individual students' chats. | Should Have | Lecturer |
+| FR-813 | The system shall show lecturers anonymised aggregates of what students ask the assistant (most-asked topics, the materials cited most often, and most-asked topics the materials don't cover). A topic is shown only when at least 5% of the enrolled students, and never fewer than 3, asked about it. Lecturers shall never be able to read individual students' chats. | Should Have | Lecturer |
 | FR-814 | The system shall provide an internal retrieval interface over a course's knowledge base for Module 6 (quiz generation). | Should Have | System |
 | FR-815 | The system shall let a lecturer ask questions over the materials of a course they teach, through the same assistant students use and with citations, so they can check what students are told. These chats are private to the lecturer and are not counted in question trends. | Should Have | Lecturer |
-| FR-816 | The system shall generate a short "before next class" summary for the lecturer from the question trends (FR-813): what to revisit, with material sections, and what the materials don't cover. It shall use only the aggregates (topics asked by at least 3 students), never individual chats. | Should Have | Lecturer |
+| FR-816 | The system shall generate a short "before next class" summary for the lecturer from the question trends (FR-813): what to revisit, with material sections, and what the materials don't cover. It shall use only the aggregates (topics that reach the FR-813 minimum), never individual chats. | Should Have | Lecturer |
 
 ### 8D. Deferred — depends on Module 6 quiz results
 
@@ -288,9 +288,9 @@ Module 8 turns each course's lecturer materials into a course knowledge base. St
 | FR-821 | The system shall analyse a student's incorrect quiz answers to identify weak topics or concepts. | Must | System |
 | FR-822 | The system shall recommend the relevant sections of the lecturer's materials (and external resources, FR-812) for each weak topic, personalised per student. | Must | Student |
 | FR-823 | The system shall explain why a student's quiz answer was wrong, citing the materials. | Should | Student |
-| FR-824 | The system shall summarise, for lecturers, the topics and questions the class most often answers incorrectly, with the related material sections to revisit. | Should | Lecturer |
+| FR-824 | The system shall summarise, for lecturers, the topics and questions the class most often answers incorrectly, with the related material sections to revisit. A topic or question is shown only when at least 20% of the students who answered it, and never fewer than 3, got it wrong. | Should | Lecturer |
 
-### 8E. App help and attendance answers (off unless `ASSISTANT_APP_ANSWERS_ENABLED` is on)
+### 8E. App help and attendance answers (on by default; `ASSISTANT_APP_ANSWERS_ENABLED=false` turns them off)
 
 Read-only answers inside the existing assistant chats. A language model only sorts the question; the answers are fixed text or figures filled in by code.
 

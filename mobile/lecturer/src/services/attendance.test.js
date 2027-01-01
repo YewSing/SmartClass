@@ -4,7 +4,7 @@ import {
   statusLabel, statusBadge, overrideReasonError, cleanReason, rosterStatus, groupRoster, countStatuses,
   hhmm, timeRange, dayMonth, minutesBetween, timeRangeError, weeklyScheduleError, WEEK_DAYS, timeOptions,
   sessionStateLabel, syncInfo, moodleValueLabel, canTakeMoodle, OVERRIDE_REASON_MAX, STATUSES,
-  sessionMinutes, sessionCourses, filterSessions, sessionCounts, followsLive, flagAlertText, upsertFlag, cropText,
+  sessionMinutes, sessionCourses, filterSessions, sessionRate, sessionsByCourse, dateLabel, sessionCounts, followsLive, flagAlertText, upsertFlag, cropText,
 } from './attendance.js'
 
 test('all four statuses have a label and a colour; no record shows "Not yet"', () => {
@@ -81,7 +81,7 @@ test('sync status: none before closing, retry offered unless synced', () => {
   const synced = syncInfo({ moodle_sync_status: 'synced', moodle_synced_at: '2026-11-16T10:01:00' })
   assert.equal(synced.label, 'Synced to SPeCTRUM')
   assert.equal(synced.canRetry, false)
-  assert.equal(synced.detail, 'Last sent 10:01')
+  assert.equal(synced.detail, null)
   const failed = syncInfo({
     moodle_sync_status: 'failed', moodle_sync_error: 'Moodle unreachable', moodle_sync_next_at: '2026-11-16T10:05:00',
   })
@@ -133,11 +133,12 @@ test('the schedule editor offers weekdays only and half-hour times after the sta
   assert.deepEqual(timeOptions('22:00'), [])
 })
 
-test('a synced session still shows students that were not sent', () => {
+test('a synced session asks nothing of the lecturer: students with no SPeCTRUM account are not mentioned', () => {
   const info = syncInfo({ moodle_sync_status: 'synced', moodle_synced_at: '2026-11-16T10:01:00',
     moodle_sync_error: '2 student(s) have no Moodle account and were not sent' })
   assert.equal(info.label, 'Synced to SPeCTRUM')
-  assert.match(info.detail, /Last sent 10:01 · 2 student\(s\) have no Moodle account/)
+  assert.equal(info.detail, null)
+  assert.equal(info.canRetry, false)
 })
 
 // ─── Flags (FR-314, FR-315, FR-407) ──────────────────────────────────────────
@@ -207,4 +208,39 @@ test('sessions filter by course and by dates, both days included', () => {
 test('dates in the wrong order hide nothing', () => {
   const list = [{ id: 1, class_code: 'A', date: '2026-12-29' }]
   assert.equal(filterSessions(list, { from: '2026-12-02', to: '2026-12-01' }).length, 1)
+})
+
+// ─── The sessions list, one card per course ───────────────────────────────────
+
+test("a class's rate: late counts, excused is left out, and only once the class is closed", () => {
+  assert.equal(sessionRate({ status: 'closed', present: 1, absent: 10 }), '9.1%')
+  assert.equal(sessionRate({ status: 'closed', present: 5, late: 1, excused: 2, absent: 2 }), '75%')
+  assert.equal(sessionRate({ status: 'closed', present: 0, absent: 7 }), '0%')
+  assert.equal(sessionRate({ status: 'closed', excused: 3, present: 0, absent: 0 }), null)
+  for (const status of ['open', 'needs_confirmation', 'cancelled']) {
+    assert.equal(sessionRate({ status, present: 4, absent: 4 }), null)
+  }
+})
+
+test('sessions are grouped by course, in code order, and named by their class', () => {
+  const classes = [
+    { id: 1, code: 'WIF3004', name: 'Design', type: 'TUTORIAL', label: 'Tutorial 2' },
+    { id: 2, code: 'WIA2001', name: 'DB', type: 'LECTURE' },
+  ]
+  const s = (id, class_id, class_code, class_name) =>
+    ({ id, class_id, class_code, class_name, date: '2026-12-31', time: '22:37', status: 'closed', present: 4, absent: 3 })
+  const cards = sessionsByCourse(
+    [s(3, 1, 'WIF3004', 'Design — Tutorial 2'), s(2, 2, 'WIA2001', 'DB'), s(1, 9, 'WIA2001', 'DB')], classes)
+  assert.deepEqual(cards.map(c => [c.code, c.name, c.sessions.map(x => x.id)]),
+    [['WIA2001', 'DB', [2, 1]], ['WIF3004', 'Design', [3]]])
+  assert.deepEqual(cards[0].sessions.map(x => x.title), ['Lecture', 'Class'])   // 9: a class no longer taught
+  assert.equal(cards[1].sessions[0].title, 'Tutorial 2')
+  assert.equal(cards[1].sessions[0].when, 'Thu, 22:37')
+  assert.equal(cards[1].sessions[0].rate, '57.1%')
+  assert.equal(sessionsByCourse([s(1, 9, 'WIA2001', 'DB')])[0].name, 'DB')   // before the classes have loaded
+})
+
+test('a date reads as weekday, day and month', () => {
+  assert.equal(dateLabel('2026-12-31'), 'Thu 31 Dec')
+  assert.equal(dateLabel(null), '')
 })

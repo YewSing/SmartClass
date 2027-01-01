@@ -137,9 +137,11 @@ async def seed(db, student_email: str, lecturer_email: str) -> None:
         db.add(occurrence)
         await db.flush()
         db.add(Enrollment(student_id=student_id, occurrence_id=occurrence.id))
+        # Opened last, so the lecturer's Home controls the flag class
+        opened_at = starts_at if code == FLAG_CODE else starts_at - timedelta(minutes=1)
         session = AttendanceSession(
             occurrence_id=occurrence.id, lecturer_id=lecturer_id, status="open", source="manual",
-            class_date=today, opened_at=starts_at, starts_at=starts_at, ends_at=ends_at, camera_id=None,
+            class_date=today, opened_at=opened_at, starts_at=starts_at, ends_at=ends_at, camera_id=None,
         )
         db.add(session)
         await db.flush()

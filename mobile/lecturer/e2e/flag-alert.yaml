@@ -8,8 +8,17 @@
 appId: host.exp.exponent
 ---
 - extendedWaitUntil:
-    visible: "Welcome back|Continue|.*(Start now|End class)"
+    visible: "Welcome back|Continue|.*(Start now|End class)|.*keeps stopping"
     timeout: 180000
+# The test emulator's Bluetooth service sometimes crashes at boot and its dialog covers the app
+- runFlow:
+    when:
+      visible: ".*keeps stopping"
+    commands:
+      - tapOn: "Close app"
+- extendedWaitUntil:
+    visible: "Welcome back|Continue|.*(Start now|End class)"
+    timeout: 60000
 - runFlow:
     when:
       visible: "Continue"
@@ -22,6 +31,14 @@ appId: host.exp.exponent
       - tapOn:
           id: "login-username"
       - inputText: "lecturer1"
+      # On a slow emulator the first text typed after the app loads can get lost: type it again if it did
+      - runFlow:
+          when:
+            notVisible: "lecturer1"
+          commands:
+            - tapOn:
+                id: "login-username"
+            - inputText: "lecturer1"
       - tapOn:
           id: "login-password"
       - inputText: "Lecturer123!"
@@ -45,10 +62,10 @@ appId: host.exp.exponent
 
 # Open the seeded open class on the live session screen
 - scrollUntilVisible:
-    element: "E2E045 Lecture"
+    element: "E2E045 Lecture.*"
     direction: DOWN
     timeout: 30000
-- tapOn: "E2E045 Lecture"
+- tapOn: "E2E045 Lecture.*"
 - extendedWaitUntil:
     visible:
       id: "class-open-live"

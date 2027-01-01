@@ -66,7 +66,7 @@ A plain-language picture of the finished plan for Yew Sing's modules (M1, M3, M4
 **Other jobs**
 - **Face verification queue:** sees the selfie and card side by side with the system's result, then approves or rejects with a reason. Lecturers of any of that student's courses can do this.
 - **Course materials:** uploads files to SPeCTRUM as usual. SmartClass picks them up automatically, or through a Sync button. A status list shows which files the AI can read.
-- **Question trends:** sees three lists: most-asked topics, most-cited materials, and most-asked topics the materials don't cover. Topics appear only when at least 3 students asked, with no names or question text.
+- **Question trends:** sees three lists: most-asked topics, most-cited materials, and most-asked topics the materials don't cover. Topics appear only when at least 5% of the class, and never fewer than 3 students, asked, with no names or question text.
 - **Before next class summary:** a short AI note on what to revisit and what the materials don't cover, built only from those anonymous lists.
 - **AI Assistant chat:** the tab opens on it, with old chats behind the clock icon and the lists above under **Insights**. The lecturer chats with the same AI students use, with citations, to check what students are being told. These chats stay private and don't count in the trends.
 
@@ -122,7 +122,8 @@ All of these are settings that can change later.
 | Selfie and card photos deleted | Within 24 hours of the decision |
 | Unrecognised face photos deleted | When resolved, or after 7 days |
 | Automatic material sync | Every 5 minutes |
-| Minimum students before a topic appears in trends | 3 |
+| Minimum students before a topic appears in trends | 5% of the enrolled students, never fewer than 3 |
+| Minimum wrong answers before a topic or question appears in "Most missed in quizzes" | 20% of the students who answered, never fewer than 3 |
 | Assistant answer time target | Within 15 s |
 | Assistant language | English |
 

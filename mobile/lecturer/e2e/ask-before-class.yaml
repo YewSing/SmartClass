@@ -102,3 +102,17 @@ appId: host.exp.exponent
     timeout: 30000
 - assertVisible: "Boundary value analysis is covered in the notes \\[1\\]\\."
 - assertVisible: "Not covered by the materials"
+
+# A long list of students stays inside its answer card
+- back
+- extendedWaitUntil:
+    visible:
+      id: "suggest-low-attendance"
+    timeout: 15000
+- tapOn:
+    id: "suggest-low-attendance"
+- extendedWaitUntil:
+    visible: "From your SmartClass data"
+    timeout: 60000
+- assertVisible: ".*below .*%.*"
+- takeScreenshot: low-attendance

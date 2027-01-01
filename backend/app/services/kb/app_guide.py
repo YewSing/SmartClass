@@ -15,17 +15,17 @@ class GuideEntry:
 STUDENT_GUIDE: dict[str, GuideEntry] = {
     "report_attendance": GuideEntry(
         "the camera did not recognise me, report or fix a wrong or missing attendance mark",
-        "**While the class is running:** open **Attendance**, tap the class, then tap "
-        "**I'm here — not recognised**. Your lecturer checks and confirms it.\n\n"
+        "**While the class is running:** open **Attendance**, tap the class under its course, then tap "
+        "**Tell My Lecturer I'm Here**. Your lecturer checks and confirms it.\n\n"
         "**After the class has ended** the app can't send a report. Ask your lecturer; they can change your status."),
     "report_status": GuideEntry(
         "what happened to the 'I'm here' report I sent",
-        "Open **Attendance**, tap the class, then tap **Your flag**. It shows whether your lecturer has "
+        "Open **Attendance** and tap the class under its course. Below the lecturer's name you see whether your lecturer has "
         "confirmed it."),
     "see_attendance": GuideEntry(
         "where to see my attendance, or filter it by course or date",
-        "Open **Attendance**. Each course shows your rate, your counts and every class. Use the course buttons and "
-        "the dates at the top to filter the list."),
+        "Open **Attendance**. Each course shows your rate and your counts; tap a course to see its classes. Use the "
+        "course buttons and the dates at the top to filter the list."),
     "attendance_rules": GuideEntry(
         "how the attendance rate is worked out, whether late or excused counts",
         "Your rate is the classes you attended out of the finished classes that count. **Late** counts as attended. "
@@ -49,7 +49,7 @@ STUDENT_GUIDE: dict[str, GuideEntry] = {
     "quiz_help": GuideEntry(
         "see topics I got wrong in quizzes and why",
         "Open **Assistant** and start a new chat. If your lecturer has released quiz results with topics to go over, "
-        "**From your quizzes** shows under the course name."),
+        "a **Review** card shows under the course name. Tap it."),
     "insights": GuideEntry(
         "see my own progress, scores over time or topic mastery",
         "Open **Insights**. It shows your progress per course: attendance, engagement in class, graded quizzes, "
@@ -93,23 +93,24 @@ LECTURER_GUIDE: dict[str, GuideEntry] = {
         "Open **Home**, tap the class under **My classes**, then tap **Edit** next to Weekly schedule."),
     "change_status": GuideEntry(
         "correct a student's attendance, mark someone present, late, excused or absent by hand",
-        "Open **Attendance**, tap the class, then tap the student and choose the new status. You can add a reason."),
+        "Open **Attendance**, tap the class under its course, then tap the student and choose the new status. You can "
+        "add a reason."),
     "attendance_flags": GuideEntry(
         "deal with students who say they are here but were not recognised",
-        "Open **Attendance** and tap the class. Under **Says they're here**, tap **Confirm** if the student is in the "
-        "room, or **Reject** with a reason."),
+        "Open **Attendance** and tap the class under its course. Under **Says they're here**, tap **Confirm** if the "
+        "student is in the room, or **Reject** with a reason."),
     "class_not_held": GuideEntry(
         "say that a class was cancelled or not held",
-        "If the app asks **Was this class held?**, open **Attendance**, tap that class and choose **Not held** or "
-        "**It was held**."),
+        "If the app asks **Was this class held?**, open **Attendance**, tap that class under its course and choose "
+        "**Not held** or **It was held**."),
     "see_attendance": GuideEntry(
         "where to see attendance lists or the class rate",
-        "Open **Attendance** for the list of each class, with filters for course and date. For rates over time, open "
-        "**Analytics > Attendance**."),
+        "Open **Attendance**. Each course lists its classes with their rates; tap a course to open it, or filter by "
+        "course and date. For rates over time, open **Analytics > Attendance**."),
     "export_attendance": GuideEntry(
         "download or export attendance",
-        "For one finished class, open **Attendance**, tap the class and tap **Export**. For a whole course, open "
-        "**Analytics** and tap **Export**."),
+        "For one finished class, open **Attendance**, tap the class under its course and tap **Export**. For a whole "
+        "course, open **Analytics** and tap **Export**."),
     "at_risk": GuideEntry(
         "at-risk students, alerts and follow-up",
         "Open **Analytics > At risk**. It lists the students the rules flag and lets you record a follow-up. The rules "

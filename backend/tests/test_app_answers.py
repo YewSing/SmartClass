@@ -211,7 +211,8 @@ async def _ask(client, role, course_id, *questions):
 
 
 @pytest.mark.db
-async def test_switched_off_nothing_changes(student_client, fake, marks):
+async def test_switched_off_nothing_changes(student_client, fake, marks, monkeypatch):
+    monkeypatch.setattr(settings, "ASSISTANT_APP_ANSWERS_ENABLED", False)
     reply = await _ask(student_client, "student", marks["course_id"], "What's my attendance?")
     assert reply["source_type"] == SOURCE_COURSE and reply["payload"] is None
     assert fake.sorts == []                                   # no extra LLM call
@@ -459,7 +460,7 @@ async def test_app_answers_are_saved_but_never_counted_in_trends(classroom, swit
     assert [m.role for m in saved] == ["user", "assistant"] * 3
     assert all(m.source_type == SOURCE_APP and m.topic is None and m.retrieval_query is None for m in saved)
     trends = (await lecturer_client.get(f"/lecturer/assistant/trends/{classroom['course_id']}")).json()
-    assert trends == {"most_asked_topics": [], "most_cited_materials": [], "topics_materials_dont_cover": []}
+    assert trends == {"min_students": 3, "most_asked_topics": [], "most_cited_materials": [], "topics_materials_dont_cover": []}
 
 
 @pytest.mark.db

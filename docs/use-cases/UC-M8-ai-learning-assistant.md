@@ -87,7 +87,7 @@
 - **Preconditions:** Lecturer teaches the course.
 - **Main Flow:**
 1. Lecturer opens **AI Assistant**, chooses the course and taps **Insights**, which shows "What students ask".
-2. System shows the most-asked topics and most-cited materials over a chosen period. Only topics asked by at least 3 distinct students appear, with no names or chat text (FR-813, NFR-09).
+2. System shows the most-asked topics and most-cited materials over a chosen period. Only topics asked by at least 5% of the enrolled students, and never fewer than 3, appear, with no names or chat text (FR-813, NFR-09).
 3. Lecturer can open the cited material sections to decide what to revisit in class.
 
 ---
@@ -120,11 +120,11 @@
 - **UC-808 Explain a wrong answer** (FR-823).
 - **UC-809 Class-level most-missed topics for the lecturer** (FR-824).
 
-They read Module 6 through `app/services/quiz_read.py` (docs/interfaces.md): a student only ever sees quizzes whose marks and answers the lecturer has released. Weak topics: under 70% right (a game answer weighs half) with at least one graded or two game questions missed; sections come from the course search. FR-824 lists only what at least two students missed, with counts and no names.
+They read Module 6 through `app/services/quiz_read.py` (docs/interfaces.md): a student only ever sees quizzes whose marks and answers the lecturer has released. Weak topics: under 70% right (a game answer weighs half) with at least one graded or two game questions missed; sections come from the course search. FR-824 lists only what at least 20% of the students who answered, and never fewer than 3, missed, with counts and no names.
 
 ---
 
-## UC-812: Ask about the app or attendance (FR-825–FR-828; only when `ASSISTANT_APP_ANSWERS_ENABLED` is on)
+## UC-812: Ask about the app or attendance (FR-825–FR-828; on unless `ASSISTANT_APP_ANSWERS_ENABLED=false`)
 
 - **Actor:** Student, Lecturer
 - **Main Flow:**

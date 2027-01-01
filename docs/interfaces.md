@@ -1327,7 +1327,7 @@ for what a student sees, after checking enrolment / teaching (NFR-04):
 | `GET /student/assistant/courses/{course_id}/weak-topics` (FR-821, FR-822) | enrolled student | `{course_id, topics: [{topic, missed, answered, correct_rate, missed_questions, questions: [{quiz_id, quiz_title, question_id, question_text}], sections}]}` (`questions` are the `missed_questions` with their ids, for the explain endpoint); `[]` while a graded quiz of the course runs |
 | `POST /student/assistant/courses/{course_id}/quizzes/{quiz_id}/questions/{question_id}/explain` (FR-823) | enrolled student | `{quiz_id, question_id, question_text, your_answer, correct_answer, content, citations, source_type}`; 404 unless it is the student's own released wrong answer; 423 during a graded quiz; 503 LLM down |
 | `POST /student/assistant/youtube` (FR-812) | enrolled student | `{enabled, videos, keywords}` for a topic; 423 during a graded quiz of the course (FR-820) |
-| `GET /lecturer/assistant/courses/{course_id}/most-missed` (FR-824) | the course's lecturer, admin | `{course_id, topics: [{topic, students_missed, students_answered, wrong_rate, sections}], questions: [{quiz_id, quiz_title, question_number, question_text, topic, correct_answer, wrong, answered, wrong_rate}]}`; only what at least 2 students missed; no names |
+| `GET /lecturer/assistant/courses/{course_id}/most-missed` (FR-824) | the course's lecturer, admin | `{course_id, topics: [{topic, students_missed, students_answered, wrong_rate, sections}], questions: [{quiz_id, quiz_title, question_number, question_text, topic, correct_answer, wrong, answered, wrong_rate}]}`; only what at least 20% of the students who answered (never fewer than 3) missed; no names |
 
 `sections` items have the citation fields (`n, material_id, title, section, location, location_type, location_start,
 location_end, snippet, file_url`). A game answer counts half of a graded one for weak topics; pending answers count
@@ -1335,7 +1335,7 @@ neither way; questions without a topic are left out of the topic lists.
 
 ## App answers in the assistant chat (Module 8, FR-825 to FR-828)
 
-Off by default (`ASSISTANT_APP_ANSWERS_ENABLED=false`). No new endpoint and no schema change. When on:
+On by default (`ASSISTANT_APP_ANSWERS_ENABLED=false` turns it off). No new endpoint and no schema change. When on:
 
 - `POST /student/assistant/sessions/{id}/messages` and `POST /lecturer/assistant/sessions/{id}/messages` may return
   `source_type: "app"` with `payload: {"app": "help", "topic"}` or `{"app": "attendance", "report", "course", "period"}`

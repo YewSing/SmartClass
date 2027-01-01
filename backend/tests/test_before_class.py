@@ -78,7 +78,7 @@ async def test_not_enough_data_returns_message_without_llm(lecturer_client, synt
     resp = await lecturer_client.get(_url(synthetic_kb["course_id"]))
     assert resp.status_code == 200, resp.text
     body = resp.json()
-    assert body["not_enough_data"] is True
+    assert body["not_enough_data"] is True and body["min_students"] == 3
     assert "not enough" in body["content"].lower()
     assert body["citations"] == []
     assert fake_llm.calls == 0  # no LLM call
@@ -110,6 +110,7 @@ async def test_summary_cites_real_sections_and_prompt_is_anonymised(
     assert {c["material_id"] for c in body["citations"]} <= real_ids
 
     prompt = "\n".join(m["content"] for m in fake_llm.last_messages)
+    assert "at least 3 different students" in prompt and body["min_students"] == 3
     assert "Boundary Value Analysis" in prompt       # the ≥3-student topic is present
     assert "rare topic" not in prompt                # below the minimum → hidden
     assert "SECRET-QUESTION-TEXT" not in prompt      # no question text

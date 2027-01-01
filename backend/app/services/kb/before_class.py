@@ -1,7 +1,7 @@
 """A short "before next class" summary for a lecturer (FR-816, NFR-09).
 
-Built ONLY from the anonymised question trends (FR-813): topics asked by at least 3 distinct
-students. The LLM prompt never carries student names, question texts, or a topic below that
+Built ONLY from the anonymised question trends (FR-813): topics asked by at least
+`min_students` distinct students (3, or 5% of a bigger class). The LLM prompt never carries student names, question texts, or a topic below that
 minimum, so it can never leak an individual chat. With no aggregate above the minimum there
 is no LLM call at all — the lecturer gets a fixed "not enough questions yet" note instead.
 
@@ -29,7 +29,7 @@ NOT_ENOUGH_DATA = (
 _SYSTEM_PROMPT = """You are the SmartClass learning assistant for {course}. Write a short "before next \
 class" note for the lecturer.
 
-Below are anonymised aggregates of what students asked (each topic was asked by at least 3 \
+Below are anonymised aggregates of what students asked (each topic was asked by at least {min_students} \
 different students; there are no names, counts or question texts) and the numbered course \
 material sections that cover them.
 
@@ -56,8 +56,8 @@ def _trends_fingerprint(data: dict) -> str:
     return hashlib.sha256(json.dumps(data, sort_keys=True).encode("utf-8")).hexdigest()
 
 
-def _empty() -> dict:
-    return {"content": NOT_ENOUGH_DATA, "citations": [], "not_enough_data": True}
+def _empty(min_students: int) -> dict:
+    return {"content": NOT_ENOUGH_DATA, "citations": [], "not_enough_data": True, "min_students": min_students}
 
 
 async def _sections_for_materials(db: AsyncSession, material_ids: list[int]) -> list[Passage]:
@@ -96,7 +96,8 @@ def _build_prompt(course, data: dict, sections: list[Passage]) -> list[dict]:
         f"Topics the materials do not cover: {uncovered}"
     )
     return [
-        {"role": "system", "content": _SYSTEM_PROMPT.format(course=f"{course.code} {course.name}")},
+        {"role": "system", "content": _SYSTEM_PROMPT.format(
+            course=f"{course.code} {course.name}", min_students=data["min_students"])},
         {"role": "user", "content": user},
     ]
 
@@ -106,7 +107,8 @@ async def _generate(db: AsyncSession, course, data: dict) -> dict:
     sections = await _sections_for_materials(db, material_ids)
     raw = await llm.chat(_build_prompt(course, data, sections), max_tokens=settings.LLM_LONG_OUTPUT_TOKENS)
     content, citations, _ = parse_answer(clean_latex(raw), sections)
-    return {"content": content, "citations": citations, "not_enough_data": False}
+    return {"content": content, "citations": citations, "not_enough_data": False,
+            "min_students": data["min_students"]}
 
 
 async def before_class_summary(db: AsyncSession, course) -> dict:
@@ -114,7 +116,7 @@ async def before_class_summary(db: AsyncSession, course) -> dict:
     data = await trends.question_trends(db, course.id)
     if not (data["most_asked_topics"] or data["most_cited_materials"]
             or data["topics_materials_dont_cover"]):
-        return _empty()
+        return _empty(data["min_students"])
 
     fingerprint = _trends_fingerprint(data)
     cached = _cache.get(course.id)

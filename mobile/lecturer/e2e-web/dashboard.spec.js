@@ -2,8 +2,8 @@
 // important notifications sit at the top until opened (a new one arrives live), in one card that shows
 // the newest three and "See all" for the rest. Today's classes are
 // not listed again under the session card. Stubbed API answers: the loading,
-// error/retry and empty states, the latest-session overview, and the session card's End class /
-// +15 min controls. At 1280 px and at phone width.
+// error/retry state, no attendance or interaction card without a live class, and the session card's
+// End class / +15 min controls. At 1280 px and at phone width.
 // Seeds devlecturer's notifications with backend/scripts/e2e_notifications.py and restores them after.
 const path = require('path')
 const { execFileSync } = require('child_process')
@@ -160,7 +160,6 @@ test.describe('at 1280 px', () => {
 
   test('loading, then an error with retry', async ({ page }) => {
     let fail = true
-    // No live class, so the latest-class overview is what the dashboard data fills in
     await page.route(apiPath('/lecturer/sessions'), (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }))
     await page.route(apiPath('/lecturer/dashboard'), async (route) => {
@@ -181,46 +180,60 @@ test.describe('at 1280 px', () => {
 
     fail = false
     await visible(page.getByTestId('dash-retry')).click()
-    await expect(visible(page.getByTestId('dash-overview').or(page.getByTestId('dash-overview-empty')))).toBeVisible()
+    await expect(visible(page.getByTestId('dash-quizzes'))).toBeVisible()
     await expect(page.getByTestId('dash-error').filter({ visible: true })).toHaveCount(0)
   })
 
-  test('empty states, then the latest class overview', async ({ page }) => {
-    let body = dashboardBody()
-    // No live class, so the overview shows (a live class has its own card above)
+  test('with no live class, Home shows no attendance or interaction card', async ({ page }) => {
     await page.route(apiPath('/lecturer/sessions'), (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }))
+    // A class that ended earlier is still in the dashboard answer
     await page.route(apiPath('/lecturer/dashboard'), (route) =>
-      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) }))
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(dashboardBody({
+        attendance_overview: {
+          session_id: 77, occurrence_id: 9001, course_id: 1, course_code: 'WIX1002',
+          course_name: 'Fundamentals of Programming', class_type: 'TUTORIAL', class_label: 'T3',
+          session_status: 'closed', date: '2026-11-22', starts_at: '2026-11-22T09:00:00',
+          enrolled: 20, present: 16, late: 2, excused: 1, absent: 1, not_recorded: 0, rate: 94.7,
+        },
+      })) }))
     await login(page)
 
-    await expect(page.getByTestId('dash-today-empty')).toHaveCount(0)
-    await expect(visible(page.getByTestId('dash-overview-empty'))).toHaveText('No attendance taken yet.')
-    await expect(page.getByTestId('dash-priority-list').filter({ visible: true })).toHaveCount(0)
-
-    body = dashboardBody({
-      today_classes: [{
-        occurrence_id: 9001, course_id: 1, course_code: 'WIX1002', course_name: 'Fundamentals of Programming',
-        class_type: 'TUTORIAL', class_label: 'T3', room: 'DK1', start_time: '09:00', end_time: '11:00',
-        session_id: 77, session_status: 'closed',
-      }],
-      attendance_overview: {
-        session_id: 77, occurrence_id: 9001, course_id: 1, course_code: 'WIX1002',
-        course_name: 'Fundamentals of Programming', class_type: 'TUTORIAL', class_label: 'T3',
-        session_status: 'closed', date: '2026-11-22', starts_at: '2026-11-22T09:00:00',
-        enrolled: 20, present: 16, late: 2, excused: 1, absent: 1, not_recorded: 0, rate: 94.7,
-      },
-    })
-    await page.reload()
+    await expect(visible(page.getByTestId('dash-quizzes-empty'))).toBeVisible()      // the dashboard data is in
+    for (const id of ['home-attendance', 'home-interaction', 'dash-overview', 'dash-overview-summary']) {
+      await expect(page.getByTestId(id)).toHaveCount(0)
+    }
+    await expect(page.getByText(/^(Latest class|Interaction summary)$/)).toHaveCount(0)
+    await expect(page.getByText('WIX1002')).toHaveCount(0)
     await expect(page.getByTestId('dash-today-class')).toHaveCount(0)
-    const overview = visible(page.getByTestId('dash-overview'))
-    await expect(overview).toContainText('94.7%')
-    await expect(overview).toContainText('20 enrolled')
-    await expect(visible(page.getByTestId('dash-count-present'))).toHaveText('16')
-    await expect(visible(page.getByTestId('dash-count-late'))).toHaveText('2')
-    await expect(visible(page.getByTestId('dash-count-excused'))).toHaveText('1')
-    await expect(visible(page.getByTestId('dash-count-absent'))).toHaveText('1')
-    await expect(page.getByTestId('dash-count-not-yet').filter({ visible: true })).toHaveCount(0)
+    await expect(page.getByTestId('dash-priority-list').filter({ visible: true })).toHaveCount(0)
+  })
+
+  test('with two classes open, the card names the class its buttons act on', async ({ page }) => {
+    const cls = (id, code) => ({
+      id, course_id: id, course_code: code, course_name: `${code} name`, type: 'LECTURE', day_of_week: 'Mon', start_time: '09:00',
+      end_time: '11:00', room: `Room ${id}`, enrolled: 5,
+    })
+    const open = (id, classId, code) => ({
+      id, class_id: classId, class_code: code, class_name: `${code} name`, status: 'open',
+      opened_at: '2026-11-23T09:30:00', starts_at: '2026-11-23T09:30:00', ends_at: '2026-11-23T11:30:00',
+      present: 0, late: 0, excused: 0, absent: 0, not_recorded: 5,
+    })
+    const extended = []
+    await page.route(apiPath('/classes'), (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([cls(1, 'E2E001'), cls(2, 'E2E002')]) }))
+    await page.route(apiPath('/lecturer/sessions'), (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([open(92, 2, 'E2E002'), open(91, 1, 'E2E001')]) }))
+    await page.route((url) => url.port === String(API_PORT) && /^\/lecturer\/sessions\/\d+\/extend$/.test(url.pathname), (route) => {
+      extended.push(new URL(route.request().url()).pathname)
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(open(92, 2, 'E2E002')) })
+    })
+    await login(page)
+
+    await expect(visible(page.getByTestId('home-class-card'))).toContainText('E2E002')
+    await expect(visible(page.getByTestId('home-class-card'))).toContainText('Mon · 09:30–11:30 · Room 2')
+    await visible(page.getByTestId('home-session-extend')).click()
+    await expect.poll(() => extended).toEqual(['/lecturer/sessions/92/extend'])
   })
 
   test('the session card extends and ends the live class', async ({ page }) => {
@@ -255,8 +268,6 @@ test.describe('at 1280 px', () => {
     const ctrl = await visible(page.getByTestId('home-session-extend')).boundingBox()
     expect(ctrl.y).toBeGreaterThan(card.y)
     expect(ctrl.y - card.y).toBeLessThan(160)   // inside the card, not a section further down
-    await expect(page.getByTestId('dash-overview').filter({ visible: true })).toHaveCount(0)
-
     await visible(page.getByTestId('home-session-extend')).click()
     await expect(visible(page.getByText('Extended by 15 min'))).toBeVisible()
     expect(calls).toEqual([['extend', { minutes: 15 }]])

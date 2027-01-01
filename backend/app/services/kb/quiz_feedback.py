@@ -25,6 +25,7 @@ from app.services.kb import llm
 from app.services.kb.answer_format import clean_latex
 from app.services.kb.assistant import format_passages, parse_answer
 from app.services.kb.search import Passage, search_materials
+from app.services.kb.trends import students_needed
 from app.services.quiz_read import StudentQuizAnswer
 
 # A game is played fast and for fun, so its answers count half as much as a graded quiz's
@@ -209,13 +210,14 @@ class MissedQuestion:
     wrong_rate: float
 
 
-MIN_STUDENTS = 2        # a topic or question one student missed says nothing about the class
+MISSED_PERCENT = 20     # of the students who answered: a few wrong in a big class is normal
 
 
 def find_class_missed(answers: list[StudentQuizAnswer], limit: int = 5) -> tuple[list[MissedTopic],
                                                                                  list[MissedQuestion]]:
-    """The class's most-missed topics and questions (FR-824), most missed first. Only what at least
-    MIN_STUDENTS students got wrong; pending answers don't count."""
+    """The class's most-missed topics and questions (FR-824), most missed first. Only what at
+    least MISSED_PERCENT of the students who answered got wrong, and never fewer than 3 students;
+    pending answers don't count."""
     by_topic: dict[str, list[StudentQuizAnswer]] = defaultdict(list)
     names: dict[str, str] = {}
     by_question: dict[tuple[int, int], list[StudentQuizAnswer]] = defaultdict(list)
@@ -231,17 +233,18 @@ def find_class_missed(answers: list[StudentQuizAnswer], limit: int = 5) -> tuple
     topics = []
     for key, rows in by_topic.items():
         missed_by = {a.student_id for a in rows if _missed(a)}
-        if len(missed_by) >= MIN_STUDENTS:
+        answered_by = {a.student_id for a in rows}
+        if len(missed_by) >= students_needed(len(answered_by), MISSED_PERCENT):
             topics.append(MissedTopic(
-                topic=names[key], students_missed=len(missed_by),
-                students_answered=len({a.student_id for a in rows}),
+                topic=names[key], students_missed=len(missed_by), students_answered=len(answered_by),
                 wrong_rate=round(sum(_missed(a) for a in rows) / len(rows), 3)))
     topics.sort(key=lambda t: (-t.students_missed, -t.wrong_rate, t.topic.lower()))
 
     questions = []
     for rows in by_question.values():
         wrong = [a for a in rows if _missed(a)]
-        if len({a.student_id for a in wrong}) >= MIN_STUDENTS:
+        answered_by = {a.student_id for a in rows}
+        if len({a.student_id for a in wrong}) >= students_needed(len(answered_by), MISSED_PERCENT):
             first = rows[0]
             questions.append(MissedQuestion(
                 quiz_id=first.quiz_id, quiz_title=first.quiz_title, question_number=first.question_number,

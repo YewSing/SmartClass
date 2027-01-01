@@ -161,6 +161,7 @@ class MaterialCount(BaseModel):
 
 
 class TrendsOut(BaseModel):
+    min_students: int             # distinct students a topic needs in this class (FR-813)
     most_asked_topics: list[TopicCount]
     most_cited_materials: list[MaterialCount]
     topics_materials_dont_cover: list[TopicCount]
@@ -170,6 +171,7 @@ class BeforeClassOut(BaseModel):
     content: str                  # markdown note, or the "not enough questions yet" message
     citations: list[Citation] = []
     not_enough_data: bool = False
+    min_students: int
 
 
 class YoutubeVideo(BaseModel):

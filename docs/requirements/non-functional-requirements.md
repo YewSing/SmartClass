@@ -19,7 +19,7 @@ The evaluation context is **one classroom of about 20 students**, one entrance c
 | NFR-06 | Audit trail | Attendance overrides, face verification decisions, consent changes and role changes shall be written to an append-only audit log that no role can edit or delete. | Must Have | FR-118, FR-304 |
 | NFR-07 | Transport | In the UAT deployment, all traffic between apps, the Raspberry Pi and the backend shall use HTTPS (TLS 1.2+). Each camera device shall authenticate with its own key. | Must Have | FR-402, FR-408 |
 | NFR-08 | Secrets | API keys (LLM, YouTube) and the Moodle service token shall live only in server environment configuration, never in the repository or the mobile/web apps. | Must Have | FR-801, FR-805 |
-| NFR-09 | Chat privacy | No API shall return a student's individual assistant chats to anyone but that student. Aggregates for lecturers shall include only topics asked by at least 3 distinct students. | Must Have | FR-808, FR-813 |
+| NFR-09 | Chat privacy | No API shall return a student's individual assistant chats to anyone but that student. Aggregates for lecturers shall include only topics asked by at least 5% of the enrolled students, and never fewer than 3. | Must Have | FR-808, FR-813 |
 | NFR-10 | Anonymity | No API shall reveal who asked an anonymous question. | Must Have | FR-504, FR-515, FR-713 |
 | NFR-11 | Quiz integrity | The server shall not send correct answers or marks to students before they are revealed or released. | Must Have | FR-611, FR-616 |
 | NFR-12 | Notification content | Push and email text shall not contain a student's marks, attendance rate or other performance figures. | Should Have | FR-205, FR-210, FR-211, FR-711 |

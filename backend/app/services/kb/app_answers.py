@@ -1,6 +1,6 @@
 """Answers about the app itself inside the assistant chat (FR-825 to FR-828). Read-only.
 
-Off unless ASSISTANT_APP_ANSWERS_ENABLED. Flow for one question:
+On unless ASSISTANT_APP_ANSWERS_ENABLED=false. Flow for one question:
 1. word check   - plain code; a question with no app or attendance word goes straight to the course answer
 2. mask         - names and matric numbers of students are replaced before anything is sent
 3. sort         - one short LLM call that returns only labels (kind, guide topic, report, course, period)

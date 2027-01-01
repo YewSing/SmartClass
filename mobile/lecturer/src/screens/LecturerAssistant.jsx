@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   View, Text, TextInput, TouchableOpacity, FlatList, ScrollView, StyleSheet, ActivityIndicator, KeyboardAvoidingView,
-  Keyboard, Modal, Platform,
+  Keyboard, Modal, Platform, useWindowDimensions,
 } from 'react-native'
 import { useFocusEffect } from '@react-navigation/native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -16,6 +16,7 @@ import {
 } from '../services/api'
 import { appTag, timeAgo } from '../services/assistantHelpers'
 import { openAtLabel, openLecturerSource } from '../services/openSource'
+import { bubbleTextWidth } from '../services/bubbleWidth'
 import { C } from '../theme'
 
 function CitationChips({ citations, onOpen }) {
@@ -32,14 +33,24 @@ function CitationChips({ citations, onOpen }) {
   )
 }
 
+function UserMessage({ content }) {
+  const { width: windowWidth } = useWindowDimensions()
+  const [measured, setMeasured] = useState(null)
+  const fixed = Platform.OS !== 'web' && measured !== null
+  return (
+    <View style={[styles.bubble, styles.userBubble]}>
+      <Text
+        style={[styles.userText, fixed && { width: bubbleTextWidth(measured, windowWidth) }]}
+        onLayout={e => { if (measured === null) setMeasured(e.nativeEvent.layout.width) }}
+      >
+        {content}
+      </Text>
+    </View>
+  )
+}
+
 function Message({ msg, onOpenCitation }) {
-  if (msg.role === 'user') {
-    return (
-      <View style={[styles.bubble, styles.userBubble]}>
-        <Text style={styles.userText}>{msg.content}</Text>
-      </View>
-    )
-  }
+  if (msg.role === 'user') return <UserMessage content={msg.content} />
   const tag = appTag(msg)
   return (
     <View style={[styles.bubble, styles.botBubble]}>
@@ -172,6 +183,8 @@ export default function LecturerAssistant({ navigation }) {
   // with its answer, so going back to that chat shows it from here
   const waitingRef = useRef(new Map())
   const coursesRef = useRef(null)
+  const courseIdRef = useRef(null)
+  courseIdRef.current = courseId
 
   const course = courses?.find(c => c.id === courseId) ?? null
   const started = messages.length > 0 || loadingChat
@@ -292,7 +305,10 @@ export default function LecturerAssistant({ navigation }) {
       if (current()) setMessages(list => [...list, reply])
     } catch (e) {
       showToast(e.message, 'error')
-      if (!current()) return
+      if (!current()) {   // the chat was left meanwhile: keep the question at hand, unless another is being typed
+        if (courseIdRef.current === courseId) setDraft(d => d || question)
+        return
+      }
       setMessages(list => list.filter(m => m.id !== pending.id))
       setDraft(question)
     } finally {
@@ -583,8 +599,10 @@ const styles = StyleSheet.create({
   bubble: { maxWidth: '88%', borderRadius: 14, padding: 12, marginBottom: 10 },
   userBubble: { alignSelf: 'flex-end', backgroundColor: C.primary, borderBottomRightRadius: 4 },
   userText: { color: '#fff', fontSize: 15, lineHeight: 21 },
+  // A fixed width, not shrink-to-fit: on some Android phones a shrink-to-fit card gets a height for a wider
+  // card than it is drawn, and a list runs out of it at the bottom (as in the student app)
   botBubble: {
-    alignSelf: 'flex-start', backgroundColor: C.card, borderBottomLeftRadius: 4,
+    alignSelf: 'flex-start', width: '88%', backgroundColor: C.card, borderBottomLeftRadius: 4,
     borderWidth: 1, borderColor: C.border,
   },
   generalTag: {

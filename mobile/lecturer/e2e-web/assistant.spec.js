@@ -175,6 +175,24 @@ test('an answer never gets lost or lands in another course', async ({ page }) =>
   await expect(visible(page.getByText(/This is a test answer/))).toBeVisible()
   await page.unroute('**/lecturer/assistant/sessions/*/messages')
 
+  // A question that fails after the tab was pressed for a new chat comes back to the input
+  let fail
+  const failing = new Promise((resolve) => { fail = resolve })
+  await page.route('**/lecturer/assistant/sessions/*/messages', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue()
+    await failing
+    return route.abort()
+  })
+  await page.getByTestId('sidenav-Assistant').click()
+  await page.getByTestId('lecturer-ask-input').fill('What is a lost question?')
+  await page.getByTestId('lecturer-ask-send').click()
+  await expect(visible(page.getByTestId('lecturer-thinking'))).toBeVisible()
+  await page.getByTestId('sidenav-Assistant').click()
+  await expect(page.getByTestId('lecturer-ask-input')).toHaveValue('')
+  fail()
+  await expect(page.getByTestId('lecturer-ask-input')).toHaveValue('What is a lost question?')
+  await page.unroute('**/lecturer/assistant/sessions/*/messages')
+
   // A failed first question leaves an empty chat behind; after a course change it must not be used
   await page.getByTestId('assistant-history').click()
   await page.getByTestId('lecturer-new-chat').click()
