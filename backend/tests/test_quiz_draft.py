@@ -56,6 +56,9 @@ class FakeSearch:
         self.calls.append((course_id, query, k))
         return self.passages[:k]
 
+    async def selected(self, course_id, material_ids):
+        return [p for p in self.passages if p.material_id in material_ids]
+
 
 @pytest.fixture
 def script(monkeypatch):
@@ -71,6 +74,7 @@ def search(monkeypatch):
     def use(*passages) -> FakeSearch:
         fake = FakeSearch(*passages)
         monkeypatch.setattr(draft.retrieval_api, "search", fake.search)
+        monkeypatch.setattr(draft, "selected_passages", fake.selected)
         return fake
     return use
 
@@ -389,6 +393,50 @@ async def test_selected_materials_are_a_hard_limit_and_take_turns(search):
     assert ids == [2, 4, 3, 5] and fake.calls[0][2] == draft.SEARCH_WIDE_K
     with pytest.raises(HTTPException) as none:
         await found(search, everything, material_ids=[9])
+    assert none.value.status_code == 422 and "selected materials" in none.value.detail
+
+
+async def test_selected_materials_without_a_topic_are_read_evenly(search, monkeypatch):
+    monkeypatch.setattr(settings, "QUIZ_DRAFT_MAX_PASSAGES", 4)
+    everything = [passage(i, material_id=1) for i in range(1, 9)] + [passage(i, material_id=2) for i in range(11, 21)]
+    fake, ids = await found(search, everything, plan_over={"topics": []}, material_ids=[2], prompt="1 mcq")
+    assert ids == [11, 13, 16, 18] and fake.calls == []     # "1 mcq" is nothing to search for
+    _, ids = await found(search, everything, plan_over={"topics": []}, material_ids=[1, 2], prompt="1 mcq")
+    assert ids == [1, 11, 5, 16]
+
+
+async def test_selected_materials_without_a_topic_follow_a_named_week(search):
+    everything = [passage(1, material_id=1, section="Week 4", title="a.pdf"),
+                  passage(2, material_id=2, section="Week 5", title="b.pdf")]
+    over = {"topics": [], "sections": ["week 5"]}
+    assert (await found(search, everything, plan_over=over, material_ids=[1, 2]))[1] == [2]
+    assert (await found(search, everything, plan_over=over, material_ids=[1]))[1] == [1]
+
+
+@pytest.mark.db
+@pytest.mark.parametrize("topics", [[], ["software testing"]])
+async def test_a_selected_material_the_search_misses_is_still_used(synthetic_kb, monkeypatch, topics):
+    chosen = synthetic_kb["material_ids"]["equivalence-partitioning"]
+    other = synthetic_kb["material_ids"]["boundary-value-analysis"]
+
+    async def only_other_files(course_id, query, k=8):
+        return [passage(900 + i, material_id=other) for i in range(30)]
+
+    monkeypatch.setattr(draft.retrieval_api, "search", only_other_files)
+    p = checks.check_plan(plan(topics=topics))
+    got = await draft.find_passages(synthetic_kb["course_id"], "1 mcq", p, [chosen])
+    assert got and {x.material_id for x in got} == {chosen} and all(x.text for x in got)
+
+
+@pytest.mark.db
+async def test_a_material_of_another_course_is_never_used(synthetic_kb, monkeypatch):
+    async def nothing(course_id, query, k=8):
+        return []
+
+    monkeypatch.setattr(draft.retrieval_api, "search", nothing)
+    with pytest.raises(HTTPException) as none:
+        await draft.find_passages(synthetic_kb["course_id"] + 1, "1 mcq", checks.check_plan(plan(topics=[])),
+                                  list(synthetic_kb["material_ids"].values()))
     assert none.value.status_code == 422 and "selected materials" in none.value.detail
 
 

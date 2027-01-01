@@ -41,6 +41,7 @@ def search(monkeypatch):
     def use(*passages) -> FakeSearch:
         fake = FakeSearch(*passages)
         monkeypatch.setattr(draft.retrieval_api, "search", fake.search)
+        monkeypatch.setattr(draft, "selected_passages", fake.selected)
         return fake
     return use
 

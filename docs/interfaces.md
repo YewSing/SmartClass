@@ -776,7 +776,9 @@ unapproved. Same access as above.
 - The LLM reads title, type (default graded), question counts (default `QUIZ_DRAFT_DEFAULT_QUESTIONS` MCQ,
   at most `QUIZ_DRAFT_MAX_QUESTIONS`), timer, open/close time, shuffle, "only the material", topics and
   weeks/chapters from the prompt; anything it doesn't give gets the S40 default.
-- Passages come only from `retrieval_api.search`. `material_ids` is a hard limit. A named week or chapter is
+- Passages come from `retrieval_api.search`. `material_ids` is a hard limit: when the prompt names no topic
+  ("1 mcq"), or the course-wide search finds nothing in the chosen files, passages are spread evenly over
+  those files (`kb.search.material_passages`); 422 only when they have no indexed text. A named week or chapter is
   followed when a material's section or title matches; when none does, the whole course is used (422 when
   "only the material" was asked for).
 - Each question has a topic, an origin, and an explanation ending with a line the server writes:
