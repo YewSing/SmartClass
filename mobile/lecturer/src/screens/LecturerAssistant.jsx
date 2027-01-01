@@ -212,6 +212,12 @@ export default function LecturerAssistant({ navigation }) {
     setHistoryOpen(false)
   }
 
+  // Pressing the AI Assistant tab always gives a new chat; the one left is in the history. What is typed
+  // in a chat that hasn't started stays.
+  const tabPressRef = useRef(null)
+  tabPressRef.current = () => { if (started) newChat() }
+  useEffect(() => navigation.getParent()?.addListener('tabPress', () => tabPressRef.current()), [navigation])
+
   // The first course, also when the one shown is no longer theirs
   useEffect(() => {
     if (!courses || courses.some(c => c.id === courseId)) return

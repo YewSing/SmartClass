@@ -90,6 +90,18 @@ test('a lecturer asks their materials, opens a citation, keeps the chat, and rea
   await page.getByTestId('suggest-low-attendance').click()
   await expect(visible(page.getByText('From your SmartClass data', { exact: true }))).toBeVisible()
 
+  // Pressing the tab gives a new chat, from the chat itself and from another page or tab; the old one is kept
+  await page.getByTestId('sidenav-Assistant').click()
+  await expect(page.getByText('From your SmartClass data', { exact: true })).toHaveCount(0)
+  await expect(visible(page.getByTestId('lecturer-app-hint'))).toBeVisible()
+  await page.getByTestId('assistant-history').click()
+  await page.getByTestId('history-row').first().click()
+  await expect(visible(page.getByText('From your SmartClass data', { exact: true }))).toBeVisible()
+  await page.getByTestId('sidenav-Home').click()
+  await page.getByTestId('sidenav-Assistant').click()
+  await expect(visible(page.getByTestId('lecturer-app-hint'))).toBeVisible()
+  await expect(page.getByText('From your SmartClass data', { exact: true })).toHaveCount(0)
+
   // The chat history opens the old chat again, renames it and deletes it
   const row = (name) => page.getByTestId('history-row').filter({ hasText: name }).first()
   await page.getByTestId('assistant-history').click()
