@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   TOOLS, toolFor, inputPlaceholder, scoreLabel, countCorrect, answerIndex, isNearBottom, canFindVideos,
-  videoTopic, youtubeSearchUrl, courseLabel, timeAgo, weakTopicsLabel, appTag,
+  videoTopic, youtubeSearchUrl, courseLabel, timeAgo, weakTopicsCard, assistantHint, appTag,
 } from './assistantView.js'
 
 test('the study tools menu has summary, flashcards and practice', () => {
@@ -75,9 +75,20 @@ test('the course shows short or long, without repeating the code', () => {
   assert.equal(courseLabel(null), 'Pick a course')
 })
 
-test('the quiz help card counts the topics', () => {
-  assert.equal(weakTopicsLabel(1), '1 topic to go over')
-  assert.equal(weakTopicsLabel(3), '3 topics to go over')
+test('the quiz help card names one topic, or counts and lists more', () => {
+  const box = { topic: 'Black-box testing', missed: 3, answered: 4 }
+  const plan = { topic: 'Test planning', missed: 1, answered: 2 }
+  assert.deepEqual(weakTopicsCard([box]), { title: 'Review Black-box testing', sub: 'You got 3 of 4 questions wrong' })
+  assert.equal(weakTopicsCard([{ ...box, missed: 1, answered: 1 }]).sub, 'You got 1 of 1 question wrong')
+  assert.deepEqual(weakTopicsCard([box, plan]), { title: 'Review 2 topics', sub: 'Black-box testing, Test planning' })
+  assert.equal(weakTopicsCard([]), null)
+})
+
+test('the new-chat hint only offers what the course can answer', () => {
+  assert.equal(assistantHint({ indexed_materials: 9, app_answers: true }), 'Ask about your slides, attendance or this app.')
+  assert.equal(assistantHint({ indexed_materials: 9, app_answers: false }), 'Ask about your slides.')
+  assert.match(assistantHint({ indexed_materials: 0, app_answers: true }), /^Ask about your attendance or this app\..*general knowledge only/)
+  assert.doesNotMatch(assistantHint({ indexed_materials: 0, app_answers: false }), /attendance|slides/)
 })
 
 test('chats say how long ago they were used', () => {

@@ -53,7 +53,7 @@ test('the rate is shown to one decimal, never recomputed here', () => {
 
 test('the note spells out what counted towards the rate', () => {
   assert.equal(rateNote({ present: 1, late: 1, counted_sessions: 3, closed_sessions: 4 }),
-    '2 of 3 classes attended')
+    '2 of 3')
   assert.equal(rateNote({ present: 0, late: 0, counted_sessions: 0, closed_sessions: 0 }),
     'No finished classes yet')
   assert.equal(rateNote({ present: 0, late: 0, counted_sessions: 0, closed_sessions: 2 }),
@@ -82,7 +82,9 @@ test('a session view keeps the API order and reads the venue from the class look
   const view = toCourseView(COURSE, OCC)
   assert.deepEqual(view.counts, { present: 0, late: 1, excused: 0, absent: 0 })
   assert.equal(view.rateText, '100%')
-  assert.equal(view.note, '1 of 1 classes attended')
+  assert.equal(view.note, '1 of 1')
+  assert.equal(view.hasRate, true)
+  assert.equal(toCourseView({ ...COURSE, counted_sessions: 0 }).hasRate, false)
   assert.deepEqual(view.sessions.map(s => s.id), ['11', '12'])
   assert.equal(typeof view.sessions[0].id, 'string')
 
@@ -103,6 +105,7 @@ test('a session view keeps the API order and reads the venue from the class look
   assert.equal(open.venue, '—')
   assert.equal(open.lecturer, '—')
   assert.equal(open.overridden, true)
+  assert.equal(open.sub, 'Tue, 10:00, updated by lecturer')
   assert.equal(open.title, 'Tutorial Group 1')
   assert.equal(open.date, '2026-10-20')
 })
@@ -117,7 +120,7 @@ test('a session view falls back to the start time when there is no class date', 
   assert.equal(view.month, 'Oct')
   assert.equal(view.title, 'Lecture')
   assert.equal(view.date, '2026-10-19')
-  assert.equal(view.sub, 'Mon 19 Oct · 08:00')
+  assert.equal(view.sub, 'Mon, 08:00')
 })
 
 test('findSession finds a session by course and session id as strings', () => {
@@ -149,39 +152,37 @@ test('the flag button needs an open class, no record and no flag yet', () => {
   assert.equal(canFlag(null, null), false)
 })
 
-test('a pending flag says the lecturer will check, in yellow', () => {
+test('a pending flag waits for the lecturer', () => {
   const view = flagView(FLAG)
   assert.equal(view.state, 'pending')
   assert.equal(view.title, 'Waiting for your lecturer')
-  assert.equal(view.badge, 'yellow')
-  assert.equal(view.icon, 'hourglass-outline')
-  assert.equal(view.classText, 'WIA1002 — Data Structures')
-  assert.equal(view.dateText, 'Tue 20 Oct')
-  assert.equal(view.flaggedText, '10:12')
-  assert.equal(view.resolvedText, null)
+  assert.deepEqual(view.steps, [
+    { done: true, text: 'You said you are here', time: '10:12' },
+    { done: false, text: 'Your lecturer confirms it', time: 'Waiting' },
+  ])
+  assert.equal(flagView(null), null)
 })
 
-test('a confirmed flag shows the mark the lecturer recorded', () => {
-  const late = flagView({ ...FLAG, status: 'confirmed', record_status: 'late', resolved_at: '2026-11-13T10:20:00' })
-  assert.equal(late.state, 'confirmed')
-  assert.equal(late.title, 'Confirmed')
-  assert.equal(late.badge, 'green')
-  assert.match(late.sub, /You're marked Late/)
-  assert.equal(late.resolvedText, '10:20')
-
-  const present = flagView({ ...FLAG, status: 'confirmed', record_status: null })
-  assert.match(present.sub, /You're marked Present/)
+test('a confirmed flag shows both steps with their times', () => {
+  const view = flagView({ ...FLAG, status: 'confirmed', record_status: 'late', resolved_at: '2026-11-13T10:20:00' })
+  assert.equal(view.state, 'confirmed')
+  assert.equal(view.title, 'Updated by your lecturer')
+  assert.deepEqual(view.steps, [
+    { done: true, text: 'You said you were here', time: '10:12' },
+    { done: true, text: 'Your lecturer confirmed it', time: '10:20' },
+  ])
 })
 
 test('a rejected flag shows the reason, or just that it was not accepted', () => {
-  const withReason = flagView({ ...FLAG, status: 'rejected', reject_reason: 'You were not in the room' })
-  assert.equal(withReason.state, 'rejected')
-  assert.equal(withReason.title, 'Not accepted')
-  assert.equal(withReason.badge, 'red')
-  assert.match(withReason.sub, /You were not in the room/)
-
-  const noReason = flagView({ ...FLAG, status: 'rejected', reject_reason: null })
-  assert.equal(noReason.sub, 'Your lecturer did not accept it.')
+  const rejected = { ...FLAG, status: 'rejected', resolved_at: '2026-11-13T10:20:00' }
+  const view = flagView({ ...rejected, reject_reason: 'You were not in the room' })
+  assert.equal(view.state, 'rejected')
+  assert.equal(view.title, 'Checked by your lecturer')
+  assert.equal(view.steps[1].text, "Your lecturer didn't accept it")
+  assert.equal(view.steps[1].rejected, true)
+  assert.equal(view.steps[1].time, '10:20')
+  assert.equal(view.steps[1].note, 'You were not in the room')
+  assert.equal(flagView(rejected).steps[1].note, null)
 })
 
 test('an unknown flag status is treated as pending', () => {

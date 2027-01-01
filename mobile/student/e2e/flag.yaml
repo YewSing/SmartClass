@@ -7,8 +7,17 @@
 appId: host.exp.exponent
 ---
 - extendedWaitUntil:
-    visible: "Welcome back|Continue"
+    visible: "Welcome back|Continue|.*keeps stopping"
     timeout: 180000
+# The test emulator's Bluetooth service sometimes crashes at boot and its dialog covers the app
+- runFlow:
+    when:
+      visible: ".*keeps stopping"
+    commands:
+      - tapOn: "Close app"
+- extendedWaitUntil:
+    visible: "Welcome back|Continue"
+    timeout: 60000
 - runFlow:
     when:
       visible: "Continue"
@@ -21,6 +30,15 @@ appId: host.exp.exponent
 - tapOn:
     id: "login-username"
 - inputText: "student4"
+# On a slow emulator the first text typed after the app loads can get lost: type it again if it did
+- runFlow:
+    when:
+      notVisible: "student4"
+    commands:
+      - tapOn:
+          id: "login-username"
+      - inputText: "student4"
+- assertVisible: "student4"
 - tapOn:
     id: "login-password"
 - inputText: "Student123!"
@@ -39,16 +57,17 @@ appId: host.exp.exponent
 
 # The open E2E045 class: no record yet, so the flag button is offered
 - tapOn: "E2E045"
+# (the pill leaves only this course on the page, and it has one class)
+- assertVisible: "Lecture"
 - tapOn:
-    text: "Lecture"
-    childOf:
-      id: "att-course-E2E045"
+    id: "att-session-.*"
 - extendedWaitUntil:
     visible:
       id: "att-detail-status"
       text: "Not yet recorded"
     timeout: 30000
 - assertVisible: "Live Now"
+- assertVisible: "Tell My Lecturer I'm Here"
 - tapOn:
     id: "att-flag-button"
 
@@ -58,13 +77,14 @@ appId: host.exp.exponent
       id: "flag-status"
       text: "Waiting for your lecturer"
     timeout: 20000
+- assertVisible: "Your lecturer confirms it"
 - takeScreenshot: flag-pending
 - extendedWaitUntil:
     visible:
       id: "flag-status"
-      text: "Confirmed"
+      text: "Updated by your lecturer"
     timeout: 60000
-- assertVisible: ".*You're marked Present.*"
+- assertVisible: "Your lecturer confirmed it"
 - takeScreenshot: flag-confirmed
 
 # The actor's recognition in E2E046 10 s later: the global banner (FR-406)
@@ -75,12 +95,14 @@ appId: host.exp.exponent
     timeout: 60000
 - takeScreenshot: recorded-banner
 
-# Back on the E2E045 class: the confirmed flag is now Present and the button is gone
-- back
+# Still on the E2E045 class: the confirmed flag is now Present and the button is gone
 - extendedWaitUntil:
     visible:
       id: "att-detail-status"
       text: "Present"
     timeout: 30000
+- assertVisible:
+    id: "att-detail-recorded"
+    text: "Recorded at .*"
 - assertNotVisible:
     id: "att-flag-button"

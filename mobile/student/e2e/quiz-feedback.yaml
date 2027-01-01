@@ -1,4 +1,4 @@
-# Learning help from quiz results (FR-821 to FR-823): the Assistant's "From your quizzes" card opens the
+# Learning help from quiz results (FR-821 to FR-823): the Assistant's "Review ..." card opens the
 # student's weak topics, with the sections to read again, related videos and why an answer was wrong.
 # Run: bash scripts/e2e-mobile.sh student quiz-feedback
 # Needs the local Moodle up (student4 signs in) and student4 already in SmartClass. The backend runs with
@@ -55,8 +55,9 @@ appId: host.exp.exponent
     id: "course-option-E2E051"
 
 - extendedWaitUntil:
-    visible: "1 topic to go over"
+    visible: "Review Test design"
     timeout: 30000
+- assertVisible: "You got 2 of 2 questions wrong"
 - takeScreenshot: quiz-feedback-1-card
 - tapOn:
     id: "assistant-quiz-help"

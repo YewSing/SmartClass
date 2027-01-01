@@ -53,12 +53,9 @@ appId: host.exp.exponent
     visible:
       id: "assistant-app-hint"
     timeout: 30000
-- tapOn:
-    id: "assistant-input"
-- inputText: "What is my attendance"
-- hideKeyboard
-- tapOn:
-    id: "assistant-send"
+- takeScreenshot: app-answers-start
+# An example question is sent straight away
+- tapOn: "What is my attendance\\?"
 - extendedWaitUntil:
     visible: "From your SmartClass data"
     timeout: 60000
@@ -72,8 +69,42 @@ appId: host.exp.exponent
 - extendedWaitUntil:
     visible: "App help"
     timeout: 60000
-- assertVisible: ".*not recognised.*"
+- assertVisible: ".*Tell My Lecturer I'm Here.*"
 - takeScreenshot: app-answers
+
+# Pressing the tab gives a new chat, from the chat itself and from another tab; the old one is in the history
+- tapOn:
+    id: "tab-assistant"
+- extendedWaitUntil:
+    visible:
+      id: "assistant-app-hint"
+    timeout: 15000
+- assertNotVisible: "App help"
+- tapOn:
+    id: "assistant-history"
+- extendedWaitUntil:
+    visible:
+      id: "history-row"
+    timeout: 15000
+- tapOn:
+    id: "history-row"
+    index: 0
+- extendedWaitUntil:
+    visible: "App help"
+    timeout: 20000
+- tapOn:
+    id: "tab-attendance"
+- extendedWaitUntil:
+    visible:
+      id: "att-rate-E2E039"
+    timeout: 30000
+- tapOn:
+    id: "tab-assistant"
+- extendedWaitUntil:
+    visible:
+      id: "assistant-app-hint"
+    timeout: 15000
+- assertNotVisible: "App help"
 
 # The same figure on the Attendance page
 - tapOn:

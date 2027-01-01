@@ -3,8 +3,17 @@
 appId: host.exp.exponent
 ---
 - extendedWaitUntil:
-    visible: "Welcome back|Continue"
+    visible: "Welcome back|Continue|.*keeps stopping"
     timeout: 180000
+# The test emulator's Bluetooth service sometimes crashes at boot and its dialog covers the app
+- runFlow:
+    when:
+      visible: ".*keeps stopping"
+    commands:
+      - tapOn: "Close app"
+- extendedWaitUntil:
+    visible: "Welcome back|Continue"
+    timeout: 60000
 # First Expo Go launch shows a developer-menu intro sheet; close it if it's there.
 - runFlow:
     when:
@@ -14,5 +23,5 @@ appId: host.exp.exponent
 - extendedWaitUntil:
     visible: "Welcome back"
     timeout: 60000
-- assertVisible: "Sign in with your student credentials"
+- assertVisible: "University of Malaya"
 - assertVisible: "Sign In"

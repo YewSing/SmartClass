@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useStudent } from '../context/StudentContext'
 import Badge from '../components/Badge'
 import CourseTitle from '../components/CourseTitle'
+import { courseCards } from '../services/dashboard'
 import { C } from '../theme'
 
 const ACCOUNT_FIELDS = (s) => [
@@ -32,7 +33,6 @@ export default function Profile({ navigation }) {
     <View style={styles.flex}>
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <Text style={styles.headerTitle}>My Profile</Text>
-        <Text style={styles.headerSub}>Student Portal · University of Malaya</Text>
       </View>
 
       <ScrollView style={styles.flex} showsVerticalScrollIndicator={false}>
@@ -44,7 +44,7 @@ export default function Profile({ navigation }) {
           <Text style={styles.heroName}>{student?.name ?? '—'}</Text>
           <Text style={styles.heroEmail}>{student?.email ?? '—'}</Text>
           <View style={styles.heroRoleBadge}>
-            <Text style={styles.heroRoleText}>STUDENT</Text>
+            <Text style={styles.heroRoleText}>Student</Text>
           </View>
         </View>
 
@@ -66,27 +66,33 @@ export default function Profile({ navigation }) {
 
         {/* Enrolled classes */}
         <View style={styles.section}>
-          <Text style={styles.sectionLabel}>Enrolled Classes — Current Semester</Text>
+          <Text style={styles.sectionLabel}>Enrolled Classes</Text>
           {classes.length === 0 ? (
             <View style={styles.profileField}>
               <Text style={styles.noClassText}>No enrolled classes</Text>
             </View>
-          ) : classes.map(cls => (
-            <View key={cls.id} style={styles.classCard}>
-              <View style={styles.classRow1}>
-                <CourseTitle code={cls.code} name={cls.name} style={styles.flex1} />
-                <Badge
-                  variant={cls.type === 'LECTURE' ? 'blue' : 'green'}
-                  style={styles.classBadge}
-                  textStyle={styles.classBadgeText}
-                >
-                  {cls.type === 'LECTURE' ? 'Lecture' : (cls.label ?? 'Tut')}
-                </Badge>
-              </View>
-              <Text style={styles.classTime}>
-                {cls.day_of_week} {cls.start_time}–{cls.end_time}
-                {cls.venue ? ` · ${cls.venue}` : ''}
-              </Text>
+          ) : courseCards(classes).map(course => (
+            <View key={course.courseId ?? course.code} style={styles.classCard}>
+              <CourseTitle code={course.code} name={course.name} />
+              {course.slots.map(slot => (
+                <View key={slot.id} style={styles.classRow}>
+                  <View style={styles.classMeta}>
+                    <View style={styles.metaItem}>
+                      <Ionicons name="time-outline" size={14} color={C.textSub} />
+                      <Text style={styles.metaText}>{slot.when}</Text>
+                    </View>
+                    {slot.venue ? (
+                      <View style={styles.metaItem}>
+                        <Ionicons name="location-outline" size={14} color={C.textSub} />
+                        <Text style={styles.metaText}>{slot.venue}</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                  <Badge variant={slot.type === 'LECTURE' ? 'blue' : 'green'} style={styles.classBadge} textStyle={styles.classBadgeText}>
+                    {slot.typeLabel}
+                  </Badge>
+                </View>
+              ))}
             </View>
           ))}
         </View>
@@ -129,11 +135,6 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: '700',
     color: C.text,
-  },
-  headerSub: {
-    fontSize: 12,
-    color: C.textSub,
-    marginTop: 2,
   },
   hero: {
     alignItems: 'center',
@@ -178,7 +179,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     color: C.primary,
-    letterSpacing: 0.6,
   },
   section: {
     backgroundColor: C.card,
@@ -190,11 +190,9 @@ const styles = StyleSheet.create({
     borderColor: C.border,
   },
   sectionLabel: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '700',
-    color: C.textHint,
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
+    color: C.textSub,
     marginBottom: 10,
   },
   profileField: {
@@ -234,24 +232,18 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderBottomWidth: 1,
     borderBottomColor: C.border,
-    gap: 6,
-  },
-  classRow1: {
-    flexDirection: 'row',
-    alignItems: 'center',
     gap: 8,
   },
-  flex1: { flex: 1 },
+  classRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  classMeta: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 4 },
+  metaItem: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 },
+  metaText: { fontSize: 12, color: C.textSub, flexShrink: 1 },
   classBadge: {
     paddingHorizontal: 6,
     paddingVertical: 1,
   },
   classBadgeText: {
     fontWeight: '500',
-  },
-  classTime: {
-    fontSize: 12,
-    color: C.textSub,
   },
   actionRow: {
     flexDirection: 'row',

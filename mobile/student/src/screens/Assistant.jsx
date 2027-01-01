@@ -22,7 +22,8 @@ import {
 } from '../services/api'
 import {
   TOOLS, toolFor, inputPlaceholder, scoreLabel, canFindVideos, videoTopic,
-  courseLabel, timeAgo, isNearBottom, weakTopicsLabel,
+  courseLabel, timeAgo, isNearBottom, weakTopicsCard, assistantHint,
+  EXAMPLE_QUESTIONS,
 } from '../services/assistantView'
 import { bubbleTextWidth } from '../services/bubbleWidth'
 import { openCitation as openCitationFile } from '../services/openSource'
@@ -217,8 +218,18 @@ export default function Assistant({ navigation }) {
   const nearBottomRef = useRef(true)
   const inputRef = useRef(null)
   const sendingRef = useRef(false)                   // the server saves a question only with its answer
+  // Each chat shown gets its own number, so a late reply can't land in the wrong one
+  const chatRef = useRef(0)
+  const lastChatRef = useRef(0)
+  // Session id -> { chat, messages } while its answer is on the way, so going back to that chat shows it
+  const waitingRef = useRef(new Map())
+  const courseIdRef = useRef(null)
+  courseIdRef.current = courseId
+  const draftRef = useRef('')
+  draftRef.current = draft
 
   const course = courses?.find(c => c.course_id === courseId) ?? null
+  const started = messages.length > 0 || loadingChat
 
   useEffect(() => {
     getAssistantCourses()
@@ -243,7 +254,9 @@ export default function Assistant({ navigation }) {
   // question is being answered: the saved chat doesn't have it yet, so it would vanish from the screen
   useFocusEffect(useCallback(() => {
     if (!sessionId || sendingRef.current) return
-    getChatMessages(sessionId).then(list => { if (!sendingRef.current) setMessages(list) }).catch(() => {})
+    const chat = chatRef.current
+    getChatMessages(sessionId)
+      .then(list => { if (chat === chatRef.current && !sendingRef.current) setMessages(list) }).catch(() => {})
   }, [sessionId]))
 
   useEffect(() => {
@@ -259,38 +272,69 @@ export default function Assistant({ navigation }) {
 
   const loadSessions = async () => {
     setLoadingSessions(true)
-    try { setSessions(await getChatSessions()) } catch (e) { showToast(e.message, 'error') } finally { setLoadingSessions(false) }
+    try {
+      // A chat gets its title with its first answer: one still waiting shows its question
+      setSessions((await getChatSessions())
+        .map(s => ({ ...s, title: s.title ?? waitingRef.current.get(s.id)?.messages[0].content })))
+    } catch (e) { showToast(e.message, 'error') } finally { setLoadingSessions(false) }
   }
 
-  const newChat = () => {
+  // `keepTyped`: what is typed but not sent stays in the box
+  const newChat = ({ keepTyped = false } = {}) => {
+    lastChatRef.current += 1
+    chatRef.current = lastChatRef.current
+    sendingRef.current = false
+    setSending(false)
+    setLoadingChat(false)
     setSessionId(null)
     setMessages([])
     setVideos({})
-    setTool(null)
-    setDraft('')
+    if (!keepTyped) {
+      setTool(null)
+      setDraft('')
+    }
     setHistoryOpen(false)
     nearBottomRef.current = true
     setAtBottom(true)
   }
 
+  // Pressing the Assistant tab always gives a new chat; the one left is in the history. What is typed in a
+  // chat that hasn't started stays.
+  const tabPressRef = useRef(null)
+  tabPressRef.current = () => { if (started) newChat() }
+  useEffect(() => navigation.getParent()?.addListener('tabPress', () => tabPressRef.current()), [navigation])
+
   const openSession = async (s) => {
-    setHistoryOpen(false)
+    if (s.id === sessionId && sendingRef.current) { setHistoryOpen(false); return }
+    newChat({ keepTyped: true })
     setCourseId(s.course_id)
     setSessionId(s.id)
-    setMessages([])
-    setVideos({})
-    setTool(null)
+    const waiting = waitingRef.current.get(s.id)
+    if (waiting) {
+      chatRef.current = waiting.chat
+      sendingRef.current = true
+      setSending(true)
+      setMessages(waiting.messages)
+      return
+    }
+    const chat = chatRef.current
+    const current = () => chat === chatRef.current
     setLoadingChat(true)
-    nearBottomRef.current = true
-    setAtBottom(true)
-    try { setMessages(await getChatMessages(s.id)) } catch (e) { showToast(e.message, 'error') } finally { setLoadingChat(false) }
+    try {
+      const list = await getChatMessages(s.id)
+      if (current()) setMessages(list)
+    } catch (e) {
+      if (current()) showToast(e.message, 'error')
+    } finally {
+      if (current()) setLoadingChat(false)
+    }
   }
 
   const pickCourse = (id) => {
     setPickerOpen(false)
     if (id === courseId) return
     setCourseId(id)
-    if (messages.length) newChat()   // a chat belongs to one course
+    if (messages.length || sessionId) newChat({ keepTyped: true })   // a chat belongs to one course, also one whose first send failed
   }
 
   const pickTool = (kind) => {
@@ -299,14 +343,19 @@ export default function Assistant({ navigation }) {
     setTimeout(() => inputRef.current?.focus(), 150)
   }
 
-  const send = async () => {
-    const text = draft.trim()
-    if (!text || sending || !courseId) return
-    const usedTool = tool
+  // `example`: a tapped example question. What is typed in the box, and a picked tool, stay as they are.
+  const ask = async (example = null) => {
+    const text = example ?? draft.trim()
+    if (!text || sendingRef.current || !courseId) return
+    const usedTool = example ? null : tool
+    const chat = chatRef.current
+    const current = () => chat === chatRef.current
     sendingRef.current = true
     setSending(true)
-    setDraft('')
-    setTool(null)
+    if (!example) {
+      setDraft('')
+      setTool(null)
+    }
     const pending = {
       id: `pending-${Date.now()}`, role: 'user', kind: usedTool ?? 'chat',
       content: usedTool ? `${toolFor(usedTool).label}: ${text}` : text,
@@ -314,23 +363,36 @@ export default function Assistant({ navigation }) {
     setMessages(list => [...list, pending])
     nearBottomRef.current = true      // show the new question and its answer
     setAtBottom(true)
+    let id = sessionId
     try {
-      let id = sessionId
       if (!id) {                       // a chat is only created once something is sent
         id = (await createChatSession(courseId)).id
-        setSessionId(id)
+        if (current()) setSessionId(id)
       }
+      waitingRef.current.set(id, { chat, messages: [...messages, pending] })
       const reply = usedTool ? await runChatTool(id, usedTool, text) : await sendChatMessage(id, text)
-      setMessages(list => [...list, reply])
+      if (current()) setMessages(list => [...list, reply])
     } catch (e) {
+      showToast(e.message, 'error')
+      if (!current()) {   // the chat was left meanwhile: keep the question at hand, unless another is being typed
+        if (!example && courseIdRef.current === courseId && !draftRef.current) {
+          setDraft(text)
+          setTool(usedTool)
+        }
+        return
+      }
       // Nothing was saved: take it back out and put it in the box again
       setMessages(list => list.filter(m => m.id !== pending.id))
-      setDraft(text)
-      setTool(usedTool)
-      showToast(e.message, 'error')
+      if (!example) {
+        setDraft(text)
+        setTool(usedTool)
+      }
     } finally {
-      sendingRef.current = false
-      setSending(false)
+      waitingRef.current.delete(id)
+      if (current()) {
+        sendingRef.current = false
+        setSending(false)
+      }
     }
   }
 
@@ -373,8 +435,7 @@ export default function Assistant({ navigation }) {
     } catch (e) { showToast(e.message, 'error') }
   }
 
-
-  const started = messages.length > 0 || loadingChat
+  const quizCard = weakTopicsCard(weakTopics)
   const topBarTop = insets.top + 6
 
   return (
@@ -416,23 +477,16 @@ export default function Assistant({ navigation }) {
             <Text style={styles.hint}>You aren't enrolled in any course yet.</Text>
           </View>
         ) : !started ? (
-          <View style={styles.center}>
+          <ScrollView contentContainerStyle={styles.newChat} keyboardShouldPersistTaps="handled">
             <View style={styles.logo}><Ionicons name="sparkles" size={30} color={C.primary} /></View>
             <TouchableOpacity style={styles.bigCourse} onPress={() => setPickerOpen(true)} testID="assistant-course-picker">
               <Text style={styles.bigCourseText} numberOfLines={1}>{courseLabel(course, { long: true })}</Text>
               <Ionicons name="chevron-down" size={16} color={C.text} />
             </TouchableOpacity>
-            <Text style={styles.hint}>
-              {course?.indexed_materials > 0
-                ? `Ask anything about ${course.code}. Answers come from ${course.indexed_materials} materials on SPeCTRUM.`
-                : 'No materials yet for this course, so answers are general knowledge only.'}
+            <Text style={styles.hint} testID={course?.app_answers ? 'assistant-app-hint' : 'assistant-hint'}>
+              {assistantHint(course)}
             </Text>
-            {course?.app_answers ? (
-              <Text style={styles.hint} testID="assistant-app-hint">
-                You can also ask about your attendance or how to use the app.
-              </Text>
-            ) : null}
-            {weakTopics.length ? (
+            {quizCard ? (
               <TouchableOpacity
                 style={styles.quizHelp}
                 onPress={() => navigation.navigate('QuizHelp', { courseId, courseCode: course?.code })}
@@ -441,13 +495,23 @@ export default function Assistant({ navigation }) {
               >
                 <View style={styles.quizHelpIcon}><Ionicons name="school-outline" size={20} color={C.primary} /></View>
                 <View style={styles.flex}>
-                  <Text style={styles.quizHelpTitle}>From your quizzes</Text>
-                  <Text style={styles.quizHelpSub}>{weakTopicsLabel(weakTopics.length)}</Text>
+                  <Text style={styles.quizHelpTitle}>{quizCard.title}</Text>
+                  <Text style={styles.quizHelpSub} numberOfLines={2}>{quizCard.sub}</Text>
                 </View>
                 <Ionicons name="chevron-forward" size={18} color={C.textSub} />
               </TouchableOpacity>
             ) : null}
-          </View>
+            {course?.app_answers ? (
+              <View style={styles.examples}>
+                {EXAMPLE_QUESTIONS.map(q => (
+                  <TouchableOpacity key={q} style={styles.example} onPress={() => ask(q)}
+                    accessibilityRole="button" testID="assistant-example">
+                    <Text style={styles.exampleText}>{q}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            ) : null}
+          </ScrollView>
         ) : loadingChat ? (
           <ActivityIndicator style={{ marginTop: 60 }} color={C.primary} />
         ) : (
@@ -520,7 +584,7 @@ export default function Assistant({ navigation }) {
         />
         <TouchableOpacity
           style={[styles.sendBtn, (!draft.trim() || sending) && styles.sendDisabled]}
-          onPress={send}
+          onPress={() => ask()}
           disabled={!draft.trim() || sending}
           accessibilityLabel="Send"
           testID="assistant-send"
@@ -615,6 +679,10 @@ const styles = StyleSheet.create({
   },
   smallCourseText: { fontSize: 13, fontWeight: '600', color: C.text },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28, gap: 14 },
+  // scrolls when the keyboard leaves too little room
+  newChat: {
+    flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28, paddingVertical: 12, gap: 14,
+  },
   logo: {
     width: 64, height: 64, borderRadius: 32, backgroundColor: C.blueLt,
     alignItems: 'center', justifyContent: 'center',
@@ -625,7 +693,7 @@ const styles = StyleSheet.create({
     backgroundColor: C.card, borderWidth: 1, borderColor: C.border,
   },
   bigCourseText: { fontSize: 15, fontWeight: '600', color: C.text, flexShrink: 1 },
-  hint: { fontSize: 13, color: C.textSub, textAlign: 'center', lineHeight: 19 },
+  hint: { fontSize: 14, color: C.textSub, textAlign: 'center', lineHeight: 19 },
   quizHelp: {
     flexDirection: 'row', alignItems: 'center', gap: 12, alignSelf: 'stretch', minHeight: 60, padding: 12,
     borderRadius: 12, backgroundColor: C.card, borderWidth: 1, borderColor: C.border,
@@ -635,6 +703,9 @@ const styles = StyleSheet.create({
   },
   quizHelpTitle: { fontSize: 14, fontWeight: '600', color: C.text },
   quizHelpSub: { fontSize: 12, color: C.textSub, marginTop: 2 },
+  examples: { alignSelf: 'stretch', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
+  example: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 20, backgroundColor: C.blueLt },
+  exampleText: { fontSize: 13, fontWeight: '600', color: C.primary },
   list: { padding: 12, paddingBottom: 20, flexGrow: 1 },
   listWhileSending: { paddingBottom: 64 },
   bubble: { maxWidth: '88%', borderRadius: 14, padding: 12, marginBottom: 10 },

@@ -39,11 +39,14 @@ export function dayMonth(iso) {
   return p ? { day: String(p.d).padStart(2, '0'), month: MONTHS[p.mo - 1] } : { day: '', month: '' }
 }
 
+export function weekday(isoDate) {
+  const p = parseLocal(isoDate)
+  return p ? DAYS[new Date(Date.UTC(p.y, p.mo - 1, p.d)).getUTCDay()] : ''
+}
+
 export function dateLabel(isoDate) {
   const p = parseLocal(isoDate)
-  if (!p) return ''
-  const wd = DAYS[new Date(Date.UTC(p.y, p.mo - 1, p.d)).getUTCDay()]
-  return `${wd} ${p.d} ${MONTHS[p.mo - 1]}`
+  return p ? `${weekday(isoDate)} ${p.d} ${MONTHS[p.mo - 1]}` : ''
 }
 
 // ─── Course views ─────────────────────────────────────────────────────────────
@@ -53,10 +56,9 @@ export function rateText(rate) {
   return `${Math.round(rate * 10) / 10}%`
 }
 
+// Classes attended out of those that count, under the rate; a sentence when none count yet
 export function rateNote(course) {
-  if (course.counted_sessions > 0) {
-    return `${course.present + course.late} of ${course.counted_sessions} classes attended`
-  }
+  if (course.counted_sessions > 0) return `${course.present + course.late} of ${course.counted_sessions}`
   if (course.closed_sessions === 0) return 'No finished classes yet'
   return 'All finished classes were excused'
 }
@@ -77,7 +79,8 @@ export function toSessionView(s, course, meta = {}) {
     ...dayMonth(dateIso),
     date: (dateIso ?? '').slice(0, 10),   // the day shown on the row, for the date filter
     title: classLabel(s),                  // the course is already on the card above
-    sub: [dateLabel(dateIso), hhmm(s.starts_at)].filter(Boolean).join(' · '),
+    // the row's date block already has the day and month
+    sub: [weekday(dateIso), hhmm(s.starts_at)].filter(Boolean).join(', ') + (s.overridden ? ', updated by lecturer' : ''),
     dateLong: dateLabel(dateIso),
     time: hhmm(s.starts_at) || null,
     checkinTime: hhmm(s.detected_at) || null,
@@ -99,6 +102,7 @@ export function toCourseView(c, occLookup = {}) {
     rate: c.rate,
     rateText: rateText(c.rate),
     note: rateNote(c),
+    hasRate: c.counted_sessions > 0,
     counts: { present: c.present, late: c.late, excused: c.excused, absent: c.absent },
     sessions: c.sessions.map(s => toSessionView(s, c, occLookup[s.occurrence_id])),
   }
@@ -120,48 +124,34 @@ export function canFlag(session, flag) {
   return !!session && session.isLive && session.status === 'not_recorded' && !flag
 }
 
-const FLAG_VIEWS = {
-  pending: {
-    title: 'Waiting for your lecturer',
-    sub: "Your lecturer will check you're in class and confirm it. Until then this class shows as not recorded, or Absent once it ends.",
-    badge: 'yellow',
-    icon: 'hourglass-outline',
-  },
-  confirmed: {
-    title: 'Confirmed',
-    badge: 'green',
-    icon: 'checkmark-circle-outline',
-  },
-  rejected: {
-    title: 'Not accepted',
-    badge: 'red',
-    icon: 'close-circle-outline',
-  },
-}
-
-// What the session detail and the flag status screen show for a flag
+// What the session detail shows for a flag: a title and its two steps (FR-315)
 export function flagView(flag) {
   if (!flag) return null
-  const state = FLAG_VIEWS[flag.status] ? flag.status : 'pending'
-  const base = FLAG_VIEWS[state]
-  let sub = base.sub
+  const state = ['confirmed', 'rejected'].includes(flag.status) ? flag.status : 'pending'
+  const resolved = hhmm(flag.resolved_at)
+  const sent = { done: true, time: hhmm(flag.flagged_at) }
+  if (state === 'pending') {
+    return {
+      state, title: 'Waiting for your lecturer',
+      steps: [
+        { ...sent, text: 'You said you are here' },
+        { done: false, text: 'Your lecturer confirms it', time: 'Waiting' },
+      ],
+    }
+  }
+  const said = { ...sent, text: 'You said you were here' }
   if (state === 'confirmed') {
-    sub = `Your lecturer confirmed you were in class. You're marked ${statusInfo(flag.record_status ?? 'present').label}.`
-  } else if (state === 'rejected') {
-    sub = flag.reject_reason
-      ? `Your lecturer did not accept it: ${flag.reject_reason}`
-      : 'Your lecturer did not accept it.'
+    return {
+      state, title: 'Updated by your lecturer',
+      steps: [said, { done: true, text: 'Your lecturer confirmed it', time: resolved }],
+    }
   }
   return {
-    state,
-    title: base.title,
-    sub,
-    badge: base.badge,
-    icon: base.icon,
-    classText: `${flag.class_code} — ${flag.class_name}`,
-    dateText: dateLabel(flag.class_date) || '—',
-    flaggedText: hhmm(flag.flagged_at) || '—',
-    resolvedText: flag.resolved_at ? hhmm(flag.resolved_at) : null,
+    state, title: 'Checked by your lecturer',
+    steps: [said, {
+      done: true, rejected: true, text: "Your lecturer didn't accept it", time: resolved,
+      note: flag.reject_reason || null,
+    }],
   }
 }
 

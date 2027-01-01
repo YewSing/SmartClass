@@ -61,7 +61,8 @@ appId: host.exp.exponent
     id: "assistant-course-picker"
 - tapOn:
     id: "course-option-WIA2005"
-- assertVisible: "Ask anything about WIA2005\\..*"
+- assertVisible: "Ask about your slides, attendance or this app\\."
+- assertVisible: "WIA2005.*"
 
 - tapOn:
     id: "assistant-input"
