@@ -114,10 +114,11 @@ async def test_class_csv_all_four_statuses_and_rate(lecturer_client, classroom, 
         "Matric No", "Name", "2026-10-05 08:00", "2026-10-12 08:00",
         "Present", "Late", "Excused", "Absent", "Total", "Rate",
     ]
-    assert rows[1] == ["S0000001", "Test Student", "P", "A", "1", "0", "0", "1", "1/2", "50.0%"]
-    assert rows[2] == ["S0000002", "Student 2", "L", "E", "0", "1", "1", "0", "1/1", "100.0%"]
+    assert rows[1] == ["S0000001", "Test Student", "P", "A", "1", "0", "0", "1", "1 of 2", "50.0%"]
+    assert rows[2] == ["S0000002", "Student 2", "L", "E", "0", "1", "1", "0", "1 of 1", "100.0%"]
+    # "1 of 2", not "1/2": Excel opens "1/2" as the date 1 Feb.
     # Every session excused → nothing counts → blank rate, never 0.0%.
-    assert rows[3] == ["S0000003", "Student 3", "E", "E", "0", "0", "2", "0", "0/0", ""]
+    assert rows[3] == ["S0000003", "Student 3", "E", "E", "0", "0", "2", "0", "0 of 0", ""]
 
 
 async def test_class_csv_missing_record_in_closed_session_is_absent(lecturer_client, classroom, db_session):
@@ -198,7 +199,7 @@ async def test_class_csv_no_sessions(lecturer_client, classroom):
     assert rows[0] == ["Matric No", "Name", "Present", "Late", "Excused", "Absent", "Total", "Rate"]
     assert len(rows) == 4
     for row in rows[1:]:
-        assert row[2:] == ["0", "0", "0", "0", "0/0", ""]
+        assert row[2:] == ["0", "0", "0", "0", "0 of 0", ""]
 
 
 async def test_from_after_to_is_422(lecturer_client, classroom):
@@ -264,7 +265,8 @@ async def test_class_pdf_matches_csv(lecturer_client, classroom, db_session):
 
     rows = _csv(await lecturer_client.get(url))[1:]
     summary = _pdf_rows(resp, "Matric No", "Name", "Present", "Late", "Excused", "Absent", "Attended", "Rate")
-    assert summary[:3] == [[*r[:2], *r[4:9], r[9] or "-"] for r in rows]
+    # Same numbers; the CSV writes "1 of 2" where the PDF has "1/2"
+    assert summary[:3] == [[*r[:2], *r[4:8], r[8].replace(" of ", "/"), r[9] or "-"] for r in rows]
     lines = text.splitlines()
     grid = lines[lines.index("05/10"):]
     for r in rows:

@@ -170,9 +170,9 @@ async def test_occurrence_csv_export_with_date_range(lecturer_client, classroom,
         "Present", "Late", "Excused", "Absent", "Total", "Rate",
     ]
     assert len(rows[0]) == 2 + 2 + 6  # two closed sessions
-    assert rows[1][2:] == ["P", "P", "2", "0", "0", "0", "2/2", "100.0%"]
-    assert rows[2][2:] == ["A", "P", "1", "0", "0", "1", "1/2", "50.0%"]
-    assert rows[3][2:] == ["A", "A", "0", "0", "0", "2", "0/2", "0.0%"]
+    assert rows[1][2:] == ["P", "P", "2", "0", "0", "0", "2 of 2", "100.0%"]
+    assert rows[2][2:] == ["A", "P", "1", "0", "0", "1", "1 of 2", "50.0%"]
+    assert rows[3][2:] == ["A", "A", "0", "0", "0", "2", "0 of 2", "0.0%"]
 
     # A date range that excludes today leaves only the header + students with 0 sessions.
     future = (date.today() + timedelta(days=30)).isoformat()
@@ -180,6 +180,6 @@ async def test_occurrence_csv_export_with_date_range(lecturer_client, classroom,
     assert rows[0] == [
         "Matric No", "Name", "Present", "Late", "Excused", "Absent", "Total", "Rate",
     ]
-    assert rows[1][2:] == ["0", "0", "0", "0", "0/0", ""]
+    assert rows[1][2:] == ["0", "0", "0", "0", "0 of 0", ""]
 
     assert (await lecturer_client.get("/lecturer/occurrences/999999/attendance/export")).status_code == 404
