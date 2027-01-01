@@ -101,6 +101,19 @@ export function dayMonth(iso) {
   return p ? { day: p.d, month: MONTHS[p.mo - 1] } : { day: '', month: '' }
 }
 
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
+export function weekday(iso) {
+  const p = parseLocal(iso)
+  return p ? DAYS[new Date(Date.UTC(p.y, p.mo - 1, p.d)).getUTCDay()] : ''
+}
+
+// "Thu 31 Dec"
+export function dateLabel(iso) {
+  const p = parseLocal(iso)
+  return p ? `${weekday(iso)} ${p.d} ${MONTHS[p.mo - 1]}` : ''
+}
+
 export function minutesBetween(fromIso, toIso) {
   const a = parseLocal(fromIso)
   const b = parseLocal(toIso)
@@ -164,6 +177,36 @@ export function sessionStateBadge(status) {
   return { open: 'green', needs_confirmation: 'yellow', cancelled: 'gray', closed: 'gray' }[status] ?? 'gray'
 }
 
+// ─── The sessions list, one card per course ───────────────────────────────────
+
+// Share of the class that attended, as everywhere else: late counts, excused students are left out.
+// Only for a closed class; null when there is nothing to count.
+export function sessionRate(s) {
+  if (s?.status !== 'closed') return null
+  const attended = (s.present ?? 0) + (s.late ?? 0)
+  const counted = attended + (s.absent ?? 0)
+  return counted ? `${Math.round((attended / counted) * 1000) / 10}%` : null
+}
+
+// Cards in course code order, each keeping the order its sessions came in (newest first).
+// `classes` (the classes taught) tell a lecture from a tutorial and give the course's own name: a
+// session's class_name can end in its class ("Databases — Tutorial").
+export function sessionsByCourse(sessions, classes = []) {
+  const types = new Map(classes.map(c => [c.id, c.type === 'LECTURE' ? 'Lecture' : (c.label || 'Tutorial')]))
+  const names = new Map(classes.map(c => [c.code, c.name]))
+  const cards = new Map()
+  for (const s of sessions) {
+    if (!cards.has(s.class_code)) cards.set(s.class_code, { code: s.class_code, name: names.get(s.class_code) ?? s.class_name, sessions: [] })
+    cards.get(s.class_code).sessions.push({
+      ...s,
+      title: types.get(s.class_id) ?? 'Class',
+      when: [weekday(s.date), s.time].filter(Boolean).join(', '),
+      rate: sessionRate(s),
+    })
+  }
+  return [...cards.values()].sort((a, b) => String(a.code).localeCompare(String(b.code)))
+}
+
 // ─── Filters of the sessions list ─────────────────────────────────────────────
 
 export const ALL_COURSES = 'All'
@@ -183,13 +226,8 @@ export function syncInfo(session) {
   if (!st) return null
   switch (st) {
     case 'synced':
-      return {
-        label: 'Synced to SPeCTRUM', badge: 'green', canRetry: false,
-        detail: [
-          session.moodle_synced_at ? `Last sent ${hhmm(session.moodle_synced_at)}` : null,
-          session.moodle_sync_error,   // e.g. students with no SPeCTRUM account, who were not sent
-        ].filter(Boolean).join(' · ') || null,
-      }
+      // Nothing for the lecturer to do, so no detail (a student with no SPeCTRUM account isn't theirs to fix)
+      return { label: 'Synced to SPeCTRUM', badge: 'green', canRetry: false, detail: null }
     case 'pending':
       return { label: 'Waiting to sync', badge: 'yellow', canRetry: true, detail: 'Sends within a minute.' }
     case 'failed':

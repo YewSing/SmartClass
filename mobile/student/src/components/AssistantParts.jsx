@@ -1,7 +1,7 @@
 // Pieces shared by the AI Assistant chat and the "From your quizzes" screen
 import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, Image, Linking } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { youtubeSearchUrl } from '../services/assistantView'
+import { appTag, youtubeSearchUrl } from '../services/assistantView'
 import { openAtLabel } from '../services/openSource'
 import { C } from '../theme'
 
@@ -25,6 +25,18 @@ export function GeneralTag() {
     <View style={styles.generalTag}>
       <Ionicons name="globe-outline" size={12} color={C.orangeDk} />
       <Text style={styles.generalText}>General knowledge · not from your course materials</Text>
+    </View>
+  )
+}
+
+// "App help" or "From your SmartClass data" on answers about the app itself
+export function AppTag({ msg }) {
+  const tag = appTag(msg)
+  if (!tag) return null
+  return (
+    <View style={styles.appTag} testID="app-answer-tag">
+      <Ionicons name={tag.icon} size={12} color={C.blueDk} />
+      <Text style={styles.appTagText}>{tag.label}</Text>
     </View>
   )
 }
@@ -82,6 +94,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start',
     backgroundColor: C.orangeLt, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3, marginBottom: 8,
   },
+  appTag: {
+    flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start',
+    backgroundColor: C.blueLt, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3, marginBottom: 8,
+  },
+  appTagText: { fontSize: 11, fontWeight: '600', color: C.blueDk },
   generalText: { fontSize: 11, fontWeight: '600', color: C.orangeDk },
   chips: { marginTop: 10, gap: 6 },
   chip: {

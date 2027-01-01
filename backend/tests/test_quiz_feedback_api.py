@@ -56,12 +56,15 @@ async def as_student(c, method, url, expect=200, i=0):
     return await call(c, method, url, expect, uid=c.student_user_ids[i], role="student")
 
 
-async def class_took_a_quiz(c, parts=(True, True)) -> dict:
+async def class_took_a_quiz(c, parts=(True, True), third=False) -> dict:
     """Student 0 gets "Question 0?" and "Question 1?" wrong, student 1 only "Question 1?" (question_number 2;
-    right option: 2), all on "Topicword"; the quiz is closed and `parts` released."""
+    right option: 2), all on "Topicword"; the quiz is closed and `parts` released.
+    With `third`, student 2 answers as student 1 did."""
     quiz = await quiz_with(c, mcq=3)
     await take(c, quiz, 0, 0, 2, i=0)
     await take(c, quiz, 2, 1, 2, i=1)
+    if third:
+        await take(c, quiz, 2, 1, 2, i=2)
     await act(c, quiz["id"], "close")
     if parts != (False, False):
         await release(c, quiz, parts)
@@ -176,14 +179,14 @@ async def test_quiz_lock_while_a_graded_quiz_runs(test_class, fake_llm, monkeypa
 
 async def test_lecturer_sees_most_missed_topics_and_questions(test_class):
     c = test_class
-    quiz = await class_took_a_quiz(c, parts=(False, False))      # the lecturer sees results before release
+    quiz = await class_took_a_quiz(c, parts=(False, False), third=True)      # the lecturer sees results before release
     body = await call(c, "GET", MISSED.format(course=c.course_id), 200)
     [topic] = body["topics"]
-    assert (topic["topic"], topic["students_missed"], topic["students_answered"]) == ("Topicword", 2, 2)
+    assert (topic["topic"], topic["students_missed"], topic["students_answered"]) == ("Topicword", 3, 3)
     assert (topic["sections"][0]["material_id"], topic["sections"][0]["open_page"]) == (99, 2)
-    [question] = body["questions"]                                # only question 2 was missed by two students
+    [question] = body["questions"]                                # only question 2 was missed by three students
     assert (question["quiz_id"], question["question_number"], question["wrong"], question["answered"]) == \
-        (quiz["id"], 2, 2, 2)
+        (quiz["id"], 2, 3, 3)
     assert question["correct_answer"] == "Y"
     assert "Shino Student" not in str(body) and "SH0000" not in str(body)      # counts only, no names
 

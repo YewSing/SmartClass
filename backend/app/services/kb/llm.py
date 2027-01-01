@@ -85,6 +85,8 @@ def fake_chat(messages: list[dict]) -> str:
     """
     last = messages[-1]["content"]
     system = messages[0]["content"]
+    if "You sort one question typed into" in system:
+        return _fake_sort(last.lower(), lecturer="The user is a lecturer" in system)
     if "standalone search query" in system:
         return last.rsplit("Latest question:", 1)[-1].strip()
     if "Label the student's question" in system:   # topic label: the question's first words
@@ -103,6 +105,20 @@ def fake_chat(messages: list[dict]) -> str:
     if "\n[1] " in last:
         return FAKE_COURSE_ANSWER
     return FAKE_GENERAL_ANSWER
+
+
+def _fake_sort(question: str, lecturer: bool) -> str:
+    """The sorting call of app answers (FR-825): a few fixed phrases, everything else is a course question."""
+    labels = {"kind": "course"}
+    if "extend a class" in question and lecturer:
+        labels = {"kind": "help", "topic": "extend_class"}
+    elif "report" in question and "attendance" in question:
+        labels = {"kind": "help", "topic": "report_attendance"}
+    elif "low attendance" in question:
+        labels = {"kind": "attendance", "report": "low", "about": "class"}
+    elif "my attendance" in question:
+        labels = {"kind": "attendance", "report": "summary", "about": "me", "course": "all"}
+    return _json.dumps(labels)
 
 
 # ── client-side rate limiter ──────────────────────────────────────────────────

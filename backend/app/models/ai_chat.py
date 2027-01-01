@@ -50,7 +50,7 @@ class ChatMessage(Base):
     role: Mapped[str] = mapped_column(String(20), nullable=False)  # user | assistant
     content: Mapped[str] = mapped_column(Text, nullable=False)
     citations: Mapped[Optional[list[dict[str, Any]]]] = mapped_column(JSONB, nullable=True)
-    source_type: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)  # course | general | refused
+    source_type: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)  # course | general | refused | app
     # Standalone query used for retrieval (user messages). Kept for later
     # features: confusion topics and material-gap detection.
     retrieval_query: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
@@ -60,7 +60,8 @@ class ChatMessage(Base):
     # "chat" for a question/answer, or the study tool that made it: summary | study_guide |
     # flashcards | practice_questions (FR-810/811, kept in the chat history).
     kind: Mapped[str] = mapped_column(String(20), nullable=False, server_default="chat", default="chat")
-    # Study tool data: {"topic", "cards"} or {"topic", "questions", "last_score"}
+    # Study tool data: {"topic", "cards"} or {"topic", "questions", "last_score"}. App answers (source_type
+    # "app"): {"app": "help" | "attendance", ...labels}
     payload: Mapped[Optional[dict[str, Any]]] = mapped_column(JSONB, nullable=True)
     created_at: Mapped[datetime] = mapped_column(nullable=False, server_default=func.now())
 

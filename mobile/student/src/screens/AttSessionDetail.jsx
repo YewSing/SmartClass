@@ -6,7 +6,6 @@ import { Ionicons } from '@expo/vector-icons'
 import { useFocusEffect } from '@react-navigation/native'
 import { useStudent } from '../context/StudentContext'
 import Topbar from '../components/Topbar'
-import Badge from '../components/Badge'
 import CourseTitle from '../components/CourseTitle'
 import { findSession, canFlag, flagView } from '../services/attendance'
 import { C } from '../theme'
@@ -27,16 +26,16 @@ const STATUS_CONFIG = {
   },
   absent: {
     rowBg: C.redLt, rowBorder: '#f5c5c5', iconBg: C.red, icon: 'close', labelColor: C.redDk,
-    info: 'You were not recorded in this class. If you were there, talk to your lecturer.',
+    info: null,
   },
   not_recorded: {
     rowBg: C.gray100, rowBorder: C.border, iconBg: C.gray400, icon: 'radio-button-on',
     labelColor: C.gray600,
-    info: 'This class is still running. Your status updates when the camera sees you or your lecturer confirms your flag.',
+    info: null,
   },
 }
 
-function InfoRow({ iconBg, icon, iconColor, label, value, valueBold, borderless }) {
+function InfoRow({ iconBg, icon, iconColor, label, value, borderless }) {
   return (
     <View style={[styles.infoRow, borderless && { borderBottomWidth: 0 }]}>
       <View style={[styles.infoIcon, { backgroundColor: iconBg }]}>
@@ -44,9 +43,40 @@ function InfoRow({ iconBg, icon, iconColor, label, value, valueBold, borderless 
       </View>
       <View style={{ flex: 1 }}>
         <Text style={styles.infoLbl}>{label}</Text>
-        <Text style={[styles.infoVal, valueBold && { fontWeight: '700' }]}>{value}</Text>
+        <Text style={styles.infoVal}>{value}</Text>
       </View>
     </View>
+  )
+}
+
+// What the lecturer did with this class's record, and the steps of an "I'm here" flag (FR-315)
+function LecturerUpdate({ view, overridden }) {
+  const waiting = view?.state === 'pending'
+  return (
+    <>
+      <View style={[styles.infoRow, { borderBottomWidth: 0 }]}>
+        <View style={[styles.infoIcon, { backgroundColor: C.orangeLt }]}>
+          <Ionicons name={waiting ? 'hourglass-outline' : 'create-outline'} size={16} color={C.orange} />
+        </View>
+        <Text testID="flag-status" style={[styles.infoVal, { flex: 1 }]}>{overridden || !view ? 'Updated by your lecturer' : view.title}</Text>
+      </View>
+      {view ? (
+        <View style={styles.steps}>
+          {view.steps.map(step => (
+            <View key={step.text} style={styles.step}>
+              <View style={[styles.stepDot, { backgroundColor: step.rejected ? C.red : step.done ? C.green : C.gray300 }]}>
+                <Ionicons name={step.rejected ? 'close' : step.done ? 'checkmark' : 'time-outline'} size={13} color="#fff" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.stepText}>{step.text}</Text>
+                {step.note ? <Text style={styles.stepNote}>{step.note}</Text> : null}
+              </View>
+              <Text style={styles.stepTime}>{step.time}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+    </>
   )
 }
 
@@ -75,7 +105,6 @@ export default function AttSessionDetail({ route, navigation }) {
     setBusy(true)
     try {
       await sendFlag(sid)
-      navigation.navigate('AttReportStatus', { sessionId: sid })
     } catch { /* toast shown in context */ } finally {
       setBusy(false)
     }
@@ -93,8 +122,9 @@ export default function AttSessionDetail({ route, navigation }) {
   }
 
   const cfg = STATUS_CONFIG[session.status] ?? STATUS_CONFIG.not_recorded
-  const showCheckin = session.status === 'present' || session.status === 'late'
-  const view = flagView(flag)
+  const recordedAt = (session.status === 'present' || session.status === 'late') ? session.checkinTime : null
+  // The lecturer may set the status by hand without answering the flag: then there is nothing to wait for
+  const view = session.overridden && flag?.status === 'pending' ? null : flagView(flag)
   const flaggable = canFlag(session, flag)
 
   return (
@@ -108,17 +138,22 @@ export default function AttSessionDetail({ route, navigation }) {
         {/* Hero */}
         <View style={styles.hero}>
           <CourseTitle code={session.courseCode} name={session.courseName} size={18} />
-          <Text style={styles.heroMeta}>{`${session.classLabel} · ${session.dateLong}`}</Text>
+          <View style={styles.heroMeta}>
+            <Ionicons name="calendar-outline" size={17} color={C.primary} />
+            <Text style={styles.heroMetaText}>{`${session.classLabel}, ${session.dateLong}`}</Text>
+          </View>
 
           <View style={[styles.statusRow, { backgroundColor: cfg.rowBg, borderColor: cfg.rowBorder }]}>
             <View style={[styles.statusIcon, { backgroundColor: cfg.iconBg }]}>
               <Ionicons name={cfg.icon} size={18} color="#fff" />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={[styles.statusLabel, { color: cfg.labelColor }]}>Your Status</Text>
               <Text testID="att-detail-status" style={[styles.statusVal, { color: cfg.labelColor }]}>
                 {session.label}
               </Text>
+              {recordedAt ? (
+                <Text testID="att-detail-recorded" style={[styles.recordedAt, { color: cfg.labelColor }]}>Recorded at {recordedAt}</Text>
+              ) : null}
             </View>
             {session.isLive && (
               <View style={styles.liveChip}>
@@ -128,10 +163,10 @@ export default function AttSessionDetail({ route, navigation }) {
             )}
           </View>
 
-          {/* "I'm here — not recognised" (FR-314), or the flag's state (FR-315) */}
+          {/* FR-314 */}
           {flaggable && (
             <View style={styles.flagCard}>
-              <Text style={styles.flagHint}>In class but the camera hasn't recorded you?</Text>
+              <Text style={styles.flagHint}>Camera missed you?</Text>
               <TouchableOpacity
                 testID="att-flag-button"
                 style={[styles.flagBtn, busy && styles.flagBtnDisabled]}
@@ -140,22 +175,10 @@ export default function AttSessionDetail({ route, navigation }) {
               >
                 <Ionicons name="hand-left-outline" size={16} color="#fff" />
                 <Text style={styles.flagBtnText}>
-                  {busy ? 'Sending…' : "I'm here — not recognised"}
+                  {busy ? 'Sending…' : "Tell My Lecturer I'm Here"}
                 </Text>
               </TouchableOpacity>
             </View>
-          )}
-
-          {!flaggable && view && (
-            <TouchableOpacity
-              testID="att-flag-row"
-              style={styles.flagRow}
-              onPress={() => navigation.navigate('AttReportStatus', { sessionId: sid })}
-            >
-              <Badge variant={view.badge} dot>{view.title}</Badge>
-              <Text style={styles.flagRowLabel}>Your flag</Text>
-              <Ionicons name="chevron-forward" size={16} color={C.textHint} />
-            </TouchableOpacity>
           )}
         </View>
 
@@ -165,21 +188,13 @@ export default function AttSessionDetail({ route, navigation }) {
           <InfoRow iconBg={C.blueLt} icon="time-outline" iconColor={C.primary}
             label="Class time" value={session.time ?? '—'} />
 
-          {showCheckin && (
-            <InfoRow iconBg={C.greenLt} icon="log-in-outline" iconColor={C.green}
-              label="Check-in time" value={session.checkinTime ?? '—'} valueBold />
-          )}
-
           <InfoRow iconBg={C.gray100} icon="location-outline" iconColor={C.gray500}
             label="Venue" value={session.venue} />
 
           <InfoRow iconBg={C.gray100} icon="person-outline" iconColor={C.gray500}
-            label="Lecturer" value={session.lecturer} borderless={!session.overridden} />
+            label="Lecturer" value={session.lecturer} borderless={!session.overridden && !view} />
 
-          {session.overridden && (
-            <InfoRow iconBg={C.orangeLt} icon="create-outline" iconColor={C.orange}
-              label="Changed by your lecturer" value="Yes" borderless />
-          )}
+          {session.overridden || view ? <LecturerUpdate view={view} overridden={session.overridden} /> : null}
         </View>
 
         {cfg.info && (
@@ -212,11 +227,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: C.border,
   },
-  heroMeta: {
-    fontSize: 13,
-    color: C.textSub,
-    marginTop: 4,
-  },
+  heroMeta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
+  heroMetaText: { flex: 1, fontSize: 16, fontWeight: '600', color: C.text },
   statusRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -233,10 +245,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  statusLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
+  recordedAt: { fontSize: 12, marginTop: 2 },
   statusVal: {
     fontSize: 16,
     fontWeight: '700',
@@ -287,20 +296,13 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#fff',
   },
-  flagRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginTop: 12,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: C.border,
-  },
-  flagRowLabel: {
-    flex: 1,
-    fontSize: 12,
-    color: C.textSub,
-  },
+  // under the row's text, past its icon
+  steps: { paddingLeft: 64, paddingRight: 16, paddingBottom: 12 },
+  step: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 7 },
+  stepDot: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  stepText: { fontSize: 14, color: C.text },
+  stepNote: { fontSize: 13, color: C.textSub, marginTop: 2 },
+  stepTime: { fontSize: 12, color: C.textSub },
   sectionTitle: {
     fontSize: 11,
     fontWeight: '700',

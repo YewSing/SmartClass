@@ -33,6 +33,15 @@ appId: host.exp.exponent
 - tapOn:
     id: "login-username"
 - inputText: "student2"
+# On a slow emulator the first text typed after the app loads can get lost: type it again if it did
+- runFlow:
+    when:
+      notVisible: "student2"
+    commands:
+      - tapOn:
+          id: "login-username"
+      - inputText: "student2"
+- assertVisible: "student2"
 - tapOn:
     id: "login-password"
 - inputText: "Student123!"
@@ -52,7 +61,8 @@ appId: host.exp.exponent
     id: "assistant-course-picker"
 - tapOn:
     id: "course-option-WIA2005"
-- assertVisible: "Ask anything about WIA2005\\..*"
+- assertVisible: "Ask about your slides, attendance or this app\\."
+- assertVisible: "WIA2005.*"
 
 - tapOn:
     id: "assistant-input"

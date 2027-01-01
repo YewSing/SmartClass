@@ -77,9 +77,25 @@ export function courseLabel(course, { long = false } = {}) {
 }
 
 // The Assistant's "From your quizzes" card (FR-821)
-export function weakTopicsLabel(count) {
-  return `${count} topic${count === 1 ? '' : 's'} to go over`
+export function weakTopicsCard(topics) {
+  if (!topics?.length) return null
+  if (topics.length > 1) return { title: `Review ${topics.length} topics`, sub: topics.map(t => t.topic).join(', ') }
+  const { topic, missed, answered } = topics[0]
+  return { title: `Review ${topic}`, sub: `You got ${missed} of ${answered} question${answered === 1 ? '' : 's'} wrong` }
 }
+
+// The line under the course in a new chat: only what the assistant can answer for this course
+export function assistantHint(course) {
+  const slides = course?.indexed_materials > 0
+  if (course?.app_answers) {
+    return slides
+      ? 'Ask about your slides, attendance or this app.'
+      : 'Ask about your attendance or this app. This course has no materials yet, so other answers are general knowledge only.'
+  }
+  return slides ? 'Ask about your slides.' : 'No materials yet for this course, so answers are general knowledge only.'
+}
+
+export const EXAMPLE_QUESTIONS = ['What is my attendance?', 'Which classes did I miss?']
 
 export function timeAgo(iso, now = Date.now()) {
   const mins = Math.round((now - new Date(iso).getTime()) / 60000)
@@ -88,4 +104,12 @@ export function timeAgo(iso, now = Date.now()) {
   const hrs = Math.round(mins / 60)
   if (hrs < 24) return `${hrs} h ago`
   return new Date(iso).toLocaleDateString('en-MY', { day: 'numeric', month: 'short', timeZone: 'Asia/Kuala_Lumpur' })
+}
+
+// The label on an answer about the app itself (FR-825): its text and icon, or null for other answers
+export function appTag(msg) {
+  if (msg?.source_type !== 'app') return null
+  return msg.payload?.app === 'help'
+    ? { label: 'App help', icon: 'help-buoy-outline' }
+    : { label: 'From your SmartClass data', icon: 'server-outline' }
 }

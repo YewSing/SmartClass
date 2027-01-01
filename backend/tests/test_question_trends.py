@@ -4,7 +4,7 @@ from sqlalchemy import select
 
 from app.models.ai_chat import ChatMessage, ChatSession
 from app.models.knowledge import EMBEDDING_DIM
-from app.services.kb import llm
+from app.services.kb import llm, trends
 from app.services.kb.assistant import SOURCE_GENERAL
 
 pytestmark = pytest.mark.db
@@ -125,6 +125,31 @@ async def test_topics_below_three_students_are_hidden(classroom, lecturer_client
     assert "Boundary value analysis" in topics
     assert "rare topic" not in topics          # 2 students < 3 → hidden
     assert body["most_asked_topics"][0]["students"] == 3
+
+
+@pytest.mark.parametrize("enrolled, needed", [(0, 3), (30, 3), (60, 3), (61, 4), (100, 5), (200, 10)])
+def test_students_needed_grows_with_the_class(enrolled, needed):
+    assert trends.students_needed(enrolled, trends.ASKED_PERCENT) == needed
+
+
+async def test_a_bigger_class_needs_more_students_per_topic(classroom, lecturer_client, db_session, monkeypatch):
+    course_id, ids = classroom["course_id"], classroom["student_ids"]
+    assert await trends.enrolled_count(db_session, course_id) == len(ids) == 3
+    for sid in ids:
+        await _seed_answer(db_session, course_id, sid, topic="Boundary value analysis",
+                           citations=[{"material_id": 1, "title": "Boundary value analysis"}])
+        await _seed_answer(db_session, course_id, sid, topic="chess rules", source="general")
+    url = f"/lecturer/assistant/trends/{course_id}"
+    body = (await lecturer_client.get(url)).json()
+    assert body["min_students"] == 3 and len(body["most_asked_topics"]) == 1
+
+    async def big_class(db, course_id):
+        return 100
+
+    monkeypatch.setattr(trends, "enrolled_count", big_class)
+    body = (await lecturer_client.get(url)).json()
+    assert body == {"min_students": 5, "most_asked_topics": [], "most_cited_materials": [],
+                    "topics_materials_dont_cover": []}
 
 
 async def test_most_cited_materials(classroom, lecturer_client, db_session):

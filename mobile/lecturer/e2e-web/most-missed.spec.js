@@ -15,7 +15,7 @@ let students
 
 test.beforeAll(() => {
   run('e2e_assistant.py', 'seed')
-  students = JSON.parse(run('e2e_quiz_results.py', 'seed', '--api', API).trim().split('\n').pop()).students
+  students = JSON.parse(run('e2e_quiz_results.py', 'seed', '--all-miss-q2', '--api', API).trim().split('\n').pop()).students
 })
 test.afterAll(() => {
   run('e2e_quiz_results.py', 'teardown')
@@ -40,13 +40,13 @@ test('the lecturer sees what the class missed most, without names', async ({ pag
 
   const card = page.getByTestId('most-missed')
   await expect(card).toBeVisible()
-  // Two of the three students got a "Test design" question wrong, both of them question 2
+  // All three students got question 2, on "Test design", wrong: the fewest that can show
   const topic = card.getByTestId('most-missed-topic').filter({ hasText: 'Test design' })
-  await expect(topic.getByText('2 of 3 students')).toBeVisible()
+  await expect(topic.getByText('3 of 3 students wrong')).toBeVisible()
   await expect(topic.getByTestId('most-missed-section').first()).toContainText(/Testing notes \(E2E\) · page [12]/)
   const question = card.getByTestId('most-missed-question')
     .filter({ hasText: 'E2E results: Which technique splits inputs into classes that behave the same?' })
-  await expect(question).toContainText('E2E Results quiz, Q2 · 2 of 3 wrong')
+  await expect(question).toContainText('E2E Results quiz, Q2, 3 of 3 wrong')
   await expect(question).toContainText('Equivalence partitioning')
   for (const s of students) await expect(card).not.toContainText(s.name)
 

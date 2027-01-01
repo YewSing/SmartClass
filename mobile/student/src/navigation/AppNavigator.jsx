@@ -25,7 +25,6 @@ import QuizGame from '../screens/QuizGame'
 import CourseQuizzes from '../screens/CourseQuizzes'
 import Attendance from '../screens/Attendance'
 import AttSessionDetail from '../screens/AttSessionDetail'
-import AttReportStatus from '../screens/AttReportStatus'
 import Profile from '../screens/Profile'
 import Insights from '../screens/Insights'
 import Assistant from '../screens/Assistant'
@@ -80,7 +79,6 @@ function AttendanceStack() {
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="AttendanceScreen"  component={Attendance} />
       <Stack.Screen name="AttSessionDetail"  component={AttSessionDetail} />
-      <Stack.Screen name="AttReportStatus"   component={AttReportStatus} />
     </Stack.Navigator>
   )
 }
@@ -158,7 +156,7 @@ function MainTabs() {
       <Tab.Screen name="Home"          component={HomeStack}          options={{ title: 'Home' }} />
       <Tab.Screen name="Attendance"    component={AttendanceStack}    options={{ title: 'Attendance', tabBarTestID: 'tab-attendance' }} />
       <Tab.Screen name="Quiz"          component={QuizStack}          options={{ title: 'Quiz', tabBarTestID: 'tab-quiz' }} />
-      <Tab.Screen name="Assistant"     component={AssistantStack}     options={{ title: 'Assistant' }} />
+      <Tab.Screen name="Assistant"     component={AssistantStack}     options={{ title: 'Assistant', tabBarTestID: 'tab-assistant' }} />
       <Tab.Screen name="Insights"      component={InsightsStack}      options={{ title: 'Insights', tabBarTestID: 'tab-insights' }} />
       <Tab.Screen name="Profile"       component={ProfileStack}       options={{ title: 'Profile' }} />
     </Tab.Navigator>

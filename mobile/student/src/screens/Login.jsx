@@ -53,14 +53,13 @@ export default function Login() {
             </View>
             <Text style={styles.appName}>SmartClass</Text>
             <Text style={styles.tagline}>
-              Student Portal · University of Malaya{'\n'}Faculty of Computer Science & IT
+              University of Malaya
             </Text>
           </View>
 
           {/* Form */}
           <View style={styles.formCard}>
             <Text style={styles.welcomeTitle}>Welcome back</Text>
-            <Text style={styles.welcomeSub}>Sign in with your student credentials</Text>
 
             {localErr ? (
               <View style={styles.errorBox}>
@@ -179,12 +178,7 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '700',
     color: C.text,
-    marginBottom: 4,
-  },
-  welcomeSub: {
-    fontSize: 13,
-    color: C.textSub,
-    marginBottom: 20,
+    marginBottom: 16,
   },
   errorBox: {
     backgroundColor: C.redLt,

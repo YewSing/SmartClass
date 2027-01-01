@@ -12,17 +12,17 @@ import AttendanceCounts from '../components/AttendanceCounts'
 import InteractionHomeCard from '../components/InteractionHomeCard'
 import NotificationBell from '../components/NotificationBell'
 import {
-  useDashboard, SectionTitle, TitleLink, LoadingCard, ErrorCard, EmptyRow, PriorityNotifications, dashStyles,
+  useDashboard, SectionTitle, TitleLink, LoadingCard, ErrorCard, PriorityNotifications,
 } from '../components/DashboardParts'
 import * as api from '../services/api'
-import { sessionCounts } from '../services/attendance'
-import {
-  classTypeLabel, rateLabel, rateVariant, overviewCounts, participationLine,
-} from '../services/dashboard'
+import { hhmm, sessionCounts, weekday } from '../services/attendance'
+import { courseCards, participationLine } from '../services/dashboard'
 import { pendingLabel } from '../services/faceReview'
 import AnnouncementSheet from '../components/AnnouncementSheet'
 import { QuizzesCard, AtRiskCard } from '../components/DashboardExtras'
 import { C } from '../theme'
+
+const COURSE_COLORS = [C.primary, C.red, C.green, '#7C3AED']
 
 const DAY_ORDER = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
@@ -54,50 +54,6 @@ function nextLabel(c) {
   if (!c) return ''
   const when = c.daysAway === 0 ? 'Today' : c.daysAway === 1 ? 'Tomorrow' : c.day_of_week
   return `${when} · ${c.start_time}–${c.end_time}`
-}
-
-// The latest session's numbers from GET /lecturer/dashboard (FR-202). Today's classes aren't
-// listed again: the session card above shows the class running now, or the next ones.
-function LatestOverview({ data, openClass, openInteraction, refreshKey }) {
-  const { attendance_overview: o } = data
-  return (
-    <>
-          <SectionTitle>{o?.session_status === 'open' ? 'Current class' : 'Latest class'}</SectionTitle>
-          {o ? (
-            <TouchableOpacity style={dashStyles.card} onPress={() => openClass(o.occurrence_id)} testID="dash-overview">
-              <View style={styles.overviewTop}>
-                <View style={dashStyles.rowMain}>
-                  <CourseTitle code={o.course_code} name={o.course_name} />
-                  <Text style={dashStyles.rowSub}>
-                    {classTypeLabel(o)} · {o.session_status === 'open' ? 'Live now' : `Ended · ${o.date ?? ''}`} · {o.enrolled} enrolled
-                  </Text>
-                </View>
-                {o.session_status === 'closed'
-                  ? <Badge variant={rateVariant(o.rate)}>{rateLabel(o.rate)}</Badge>
-                  : <Badge variant="green" dot>Live</Badge>}
-              </View>
-              <View style={styles.attendCounts}>
-                <AttendanceCounts counts={overviewCounts(o)} open={o.session_status === 'open'} testIDPrefix="dash-count" />
-              </View>
-            </TouchableOpacity>
-          ) : (
-            <View style={dashStyles.card}>
-              <EmptyRow text="No attendance taken yet." testID="dash-overview-empty" />
-            </View>
-          )}
-          {/* What that class asked, voted and pressed (Module 5) */}
-          {o ? (
-            <>
-              <SectionTitle>Interaction</SectionTitle>
-              <InteractionHomeCard
-                sessionId={o.session_id} live={o.session_status === 'open'} label={o.course_code}
-                testID="dash-overview-summary" refreshKey={refreshKey} onPress={() => openInteraction(o)}
-                participation={participationLine(data.participation, o.session_id)}
-              />
-            </>
-          ) : null}
-    </>
-  )
 }
 
 const EXTEND_MINUTES = 15
@@ -218,11 +174,22 @@ export default function Dashboard({ navigation }) {
   const badgeVariant = sessionOpen ? 'green' : firstClass ? 'yellow' : 'gray'
   const badgeText    = sessionOpen ? 'Session Open' : firstClass ? 'Class Ongoing' : 'No Class Now'
 
-  const headerClass = firstClass ?? nextClass
+  // While a class is live the card is about that class: End class and +15 min act on it, and with two
+  // classes at the same time the first one scheduled can be the other one
+  const runningClass = activeSession && (
+    [...classes, ...allClasses].find(c => c.id === activeSession.class_id)
+    ?? { id: activeSession.class_id, code: activeSession.class_code, name: activeSession.class_name })
+  const headerClass = runningClass ?? firstClass ?? nextClass
   const headerClassId = headerClass?.id
   const openClass = (classId) => navigation.navigate('ClassDetail', { classId })
 
-  const headerMeta = firstClass
+  const headerMeta = runningClass
+    ? [   // the session's own times: a class started by hand can run outside its timetable
+        weekday(activeSession.starts_at),
+        activeSession.ends_at ? `${hhmm(activeSession.starts_at)}–${hhmm(activeSession.ends_at)}` : null,
+        runningClass.room ?? null,
+      ].filter(Boolean).join(' · ')
+    : firstClass
     ? [
         firstClass.day_of_week,
         firstClass.start_time && firstClass.end_time
@@ -365,6 +332,7 @@ export default function Dashboard({ navigation }) {
         </TouchableOpacity>
       )}
 
+      {/* Attendance and interaction show only while a class is live */}
       {sessionOpen && (
         <>
           {/* Attendance */}
@@ -400,15 +368,6 @@ export default function Dashboard({ navigation }) {
       )}
 
       {dash.status === 'loading' && <LoadingCard />}
-      {dash.data ? (
-        // While a class is live the card above has its live numbers; otherwise the latest session's
-        !sessionOpen && (
-          <LatestOverview data={dash.data} openClass={openClass} refreshKey={refreshKey}
-            openInteraction={(o) => navigation.navigate(
-              o.session_status === 'open' ? 'LiveInteraction' : 'InteractionSummary', { sessionId: o.session_id })} />
-        )
-      ) : null}
-
       {/* Running and recent quizzes (Module 6) and students at risk (Module 7) */}
       {dash.data ? (
         <>
@@ -431,30 +390,30 @@ export default function Dashboard({ navigation }) {
               setAnnouncing(false)
               showToast(`Announcement sent to ${a.recipient_count} student${a.recipient_count === 1 ? '' : 's'} and being posted to SPeCTRUM`, 'success')
             }} />
-          <View style={styles.card}>
-            {allClasses.map((c, i) => (
-              <TouchableOpacity
-                key={c.id}
-                style={[styles.myClassRow, i > 0 && styles.nextClassRowBorder]}
-                testID="home-my-class"
-                onPress={() => openClass(c.id)}
-              >
-                <View style={styles.tappableText}>
-                  <Text style={styles.cardExtraTitle}>
-                    {c.code} {c.type === 'LECTURE' ? 'Lecture' : (c.label ?? 'Tutorial')}
-                  </Text>
-                  <Text style={styles.cardExtraMeta}>
-                    {c.day_of_week ? `${c.day_of_week} ${c.start_time}–${c.end_time}` : 'No fixed time'}
-                    {c.room ? ` · ${c.room}` : ''}
-                  </Text>
-                </View>
-                {sessions.some(s => s.class_id === c.id && s.open)
-                  ? <Badge variant="green" dot>Live</Badge>
-                  : null}
-                <Ionicons name="chevron-forward" size={16} color={C.gray300} />
-              </TouchableOpacity>
-            ))}
-          </View>
+          {/* The same card as on student Home; here each line opens its class */}
+          {courseCards(allClasses.map(c => ({ ...c, courseId: c.course_id, venue: c.room }))).map((course, i) => (
+            <View key={course.courseId ?? course.code} style={styles.courseCard} testID="home-course-card">
+              <View style={[styles.courseAccent, { backgroundColor: COURSE_COLORS[i % COURSE_COLORS.length] }]} />
+              <View style={styles.courseBody}>
+                <CourseTitle code={course.code} name={course.name} style={styles.courseTitle} />
+                {course.slots.map(slot => (
+                  <TouchableOpacity key={slot.id} style={styles.slotRow} testID="home-my-class"
+                    accessibilityRole="button" onPress={() => openClass(slot.id)}
+                    accessibilityLabel={[`${course.code} ${slot.typeLabel}`, slot.when || 'No fixed time', slot.venue,
+                      sessions.some(s => s.class_id === slot.id && s.open) && 'Live'].filter(Boolean).join(', ')}>
+                    <Badge variant={slot.type === 'LECTURE' ? 'blue' : 'green'} style={styles.slotType}>{slot.typeLabel}</Badge>
+                    <Text style={styles.slotText}>
+                      {[slot.when || 'No fixed time', slot.venue].filter(Boolean).join(' · ')}
+                    </Text>
+                    {sessions.some(s => s.class_id === slot.id && s.open)
+                      ? <Badge variant="green" dot>Live</Badge>
+                      : null}
+                    <Ionicons name="chevron-forward" size={16} color={C.gray400} />
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+          ))}
         </>
       )}
 
@@ -647,11 +606,6 @@ const styles = StyleSheet.create({
     marginTop: 8,
     marginBottom: 12,
   },
-  overviewTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
   cardFooter: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -721,12 +675,19 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 2,
   },
-  myClassRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: 52,
-    gap: 8,
+  courseCard: {
+    flexDirection: 'row', backgroundColor: C.card, borderRadius: 12, borderWidth: 1, borderColor: C.border,
+    overflow: 'hidden', marginBottom: 12,
   },
+  courseAccent: { width: 5 },
+  courseBody: { flex: 1, paddingTop: 12, paddingHorizontal: 14, paddingBottom: 2 },
+  courseTitle: { marginBottom: 10 },
+  slotRow: {
+    flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingVertical: 6,
+    borderTopWidth: 1, borderTopColor: C.border,
+  },
+  slotType: { minWidth: 60, justifyContent: 'center' },
+  slotText: { flex: 1, fontSize: 12, color: C.textSub },
   nextClassRowBorder: {
     borderTopWidth: 1,
     borderTopColor: C.border,

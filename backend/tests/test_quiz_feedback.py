@@ -206,9 +206,15 @@ async def test_explain_lets_llm_errors_through(student_answers, search_calls, fa
 
 # ── FR-824: the class's most-missed topics and questions ─────────────────────
 
-def test_class_missed_needs_two_students():
-    topics, questions = find_class_missed([ans(student=1, correct=False), ans(student=2, correct=True)])
-    assert topics == [] and questions == []
+@pytest.mark.parametrize("answered, needed", [(3, 3), (15, 3), (16, 4), (30, 6), (100, 20), (200, 40)])
+def test_class_missed_needs_a_fifth_of_the_answers_and_three_students(answered, needed):
+    def missed_by(wrong):
+        return find_class_missed([ans(student=s, correct=s > wrong) for s in range(1, answered + 1)])
+
+    assert missed_by(needed - 1) == ([], [])
+    [topic], [question] = missed_by(needed)
+    assert (topic.students_missed, topic.students_answered) == (needed, answered)
+    assert (question.wrong, question.answered) == (needed, answered)
 
 
 def test_class_missed_counts_students_and_rates():
@@ -222,8 +228,8 @@ def test_class_missed_counts_students_and_rates():
 
 
 def test_class_missed_orders_by_students_and_keeps_no_names():
-    rows = [ans(student=s, topic="A", question=1, correct=False) for s in (1, 2)]
-    rows += [ans(student=s, topic="B", question=2, quiz=2, correct=False) for s in (1, 2, 3)]
+    rows = [ans(student=s, topic="A", question=1, correct=False) for s in (1, 2, 3)]
+    rows += [ans(student=s, topic="B", question=2, quiz=2, correct=False) for s in (1, 2, 3, 4)]
     topics, questions = find_class_missed(rows)
     assert [t.topic for t in topics] == ["B", "A"]
     assert [q.quiz_id for q in questions] == [2, 1]
@@ -232,7 +238,7 @@ def test_class_missed_orders_by_students_and_keeps_no_names():
 
 async def test_class_missed_adds_sections_per_topic(monkeypatch, search_calls):
     async def fake(db, course_id, *a, **kw):
-        return [ans(student=s, correct=False, text="Edge?") for s in (1, 2)]
+        return [ans(student=s, correct=False, text="Edge?") for s in (1, 2, 3)]
 
     monkeypatch.setattr(quiz_feedback.quiz_read, "course_answers", fake)
     data = await quiz_feedback.class_missed(None, COURSE.id)

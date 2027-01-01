@@ -129,12 +129,14 @@ def _take(c: httpx.Client, quiz_id: int, token: str, answers: list[str]) -> None
     c.post(f"{base}/submit", headers=me).raise_for_status()
 
 
-def seed(code: str, api: str) -> None:
+def seed(code: str, api: str, all_miss_q2: bool = False) -> None:
     m = asyncio.run(_run(_seed_data(code)))
     lecturer = {"Authorization": f"Bearer {create_access_token(m['lecturer_user_id'], 'lecturer')}"}
     with httpx.Client(base_url=api, timeout=15) as c:
         quiz_id = _publish(c, lecturer, m["course_id"])
         for student, answers in zip(m["students"], ANSWERS, strict=True):
+            if all_miss_q2:
+                answers = [answers[0], "Pair testing", answers[2]]
             _take(c, quiz_id, student["token"], answers)
         c.post(f"/lecturer/quizzes/{quiz_id}/close", headers=lecturer).raise_for_status()
     print(json.dumps({"quiz_id": quiz_id, "students": m["students"]}))
@@ -158,8 +160,10 @@ if __name__ == "__main__":
     parser.add_argument("action", choices=["seed", "teardown"])
     parser.add_argument("--course", default="WIA0000")
     parser.add_argument("--api", default=os.environ.get("E2E_API_URL", "http://127.0.0.1:8000"))
+    parser.add_argument("--all-miss-q2", action="store_true",
+                        help="every student gets question 2 wrong, so it reaches the lecturer's most-missed list")
     args = parser.parse_args()
     if args.action == "seed":
-        seed(args.course, args.api)
+        seed(args.course, args.api, args.all_miss_q2)
     else:
         asyncio.run(_run(teardown(args.course)))

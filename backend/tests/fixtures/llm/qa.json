@@ -946,5 +946,155 @@
         "vector_similarity": 0.0
       }
     ]
+  },
+  "sort:student: What's my attendance?": {
+    "raw": "{\"kind\": \"attendance\", \"topic\": \"\", \"report\": \"summary\", \"about\": \"me\", \"course\": \"all\", \"period\": \"all\"}",
+    "source": "attendance",
+    "kind": "app_sort",
+    "passages": []
+  },
+  "sort:student: whats my attendence rate in this course": {
+    "raw": "{\"kind\": \"attendance\", \"topic\": \"\", \"report\": \"summary\", \"about\": \"me\", \"course\": \"this\", \"period\": \"all\"}",
+    "source": "attendance",
+    "kind": "app_sort",
+    "passages": []
+  },
+  "sort:student: How is my attendance in CS102?": {
+    "raw": "{\"kind\": \"attendance\", \"topic\": \"\", \"report\": \"summary\", \"about\": \"me\", \"course\": \"CS102\", \"period\": \"all\"}",
+    "source": "attendance",
+    "kind": "app_sort",
+    "passages": []
+  },
+  "sort:student: how many clases did i miss": {
+    "raw": "{\"kind\":\"attendance\",\"topic\":\"\",\"report\":\"missed\",\"about\":\"me\",\"course\":\"all\",\"period\":\"all\"}",
+    "source": "attendance",
+    "kind": "app_sort",
+    "passages": []
+  },
+  "sort:student: Was I marked present last week?": {
+    "raw": "{\"kind\":\"attendance\",\"topic\":\"\",\"report\":\"recent\",\"about\":\"me\",\"course\":\"all\",\"period\":\"last_week\"}",
+    "source": "attendance",
+    "kind": "app_sort",
+    "passages": []
+  },
+  "sort:student: What is [student]'s attendance?": {
+    "raw": "{\"kind\": \"attendance\", \"topic\": \"\", \"report\": \"summary\", \"about\": \"other_student\", \"course\": \"all\", \"period\": \"all\"}",
+    "source": "attendance",
+    "kind": "app_sort",
+    "passages": []
+  },
+  "sort:lecturer: What's the class attendance rate?": {
+    "raw": "{\"kind\":\"attendance\",\"topic\":\"\",\"report\":\"rate\",\"about\":\"class\",\"course\":\"this\",\"period\":\"all\"}",
+    "source": "attendance",
+    "kind": "app_sort",
+    "passages": []
+  },
+  "sort:lecturer: Who has low attendance?": {
+    "raw": "{\"kind\": \"attendance\", \"topic\": \"\", \"report\": \"low\", \"about\": \"class\", \"course\": \"this\", \"period\": \"all\"}",
+    "source": "attendance",
+    "kind": "app_sort",
+    "passages": []
+  },
+  "sort:lecturer: which studnets keep skipping my class": {
+    "raw": "{\"kind\": \"attendance\", \"topic\": \"\", \"report\": \"streak\", \"about\": \"class\", \"course\": \"this\", \"period\": \"all\"}",
+    "source": "attendance",
+    "kind": "app_sort",
+    "passages": []
+  },
+  "sort:student: How do I report a wrong attendance?": {
+    "raw": "{\"kind\": \"help\", \"topic\": \"report_attendance\", \"report\": \"\", \"about\": \"\", \"course\": \"\", \"period\": \"\"}",
+    "source": "help",
+    "kind": "app_sort",
+    "passages": []
+  },
+  "sort:student: the camera didnt recognise me, what do i do": {
+    "raw": "{\"kind\": \"help\", \"topic\": \"report_attendance\", \"report\": \"\", \"about\": \"\", \"course\": \"\", \"period\": \"\"}",
+    "source": "help",
+    "kind": "app_sort",
+    "passages": []
+  },
+  "sort:student: hw do i delete my face data": {
+    "raw": "{\"kind\": \"help\", \"topic\": \"withdraw_face\", \"report\": \"\", \"about\": \"\", \"course\": \"\", \"period\": \"\"}",
+    "source": "help",
+    "kind": "app_sort",
+    "passages": []
+  },
+  "sort:student: What did I get for quiz 1?": {
+    "raw": "{\"kind\": \"help\", \"topic\": \"quizzes\", \"report\": \"\", \"about\": \"\", \"course\": \"\", \"period\": \"\"}",
+    "source": "help",
+    "kind": "app_sort",
+    "passages": []
+  },
+  "sort:student: How do I change the app's language?": {
+    "raw": "{\"kind\": \"help\", \"topic\": \"none\"}",
+    "source": "help",
+    "kind": "app_sort",
+    "passages": []
+  },
+  "sort:student: How is attendance modelled in a database?": {
+    "raw": "{\"kind\": \"course\", \"topic\": \"\", \"report\": \"\", \"about\": \"\", \"course\": \"all\", \"period\": \"\"}",
+    "source": "course",
+    "kind": "app_sort",
+    "passages": []
+  },
+  "sort:student: Write test cases for an attendance system using boundary value analysis": {
+    "raw": "{\"kind\": \"course\", \"topic\": \"\", \"report\": \"\", \"about\": \"\", \"course\": \"all\", \"period\": \"all\"}",
+    "source": "course",
+    "kind": "app_sort",
+    "passages": []
+  },
+  "sort:student: How do I extend a class?": {
+    "raw": "{\"kind\": \"course\", \"topic\": \"\", \"report\": \"\", \"about\": \"\", \"course\": \"all\", \"period\": \"all\"}",
+    "source": "course",
+    "kind": "app_sort",
+    "passages": []
+  },
+  "sort:student: Which classes do I get from equivalence partitioning?": {
+    "raw": "{\"kind\": \"course\", \"topic\": \"\", \"report\": \"\", \"about\": \"\", \"course\": \"\", \"period\": \"\"}",
+    "source": "course",
+    "kind": "app_sort",
+    "passages": []
+  },
+  "sort:lecturer: Who has poor attendance in CS102 this month?": {
+    "raw": "{\"kind\":\"attendance\",\"topic\":\"\",\"report\":\"low\",\"about\":\"class\",\"course\":\"CS102\",\"period\":\"this_month\"}",
+    "source": "attendance",
+    "kind": "app_sort",
+    "passages": []
+  },
+  "sort:lecturer: What is [student]'s attendance?": {
+    "raw": "{\"kind\": \"attendance\", \"topic\": \"\", \"report\": \"rate\", \"about\": \"other_student\", \"course\": \"this\", \"period\": \"all\"}",
+    "source": "attendance",
+    "kind": "app_sort",
+    "passages": []
+  },
+  "sort:lecturer: How do I extend a class?": {
+    "raw": "{\"kind\": \"help\", \"topic\": \"extend_class\", \"report\": \"\", \"about\": \"\", \"course\": \"this\", \"period\": \"all\"}",
+    "source": "help",
+    "kind": "app_sort",
+    "passages": []
+  },
+  "sort:lecturer: how to mark a student present by hand": {
+    "raw": "{\"kind\":\"help\",\"topic\":\"change_status\",\"report\":\"\",\"about\":\"\",\"course\":\"\",\"period\":\"\"}",
+    "source": "help",
+    "kind": "app_sort",
+    "passages": []
+  },
+  "sort:lecturer: How do I extend a class in Java so it inherits its methods?": {
+    "raw": "{\"kind\": \"course\", \"topic\": \"\", \"report\": \"\", \"about\": \"\", \"course\": \"this\", \"period\": \"all\"}",
+    "source": "course",
+    "kind": "app_sort",
+    "passages": []
+  },
+  "sort:lecturer: Do my materials explain how to test an attendance app?": {
+    "raw": "{\"kind\": \"course\", \"topic\": \"\", \"report\": \"\", \"about\": \"\", \"course\": \"this\", \"period\": \"all\"}",
+    "source": "course",
+    "kind": "app_sort",
+    "passages": []
+  },
+  "sort:lecturer: Who is at risk?": {
+    "raw": "{\"kind\": \"help\", \"topic\": \"at_risk\", \"report\": \"\", \"about\": \"\", \"course\": \"this\", \"period\": \"all\"}",
+    "source": "help",
+    "kind": "app_sort",
+    "passages": []
   }
 }

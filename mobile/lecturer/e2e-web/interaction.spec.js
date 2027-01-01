@@ -346,25 +346,12 @@ test.describe('at phone width', () => {
     await expect(visible(page.getByTestId('ix-summary-asked'))).toHaveText('6')
     await expect(visible(page.getByText('Ended', { exact: true }))).toBeVisible()
 
-    // After class, Home's latest-class card links to the same summary (dashboard answer narrowed to
-    // this session, as another class may be newer on the dev DB)
-    await page.route((url) => url.port === String(API_PORT) && url.pathname === '/lecturer/dashboard', async (route) => {
-      const res = await route.fetch()
-      const body = await res.json()
-      body.attendance_overview = {
-        ...(body.attendance_overview ?? {}), session_id: ctx.session_id, occurrence_id: 0, course_id: 0,
-        course_code: 'WIA0000', course_name: 'Dev Test Class', class_type: 'LECTURE', class_label: null,
-        session_status: 'closed', date: '2026-11-23', starts_at: null, enrolled: 3, present: 0, late: 0,
-        excused: 0, absent: 3, not_recorded: 0, rate: 0,
-      }
-      await route.fulfill({ response: res, body: JSON.stringify(body) })
-    })
+    // After class, Home no longer shows its interaction; the Interaction tab opens the same summary
     await page.goto('/')
-    const link = visible(page.getByTestId('dash-overview-summary'))
-    await expect(link).toBeVisible()
-    const box = await link.boundingBox()
-    expect(box.x + box.width).toBeLessThanOrEqual(390)
-    await link.click()
+    await expect(visible(page.getByTestId('home-class-card'))).toBeVisible()
+    await expect(page.getByTestId('dash-overview-summary')).toHaveCount(0)
+    await visible(page.getByRole('tab', { name: 'Interaction' }).or(page.getByRole('link', { name: 'Interaction' }))).click()
+    await visible(all(page, 'ix-history-row').filter({ hasText: 'WIA0000' }).filter({ hasNotText: 'Live' })).click()
     await expect(visible(page.getByTestId('ix-summary-asked'))).toHaveText('6')
     await visible(page.getByTestId('ix-pill-confusion')).click()
     await expect(visible(page.getByTestId('ix-summary-confusion-total'))).toHaveText('3')

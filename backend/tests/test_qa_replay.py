@@ -30,7 +30,21 @@ def _cases():
         return []
 
 
+def _check_app_sort(question, case):
+    """Replay a sorting reply (FR-825): it still parses into labels, and still the expected ones."""
+    from app.services.kb.app_answers import Sorted
+    from tests.live.test_live_app_answers import CASES, fits
+
+    got = Sorted.model_validate(llm._json.loads(llm._extract_json(case["raw"])))
+    wanted = {f"sort:{role}: {q}": want for role, q, want in CASES}
+    assert question in wanted, f"{question!r} is recorded but no longer a live case"
+    assert fits(got, wanted[question]), f"{question!r}: {got}"
+
+
 def _check(question, case):
+    if case.get("kind") == "app_sort":
+        _check_app_sort(question, case)
+        return
     if case.get("kind"):
         _check_study_tools(question, case)
         return

@@ -71,6 +71,9 @@ class Settings(BaseSettings):
     ASSISTANT_HISTORY_TURNS: int = 3          # previous Q/A pairs sent for follow-ups
     ASSISTANT_REWRITE_FOLLOWUPS: bool = True  # rewrite follow-ups into standalone retrieval queries
     ASSISTANT_TOP_K: int = 8
+    # App help and attendance answers in the chat (FR-825 to FR-828). Off = no extra LLM call, course answers only.
+    ASSISTANT_APP_ANSWERS_ENABLED: bool = True
+    ASSISTANT_SORT_TIMEOUT_SECONDS: float = 6.0   # sorting slower than this: give the course answer
 
     # YouTube suggestions (FR-812, Could Have). Empty key → the feature is off.
     YOUTUBE_API_KEY: str = ""
