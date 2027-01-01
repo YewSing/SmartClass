@@ -67,8 +67,8 @@ face detection time, and the round trip to the server. The rate can't go above `
 For the recognition time, start the server with `DEVICE_TIMING_LOG=timing.csv`, then run
 `python scripts/device_timing.py timing.csv` in `backend`. The file holds times only, no student.
 
-## Not built yet
+## Future work
 
-FR-411 offline buffering: while the server is unreachable frames are dropped (the client logs,
+Offline buffering (not a requirement; moved to future work on 2027-01-02): while the server is unreachable frames are dropped (the client logs,
 waits 1 s and carries on). Replaying them later needs a `captured_at` on `POST /device/faces` so the
 server can still compute Present/Late correctly.

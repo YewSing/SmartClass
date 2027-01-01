@@ -136,7 +136,6 @@ Role-based dashboards, and in-app, push and email notifications.
 | FR-408 | The system shall let administrators register camera devices, assign each to a room, and regenerate a device's key. Each device's online or offline status (heartbeat) shall be shown. | Should Have | Admin |
 | FR-409 | The system shall support a USB webcam (Logitech) on a laptop as a backup capture device, using the same pipeline. | Should Have | System |
 | FR-410 | The system shall delete unrecognised-face crops once they are resolved, or after a retention period. | Should Have | System |
-| FR-411 | The Raspberry Pi shall buffer crops while the backend is unreachable and send them, with original timestamps, when the connection returns. | Could Have | System |
 
 ---
 
@@ -309,6 +308,7 @@ Read-only answers inside the existing assistant chats. A language model only sor
 - **Face privacy:** selfies and card photos are used only for verification and are then deleted. Only embeddings are kept (NFR-01, NFR-02). Lecturers never approve a face from memory: FR-113 always shows the card next to the selfie, and attendance flags (FR-315) are checked in the room.
 - **Attendance statuses:** Present, Late, Excused and Absent (FR-304), which map one-to-one to Moodle's Attendance plugin.
 - **No liveness detection** (proposal §4.9). The camera is at the entrance under the lecturer's supervision.
+- **No offline buffering at the camera** (former FR-411, Could Have; moved to future work by decision, 2027-01-02). While the server is unreachable the camera keeps retrying and frames in that gap are dropped; the lecturer can mark attendance by hand. Saving crops and sending them later with their original time is future work.
 - **Assistant language:** English only. An LLM API is required (provider set in configuration). Answers prefer course materials (FR-805) over general knowledge (FR-806).
 - **Thresholds** (face similarity, consecutive frames, card-match similarity, aggregate minimum group size, retention periods, attendance minimum, consecutive absences, decline window, cooldowns, quiz reminder times, scoring points and speed bonus) are configuration values, not hard-coded.
 - **Interfaces to other modules:** M2 receives events from FR-113, FR-114, FR-314, FR-406 (Yew Sing's modules). M5 and M6 feed M7. M6 reads M8's retrieval (FR-814) and exposes FR-609 and FR-618 to M8.
