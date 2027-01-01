@@ -12,7 +12,7 @@ import AttendanceCounts from '../components/AttendanceCounts'
 import InteractionHomeCard from '../components/InteractionHomeCard'
 import NotificationBell from '../components/NotificationBell'
 import {
-  useDashboard, SectionTitle, TitleLink, LoadingCard, ErrorCard, PriorityNotifications,
+  useDashboard, SectionTitle, TitleLink, LoadingCard, ErrorCard, PriorityNotifications, dashStyles,
 } from '../components/DashboardParts'
 import * as api from '../services/api'
 import { hhmm, sessionCounts, weekday } from '../services/attendance'
