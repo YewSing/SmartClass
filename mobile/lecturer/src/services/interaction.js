@@ -152,7 +152,7 @@ export function openQuestions(questions) {
 
 // The newest `n` open questions, newest first (the server lists by pinned/upvotes)
 export function newestUnanswered(questions, n = 3) {
-  return [...openQuestions(questions)].sort(newestFirst).slice(0, n)
+  return [...openQuestions(questions)].sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || newestFirst(a, b)).slice(0, n)
 }
 
 // The newest item still open, else the newest of all (polls: drafts count, so a saved draft shows)
@@ -232,11 +232,12 @@ export function mergeHistory(current, page) {
   return [...(current ?? []), ...(page ?? []).filter(s => !seen.has(s.attendance_session_id))]
 }
 
-export const SUMMARY_PILLS = ['questions', 'polls', 'quick', 'reactions', 'confusion']
+export const SUMMARY_PILLS = ['participants', 'questions', 'polls', 'quick', 'reactions', 'confusion']
 
 // The summary's category pills with their counts
 export function summaryPills(summary) {
   return [
+    { key: 'participants', label: 'Participants', count: summary?.participants ?? 0 },
     { key: 'questions', label: 'Questions', count: summary?.question_counts?.asked ?? 0 },
     { key: 'polls', label: 'Polls', count: summary?.polls?.length ?? 0 },
     { key: 'quick', label: 'Quick questions', count: summary?.quick_questions?.length ?? 0 },

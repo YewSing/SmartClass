@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from sqlalchemy import Date, and_, cast, desc, func, or_, select
+from sqlalchemy import Date, and_, case, cast, desc, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.class_ import ClassOccurrence, Course
@@ -60,13 +60,17 @@ async def list_sessions(db: AsyncSession, lecturer_user_id: int, *, limit: int =
                   and_(AttendanceSession.occurrence_id.is_(None), AttendanceSession.lecturer_id == lecturer_id))
     started = func.coalesce(AttendanceSession.opened_at, AttendanceSession.starts_at)
     day = func.coalesce(AttendanceSession.class_date, cast(started, Date))
-    filters = [teaches, has_data]
+    # Keep an empty but live class visible so the Interaction tab can act as the live-session hub.
+    filters = [teaches, or_(has_data, AttendanceSession.status == "open"), AttendanceSession.status != "cancelled"]
     if course_id is not None:
         filters.append(ClassOccurrence.course_id == course_id)
+    date_filters = []
     if date_from is not None:
-        filters.append(day >= date_from)
+        date_filters.append(day >= date_from)
     if date_to is not None:
-        filters.append(day <= date_to)
+        date_filters.append(day <= date_to)
+    if date_filters:
+        filters.append(and_(*date_filters))
 
     base = (select(AttendanceSession.id)
             .outerjoin(ClassOccurrence, ClassOccurrence.id == AttendanceSession.occurrence_id)
@@ -80,7 +84,11 @@ async def list_sessions(db: AsyncSession, lecturer_user_id: int, *, limit: int =
             .outerjoin(Course, Course.id == ClassOccurrence.course_id)
             .outerjoin(InteractionSession, InteractionSession.attendance_session_id == AttendanceSession.id)
             .where(*filters)
-            .order_by(desc(started).nulls_last(), AttendanceSession.id.desc())
+            .order_by(desc(case(
+                (and_(AttendanceSession.status == "open",
+                      or_(InteractionSession.id.is_(None), InteractionSession.status == "open")), 1),
+                else_=0,
+            )), desc(started).nulls_last(), AttendanceSession.id.desc())
             .limit(limit).offset(offset))
     rows = (await db.execute(stmt)).all()
 

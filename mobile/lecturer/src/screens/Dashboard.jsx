@@ -21,6 +21,7 @@ import {
 } from '../services/dashboard'
 import { pendingLabel } from '../services/faceReview'
 import AnnouncementSheet from '../components/AnnouncementSheet'
+import StartSessionDialog from '../components/StartSessionDialog'
 import { QuizzesCard, AtRiskCard } from '../components/DashboardExtras'
 import { C } from '../theme'
 
@@ -104,14 +105,14 @@ const EXTEND_MINUTES = 15
 
 // End early or add time to the running class from the session card (FR-220: M3's extend and
 // close, through LecturerContext)
-function SessionControls({ session }) {
+function SessionControls({ session, onChanged }) {
   const { doExtendSession, doCloseSession } = useLecturer()
   const [busy, setBusy] = useState(false)
   const [confirmEnd, setConfirmEnd] = useState(false)
 
-  const run = async (fn) => {
+  const run = async (fn, changed = false) => {
     setBusy(true)
-    try { await fn() } catch { /* toast shown in context */ } finally { setBusy(false); setConfirmEnd(false) }
+    try { await fn(); if (changed) onChanged?.() } catch { /* toast shown in context */ } finally { setBusy(false); setConfirmEnd(false) }
   }
 
   if (confirmEnd) {
@@ -126,7 +127,7 @@ function SessionControls({ session }) {
             <Text style={styles.ctrlOutlineText}>Keep running</Text>
           </TouchableOpacity>
           <TouchableOpacity style={[styles.ctrlBtn, styles.ctrlDanger, busy && styles.btnDisabled]} disabled={busy}
-            testID="home-session-end-confirm" onPress={() => run(() => doCloseSession(session.id))}>
+            testID="home-session-end-confirm" onPress={() => run(() => doCloseSession(session.id), true)}>
             <Ionicons name="stop-circle-outline" size={15} color="#fff" />
             <Text style={styles.toggleText}>{busy ? 'Ending…' : 'End now'}</Text>
           </TouchableOpacity>
@@ -159,6 +160,7 @@ export default function Dashboard({ navigation }) {
   const { sessions, classes, allClasses, lecturer } = state
   const insets = useSafeAreaInsets()
   const [starting, setStarting] = useState(false)
+  const [startDialog, setStartDialog] = useState(false)
   const { dash, dispatch: dashDispatch, refresh: refreshDash } = useDashboard(api.getDashboard, feed.unread)
 
   const openPriority = useCallback(async (n) => {
@@ -189,12 +191,17 @@ export default function Dashboard({ navigation }) {
     await Promise.all([loadClasses(), loadSessions(), loadAllClasses(), loadPendingFaces(), refreshDash()])
     setRefreshing(false)
   }, [loadClasses, loadSessions, loadAllClasses, loadPendingFaces, refreshDash])
+  const onSessionChanged = () => { setRefreshKey(k => k + 1); refreshDash() }
 
   const activeSession = sessions.find(s => s.open)
   const sessionOpen   = Boolean(activeSession)
-  const firstClass    = classes[0]
+  const nowTime = nowHHMM()
+  const todayName = DAY_ORDER[(new Date().getDay() + 6) % 7]
+  const firstClass = classes.find(c => c.day_of_week === todayName && c.start_time && c.end_time && c.start_time <= nowTime && nowTime <= c.end_time)
   const nextClasses   = useMemo(() => computeNextClasses(allClasses), [allClasses])
   const nextClass     = nextClasses[0] ?? null
+  const startClass = firstClass ?? nextClass ?? allClasses[0] ?? null
+  const activeClass = activeSession ? allClasses.find(c => c.id === activeSession.class_id) : null
 
   const openLive = (session) => {
     selectSession(session)
@@ -203,13 +210,18 @@ export default function Dashboard({ navigation }) {
 
   // Start the current class; if the schedule opened it since this screen loaded, go to it
   // instead (that used to give a 409)
-  const handleSessionButton = async () => {
-    if (starting || !firstClass) return
+  const handleSessionButton = () => {
+    if (!starting && startClass) setStartDialog(true)
+  }
+
+  const confirmStart = async (options) => {
+    if (starting || !startClass) return
     setStarting(true)
     try {
-      const running = (await api.getSessions()).find(s => s.open && s.class_id === firstClass.id)
-      openLive(running ?? await doOpenSession(firstClass.id))
-      if (running) loadSessions()
+      const opened = await doOpenSession(startClass.id, options)
+      setStartDialog(false)
+      await Promise.all([loadSessions(), refreshDash()])
+      openLive(opened)
     } catch { /* toast shown in context */ } finally {
       setStarting(false)
     }
@@ -218,20 +230,27 @@ export default function Dashboard({ navigation }) {
   const badgeVariant = sessionOpen ? 'green' : firstClass ? 'yellow' : 'gray'
   const badgeText    = sessionOpen ? 'Session Open' : firstClass ? 'Class Ongoing' : 'No Class Now'
 
-  const headerClass = firstClass ?? nextClass
+  const headerClass = activeSession
+    ? activeClass ?? { id: activeSession.class_id, code: activeSession.class_code, name: activeSession.class_name }
+    : startClass
   const headerClassId = headerClass?.id
   const openClass = (classId) => navigation.navigate('ClassDetail', { classId })
 
-  const headerMeta = firstClass
+  const headerMeta = activeSession && activeClass
+    ? [activeClass.label || (activeClass.type === 'LECTURE' ? 'Lecture' : 'Tutorial'), activeClass.day_of_week || activeSession.date,
+        activeClass.start_time && activeClass.end_time ? `${activeClass.start_time}–${activeClass.end_time}` : activeSession.time,
+        activeClass.room].filter(Boolean).join(' · ')
+    : firstClass
     ? [
+        firstClass.label || (firstClass.type === 'LECTURE' ? 'Lecture' : 'Tutorial'),
         firstClass.day_of_week,
         firstClass.start_time && firstClass.end_time
           ? `${firstClass.start_time}–${firstClass.end_time}`
           : null,
         firstClass.room ?? null,
       ].filter(Boolean).join(' · ')
-    : nextClass
-      ? `Next: ${nextLabel(nextClass)}`
+    : startClass
+      ? (startClass.day_of_week ? `Next: ${nextLabel(startClass)}` : 'No fixed time')
       : ''
 
   return (<>
@@ -297,10 +316,10 @@ export default function Dashboard({ navigation }) {
               Attendance card opens the live screen */}
           {!sessionOpen && (
             <TouchableOpacity
-              style={[styles.sessionToggleBtn, styles.toggleOpen, (starting || !firstClass) && styles.btnDisabled]}
+              style={[styles.sessionToggleBtn, styles.toggleOpen, (starting || !allClasses.length) && styles.btnDisabled]}
               testID="home-start-now"
               onPress={handleSessionButton}
-              disabled={starting || !firstClass}
+              disabled={starting || !allClasses.length}
             >
               <Ionicons name="play-circle-outline" size={16} color="#fff" />
               <Text style={styles.toggleText}>{starting ? ' …' : ' Start now'}</Text>
@@ -308,7 +327,16 @@ export default function Dashboard({ navigation }) {
           )}
         </View>
 
-        {sessionOpen && <SessionControls session={activeSession} />}
+        {sessionOpen && <SessionControls session={activeSession} onChanged={onSessionChanged} />}
+        {sessions.filter(s => s.open && s.id !== activeSession?.id).map(s => {
+          const c = allClasses.find(row => row.id === s.class_id)
+          return <TouchableOpacity key={s.id} style={[styles.cardExtra, { marginTop: 8 }]} testID="home-additional-live-session"
+            onPress={() => openLive(s)}>
+            <Ionicons name="radio-outline" size={14} color={C.green} />
+            <Text style={styles.cardExtraText}>{c ? `${c.code} · ${c.label || (c.type === 'LECTURE' ? 'Lecture' : 'Tutorial')}` : s.class_code} · live · opened {s.time}</Text>
+            <Ionicons name="chevron-forward" size={14} color={C.gray300} />
+          </TouchableOpacity>
+        })}
 
         {!sessionOpen && (
           <>
@@ -336,7 +364,7 @@ export default function Dashboard({ navigation }) {
                     <View style={styles.tappableText}>
                       <CourseTitle code={c.code} name={c.name} size={13} style={styles.headerCourse} />
                       <Text style={styles.cardExtraMeta}>
-                        {nextLabel(c)}{c.room ? ` · ${c.room}` : ''}
+                        {c.label || (c.type === 'LECTURE' ? 'Lecture' : 'Tutorial')} · {nextLabel(c)}{c.room ? ` · ${c.room}` : ''}
                       </Text>
                     </View>
                     <Ionicons name="chevron-forward" size={16} color={C.gray300} />
@@ -352,6 +380,8 @@ export default function Dashboard({ navigation }) {
           </>
         )}
       </View>
+      <StartSessionDialog visible={startDialog} cls={startClass} sessions={sessions} classes={allClasses}
+        busy={starting} onClose={() => setStartDialog(false)} onStart={confirmStart} />
 
       {pendingFaces > 0 && (
         <TouchableOpacity
@@ -441,7 +471,7 @@ export default function Dashboard({ navigation }) {
               >
                 <View style={styles.tappableText}>
                   <Text style={styles.cardExtraTitle}>
-                    {c.code} {c.type === 'LECTURE' ? 'Lecture' : (c.label ?? 'Tutorial')}
+                    {c.code} {c.label || (c.type === 'LECTURE' ? 'Lecture' : 'Tutorial')}
                   </Text>
                   <Text style={styles.cardExtraMeta}>
                     {c.day_of_week ? `${c.day_of_week} ${c.start_time}–${c.end_time}` : 'No fixed time'}

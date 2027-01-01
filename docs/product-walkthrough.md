@@ -53,7 +53,7 @@ A plain-language picture of the finished plan for Yew Sing's modules (M1, M3, M4
 ## Lecturer
 
 **Attendance in class**
-1. Sets each class's weekly day, time and room once. The session then opens by itself, 15 minutes before class.
+1. Sets each class's weekly day, time and room once. The session then opens by itself, 10 minutes before class.
 2. Can start a class now (an extra or make-up class), extend it or end it early. Editing the weekly time applies from the next class. A class that didn't happen is confirmed as "Not held".
 3. Watches a live list of Present, Late and not yet recognised, without refreshing.
 4. Gets an in-app alert when a student flags "I'm here but wasn't recognised". The alert shows the student's name and matric number, plus the closest unmatched camera photo if there is one. The lecturer checks in the room, by asking for a raised hand or the matric card, then confirms or rejects. Lecturers are never asked to recognise a face from memory.
@@ -114,7 +114,7 @@ All of these are settings that can change later.
 
 | Setting | Value |
 |---|---|
-| Session opens | 15 min before the scheduled start |
+| Session opens | 10 min before the scheduled start |
 | Late | Recognised more than 15 min after the class's start, following any time change |
 | Attendance rate | (Present + Late) ÷ (closed sessions − Excused) |
 | Excused | Only a lecturer can set it |

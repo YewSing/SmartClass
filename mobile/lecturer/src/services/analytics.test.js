@@ -187,7 +187,7 @@ test('section CSV names follow the server', () => {
 })
 
 test('the Export sheet ticks the tab being viewed, Overview ticks All', () => {
-  const all = ['students', 'attendance', 'participation', 'quizzes', 'at_risk']
+  const all = ['students', 'attendance', 'participation', 'participation_details', 'quizzes', 'at_risk']
   assert.deepEqual(EXPORT_CATEGORIES.map(c => c.key), all)
   assert.deepEqual(defaultCategories('overview'), all)
   assert.deepEqual(defaultCategories('attendance'), ['attendance'])

@@ -280,8 +280,9 @@ export function ReactionGrid({ counts, testIDPrefix = 'ix-reaction' }) {
 export function ConfusionTimeline({ timeline, testID = 'ix-confusion-bar' }) {
   const bars = timelineBars(timeline)
   if (!bars.length) return <Muted testID="ix-confusion-empty">No "I don't understand" presses yet.</Muted>
+  const chartWidth = bars.length * 28 + Math.max(0, bars.length - 1) * 4
   return (
-    <View>
+    <View style={{ width: chartWidth }}>
       <View style={s.timeline}>
         {bars.map(b => (
           <View key={b.start} style={s.tlCol} testID={testID} accessibilityLabel={`${b.label}: ${b.count}`}>
@@ -290,7 +291,7 @@ export function ConfusionTimeline({ timeline, testID = 'ix-confusion-bar' }) {
           </View>
         ))}
       </View>
-      <View style={s.tlAxis}>
+      <View style={[s.tlAxis, { gap: 4 }]}>
         <Text style={s.meta}>{bars[0].label}</Text>
         {bars.length > 1 ? <Text style={s.meta}>{bars[bars.length - 1].label}</Text> : null}
       </View>
@@ -441,7 +442,7 @@ const s = StyleSheet.create({
   reactionLabel: { flex: 1, fontSize: 13 },
   reactionCount: { fontSize: 15, fontWeight: '700' },
   timeline: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 84, marginTop: 8 },
-  tlCol: { flex: 1, maxWidth: 28, alignItems: 'center', justifyContent: 'flex-end', gap: 2 },
+  tlCol: { width: 28, alignItems: 'center', justifyContent: 'flex-end', gap: 2 },
   tlCount: { fontSize: 10, color: C.textSub },
   tlBar: { width: '100%', borderRadius: 3, backgroundColor: C.orange },
   tlAxis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },

@@ -124,8 +124,9 @@ export async function apiCall(method, path, body, _isRetry = false) {
 
   if (!res.ok) {
     const e = await res.json().catch(() => ({}))
-    const err = new Error(e.detail ?? `HTTP ${res.status}`)
+    const err = new Error(typeof e.detail === 'string' ? e.detail : e.detail?.message ?? `HTTP ${res.status}`)
     err.status = res.status
+    err.detail = e.detail
     throw err
   }
   return res.status === 204 ? null : res.json()
@@ -150,7 +151,10 @@ export async function apiCallRaw(method, path, _isRetry = false) {
 
   if (!res.ok) {
     const e = await res.json().catch(() => ({}))
-    throw new Error(e.detail ?? `HTTP ${res.status}`)
+    const err = new Error(typeof e.detail === 'string' ? e.detail : e.detail?.message ?? `HTTP ${res.status}`)
+    err.status = res.status
+    err.detail = e.detail
+    throw err
   }
   return res
 }

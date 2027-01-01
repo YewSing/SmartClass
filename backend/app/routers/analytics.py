@@ -52,7 +52,7 @@ async def class_analytics(occurrence_id: int, from_: date | None = Query(None, a
     return await _dashboard(db, actor, occurrence_id, from_, to)
 
 
-CsvSection = Literal["everything", "attendance", "participation", "quizzes", "students", "at_risk"]
+CsvSection = Literal["everything", "attendance", "participation", "participation_details", "quizzes", "students", "at_risk"]
 
 
 @router.get("/lecturer/classes/{occurrence_id}/analytics/export.csv")

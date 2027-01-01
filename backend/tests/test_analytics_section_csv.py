@@ -69,13 +69,14 @@ async def test_quizzes_section_graded_games_and_topics_apart(test_class, clock):
     got = rows(await export(c, "quizzes"))
     kinds = [x["Kind"] for x in got]
     assert kinds == ["Graded quiz"] * 3 + ["Live game", "Graded topic", "Game topic", "Game topic"]
-    assert [x["Average %"] for x in got[:3]] == ["100.0", "100.0", "0.0"]
+    assert list(got[0]) == ["Kind", "Name", "Date", "Students", "Results and details"]
+    assert "3 complete scores; average 100%; lowest 100%; highest 100%" in got[0]["Results and details"]
     game = got[3]
-    assert (game["Students"], game["Correct rate %"], game["Average %"]) == ("1", "50.0", "")
+    assert game["Students"] == "1" and "correct rate 50%" in game["Results and details"]
     topic = {(x["Kind"], x["Name"]): x for x in got[4:]}
-    assert (topic[("Graded topic", "Topicword")]["Correct rate %"],
-            topic[("Graded topic", "Topicword")]["Enough data"]) == ("67.0", "yes")
-    assert topic[("Game topic", "Other")]["Enough data"] == "no"
+    assert "correct rate 67%; enough data yes" in topic[("Graded topic", "Topicword")]["Results and details"]
+    assert "enough data no" in topic[("Game topic", "Other")]["Results and details"]
+    assert all(all(value for value in row.values()) for row in got)
 
 
 async def test_at_risk_section_is_the_working_list(test_class, eval_clock, clock):  # noqa: F811

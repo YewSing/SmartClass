@@ -335,13 +335,13 @@ async def test_itc_02_24_attendance_and_face_enrolment_events_notify_the_right_u
 # The `classroom` class is Mondays 08:00 to 10:00 with 3 students.
 
 async def open_scheduled(classroom, db_session):
-    await run_tick(at(7, 45))
+    await run_tick(at(7, 50))
     [row] = await rows_for(db_session, classroom["occurrence_id"])
     return row
 
 
-async def test_itc_02_25_session_opens_15_minutes_before_class(lecturer_client, classroom, db_session):
-    await run_tick(at(7, 44))
+async def test_itc_02_25_session_opens_10_minutes_before_class(lecturer_client, classroom, db_session):
+    await run_tick(at(7, 49))
     assert await rows_for(db_session, classroom["occurrence_id"]) == []
     row = await open_scheduled(classroom, db_session)
     assert (row.status, row.starts_at, row.ends_at) == ("open", at(8, 0), at(10, 0))

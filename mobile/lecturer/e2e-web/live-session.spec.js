@@ -55,6 +55,9 @@ test('lecturer starts a class, excuses a student with a reason and ends it', asy
   await visible(page.getByText('Cancel', { exact: true })).click()
   await expect(page.getByTestId('schedule-hint')).toHaveCount(0)
   await visible(page.getByTestId('class-start-now')).click()
+  await expect(visible(page.getByText('Start this class?'))).toBeVisible()
+  await expect(visible(page.getByText('WIA0000'))).toBeVisible()
+  await visible(page.getByText('Start', { exact: true })).click()
 
   await expect(visible(page.getByText('Live — updates as students are recognised'))).toBeVisible()
   await expect(visible(page.getByText('Open now', { exact: true }))).toBeVisible()
@@ -81,6 +84,8 @@ test('lecturer starts a class, excuses a student with a reason and ends it', asy
   // goes to the running class instead of starting another one (the old 409)
   await page.getByTestId('sidenav-Home').click()
   await expect(visible(page.getByTestId('home-attendance'))).toBeVisible()
+  await expect(visible(page.getByTestId('home-class-card'))).toContainText('WIA0000')
+  await expect(visible(page.getByTestId('home-class-card'))).toContainText('Lecture')
   for (const k of Object.keys(live)) {
     await expect(visible(page.getByTestId(`home-count-${k}`))).toHaveText(live[k])
   }

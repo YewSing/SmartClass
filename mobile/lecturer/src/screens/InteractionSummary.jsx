@@ -117,8 +117,34 @@ function ConfusionPart({ summary }) {
   )
 }
 
+function ParticipationOverview({ summary }) {
+  return (
+    <Card testID="ix-summary-participants">
+      <Heading>Participation overview</Heading>
+      <Text style={styles.meta} testID="ix-summary-participant-total">
+        {summary.participants} of {summary.enrolled_students} enrolled students participated
+      </Text>
+      <Text style={styles.meta}>
+        Names below come from non-anonymous actions. Anonymous questions and confusion are counted without identifying students.
+      </Text>
+      {summary.identified_participants.length ? summary.identified_participants.map((p) => (
+        <View key={p.matric_no} style={styles.participantRow} testID="ix-summary-participant">
+          <View style={styles.flex1}>
+            <Text style={ixStyles.title}>{p.name}</Text>
+            <Text style={styles.meta}>{p.matric_no}</Text>
+          </View>
+          <Text style={[styles.meta, styles.participantCounts]}>
+            {`${p.polls_answered} polls · ${p.questions} questions · ${p.quick_answers} quick answers · ${p.reactions} reactions`}
+          </Text>
+        </View>
+      )) : <Muted>No named participation to list.</Muted>}
+    </Card>
+  )
+}
+
 const PARTS = {
-  questions: QuestionsPart, polls: PollsPart, quick: QuickPart, reactions: ReactionsPart, confusion: ConfusionPart,
+  participants: ParticipationOverview, questions: QuestionsPart, polls: PollsPart,
+  quick: QuickPart, reactions: ReactionsPart, confusion: ConfusionPart,
 }
 
 export default function InteractionSummary({ route, navigation }) {
@@ -127,7 +153,7 @@ export default function InteractionSummary({ route, navigation }) {
   const [summary, setSummary] = useState(null)
   const [error, setError] = useState(null)
   const [refreshing, setRefreshing] = useState(false)
-  const [exporting, setExporting] = useState(false)
+  const [exportingWorkbook, setExportingWorkbook] = useState(false)
   const [part, setPart] = useState('questions')
 
   const load = useCallback(async () => {
@@ -139,12 +165,13 @@ export default function InteractionSummary({ route, navigation }) {
 
   useEffect(() => { setSummary(null); setPart('questions'); load() }, [load])
 
-  const exportCsv = async () => {
-    setExporting(true)
+  const exportWorkbook = async () => {
+    setExportingWorkbook(true)
     try {
-      const msg = await api.exportInteractionCsv(sessionId, summaryCsvName(summary))
+      const name = summaryCsvName(summary).replace(/\.csv$/i, '.xlsx')
+      const msg = await api.exportInteractionXlsx(sessionId, name)
       if (msg) showToast(msg, 'success')
-    } catch (e) { showToast(e.message ?? 'Export failed', 'error') } finally { setExporting(false) }
+    } catch (e) { showToast(e.message ?? 'Export failed', 'error') } finally { setExportingWorkbook(false) }
   }
 
   const st = interactionState(summary)
@@ -179,12 +206,14 @@ export default function InteractionSummary({ route, navigation }) {
           onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false) }} />}
       >
         {error ? <LoadError message={error} onRetry={load} testID="ix-summary-error" /> : null}
-        <View style={[ixStyles.row, styles.toolbar]}>
+        <View style={styles.toolbar}>
           <Text style={[styles.meta, styles.flex1]}>
             {summary.course_name}{st.ended ? '' : ' · class still running, numbers so far'}
           </Text>
-          <Btn kind="primary" icon="download-outline" label="Export CSV" busy={exporting} onPress={exportCsv}
-            testID="ix-summary-csv" />
+          <View style={ixStyles.wrap}>
+            <Btn kind="primary" icon="download-outline" label="Export report" busy={exportingWorkbook}
+              onPress={exportWorkbook} testID="ix-summary-export" />
+          </View>
         </View>
         <Pills items={summaryPills(summary)} value={part} onChange={setPart} />
         <Part summary={summary} />
@@ -197,7 +226,10 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.bg },
   flex1: { flex: 1 },
   content: { padding: 16, paddingBottom: 32, width: '100%' },
-  toolbar: { marginBottom: 12 },
+  toolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginBottom: 12 },
+  participantRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10,
+    borderTopWidth: 1, borderTopColor: C.border, paddingVertical: 9 },
+  participantCounts: { maxWidth: '100%' },
   gapBelow: { marginBottom: 8 },
   meta: { fontSize: 12, color: C.textSub, marginTop: 4 },
   timeRow: { alignItems: 'flex-start', paddingVertical: 8 },

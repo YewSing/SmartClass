@@ -84,7 +84,7 @@ class Settings(BaseSettings):
     KB_CHUNK_OVERLAP_TOKENS: int = 50
 
     # Class sessions from the timetable (FR-219–FR-221, FR-317)
-    SESSION_EARLY_OPEN_MINUTES: int = 15          # FR-219: sessions open this long before the scheduled start
+    SESSION_EARLY_OPEN_MINUTES: int = 10          # FR-219: sessions open this long before the scheduled start
     SESSION_SCHEDULER_INTERVAL_SECONDS: int = 60  # 0 disables the schedule job (the E2E backends turn it off)
     SESSION_DEFAULT_MINUTES: int = 120            # length of a "start now" class that has no schedule
     ATTENDANCE_LATE_AFTER_MINUTES: int = 15       # FR-301: a first recognition later than this after the effective start is Late

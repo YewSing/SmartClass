@@ -92,7 +92,7 @@ Role-based dashboards, and in-app, push and email notifications.
 
 | ID | Description | Priority | Actor |
 |----|-------------|----------|-------|
-| FR-219 | The system shall open each class's session automatically at its scheduled time, starting a configurable time before the class (default 15 minutes), and close it at the scheduled end. | Must Have | System |
+| FR-219 | The system shall open each class's session automatically at its scheduled time, starting a configurable time before the class (default 10 minutes), and close it at the scheduled end. | Must Have | System |
 | FR-220 | The system shall let a lecturer set the weekly schedule (day, time, room) of the classes they teach. Moodle doesn't supply a timetable, so the schedule is kept in SmartClass. | Must Have | Lecturer |
 | FR-221 | The system shall let the lecturer start a class now, extend it, or end it early. These actions are audited and don't alter the weekly schedule. A change to the weekly schedule applies from the next class (at most one scheduled session per class per day); Start now covers an extra class. A class that didn't happen is confirmed "Not held" (FR-317). | Must Have | Lecturer |
 

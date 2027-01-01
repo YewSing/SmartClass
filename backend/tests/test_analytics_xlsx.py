@@ -17,7 +17,7 @@ from tests.test_analytics_views import admin_user_id, full_term, get, url
 from tests.test_quiz_publish import clock  # noqa: F401 (fixture)
 
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-ALL = "students,attendance,participation,quizzes,at_risk"
+ALL = "students,attendance,participation,participation_details,quizzes,at_risk"
 
 
 async def xlsx(c, sections, expect=200, **params):
@@ -90,11 +90,15 @@ async def test_all_categories_and_the_range(test_class, eval_clock, clock):  # n
     r = await xlsx(c, ALL, **rng)
     assert 'filename="analytics_SH101_20261019_20261026.xlsx"' in r.headers["content-disposition"]
     wb = book(r)
-    assert wb.sheetnames == ["About", "Students summary", "Attendance", "Participation", "Quizzes", "At risk"]
+    assert wb.sheetnames == ["About", "Students summary", "Attendance", "Participation", "Student participation", "Quizzes", "At risk"]
     for name, section in (("Students summary", "students"), ("Attendance", "attendance"),
-                          ("Participation", "participation"), ("Quizzes", "quizzes"), ("At risk", "at_risk")):
+                          ("Participation", "participation"), ("Student participation", "participation_details"),
+                          ("Quizzes", "quizzes"), ("At risk", "at_risk")):
         got = [[same(v) for v in row] for row in sheet_rows(wb[name])]
         assert got == await csv_rows(c, section, **rng), name
+    quiz_rows = sheet_rows(wb["Quizzes"])
+    assert quiz_rows[0] == ["Kind", "Name", "Date", "Students", "Results and details"]
+    assert all(all(value is not None and value != "" for value in row) for row in quiz_rows[1:])
     days = {row[0].date() for row in sheet_rows(wb["Attendance"])[1:]}      # only classes in the range
     assert days and week(1) not in days and all(week(3) <= x <= week(4) for x in days)
     assert len(sheet_rows(wb["Students summary"])) == 5      # header + 4 students

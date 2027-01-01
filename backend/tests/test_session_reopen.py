@@ -20,10 +20,11 @@ from app.core.database import AsyncSessionLocal
 from app.models.attendance import AttendanceRecord
 from app.models.audit import AuditLog
 from app.models.camera import Camera
+from app.models.class_ import ClassOccurrence
 from app.models.face import FaceEmbedding
 from app.models.interaction import InteractionSession
 from app.models.session import AttendanceSession
-from app.models.user import Student
+from app.models.user import Lecturer, Student
 from app.services import (attendance_flags, attendance_moodle_sync, attendance_service, recognition_service,
                           session_schedule, session_service)
 from app.services.interaction import sessions as interaction_sessions
@@ -103,6 +104,7 @@ async def recognise(session_id: int, student_id: int, now: datetime) -> tuple[st
 async def test_reopen_inside_the_slot_keeps_one_session(c, clock):
     clock(at(7, 50))
     first = await start(c)
+    first_opened_at = first["opened_at"]
     assert first["source"] == "schedule"
     await recognise(first["id"], c.student_ids[0], at(7, 55))
 
@@ -113,7 +115,8 @@ async def test_reopen_inside_the_slot_keeps_one_session(c, clock):
     again = await start(c)
     assert again["id"] == first["id"]
     assert again["status"] == "open" and again["closed_at"] is None
-    assert datetime.fromisoformat(again["ends_at"]) == at(10)        # back to the slot's end
+    assert again["opened_at"] == first_opened_at
+    assert datetime.fromisoformat(again["ends_at"]) == at(10, 40)   # scheduled length, starting now
     assert datetime.fromisoformat(again["starts_at"]) == at(7, 50)   # Late still counts from the start
 
     rows = await sessions_of(c)
@@ -125,7 +128,7 @@ async def test_reopen_inside_the_slot_keeps_one_session(c, clock):
     [log] = await audits("SESSION_REOPEN")
     assert log.target_id == str(first["id"])
     assert json.loads(log.old_val)["status"] == "closed"
-    assert json.loads(log.new_val) == {"status": "open", "ends_at": at(10).isoformat()}
+    assert json.loads(log.new_val) == {"status": "open", "ends_at": at(10, 40).isoformat()}
 
 
 async def test_extended_end_is_not_shortened(c, clock):
@@ -147,19 +150,26 @@ async def test_extended_end_is_not_shortened(c, clock):
     clock(at(10, 20))
     await end(c, first["id"])
     clock(at(10, 25))   # the lecturer's end moved ends_at to 10:20: the slot is over now
-    assert (await start(c))["id"] != first["id"]
+    assert (await start(c, previous_session="new"))["id"] != first["id"]
 
 
-async def test_outside_the_slot_makes_a_new_session(c, clock):
+async def test_outside_the_slot_requires_choice_then_continue_or_new(c, clock):
     clock(at(8))
     first = await start(c)
     clock(at(9))
     await end(c, first["id"])
 
     clock(at(10, 5))    # the slot is over
-    later = await start(c)
+    async with c.client(c.lecturer_user_id, "lecturer") as api:
+        missing = await api.post("/lecturer/sessions", json={"occurrence_id": c.occurrence_id})
+    assert missing.status_code == 409 and missing.json()["detail"]["code"] == "previous_session_choice"
+    assert missing.json()["detail"]["previous_session"]["opened_at"] == first["opened_at"]
+    continued = await start(c, previous_session="continue")
+    assert continued["id"] == first["id"]
+    await end(c, first["id"])
+    later = await start(c, previous_session="new")
     assert later["id"] != first["id"] and later["source"] == "manual"
-    assert await audits("SESSION_REOPEN") == []
+    assert len(await audits("SESSION_REOPEN")) == 1
 
 
 async def test_other_day_and_no_schedule_make_a_new_session(c, clock):
@@ -169,7 +179,7 @@ async def test_other_day_and_no_schedule_make_a_new_session(c, clock):
     clock(at(8, 30, tue))
     await end(c, first["id"])
     clock(at(8, 40, tue))
-    assert (await start(c))["id"] != first["id"]          # not a class day: as before
+    assert (await start(c, previous_session="new"))["id"] != first["id"]
 
     async with c.client(c.lecturer_user_id, "lecturer") as api:
         r = await api.put(f"/lecturer/classes/{c.occurrence_id}/schedule", json={})
@@ -178,8 +188,31 @@ async def test_other_day_and_no_schedule_make_a_new_session(c, clock):
     clock(at(9, 0, tue))
     await end(c, rows[-1].id)
     clock(at(9, 5, tue))
-    assert (await start(c))["id"] not in {r.id for r in rows}   # no schedule: as before
+    assert (await start(c, previous_session="new"))["id"] not in {r.id for r in rows}
     assert await audits("SESSION_REOPEN") == []
+
+
+async def test_continue_without_fixed_time_and_previous_day_is_not_offered(c, clock):
+    clock(at(8))
+    monday = await start(c)
+    clock(at(8, 30))
+    await end(c, monday["id"])
+    tuesday = date(2026, 11, 17)
+    clock(at(8, d=tuesday))
+    # The previous day's session does not trigger a choice.
+    first_today = await start(c)
+    assert first_today["id"] != monday["id"]
+    clock(at(8, 20, tuesday))
+    await end(c, first_today["id"])
+    async with c.client(c.lecturer_user_id, "lecturer") as api:
+        await api.put(f"/lecturer/classes/{c.occurrence_id}/schedule", json={})
+    clock(at(8, 30, tuesday))
+    async with c.client(c.lecturer_user_id, "lecturer") as api:
+        missing = await api.post("/lecturer/sessions", json={"occurrence_id": c.occurrence_id})
+    assert missing.status_code == 409
+    continued = await start(c, previous_session="continue")
+    assert continued["id"] == first_today["id"]
+    assert datetime.fromisoformat(continued["ends_at"]) > at(8, 30, tuesday)
 
 
 async def test_needs_confirmation_session_is_reopened(c, clock):
@@ -200,6 +233,66 @@ async def test_running_class_still_conflicts(c, clock):
     async with c.client(c.lecturer_user_id, "lecturer") as api:
         r = await api.post("/lecturer/sessions", json={"occurrence_id": c.occurrence_id})
     assert r.status_code == 409
+
+
+async def test_concurrent_starts_leave_one_open_session(c, clock):
+    import asyncio
+    clock(at(8))
+
+    async def post_start():
+        async with c.client(c.lecturer_user_id, "lecturer") as api:
+            return await api.post("/lecturer/sessions", json={"occurrence_id": c.occurrence_id})
+
+    first, second = await asyncio.gather(post_start(), post_start())
+    assert sorted([first.status_code, second.status_code]) == [201, 409]
+    rows = await sessions_of(c)
+    assert sum(row.status == "open" for row in rows) == 1
+
+
+async def test_other_class_start_requires_choice_and_ends_live_class_normally(c, clock):
+    clock(at(8))
+    old = await start(c)
+    async with AsyncSessionLocal() as db:
+        other = await db.get(ClassOccurrence, c.other_occurrence_id)
+        other.lecturer_id = c.lecturer_id
+        await db.commit()
+    async with c.client(c.lecturer_user_id, "lecturer") as api:
+        blocked = await api.post("/lecturer/sessions", json={"occurrence_id": c.other_occurrence_id})
+        assert blocked.status_code == 409
+        assert blocked.json()["detail"]["code"] == "lecturer_session_live"
+        assert blocked.json()["detail"]["sessions"][0]["id"] == old["id"]
+        started = await api.post("/lecturer/sessions", json={
+            "occurrence_id": c.other_occurrence_id, "end_other_session": True,
+        })
+    assert started.status_code == 201, started.text
+    async with AsyncSessionLocal() as db:
+        old_row = await db.get(AttendanceSession, old["id"])
+        assert old_row.status == "closed" and old_row.ends_at == at(8)
+        absent = (await db.scalars(select(AttendanceRecord).where(
+            AttendanceRecord.session_id == old["id"], AttendanceRecord.status == "absent"))).all()
+        assert len(absent) == len(c.student_ids)
+
+
+async def test_end_other_and_new_start_roll_back_together_on_failure(c, clock, monkeypatch):
+    clock(at(8))
+    old = await start(c)
+    async with AsyncSessionLocal() as db:
+        other = await db.get(ClassOccurrence, c.other_occurrence_id)
+        other.lecturer_id = c.lecturer_id
+        await db.commit()
+
+    async def fail_camera(*_args):
+        raise RuntimeError("camera lookup failed")
+    monkeypatch.setattr(session_schedule, "camera_id_for_room", fail_camera)
+    async with AsyncSessionLocal() as db:
+        other = await db.get(ClassOccurrence, c.other_occurrence_id)
+        lec = await db.get(Lecturer, c.lecturer_id)
+        with pytest.raises(RuntimeError, match="camera lookup failed"):
+            await session_schedule.start_now(db, other, lec, at(8, 5), 60, end_other_session=True)
+        await db.rollback()
+    async with AsyncSessionLocal() as db:
+        old_row = await db.get(AttendanceSession, old["id"])
+        assert old_row.status == "open"
 
 
 # ── attendance after the reopen ────────────────────────────────────────────────

@@ -1,7 +1,7 @@
 // A small date box holding "YYYY-MM-DD" or ''. In a browser it is the browser's own date picker; on a
 // phone it opens a small calendar. The same file is in both apps.
 import { createElement, useState } from 'react'
-import { Modal, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { Modal, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { monthGrid, shownDate } from '../services/range'
 import { C } from '../theme'
@@ -18,16 +18,18 @@ export default function DateField(props) {
   return Platform.OS === 'web' ? <BrowserDate {...props} /> : <CalendarDate {...props} />
 }
 
-function BrowserDate({ value, onChange, label, testID }) {
+function BrowserDate({ value, onChange, label, testID, editable = false }) {
   return createElement('input', {
     type: 'date', value, 'aria-label': label, 'data-testid': testID,
     onChange: (e) => onChange(e.target.value),
     // the page body has no app font to inherit, so name the one React Native Web gives its text
-    style: { ...box, fontSize: 13, color: value ? C.text : C.textSub, boxSizing: 'border-box', fontFamily: SYSTEM_FONT },
+    style: { ...box, width: editable ? '100%' : box.width, minWidth: editable ? 0 : box.minWidth,
+      flex: editable ? '1 1 0%' : undefined,
+      fontSize: 13, color: value ? C.text : C.textSub, boxSizing: 'border-box', fontFamily: SYSTEM_FONT },
   })
 }
 
-function CalendarDate({ value, onChange, label, testID }) {
+function CalendarDate({ value, onChange, label, testID, editable = false }) {
   const [month, setMonth] = useState(null)   // the open month as { y, m }, or null while closed
   const open = () => {
     const now = new Date()
@@ -36,13 +38,30 @@ function CalendarDate({ value, onChange, label, testID }) {
   const close = () => setMonth(null)
   const step = (by) => setMonth(({ y, m }) => ({ y: y + Math.floor((m - 1 + by) / 12), m: ((m - 1 + by + 12) % 12) + 1 }))
   const grid = month ? monthGrid(month.y, month.m) : null
+  const inputValue = /^\d{4}-\d{2}-\d{2}$/.test(value ?? '')
+    ? `${value.slice(5, 7)}/${value.slice(8, 10)}/${value.slice(0, 4)}` : (value ?? '')
+  const onInput = (text) => {
+    const m = text.match(/^(\d{2})\/(\d{2})\/(\d{4})$/)
+    onChange(m ? `${m[3]}-${m[1]}-${m[2]}` : text)
+  }
   return (
     <>
-      <TouchableOpacity style={[box, s.box]} onPress={open} testID={testID} accessibilityRole="button"
-        accessibilityLabel={value ? `${label}, ${shownDate(value)}` : label}>
-        <Text style={[s.value, !value && s.hint]}>{value ? shownDate(value) : 'dd/mm/yyyy'}</Text>
-        <Ionicons name="calendar-outline" size={15} color={C.textSub} />
-      </TouchableOpacity>
+      {editable ? (
+        <View style={[box, s.editableBox]}>
+          <TextInput value={inputValue} onChangeText={onInput} placeholder="mm/dd/yyyy" style={s.editableInput}
+            accessibilityLabel={label} testID={testID} keyboardType="numbers-and-punctuation" maxLength={10} />
+          <TouchableOpacity style={s.calendarButton} onPress={open} accessibilityRole="button"
+            accessibilityLabel={`Choose ${label}`} testID={`${testID}-picker`}>
+            <Ionicons name="calendar-outline" size={17} color={C.textSub} />
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <TouchableOpacity style={[box, s.box]} onPress={open} testID={testID} accessibilityRole="button"
+          accessibilityLabel={value ? `${label}, ${shownDate(value)}` : label}>
+          <Text style={[s.value, !value && s.hint]}>{value ? shownDate(value) : 'dd/mm/yyyy'}</Text>
+          <Ionicons name="calendar-outline" size={15} color={C.textSub} />
+        </TouchableOpacity>
+      )}
       {grid ? (
         <Modal visible transparent animationType="fade" onRequestClose={close}>
           <View style={s.overlay}>
@@ -77,6 +96,10 @@ function CalendarDate({ value, onChange, label, testID }) {
 
 const s = StyleSheet.create({
   box: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  editableBox: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', paddingLeft: 10, paddingRight: 6 },
+  editableInput: { flex: 1, minWidth: 0, height: 38, borderWidth: 0, padding: 0, fontSize: 14, color: C.text,
+    backgroundColor: 'transparent', outlineStyle: 'none' },
+  calendarButton: { width: 32, height: 38, alignItems: 'center', justifyContent: 'center' },
   value: { fontSize: 13, color: C.text },
   hint: { color: C.textSub },
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center' },

@@ -29,6 +29,8 @@ function sessionAdapter(s) {
     month,
     date: (shownAt ?? '').slice(0, 10),   // the day shown on the row, for the date filter
     time: hhmm(shownAt),
+    opened_at: s.opened_at ?? null,
+    closed_time: hhmm(s.closed_at),
     duration: mins != null ? `${mins} min` : null,
     open: s.status === 'open',
     status: s.status,
@@ -206,6 +208,10 @@ export const exportInteractionCsv = async (id, filename) => {
   const res = await apiCallRaw('GET', `${lx(id)}/summary.csv`)
   return saveCsv(await res.text(), filename)
 }
+export const exportInteractionXlsx = async (id, filename) => {
+  const res = await apiCallRaw('GET', `${lx(id)}/summary.xlsx`)
+  return saveXlsx(await res.arrayBuffer(), filename)
+}
 
 // ─── Quizzes (Module 6: FR-601–FR-606) ───────────────────────────────────────
 
@@ -274,7 +280,7 @@ const an = (occId) => `/lecturer/classes/${occId}/analytics`
 export const getClassAnalytics = (occId, range = {}) => apiCall('GET', `${an(occId)}${rangeQuery(range)}`)
 export const getStudentAnalytics = (occId, studentId, range = {}) =>
   apiCall('GET', `${an(occId)}/students/${studentId}${rangeQuery(range)}`)
-// section: everything | attendance | participation | quizzes | students | at_risk
+// section: everything | attendance | participation | participation_details | quizzes | students | at_risk
 export const exportAnalyticsCsv = async (occId, filename, range = {}, section = 'everything') => {
   const q = rangeQuery(range)
   const res = await apiCallRaw('GET', `${an(occId)}/export.csv${q}${q ? '&' : '?'}section=${encodeURIComponent(section)}`)
@@ -302,7 +308,7 @@ function courseName(code, name) {
 }
 
 export const getClasses = async () => {
-  const list = await apiCall('GET', '/classes')
+  const list = await apiCall('GET', '/classes?full=1')
   return list.map(c => ({
     id: c.id,
     code: c.course_code,
@@ -311,6 +317,8 @@ export const getClasses = async () => {
     start_time: c.start_time ?? null,
     end_time: c.end_time ?? null,
     room: c.room ?? null,
+    type: c.type,
+    label: c.label ?? null,
   }))
 }
 
@@ -354,8 +362,8 @@ export const getSessions = async () => {
   return list.map(sessionAdapter)
 }
 
-export const openSession = async (classId) => {
-  const s = await apiCall('POST', '/lecturer/sessions', { occurrence_id: classId })
+export const openSession = async (classId, options = {}) => {
+  const s = await apiCall('POST', '/lecturer/sessions', { occurrence_id: classId, ...options })
   return sessionAdapter(s)
 }
 

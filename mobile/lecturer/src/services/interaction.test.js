@@ -76,12 +76,12 @@ test('the next page is appended without repeating a session already shown', () =
 
 test('summary pills: one per category, in order, with counts', () => {
   const pills = summaryPills({
-    question_counts: { asked: 4 }, polls: [{}, {}], quick_questions: [{}], reactors: 9,
+    participants: 7, question_counts: { asked: 4 }, polls: [{}, {}], quick_questions: [{}], reactors: 9,
     confusion: { people: 3 },
   })
   assert.deepEqual(pills.map(p => p.key), SUMMARY_PILLS)
-  assert.deepEqual(pills.map(p => p.count), [4, 2, 1, 9, 3])
-  assert.deepEqual(summaryPills(null).map(p => p.count), [0, 0, 0, 0, 0])
+  assert.deepEqual(pills.map(p => p.count), [7, 4, 2, 1, 9, 3])
+  assert.deepEqual(summaryPills(null).map(p => p.count), [0, 0, 0, 0, 0, 0])
 })
 
 // ─── what to re-read ─────────────────────────────────────────────────────────
@@ -346,7 +346,7 @@ test('a class not running at connect is watched too; close() stops the watch', a
 
 // ─── one-page layout ─────────────────────────────────────────────────────────
 
-test('newest open questions skip answered and hidden ones, newest first, at most n', () => {
+test('newest open questions put pinned questions first, then newest, at most n', () => {
   const qs = [
     { id: 1, created_at: '2026-11-23T01:00:00Z', answered: false, hidden: false, pinned: true },
     { id: 2, created_at: '2026-11-23T01:05:00Z', answered: true, hidden: false },
@@ -355,8 +355,8 @@ test('newest open questions skip answered and hidden ones, newest first, at most
     { id: 5, created_at: '2026-11-23T01:07:00Z', answered: false, hidden: false },
     { id: 6, created_at: '2026-11-23T01:02:00Z', answered: false, hidden: false },
   ]
-  assert.deepEqual(newestUnanswered(qs, 3).map(q => q.id), [5, 4, 6])
-  assert.deepEqual(newestUnanswered(qs, 1).map(q => q.id), [5])
+  assert.deepEqual(newestUnanswered(qs, 3).map(q => q.id), [1, 5, 4])
+  assert.deepEqual(newestUnanswered(qs, 1).map(q => q.id), [1])
   assert.equal(openQuestions(qs).length, 4)
   assert.deepEqual(newestUnanswered([], 3), [])
   assert.deepEqual(newestUnanswered(undefined), [])

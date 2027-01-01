@@ -1,10 +1,10 @@
 // Pickers shared by list and analytics screens: a dropdown and the time-range bar (whole semester, a week or
 // month stepped with ‹ ›, or a custom range).
 import { useState } from 'react'
-import { View, Text, TouchableOpacity, TextInput, Modal, FlatList, StyleSheet } from 'react-native'
+import { View, Text, TouchableOpacity, Modal, FlatList, StyleSheet } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { IxSheet, Btn, ixStyles } from './InteractionParts'
 import { RANGE_KINDS, makeRange, stepRange, canStep, isLatest, customRange, rangeLabel } from '../services/range'
+import DateField from './DateField'
 import { C } from '../theme'
 
 export function Dropdown({ value, items, onChange, testID }) {
@@ -41,26 +41,22 @@ export function Dropdown({ value, items, onChange, testID }) {
 }
 
 export function RangeBar({ range, onChange, testID = 'analytics-range' }) {
-  const [picking, setPicking] = useState(false)
-  const [from, setFrom] = useState('')
-  const [to, setTo] = useState('')
+  const [from, setFrom] = useState(range.from ?? '')
+  const [to, setTo] = useState(range.to ?? '')
   const [error, setError] = useState(null)
 
-  const openCustom = () => {
-    const start = range.from ? range : makeRange('custom')
-    setFrom(start.from)
-    setTo(start.to)
-    setError(null)
-    setPicking(true)
-  }
   const pickKind = (kind) => {
-    if (kind === 'custom') openCustom()
+    if (kind === 'custom') {
+      const start = range.from ? range : makeRange('custom')
+      setFrom(start.from); setTo(start.to); setError(null)
+      onChange(start)
+    }
     else if (kind !== range.kind) onChange(makeRange(kind))
   }
-  const apply = () => {
-    const r = customRange(from, to)
+  const update = (nextFrom, nextTo) => {
+    setFrom(nextFrom); setTo(nextTo); setError(null)
+    const r = customRange(nextFrom, nextTo)
     if (r.error) { setError(r.error); return }
-    setPicking(false)
     onChange(r.range)
   }
 
@@ -83,39 +79,34 @@ export function RangeBar({ range, onChange, testID = 'analytics-range' }) {
           </TouchableOpacity>
         </View>
       ) : range.kind === 'custom' ? (
-        <TouchableOpacity style={s.stepper} onPress={openCustom} testID={`${testID}-custom`} accessibilityRole="button">
-          <Ionicons name="calendar-outline" size={15} color={C.primary} />
-          <Text style={s.rangeLabel} testID={`${testID}-label`}>{rangeLabel(range)}</Text>
-        </TouchableOpacity>
-      ) : null}
-      <IxSheet visible={picking} title="Custom range" onClose={() => setPicking(false)} testID={`${testID}-sheet`}>
-        <View style={s.sheetBody}>
-          <Text style={ixStyles.label}>From</Text>
-          <TextInput value={from} onChangeText={v => { setFrom(v); setError(null) }} placeholder="YYYY-MM-DD"
-            style={ixStyles.input} testID={`${testID}-from`} accessibilityLabel="From date" maxLength={10} />
-          <Text style={ixStyles.label}>To</Text>
-          <TextInput value={to} onChangeText={v => { setTo(v); setError(null) }} placeholder="YYYY-MM-DD"
-            style={ixStyles.input} testID={`${testID}-to`} accessibilityLabel="To date" maxLength={10} />
-          <Text style={ixStyles.meta}>Both days are included.</Text>
-          {error ? <Text style={ixStyles.formError} testID={`${testID}-error`}>{error}</Text> : null}
-          <Btn label="Show this range" kind="primary" wide onPress={apply} testID={`${testID}-apply`} />
+        <View style={s.customFields} testID={`${testID}-custom`}>
+          <View style={s.dateRangePair}>
+            <DateField editable value={from} onChange={v => update(v, to)} label="From date" testID={`${testID}-from`} />
+            <Text style={s.dateDash} accessibilityElementsHidden>-</Text>
+            <DateField editable value={to} onChange={v => update(from, v)} label="To date" testID={`${testID}-to`} />
+          </View>
+          {error ? <Text style={s.error} testID={`${testID}-error`}>{error}</Text> : null}
         </View>
-      </IxSheet>
+      ) : null}
     </View>
   )
 }
 
 const s = StyleSheet.create({
   disabled: { opacity: 0.4 },
-  rangeRow: { flexGrow: 1, flexBasis: 300, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  rangeKind: { width: 150, flexDirection: 'row' },
+  rangeRow: { flexGrow: 1, flexBasis: 300, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  rangeKind: { width: 150, maxWidth: '100%', flexDirection: 'row' },
   stepper: {
     flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
     borderWidth: 1, borderColor: C.border, borderRadius: 8, backgroundColor: C.card, minHeight: 48,
   },
   stepBtn: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   rangeLabel: { flex: 1, textAlign: 'center', fontSize: 13, fontWeight: '500', color: C.text },
-  sheetBody: { gap: 10, paddingBottom: 8 },
+  customFields: { flexGrow: 1, flexBasis: 270, minWidth: 0, gap: 5 },
+  dateRangePair: { width: '100%', maxWidth: 440, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  dateRangePairField: { flex: 1, minWidth: 0 },
+  dateDash: { fontSize: 16, color: C.textSub },
+  error: { color: C.red, fontSize: 12 },
 })
 
 const dd = StyleSheet.create({

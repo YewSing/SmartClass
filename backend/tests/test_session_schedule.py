@@ -21,6 +21,7 @@ from app.models.camera import Camera
 from app.models.class_ import ClassOccurrence
 from app.models.face_review import FaceReviewEntry
 from app.models.session import AttendanceSession
+from app.models.user import Lecturer
 from app.services import moodle_sync, session_schedule
 
 pytestmark = pytest.mark.db
@@ -93,15 +94,15 @@ async def legacy_row(db, classroom, status: str, start: datetime, end: datetime,
 
 # ── The job (R2/R3) ───────────────────────────────────────────────────────────
 
-async def test_opens_15_minutes_before_start(lecturer_client, classroom, db_session):
+async def test_opens_10_minutes_before_start(lecturer_client, classroom, db_session):
     assert MON.weekday() == 0
     cam = Camera(label="DK1 camera", room="DK1", device_id="cam-dk1")
     db_session.add(cam)
     await db_session.commit()
     camera_id = cam.id
 
-    assert await run_tick(at(7, 44)) == session_schedule.TickReport()
-    report = await run_tick(at(7, 45))
+    assert await run_tick(at(7, 49)) == session_schedule.TickReport()
+    report = await run_tick(at(7, 50))
 
     rows = await rows_for(db_session, classroom["occurrence_id"])
     assert len(rows) == 1
@@ -111,20 +112,117 @@ async def test_opens_15_minutes_before_start(lecturer_client, classroom, db_sess
     assert row.class_date == MON
     assert row.starts_at == at(8, 0)
     assert row.ends_at == at(10, 0)
-    assert row.opened_at == at(7, 45)
+    assert row.opened_at == at(7, 50)
     assert row.camera_id == camera_id
     assert row.lecturer_id == classroom["lecturer_id"]
 
 
 async def test_opens_once_per_class_date(lecturer_client, classroom, db_session):
-    await run_tick(at(7, 45))
-    assert await run_tick(at(7, 50)) == session_schedule.TickReport()
+    assert await run_tick(at(7, 49)) == session_schedule.TickReport()
+    await run_tick(at(7, 50))
+    assert await run_tick(at(7, 55)) == session_schedule.TickReport()
     assert await run_tick(at(9, 0)) == session_schedule.TickReport()
     assert len(await rows_for(db_session, classroom["occurrence_id"])) == 1
 
 
+async def test_same_class_live_at_slot_start_is_reused_and_slot_is_not_reopened(
+    lecturer_client, classroom, db_session
+):
+    async with AsyncSessionLocal() as db:
+        occ = await db.get(ClassOccurrence, classroom["occurrence_id"])
+        lec = await db.get(Lecturer, classroom["lecturer_id"])
+        live = await session_schedule.start_now(db, occ, lec, at(7, 55), 120)
+        await db.commit()
+        sid = live.id
+
+    report = await run_tick(at(8, 0))
+    assert report.opened == []
+    [row] = await rows_for(db_session, classroom["occurrence_id"])
+    assert row.id == sid and row.status == "open" and row.ends_at == at(10, 0)
+
+    fixed = at(9, 0)
+    async with AsyncSessionLocal() as db:
+        await session_schedule.session_service.close_session(sid, db, fixed)
+        await db.commit()
+    assert await run_tick(at(9, 1)) == session_schedule.TickReport()
+    [row] = await rows_for(db_session, classroom["occurrence_id"])
+    assert row.id == sid and row.status == "closed"
+
+
+async def test_different_due_class_waits_for_live_class_then_opens_if_slot_remains(
+    lecturer_client, classroom, db_session
+):
+    async with AsyncSessionLocal() as db:
+        other = await db.get(ClassOccurrence, classroom["other_occurrence_id"])
+        other.lecturer_id = classroom["lecturer_id"]
+        other.day_of_week, other.start_time, other.end_time = "Mon", "09:30", "10:30"
+        await db.commit()
+
+    await run_tick(at(7, 50))
+    [first] = await rows_for(db_session, classroom["occurrence_id"])
+    first_id = first.id
+    assert await run_tick(at(9, 30)) == session_schedule.TickReport()
+    assert await rows_for(db_session, classroom["other_occurrence_id"]) == []
+
+    async with AsyncSessionLocal() as db:
+        await session_schedule.session_service.close_session(first_id, db, at(9, 40))
+        await db.commit()
+    report = await run_tick(at(9, 41))
+    [second] = await rows_for(db_session, classroom["other_occurrence_id"])
+    assert report.opened == [second.id] and second.status == "open"
+
+
+async def test_due_class_is_not_opened_after_its_whole_slot_passes(
+    lecturer_client, classroom, db_session
+):
+    async with AsyncSessionLocal() as db:
+        other = await db.get(ClassOccurrence, classroom["other_occurrence_id"])
+        other.lecturer_id = classroom["lecturer_id"]
+        other.day_of_week, other.start_time, other.end_time = "Mon", "09:30", "10:30"
+        await db.commit()
+
+    await run_tick(at(7, 50))
+    [first] = await rows_for(db_session, classroom["occurrence_id"])
+    report = await run_tick(at(10, 31))
+    assert report.opened == [] and report.needs_confirmation == [first.id]
+    assert await rows_for(db_session, classroom["other_occurrence_id"]) == []
+
+
+async def test_only_earliest_class_opens_when_two_slots_are_due_together(
+    lecturer_client, classroom, db_session
+):
+    async with AsyncSessionLocal() as db:
+        other = await db.get(ClassOccurrence, classroom["other_occurrence_id"])
+        other.lecturer_id = classroom["lecturer_id"]
+        other.day_of_week, other.start_time, other.end_time = "Mon", "08:00", "10:00"
+        await db.commit()
+
+    report = await run_tick(at(7, 50))
+    [earliest] = await rows_for(db_session, classroom["occurrence_id"])
+    assert report.opened == [earliest.id]
+    assert await rows_for(db_session, classroom["other_occurrence_id"]) == []
+
+
+async def test_back_to_back_classes_close_then_open_on_the_same_tick(lecturer_client, classroom, db_session):
+    async with AsyncSessionLocal() as db:
+        first_occ = await db.get(ClassOccurrence, classroom["occurrence_id"])
+        first_occ.end_time = "09:00"
+        other = await db.get(ClassOccurrence, classroom["other_occurrence_id"])
+        other.lecturer_id = classroom["lecturer_id"]
+        other.day_of_week, other.start_time, other.end_time = "Mon", "09:00", "10:00"
+        await db.commit()
+
+    await run_tick(at(7, 50))
+    [first] = await rows_for(db_session, classroom["occurrence_id"])
+    first_id = first.id
+    report = await run_tick(at(9, 0))
+    [second] = await rows_for(db_session, classroom["other_occurrence_id"])
+    assert report.needs_confirmation == [first_id]
+    assert report.opened == [second.id]
+
+
 async def test_does_not_reopen_after_close(lecturer_client, classroom, db_session, fixed_clock):
-    await run_tick(at(7, 45))
+    await run_tick(at(7, 50))
     [row] = await rows_for(db_session, classroom["occurrence_id"])
 
     fixed_clock(at(8, 30))
@@ -154,7 +252,7 @@ async def test_wrong_day_and_after_end_do_nothing(lecturer_client, classroom, db
 async def test_closes_at_end_and_marks_absent_when_someone_was_recognised(
     lecturer_client, classroom, db_session
 ):
-    await run_tick(at(7, 45))
+    await run_tick(at(7, 50))
     [row] = await rows_for(db_session, classroom["occurrence_id"])
     db_session.add(AttendanceRecord(session_id=row.id, student_id=classroom["student_ids"][0],
                                     status="present"))
@@ -176,7 +274,7 @@ async def test_closes_at_end_and_marks_absent_when_someone_was_recognised(
 
 
 async def test_no_activity_becomes_needs_confirmation(lecturer_client, classroom, db_session):
-    await run_tick(at(7, 45))
+    await run_tick(at(7, 50))
     [row] = await rows_for(db_session, classroom["occurrence_id"])
 
     report = await run_tick(at(10, 0))
@@ -188,7 +286,7 @@ async def test_no_activity_becomes_needs_confirmation(lecturer_client, classroom
 
 
 async def test_override_counts_as_activity(lecturer_client, classroom, db_session):
-    await run_tick(at(7, 45))
+    await run_tick(at(7, 50))
     [row] = await rows_for(db_session, classroom["occurrence_id"])
     resp = await lecturer_client.put(
         f"/lecturer/sessions/{row.id}/attendance/override",
@@ -204,7 +302,7 @@ async def test_override_counts_as_activity(lecturer_client, classroom, db_sessio
 
 
 async def test_unidentified_face_is_not_a_recognition(lecturer_client, classroom, db_session):
-    await run_tick(at(7, 45))
+    await run_tick(at(7, 50))
     [row] = await rows_for(db_session, classroom["occurrence_id"])
     db_session.add(FaceReviewEntry(session_id=row.id, embedding=[1.0] + [0.0] * 511, similarity=0.2))
     await db_session.commit()
@@ -249,11 +347,11 @@ async def test_midnight_start_opens_previous_evening(lecturer_client, classroom,
     })
     assert resp.status_code == 200, resp.text
 
-    await run_tick(at(23, 45))
+    await run_tick(at(23, 50))
     [row] = await rows_for(db_session, classroom["occurrence_id"])
     assert row.class_date == TUE
     assert row.starts_at == at(0, 0, TUE)
-    assert row.opened_at == at(23, 45)
+    assert row.opened_at == at(23, 50)
 
 
 async def test_all_day_class_closes_and_does_not_reopen_same_date(
@@ -418,7 +516,7 @@ async def test_start_now_opens_a_scheduled_row(lecturer_client, classroom, db_se
 
 
 async def test_extend(lecturer_client, classroom, db_session, fixed_clock):
-    await run_tick(at(7, 45))
+    await run_tick(at(7, 50))
     [row] = await rows_for(db_session, classroom["occurrence_id"])
 
     fixed_clock(at(8, 0))
@@ -442,7 +540,7 @@ async def test_extend(lecturer_client, classroom, db_session, fixed_clock):
 
 
 async def test_end_early(lecturer_client, classroom, db_session, fixed_clock):
-    await run_tick(at(7, 45))
+    await run_tick(at(7, 50))
     [row] = await rows_for(db_session, classroom["occurrence_id"])
 
     fixed_clock(at(8, 40))
@@ -460,7 +558,7 @@ async def test_end_early(lecturer_client, classroom, db_session, fixed_clock):
 
 
 async def test_confirm_held_marks_absent(lecturer_client, classroom, db_session, fixed_clock):
-    await run_tick(at(7, 45))
+    await run_tick(at(7, 50))
     [row] = await rows_for(db_session, classroom["occurrence_id"])
     await run_tick(at(10, 0))
     [row] = await rows_for(db_session, classroom["occurrence_id"])
@@ -483,7 +581,7 @@ async def test_confirm_held_marks_absent(lecturer_client, classroom, db_session,
 
 
 async def test_confirm_not_held(lecturer_client, classroom, db_session, fixed_clock):
-    await run_tick(at(7, 45))
+    await run_tick(at(7, 50))
     [row] = await rows_for(db_session, classroom["occurrence_id"])
     await run_tick(at(10, 0))
 

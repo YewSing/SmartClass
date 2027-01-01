@@ -383,7 +383,7 @@ def page_act_attendance():
     lanes = [("Server scheduler", GREY), ("Camera device", BLUE), ("Server recognition", GREEN),
              ("Student app", BLUE), ("Lecturer app", BLUE), ("Moodle sync loop", ORANGE)]
     steps = [
-        ("start", 0, 0, "15 min before the class starts", "terminator"),
+        ("start", 0, 0, "10 min before the class starts", "terminator"),
         ("open", 0, 1, "Open the attendance session (room camera attached)", "process"),
         ("detect", 1, 1, "Detect faces in each frame (on the device)", "process"),
         ("send", 1, 2, "POST face crops to /device/faces with the device key", "process"),

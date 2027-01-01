@@ -207,9 +207,9 @@ export function LecturerProvider({ children }) {
     } catch (e) { showToast(e.message, 'error') }
   }, [showToast])
 
-  const doOpenSession = useCallback(async (classId) => {
+  const doOpenSession = useCallback(async (classId, options = {}) => {
     try {
-      const session = await api.openSession(classId)
+      const session = await api.openSession(classId, options)
       dispatch({ type: 'ADD_SESSION', payload: session })
       return session
     } catch (e) { showToast(e.message, 'error'); throw e }

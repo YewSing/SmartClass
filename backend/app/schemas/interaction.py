@@ -318,15 +318,33 @@ class SummaryConfusion(BaseModel):
     topics: list[ConfusionTopicCount]
 
 
+class SummaryParticipant(BaseModel):
+    """A participant with at least one attributable interaction; anonymous-only signals stay aggregate."""
+    matric_no: str
+    name: str
+    polls_answered: int
+    questions: int
+    quick_answers: int
+    reactions: int
+    upvotes: int
+
+
 class InteractionSummaryOut(BaseModel):
-    """The lecturer's session summary (FR-518). Questions are the lecturer's view (`author_name`
-    null for anonymous ones); polls exclude drafts; no student id anywhere."""
+    """The lecturer's summary. Anonymous questions and confusion stay aggregate, never tied to a name."""
     attendance_session_id: int
     course_code: Optional[str]
     course_name: Optional[str]
     class_date: Optional[str]                       # ISO MYT date of the class
+    class_type: Optional[str]
+    class_label: Optional[str]
+    room: Optional[str]
+    started_at: Optional[datetime]
+    ended_at: Optional[datetime]
     class_status: str
     status: Literal["open", "closed"]               # effective interaction state
+    enrolled_students: int
+    participants: int                               # all distinct participants, anonymous included
+    identified_participants: list[SummaryParticipant]  # only attributable, non-anonymous interaction
     question_counts: SummaryQuestionCounts
     questions: list[QuestionOut]
     polls: list[PollOut]

@@ -170,7 +170,7 @@ ones are off while `MOODLE_TOKEN` is empty):
 
 | Job | Every | Setting |
 |---|---|---|
-| Open and close attendance sessions from the timetable (opens 15 min early) | 1 min | `SESSION_SCHEDULER_INTERVAL_SECONDS` |
+| Open and close attendance sessions from the timetable (opens 10 min early) | 1 min | `SESSION_SCHEDULER_INTERVAL_SECONDS` |
 | Send closed sessions to Moodle Attendance, retrying with backoff | 30 s | `MOODLE_ATTENDANCE_SYNC_INTERVAL_SECONDS` |
 | Check synced sessions still match Moodle | 3 h | `MOODLE_ATTENDANCE_CHECK_INTERVAL_SECONDS` |
 | Courses and enrolments from Moodle | 15 min | `MOODLE_SYNC_INTERVAL_SECONDS` |

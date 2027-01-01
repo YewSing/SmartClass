@@ -1,8 +1,8 @@
 """The lecturer's Interaction tab — `GET /lecturer/interaction/sessions`.
 
 Classes are run through the real interaction endpoints and ended/started through M3's own services.
-The list shows only class sessions the caller teaches that have interaction data (a draft poll alone
-doesn't count), newest first by class start, with counts per category and no student identity.
+The list shows live classes first, then sessions with interaction data (a draft poll alone doesn't count),
+newest first by class start, with counts per category and no student identity.
 """
 from datetime import datetime, timedelta
 
@@ -89,16 +89,30 @@ async def test_lists_taught_sessions_with_counts(test_class, clock):
 
 async def test_sessions_without_data_are_left_out(test_class, clock):
     c = test_class
-    assert (await listing(c)) == {"sessions": [], "total": 0, "next_offset": None}
+    body = await listing(c)
+    assert body["total"] == 1
+    assert body["sessions"][0]["class_status"] == "open"
+    assert body["sessions"][0]["counts"] == {"questions": 0, "polls": 0, "quick_questions": 0, "reactions": 0, "confusion": 0}
     # A draft poll alone is not interaction data (the summary leaves drafts out too)
     await call(c, c.lecturer_user_id, "lecturer", "post", lurl(c, "polls"),
                json={"question": "Never started", "options": ["a", "b"]}, expect=201)
-    assert (await listing(c))["total"] == 0
+    assert (await listing(c))["total"] == 1
     # A single reaction is
     await call(c, c.student_user_ids[0], "student", "post", iurl(c, "reactions"),
                json={"kind": "clear"}, expect=201)
     [item] = (await listing(c))["sessions"]
     assert item["counts"] == {"questions": 0, "polls": 0, "quick_questions": 0, "reactions": 1, "confusion": 0}
+
+
+async def test_cancelled_session_with_interaction_data_is_not_listed_or_counted(test_class, clock):
+    c = test_class
+    await call(c, c.student_user_ids[0], "student", "post", iurl(c, "reactions"),
+               json={"kind": "clear"}, expect=201)
+    async with AsyncSessionLocal() as db:
+        await db.execute(update(AttendanceSession).where(AttendanceSession.id == c.session_id)
+                         .values(status="cancelled"))
+        await db.commit()
+    assert await listing(c) == {"sessions": [], "total": 0, "next_offset": None}
 
 
 async def test_newest_first_and_paging(test_class, clock):
@@ -131,6 +145,18 @@ async def test_newest_first_and_paging(test_class, clock):
     await listing(c, expect=422, limit=0)
     await listing(c, expect=422, limit=101)
     await listing(c, expect=422, offset=-1)
+
+
+async def test_live_session_is_first_even_when_older_than_closed_sessions(test_class, clock):
+    c = test_class
+    await call(c, c.student_user_ids[0], "student", "post", iurl(c, "reactions"),
+               json={"kind": "clear"}, expect=201)
+    await end_class(c.session_id)
+    live_id = await second_session(c)
+    await set_opened(c.session_id, datetime(2026, 11, 30, 9, 0))
+    await set_opened(live_id, datetime(2026, 11, 20, 9, 0))
+    body = await listing(c)
+    assert [item["attendance_session_id"] for item in body["sessions"]] == [live_id, c.session_id]
 
 
 async def second_session_after(c, previous: int) -> int:

@@ -43,6 +43,35 @@ const dashboardBody = (extra = {}) => ({
 
 test.afterEach(() => { notifData('clean') })
 
+test('Start now confirms the next upcoming class and stays enabled without a current slot', async ({ page }) => {
+  const day = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][(new Date().getDay() + 1) % 7]
+  const cls = { id: 77004, course_id: 700, course_code: 'WIF3004', course_name: 'WIF3004 Algorithms',
+    type: 'TUTORIAL', label: 'Group A', day_of_week: day, start_time: '23:50', end_time: '23:59', room: 'DK1',
+    lecturer_id: 1, lecturer_name: 'E2E Lecturer', enrolled_count: 2 }
+  let posted
+  await page.route(apiPath('/classes'), route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([cls]) }))
+  await page.route(apiPath('/lecturer/sessions'), route => route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }))
+  await page.route(apiPath('/lecturer/sessions'), route => {
+    if (route.request().method() !== 'POST') return route.fallback()
+    posted = route.request().postDataJSON()
+    return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({
+      id: 88004, occurrence_id: cls.id, class_id: cls.id, class_code: cls.course_code, class_name: 'Algorithms — Group A',
+      lecturer_id: 1, status: 'open', class_date: '2026-11-23', starts_at: '2026-11-23T23:50:00',
+      ends_at: '2026-11-24T00:00:00', opened_at: '2026-11-23T23:50:00', source: 'manual',
+    }) })
+  })
+  await login(page)
+  const start = visible(page.getByTestId('home-start-now'))
+  await expect(start).toBeEnabled()
+  await start.click()
+  await expect(visible(page.getByText('Start this class?'))).toBeVisible()
+  await expect(visible(page.getByTestId('home-class-card'))).toContainText('WIF3004')
+  await expect(visible(page.getByText('Group A'))).toBeVisible()
+  await expect(visible(page.getByText(new RegExp(`${day} · 23:50–23:59 · DK1`)))).toBeVisible()
+  await visible(page.getByText('Start', { exact: true })).click()
+  await expect.poll(() => posted).toEqual({ occurrence_id: cls.id })
+})
+
 test.describe('at 1280 px', () => {
   test('priority notifications stay on top until read; live arrival', async ({ page }) => {
     notifData('seed')

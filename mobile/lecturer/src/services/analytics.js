@@ -240,6 +240,7 @@ export const EXPORT_CATEGORIES = [
   { key: 'students', label: 'Students summary', sub: 'One row per student, all indicators' },
   { key: 'attendance', label: 'Attendance', sub: 'Each class: present, late, excused, absent' },
   { key: 'participation', label: 'Participation', sub: 'Each class: questions, polls, reactions' },
+  { key: 'participation_details', label: 'Student participation', sub: 'Each student in each class: polls, questions, reactions and answers' },
   { key: 'quizzes', label: 'Quizzes', sub: 'Graded quizzes, live games, weakest topics first' },
   { key: 'at_risk', label: 'At risk', sub: 'The current list of open alerts' },
 ]

@@ -671,14 +671,17 @@ Read only (`app/services/interaction/summary.py`); no schema change. Both lectur
 teaching lecturer (403 otherwise, unknown id 403) and work while the class runs too.
 
 - `GET /lecturer/interaction/{id}/summary` → `{attendance_session_id, course_code, course_name,
-  class_date, class_status, status, question_counts: {asked, answered, anonymous, hidden, upvotes},
+  class_date, class_type, class_label, room, started_at, ended_at, class_status, status,
+  enrolled_students, participants, identified_participants: [{matric_no, name, polls_answered,
+  questions, quick_answers, reactions, upvotes}], question_counts: {asked, answered, anonymous, hidden, upvotes},
   questions: [QuestionOut] (lecturer view: anonymous → author_name null, hidden flagged), polls:
   [PollOut] (drafts left out, counts always set), quick_questions: [{id, prompt, status,
   answer_count, answers: [{id, text, created_at}], created_at}], reactions: {kind: n},
   reactions_total (taps), reactions_active, reaction_people: {kind: students}, reactors (students),
   reaction_timeline: [{start, counts}] (5 min; students who had it on then), confusion: {active, people,
   total, spikes, timeline: [{start, count}], topics: [{topic, count}]}}`.
-  No student/user id anywhere; only named questions carry a name.
+  Student names in `identified_participants` reflect attributable, non-anonymous actions. Anonymous-only
+  questions and confusion remain aggregate; anonymous question authors are never attached to their question.
 - `GET /lecturer/interaction/{id}/summary.csv` → `text/csv` attachment
   `interaction_<course>_<yyyymmdd>_<id>.csv`, columns `Section, Time, Text, Author, Status, Count`.
   Sections: `Class`, `Questions asked|answered`, `Anonymous questions`, `Question` (Author is the
@@ -687,6 +690,9 @@ teaching lecturer (403 otherwise, unknown id 403) and work while the class runs 
   `Confused students`, `Confusion presses|spikes`,
   `Confusion` (timeline bucket), `Confusion topic`. Text cells starting with `= + - @`, tab or CR get
   a leading `'`.
+- `GET /lecturer/interaction/{id}/summary.xlsx` → a formatted workbook with `Overview`, `Participants`,
+  `Questions`, `Polls`, `Quick questions`, `Reactions`, and `Confusion` sheets. Quick answers and poll choices
+  remain unattributed; anonymous questions and confusion remain aggregate.
 
 ### Lecturer Interaction tab: sessions with interaction data (S38d)
 
@@ -701,7 +707,8 @@ Read only (`app/services/interaction/history.py`); no schema change.
   first by `opened_at` (else `starts_at`), then id. `starts_at` = opened, else scheduled start;
   `ends_at` = closed, else the scheduled/extended end. `status` is the effective interaction state.
   `limit` 1–100; pass `next_offset` as `offset` for the next page (null at the end). Counts only, no
-  student identity. `course_id` keeps one course's classes; `from`/`to` (YYYY-MM-DD, both included) filter
+  student identity. Live sessions sort first when they are inside the selected date range; the rest are newest first.
+  `course_id` keeps one course's classes; `from`/`to` (YYYY-MM-DD, both included) filter
   by class date (`class_date`, else the day it opened); `from` after `to` → 422.
 
 ### Lecturer app screens for interaction (S37)
@@ -728,7 +735,7 @@ while `show_results`) with "Change vote" (`live-poll-change`) while the poll is 
 S38d: an "Interaction" tab (`sidenav-Interaction` / bottom tab) with `InteractionSessions` (rows
 `ix-history-row`, "Load more" `ix-history-more`) → `InteractionSummary {sessionId}` (also in HomeStack,
 same screen). The summary shows one category at a time through pills `ix-pill-questions|polls|quick|
-reactions|confusion` (Questions first); the CSV button (`ix-summary-csv`) stays at the top.
+reactions|confusion` (Questions first); CSV and Excel report actions stay above the summary sections.
 
 ---
 
@@ -1191,13 +1198,16 @@ quiz results included). Optional `?from=&to=` (inclusive dates; 422 if from > to
   Stored alerts and their follow-up arrive with S64/S65.
 - `GET /lecturer/classes/{occurrence_id}/analytics/export.csv` → `text/csv` attachment
   `analytics_<course>[_<from>_<to>].csv`, one row per student: `Matric no, Name, Attendance rate %, Absences,
-  Consecutive absences, Participation, Participation per session, Questions, Graded average %,
+  Consecutive absences, Participation, Participation per session, Polls answered, Named questions,
+  Reactions, Quick answers, Question upvotes, Graded average %,
   Graded trend, Games played, Games held, At-risk rules, Not enough data`. Formula-like text gets a leading `'`.
-  **S66:** optional `?section=everything|attendance|participation|quizzes|students|at_risk` (422 otherwise; default
-  `everything` = the file above, unchanged). `students` = the same per-student rows; `attendance` = one row per class
+  **S66:** optional `?section=everything|attendance|participation|participation_details|quizzes|students|at_risk` (422 otherwise; default
+  `everything` = the file above). `students` = the same per-student rows; `attendance` = one row per class
   `Date, Class type, Class, Present, Late, Excused, Absent, Attendance rate %`; `participation` = one row per class
   `Date, Expected students, Took part, Poll answers, Questions, Anonymous questions, Reactions, Quick answers, Upvotes,
-  I don't understand, Participation, Participation per student` (class level, no identity); `quizzes` = `Kind (Graded
+  I don't understand, Participation, Participation per student` (class level, no identity); `participation_details` = one
+  row per student per class with attendance status, polls, named questions, reactions, quick answers and upvotes;
+  `quizzes` = `Kind (Graded
   quiz | Live game | Graded topic | Game topic), Name, Date, Students, Complete scores, Average %, Lowest %, Highest %,
   Correct rate %, Enough data`; `at_risk` = the working list (active alerts not dismissed, as the S65 default list)
   `Matric no, Name, Rule, Evidence, Since, Follow-up, Note, Followed up by, Followed up on`. File name
@@ -1206,13 +1216,14 @@ quiz results included). Optional `?from=&to=` (inclusive dates; 422 if from > to
   (topics without enough data last), as the Quizzes tab ranks them.
 - `GET /lecturer/classes/{occurrence_id}/analytics/export.xlsx?sections=attendance,quizzes&from=&to=` (S66, Shino
   2026-12-13) → Excel attachment (`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`) for the Export
-  sheet's two or more ticked categories. `sections` = comma list of `students, attendance, participation, quizzes,
-  at_risk` (required; repeats ignored; 422 for an empty list or an unknown name, `everything` included). Sheets:
+  sheet's two or more ticked categories. `sections` = comma list of `students, attendance, participation,
+  participation_details, quizzes, at_risk` (required; repeats ignored; 422 for an empty list or an unknown name,
+  `everything` included). Sheets:
   `About` (Course `<code> — <name>`, Range `Whole semester` | `<from> to <to>`, Exported `YYYY-MM-DD HH:MM` Malaysia
   time, Sheets, and a Note when At risk is included), then one per category in that order, named `Students summary`,
-  `Attendance`, `Participation`, `Quizzes`, `At risk`, each with the same header and rows as that section's CSV
+  `Attendance`, `Participation`, `Student participation`, `Quizzes`, `At risk`, each with the same header and rows as that section's CSV
   (numbers and dates as Excel values; formula-like text gets a leading `'`). File name
-  `analytics_<course>[_<categories joined by ->][_<from>_<to>].xlsx` (no category part when all five; an
+  `analytics_<course>[_<categories joined by ->][_<from>_<to>].xlsx` (no category part when all categories; an
   at-risk-only workbook has no dates). Same access checks as the CSV (teaching lecturer; 403 comes before
   any 422). App: `api.exportAnalyticsXlsx`, saved by `services/saveXlsx(.web).js` (browser download, or the Android
   folder already chosen for CSVs / iPhone share sheet).

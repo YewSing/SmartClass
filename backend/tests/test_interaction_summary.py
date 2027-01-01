@@ -11,6 +11,7 @@ import json
 from datetime import datetime, timedelta
 
 import pytest
+from openpyxl import load_workbook
 
 from app.core.config import settings
 from app.core.database import AsyncSessionLocal
@@ -19,7 +20,7 @@ from app.models.user import Lecturer
 from app.services import session_schedule, session_service
 from app.services.interaction import sessions, summary
 from tests.class_helpers import second_session_time
-from tests.test_interaction_questions import assert_no_identity, identity
+from tests.test_interaction_questions import identity
 
 pytestmark = pytest.mark.db
 
@@ -52,7 +53,8 @@ async def second_session(c) -> int:
     async with AsyncSessionLocal() as db:
         occ = await db.get(ClassOccurrence, c.occurrence_id)
         lec = await db.get(Lecturer, c.lecturer_id)
-        s = await session_schedule.start_now(db, occ, lec, second_session_time(), duration_minutes=60)
+        s = await session_schedule.start_now(db, occ, lec, second_session_time(), duration_minutes=60,
+                                             previous_session="new")
         await db.commit()
         return s.id
 
@@ -147,9 +149,10 @@ async def test_summary_after_class(test_class, clock):
     assert conf["total"] == 3 and sum(b["count"] for b in conf["timeline"]) == 3
     assert conf["topics"] == [{"topic": "recursion", "count": 2}]
 
-    # no student identity for anonymous questions, quick answers, reactions or confusion
-    for uid in (c.student_user_ids[1], c.student_user_ids[3]):   # s1, s3 asked named questions
-        assert_no_identity(s, await identity(uid), "summary")
+    # Named participation lists identities for attributable actions; anonymous-only/confusion-only students stay hidden.
+    names = {p["name"] for p in s["identified_participants"]}
+    assert (await identity(c.student_user_ids[1]))["name"] in names  # separate poll/answer/reaction actions
+    assert (await identity(c.student_user_ids[3]))["name"] not in names  # confusion only
     raw = json.dumps(s)
     assert "student_id" not in raw and "user_id" not in raw
 
@@ -220,11 +223,10 @@ async def test_csv_export(test_class, clock):
     assert questions["off-topic"][4] == "unanswered, hidden"
     assert "Never started" not in r.text                                   # drafts aren't exported
 
-    # anonymous asker, quick answerers, reacting and confused students: no identity anywhere
-    asker = await identity(c.student_user_ids[1])
-    for key in ("name", "email", "matric"):
-        assert asker[key] not in r.text
+    # Anonymous question authors remain anonymous in the question record. The roster may identify
+    # a student from their separate, non-anonymous poll/question/reaction actions.
     assert all(row[3] == "" for row in sections["Quick answer"] + sections["Reaction"] + sections["Confusion"])
+    assert anon[3] == "Anonymous"
 
     # formula-like cells are escaped (= + - @), safe ones are left alone
     assert "'=HYPERLINK(\"http://x\")" in questions
@@ -233,6 +235,24 @@ async def test_csv_export(test_class, clock):
     for row in rows[1:]:
         for cell in row:
             assert not cell.startswith(("=", "+", "-", "@")), row
+
+
+async def test_excel_report_has_overview_participants_and_activity_sheets(test_class, clock):
+    c = test_class
+    await run_class(c)
+    await end_class(c.session_id)
+    r = await call(c, c.lecturer_user_id, "lecturer", "get", lurl(c, "summary.xlsx"), expect=200)
+    assert r.headers["content-type"].startswith(summary.XLSX_MEDIA_TYPE)
+    wb = load_workbook(io.BytesIO(r.content), data_only=True)
+    assert wb.sheetnames == ["Overview", "Participants", "Questions", "Polls", "Quick questions", "Reactions", "Confusion"]
+    overview = {row[0]: row[1] for row in wb["Overview"].iter_rows(min_row=3, values_only=True)}
+    assert overview["Enrolled students"] == len(c.student_user_ids)
+    assert overview["Students who participated"] > 0
+    assert "polls" in " ".join(str(v) for row in wb["Participants"].iter_rows(values_only=True) for v in row).lower()
+    anonymous_questions = [row for row in wb["Questions"].iter_rows(min_row=2, values_only=True) if row[3]]
+    assert anonymous_questions and all(row[2] == "Anonymous" for row in anonymous_questions)
+    assert wb["Questions"].max_row > 1 and wb["Polls"].max_row > 1 and wb["Quick questions"].max_row > 1
+    assert all(cell.data_type != "f" for ws in wb.worksheets for row in ws.iter_rows() for cell in row)
 
 
 def test_safe_cell():

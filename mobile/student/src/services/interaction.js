@@ -173,7 +173,7 @@ export const latestQuick = (quick) => latest(quick)
 // The newest `n` questions on the page (the rest are in the "See all" sheet)
 export const QUESTIONS_ON_PAGE = 3
 export function newestQuestions(questions, n = QUESTIONS_ON_PAGE) {
-  return [...(questions ?? [])].sort(newestFirst).slice(0, n)
+  return [...(questions ?? [])].sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || newestFirst(a, b)).slice(0, n)
 }
 
 // Badges on a question card: the student's own question is tagged Mine

@@ -34,10 +34,10 @@ from app.services.analytics.indicators import Minimums, StudentIndicators
 from app.services.interaction.summary import safe_cell
 
 __all__ = [
-    "SessionAttendance", "SessionEngagement", "GradedQuizPerformance", "GamePerformance", "TopicPerformance",
+    "SessionAttendance", "SessionEngagement", "StudentSessionEngagement", "GradedQuizPerformance", "GamePerformance", "TopicPerformance",
     "StudentRow", "ClassDashboard", "AttendanceMark", "StudentView",
     "class_dashboard", "student_view", "dashboard_csv", "csv_filename", "CSV_SECTIONS", "section_csv",
-    "section_table", "XLSX_SECTIONS", "XLSX_SHEET_NAMES", "XLSX_MEDIA_TYPE", "parse_sections", "xlsx_filename",
+    "section_table", "participation_details_table", "XLSX_SECTIONS", "XLSX_SHEET_NAMES", "XLSX_MEDIA_TYPE", "parse_sections", "xlsx_filename",
     "sections_xlsx",
 ]
 
@@ -73,6 +73,23 @@ class SessionEngagement:
     confusion: int
     participation: int           # poll_answers + questions + reactions
     per_student: float | None    # participation / expected, 2 decimals
+
+
+@dataclass(frozen=True)
+class StudentSessionEngagement:
+    session_id: int
+    date: date | None
+    class_type: str
+    class_label: str | None
+    status: str
+    matric_no: str
+    name: str
+    polls_answered: int
+    questions: int
+    reactions: int
+    quick_answers: int
+    upvotes: int
+    participation: int
 
 
 @dataclass(frozen=True)
@@ -120,9 +137,13 @@ class StudentRow:
     absences: int
     consecutive_absences: int
     attendance_enough_data: bool
+    polls_answered: int
     participation: int
     participation_per_session: float | None
     questions: int               # named only (FR-713); no confusion figure per student (FR-515)
+    reactions: int
+    quick_answers: int
+    upvotes: int
     participation_enough_data: bool
     graded_average: float | None
     graded_trend: str | None
@@ -144,6 +165,7 @@ class ClassDashboard:
     at_risk_count: int
     attendance_trend: tuple[SessionAttendance, ...]      # oldest first
     participation_trend: tuple[SessionEngagement, ...]   # oldest first
+    student_participation_trend: tuple[StudentSessionEngagement, ...]
     graded_quizzes: tuple[GradedQuizPerformance, ...]    # oldest first
     games: tuple[GamePerformance, ...]                   # oldest first
     topics: tuple[TopicPerformance, ...]                 # graded then game, by topic
@@ -267,7 +289,8 @@ def _row(s: StudentIndicators, hits: tuple[rules.RuleHit, ...]) -> StudentRow:
     return StudentRow(
         student_id=s.student_id, matric_no=s.matric_no, name=s.name, attendance_rate=a.rate, absences=a.absences,
         consecutive_absences=a.consecutive_absences, attendance_enough_data=a.enough_data,
-        participation=p.participation, participation_per_session=p.per_session, questions=p.questions,
+        polls_answered=p.polls_answered, participation=p.participation, participation_per_session=p.per_session,
+        questions=p.questions, reactions=p.reactions, quick_answers=p.quick_answers, upvotes=p.upvotes,
         participation_enough_data=p.enough_data, graded_average=g.average,
         graded_trend=g.trend, graded_enough_data=g.enough_data, games_played=s.games.games_played,
         games_held=s.games.games_held, at_risk=tuple(h.rule for h in hits))
@@ -291,6 +314,20 @@ async def class_dashboard(db: AsyncSession, *, occurrence_id: int, course_id: in
     rs = rule_settings or await rule_config.for_course(db, course_id)      # the course's own settings (FR-709)
     rows = [_row(s, rules.evaluate(s, rs)) for s in students]
     engagement = _engagement(totals, records)
+    class_by_session = {r.session_id: r for r in records}
+    student_engagement = []
+    for student in students:
+        for item in student.participation.by_session:
+            class_row = class_by_session.get(item.session_id)
+            if class_row is None:
+                continue
+            student_engagement.append(StudentSessionEngagement(
+                session_id=item.session_id, date=item.date, class_type=class_row.class_type,
+                class_label=class_row.class_label, status=item.status, matric_no=student.matric_no,
+                name=student.name, polls_answered=item.polls_answered, questions=item.questions,
+                reactions=item.reactions, quick_answers=item.quick_answers, upvotes=item.upvotes,
+                participation=item.participation))
+    student_engagement.sort(key=lambda row: (row.date or date.min, row.session_id, row.matric_no))
     topics = _topics(topic_rows, mins)
     missed = sorted((t for t in topics if t.enough_data and t.correct_rate is not None),
                     key=lambda t: (t.correct_rate, -t.question_count, t.topic or ""))
@@ -301,6 +338,7 @@ async def class_dashboard(db: AsyncSession, *, occurrence_id: int, course_id: in
         from_date=from_date, to_date=to_date, student_count=len(students),
         at_risk_count=sum(1 for r in rows if r.at_risk),
         attendance_trend=tuple(_attendance_trend(records)), participation_trend=tuple(engagement),
+        student_participation_trend=tuple(student_engagement),
         graded_quizzes=tuple(_graded_quizzes(scores)), games=tuple(_games(games)), topics=tuple(topics),
         most_missed_topics=tuple(missed[:settings.ANALYTICS_MOST_MISSED_TOPICS]),
         lowest_engagement_sessions=tuple(lowest[:settings.ANALYTICS_LOWEST_SESSIONS]),
@@ -330,7 +368,8 @@ async def student_view(db: AsyncSession, *, occurrence_id: int, course_id: int, 
 
 CSV_COLUMNS = [
     "Matric no", "Name", "Attendance rate %", "Absences", "Consecutive absences", "Participation",
-    "Participation per session", "Questions", "Graded average %", "Graded trend",
+    "Participation per session", "Polls answered", "Named questions", "Reactions", "Quick answers", "Question upvotes",
+    "Graded average %", "Graded trend",
     "Games played", "Games held", "At-risk rules", "Not enough data",
 ]
 
@@ -348,7 +387,8 @@ def students_table(d: ClassDashboard) -> Table:
                                          ("participation", s.participation_enough_data),
                                          ("graded quizzes", s.graded_enough_data)) if not ok]
         rows.append((s.matric_no, s.name, s.attendance_rate, s.absences, s.consecutive_absences, s.participation,
-                     s.participation_per_session, s.questions, s.graded_average, s.graded_trend,
+                     s.participation_per_session, s.polls_answered, s.questions, s.reactions, s.quick_answers,
+                     s.upvotes, s.graded_average, s.graded_trend,
                      s.games_played, s.games_held, "; ".join(s.at_risk), "; ".join(missing)))
     return CSV_COLUMNS, rows
 
@@ -389,13 +429,13 @@ def csv_filename(d: ClassDashboard, section: str = "everything") -> str:
 # the others are class-level tables. Confusion presses appear only per session (FR-515), anonymous questions only
 # as class counts (FR-713).
 
-CSV_SECTIONS = ("everything", "attendance", "participation", "quizzes", "students", "at_risk")
+CSV_SECTIONS = ("everything", "attendance", "participation", "participation_details", "quizzes", "students", "at_risk")
 
 
 def attendance_table(d: ClassDashboard) -> Table:
     """One row per finished class: the status split and the attendance rate (FR-703)."""
-    return (["Date", "Class type", "Class", "Present", "Late", "Excused", "Absent", "Attendance rate %"],
-            [(s.date, s.class_type, s.class_label, s.present, s.late, s.excused, s.absent, s.rate)
+    return (["Date", "Class type", "Present", "Late", "Excused", "Absent", "Attendance rate %"],
+            [(s.date, s.class_type, s.present, s.late, s.excused, s.absent, s.rate)
              for s in d.attendance_trend])
 
 
@@ -409,26 +449,42 @@ def participation_table(d: ClassDashboard) -> Table:
              for e in d.participation_trend])
 
 
+def participation_details_table(d: ClassDashboard) -> Table:
+    return (["Date", "Session ID", "Class type", "Matric no", "Student", "Attendance status",
+             "Polls answered", "Named questions", "Reactions", "Quick answers", "Question upvotes", "Participation"],
+            [(r.date, r.session_id, r.class_type, r.matric_no, r.name, r.status,
+              r.polls_answered, r.questions, r.reactions, r.quick_answers, r.upvotes, r.participation)
+             for r in d.student_participation_trend])
+
+
 def _rate_pct(r: float | None) -> float | None:
     return None if r is None else round(100 * r, 1)
 
 
 def quizzes_table(d: ClassDashboard) -> Table:
-    """Graded quizzes, live games and topics, each row marked with its kind; graded and game never mixed."""
+    """One compact, fully populated row per quiz/game/topic; metric details vary by kind."""
     rows: list[tuple] = []
-    rows += [("Graded quiz", q.title, q.date, q.takers, q.complete, q.average, q.lowest, q.highest, None, "")
+    rows += [("Graded quiz", q.title, q.date, q.takers,
+              f"{q.complete} complete scores; average {_percent(q.average)}; lowest {_percent(q.lowest)}; "
+              f"highest {_percent(q.highest)}")
              for q in d.graded_quizzes]
-    rows += [("Live game", g.title, g.date, g.players, None, None, None, None, _rate_pct(g.correct_rate), "")
+    rows += [("Live game", g.title, g.date, g.players,
+              f"{g.questions_asked} questions asked; {g.answers} answers; correct rate {_percent(_rate_pct(g.correct_rate))}")
              for g in d.games]
     # topics: graded then game, each weakest first (as the Quizzes tab ranks them); without enough data last
     weakest = sorted(d.topics, key=lambda t: (t.quiz_type != "graded", not t.enough_data,
                                               t.correct_rate if t.correct_rate is not None else 2.0,
                                               (t.topic or "").lower()))
-    rows += [("Graded topic" if t.quiz_type == "graded" else "Game topic", t.topic or "No topic", None, t.students,
-              None, None, None, None, _rate_pct(t.correct_rate), "yes" if t.enough_data else "no")
+    rows += [("Graded topic" if t.quiz_type == "graded" else "Game topic", t.topic or "No topic", "Across selected range", t.students,
+              f"{t.question_count} questions; {t.answered_count} answered; {t.correct_count} correct; "
+              f"{t.pending_count} pending; correct rate {_percent(_rate_pct(t.correct_rate))}; "
+              f"enough data {'yes' if t.enough_data else 'no'}")
              for t in weakest]
-    return (["Kind", "Name", "Date", "Students", "Complete scores", "Average %", "Lowest %", "Highest %",
-             "Correct rate %", "Enough data"], rows)
+    return (["Kind", "Name", "Date", "Students", "Results and details"], rows)
+
+
+def _percent(value: float | None) -> str:
+    return "n/a" if value is None else f"{value:g}%"
 
 
 def at_risk_table(alert_list) -> Table:
@@ -447,6 +503,8 @@ def section_table(d: ClassDashboard, section: str, alert_list=None) -> Table:
         return attendance_table(d)
     if section == "participation":
         return participation_table(d)
+    if section == "participation_details":
+        return participation_details_table(d)
     if section == "quizzes":
         return quizzes_table(d)
     if section == "at_risk":
@@ -463,9 +521,9 @@ def section_csv(d: ClassDashboard, section: str, alert_list=None) -> str:
 # The Export sheet's ticked categories, one worksheet each (the same rows as each section's CSV) after an "About"
 # sheet with the course, the range and when it was exported.
 
-XLSX_SECTIONS = ("students", "attendance", "participation", "quizzes", "at_risk")
+XLSX_SECTIONS = ("students", "attendance", "participation", "participation_details", "quizzes", "at_risk")
 XLSX_SHEET_NAMES = {"students": "Students summary", "attendance": "Attendance", "participation": "Participation",
-                    "quizzes": "Quizzes", "at_risk": "At risk"}
+                    "participation_details": "Student participation", "quizzes": "Quizzes", "at_risk": "At risk"}
 XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
