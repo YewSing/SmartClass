@@ -837,3 +837,4 @@ Fixed: the weekly timetable window (`Modals.jsx`) opened without its start and e
 Interface/schema: none of ours. From `main`: migrations `c3d4e5f6a7b9` and `d4e5f6a7b9c0`, one package per app, classes open 10 minutes early (was 15), a quiz needs a closing time to be published.
 - TEST-CHANGE: test_occurrence_csv_export_with_date_range, test_closed_occurrence_can_be_reopened - starting a second class on the same day now needs the "continue or new" choice, so the tests ask for a new one; the second test also checks the refusal without a choice.
 - TEST-CHANGE: test_newest_first_and_paging - a live class is now listed first, so the third class is ended before the order is checked.
+- TEST-CHANGE: dashboard.spec.js "Start now confirms the next upcoming class" - the app now also sends `end_other_session: false`, so the exact request in the test includes it.
