@@ -16,6 +16,7 @@ import Login from '../screens/Login'
 import Home from '../screens/Home'
 import Notifications from '../screens/Notifications'
 import CoursePage from '../screens/CoursePage'
+import MoodlePage from '../screens/MoodlePage'
 import NotificationPrefs from '../screens/NotificationPrefs'
 import LiveClass from '../screens/LiveClass'
 import Quizzes from '../screens/Quizzes'
@@ -47,6 +48,7 @@ function HomeStack() {
       <Stack.Screen name="HomeScreen" component={Home} />
       <Stack.Screen name="Notifications" component={Notifications} />
       <Stack.Screen name="CoursePage" component={CoursePage} />
+      <Stack.Screen name="MoodlePage" component={MoodlePage} />
       <Stack.Screen name="NotificationPrefs" component={NotificationPrefs} />
       <Stack.Screen name="LiveClass" component={LiveClass} />
       <Stack.Screen name="AssistantPdf" component={AssistantPdf} />

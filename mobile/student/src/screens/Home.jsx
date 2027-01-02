@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import {
-  View, Text, ScrollView, TouchableOpacity, StyleSheet, RefreshControl, Linking,
+  View, Text, ScrollView, TouchableOpacity, StyleSheet, RefreshControl,
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { LinearGradient } from 'expo-linear-gradient'
@@ -32,11 +32,11 @@ function greeting() {
 
 // A Moodle item (FR-203): "New" while its SPeCTRUM notification is unread; tapping marks that read and
 // opens the item in SPeCTRUM
-function MoodleRow({ item, sub, badge, first, testID, onSeen }) {
+function MoodleRow({ item, sub, badge, first, testID, onSeen, navigation }) {
   const link = moodleLink(item)
   const open = () => {
     if (item.new && item.notification_id) onSeen(item.notification_id)
-    if (link) Linking.openURL(link).catch(() => {})
+    if (link) navigation.navigate('MoodlePage', { url: link, title: item.title })
   }
   return (
     <TouchableOpacity
@@ -138,14 +138,14 @@ function Dashboard({ data, navigation, openSession, onSeen }) {
           ? <EmptyRow text="No upcoming deadlines." testID="dash-deadlines-empty" />
           : moodle.deadlines.map((d, i) => (
             <MoodleRow key={`d${d.id}`} item={d} sub={dueLabel(d.date)} badge={deadlineBadge(d.date)} first={i === 0}
-              testID="dash-deadline" onSeen={onSeen} />
+              testID="dash-deadline" onSeen={onSeen} navigation={navigation} />
           ))}
         <Text style={[styles.subHead, styles.subHeadGap]}>Latest announcements</Text>
         {moodle.announcements.length === 0
           ? <EmptyRow text="No announcements." testID="dash-announcements-empty" />
           : moodle.announcements.map((a, i) => (
             <MoodleRow key={`a${a.id}`} item={a} sub={timeLabel(a.date)} first={i === 0} testID="dash-announcement"
-              onSeen={onSeen} />
+              onSeen={onSeen} navigation={navigation} />
           ))}
         <Text style={dashStyles.note} testID="dash-moodle-refreshed">{refreshedLabel(moodle.refreshed_at)}</Text>
       </View>
