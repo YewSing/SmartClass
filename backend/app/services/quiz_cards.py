@@ -54,12 +54,13 @@ async def list_cards(db: AsyncSession, student_id: int) -> list[QuizCardOut]:
         .outerjoin(Game, and_(Game.quiz_id == Quiz.id, Game.phase != "ended"))
         .where(Quiz.course_id.in_(enrolled), Quiz.status.in_(("published", "closed"))))).all()
     now = quiz_store.clock()
+    closed = await quiz_store.closed_times(db, [row[0] for row in rows])
     return _in_order([
         QuizCardOut(
             id=quiz.id, course_id=quiz.course_id, course_code=code, course_name=name, title=quiz.title,
             type=quiz.type, state=card_state(quiz, attempt, now, playing), timer_mode=quiz.timer_mode,
             timer_seconds=quiz.timer_seconds, question_count=count, opens_at=quiz.opens_at,
-            closes_at=quiz.closes_at, published_at=quiz.published_at,
+            closes_at=quiz.closes_at, published_at=quiz.published_at, closed_at=closed.get(quiz.id),
             attempt_status=attempt.status if attempt else None,
             submitted_at=attempt.submitted_at if attempt else None)
         for quiz, code, name, attempt, count, playing in rows])

@@ -79,13 +79,45 @@ export function quizScreen(card) {
   return null
 }
 
-export function cardWhen(c) {
+const DAY_MS = 86400000
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const MYT_MS = 8 * 3600000
+// A Malaysia time as a number to compare with `now + MYT_MS`, whatever the phone's own zone
+const mytMs = (s) => (s ? Date.parse(`${String(s).slice(0, 19)}Z`) : NaN)
+
+// "Today, 11:00", "Tomorrow, 09:00" or "Wed 20 Jan 2027, 01:46"
+export function dayTime(s, now = Date.now()) {
+  const at = mytMs(s)
+  if (Number.isNaN(at)) return ''
+  const days = Math.floor(at / DAY_MS) - Math.floor((now + MYT_MS) / DAY_MS)
+  const d = new Date(at)
+  const day = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : days === -1 ? 'Yesterday'
+    : `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`
+  return `${day}, ${String(s).slice(11, 16)}`
+}
+
+// The one date of a quiz card, with the colour of its state (orange: closes within a day)
+export function cardWhen(c, now = Date.now()) {
+  const line = (word, at, none, tone) => ({ text: at ? `${word} ${dayTime(at, now)}` : none, tone })
   switch (c.state) {
-    case 'open': return c.closes_at ? `Closes ${whenLabel(c.closes_at)}` : 'Open now'
-    case 'upcoming': return c.opens_at ? `Opens ${whenLabel(c.opens_at)}` : 'Opens soon'
-    case 'attempted': return c.submitted_at ? `Submitted ${whenLabel(c.submitted_at)}` : 'Submitted'
-    default: return c.closes_at ? `Closed ${whenLabel(c.closes_at)}` : 'Closed'
+    case 'open': {
+      const soon = mytMs(c.closes_at) - (now + MYT_MS) <= DAY_MS
+      return line('Closes', c.closes_at, 'No closing time', soon ? 'orange' : 'green')
+    }
+    case 'upcoming': return line('Opens', c.opens_at, 'Opens soon', 'blue')
+    case 'attempted': return line('Submitted', c.submitted_at, 'Submitted', 'gray')
+    default: return line('Closed', c.closed_at ?? c.closes_at, 'Closed', 'gray')
   }
+}
+
+// A course's quizzes under the headings Open, Upcoming and Done. Open and upcoming ones come from the
+// server with the next to close or open on top; done ones have the latest on top.
+export function cardGroups(cards) {
+  const at = (c) => mytMs(c.submitted_at ?? c.closed_at ?? c.closes_at ?? c.published_at) || 0
+  return COURSE_FILTERS.slice(1).map(({ key, label }) => {
+    const own = [...courseFilter(cards ?? [], key)]
+    return { key, label, cards: key === 'done' ? own.sort((a, b) => at(b) - at(a)) : own }
+  }).filter(g => g.cards.length)
 }
 
 export function cardMeta(c) {

@@ -1,5 +1,5 @@
 // One course's quizzes for the student: every quiz of the course tapped on the
-// Quizzes page (open, upcoming, submitted and closed, in the server's order): graded quizzes or live games,
+// Quizzes page, in time order under Open, Upcoming and Done: graded quizzes or live games,
 // each with All / Open / Upcoming / Done pills. Data: GET /student/me/quizzes (the course's cards).
 import { useState } from 'react'
 import { View, Text, ScrollView, StyleSheet, RefreshControl, ActivityIndicator, TouchableOpacity } from 'react-native'
@@ -8,7 +8,7 @@ import Topbar from '../components/Topbar'
 import { LoadError } from '../components/InteractionParts'
 import { QuizCard, useQuizCards, openQuizCard } from '../components/QuizParts'
 import { EmptyRow, dashStyles } from '../components/DashboardParts'
-import { courseFilter, firstType, ofType, COURSE_FILTERS, QUIZ_TYPES } from '../services/quiz'
+import { cardGroups, courseFilter, firstType, ofType, COURSE_FILTERS, QUIZ_TYPES } from '../services/quiz'
 import { C } from '../theme'
 
 export default function CourseQuizzes({ navigation, route }) {
@@ -20,7 +20,7 @@ export default function CourseQuizzes({ navigation, route }) {
   const inCourse = (cards ?? []).filter(c => c.course_id === courseId)
   const type = picked ?? firstType(inCourse)
   const mine = ofType(inCourse, type)
-  const shown = courseFilter(mine, filter)
+  const groups = cardGroups(courseFilter(mine, filter))
 
   return (
     <View style={styles.flex}>
@@ -59,10 +59,20 @@ export default function CourseQuizzes({ navigation, route }) {
                 )
               })}
             </View>
-            <View style={dashStyles.card} testID="course-quizzes-list">
-              {shown.length ? shown.map((c, i) => (
-                <QuizCard key={c.id} card={c} first={i === 0} hideCourse onPress={() => openQuizCard(navigation, c)} />
-              )) : <EmptyRow text={type === 'game' ? 'No live games here.' : 'No graded quizzes here.'} />}
+            <View testID="course-quizzes-list">
+              {groups.map((g, i) => (
+                <View key={g.key}>
+                  {filter === 'all' ? <Text style={[styles.group, i > 0 && styles.groupNext]}>{g.label}</Text> : null}
+                  {g.cards.map(c => (
+                    <QuizCard key={c.id} card={c} boxed hideCourse onPress={() => openQuizCard(navigation, c)} />
+                  ))}
+                </View>
+              ))}
+              {groups.length ? null : (
+                <View style={dashStyles.card}>
+                  <EmptyRow text={type === 'game' ? 'No live games here.' : 'No graded quizzes here.'} />
+                </View>
+              )}
             </View>
           </>
         ) : null}
@@ -92,4 +102,6 @@ const styles = StyleSheet.create({
   pillOn: { backgroundColor: C.primary, borderColor: C.primary },
   pillText: { fontSize: 12, fontWeight: '700', color: C.textSub },
   pillTextOn: { color: '#fff' },
+  group: { fontSize: 13, fontWeight: '800', color: C.textSub, marginBottom: 6 },
+  groupNext: { marginTop: 10 },
 })

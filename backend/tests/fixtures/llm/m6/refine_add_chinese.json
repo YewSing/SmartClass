@@ -2,12 +2,12 @@
   "name": "refine_add_chinese",
   "calls": [
     {
-      "prompt_sha256": "93e67f294ade574ea37dfca67240764e52b0e34e28914f2578b9eb8e57655e5a",
-      "raw": "{\"questions\": [], \"topics\": [\"branch coverage\"], \"sections\": [], \"only_material\": null}"
+      "prompt_sha256": "6661ee8f10cb11c7d9ca2d3f98c31d775f20bb9ee56c591517ab3e3c8bcf5c10",
+      "raw": "{\"questions\":[],\"topics\":[\"Branch coverage\"],\"sections\":[],\"add_mcq_count\":2,\"add_short_count\":null,\"add_origins\":[],\"extended_questions\":[],\"material_questions\":[],\"only_material\":null,\"title\":null,\"type\":null,\"timer_mode\":null,\"timer_seconds\":null,\"opens_at\":null,\"closes_at\":null,\"clear_opens_at\":null,\"clear_closes_at\":null,\"shuffle\":null,\"release\":null,\"release_marks\":null,\"release_answers\":null,\"speed_bonus\":null,\"difficulty\":null}"
     },
     {
-      "prompt_sha256": "63755794e3e0996feeb87b0d157edf51b3d4c6f60e12ae079afb463cdadd2daa",
-      "raw": "{\"changes\": [{\"action\": \"add\", \"question\": {\"type\": \"mcq\", \"text\": \"分支覆盖要求对每个条件的哪种情况进行测试？\", \"options\": [\"仅为真时\", \"仅为假时\", \"真和假两种情况\", \"不需要测试\"], \"answer\": 2, \"answer_text\": \"真和假两种情况\", \"topic\": \"Branch coverage\", \"origin\": \"from_material\", \"source\": 1, \"explanation\": \"因为分支覆盖要求每个分支的所有可能路径都被执行一次，即真和假两种情况。\"}}, {\"action\": \"add\", \"question\": {\"type\": \"mcq\", \"text\": \"在没有 else 子句的 if 语句中，实现分支覆盖需要多少个测试用例？\", \"options\": [\"一个\", \"两个\", \"三个\", \"四个\"], \"answer\": 1, \"answer_text\": \"两个\", \"topic\": \"Branch coverage\", \"origin\": \"from_material\", \"source\": 1, \"explanation\": \"需要一个测试用例进入 if 块，另一个跳过它，以覆盖两个分支。\"}}]}"
+      "prompt_sha256": "2dbbc078c0378d192e790de0a2ae3007fe57f116b9b3da8b8e4b638b67a76413",
+      "raw": "{\"changes\": [{\"action\": \"add\", \"question\": {\"type\": \"mcq\", \"text\": \"以下哪项最能描述分支覆盖的要求？\", \"options\": [\"每个条件的所有可能结果都被测试\", \"每个语句至少执行一次\", \"每个函数被调用一次\", \"每个变量被赋值一次\"], \"answer\": 0, \"answer_text\": \"每个条件的所有可能结果都被测试\", \"topic\": \"Branch coverage\", \"origin\": \"from_material\", \"source\": 1, \"explanation\": \"因为分支覆盖要求对每个分支的真假结果都至少执行一次。\"}}, {\"action\": \"add\", \"question\": {\"type\": \"mcq\", \"text\": \"在没有 else 子句的 if 语句中，实现分支覆盖至少需要多少个测试用例？\", \"options\": [\"1个\", \"2个\", \"3个\", \"4个\"], \"answer\": 1, \"answer_text\": \"2个\", \"topic\": \"Branch coverage\", \"origin\": \"from_material\", \"source\": 1, \"explanation\": \"因为需要一个测试进入 if 块，另一个跳过它，以覆盖两个分支。\"}}]}"
     }
   ]
 }

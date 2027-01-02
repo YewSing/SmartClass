@@ -3,7 +3,9 @@ grading short answers (FR-615)."""
 from __future__ import annotations
 
 import json
-from collections.abc import Sequence
+import math
+import re
+from collections.abc import Callable, Collection, Sequence
 from datetime import datetime
 
 from app.models.quiz import MAX_OPTIONS
@@ -89,7 +91,8 @@ _REFINE_PLAN_SYSTEM = """You read a lecturer's request to change a draft quiz an
 Reply with a single JSON object and nothing else (no markdown fences, no commentary):
 
 {"questions": [3], "topics": ["topic"], "sections": ["week 5"], "add_mcq_count": null, \
-"add_short_count": null, "add_origins": [], "only_material": null, \
+"add_short_count": null, "add_origins": [], "extended_questions": [], "material_questions": [], \
+"only_material": null, \
 "title": null, "type": null, "timer_mode": null, "timer_seconds": null, "opens_at": null, "closes_at": null, \
 "clear_opens_at": null, "clear_closes_at": null, \
 "shuffle": null, "release": null, "release_marks": null, "release_answers": null, "speed_bonus": null, \
@@ -97,22 +100,32 @@ Reply with a single JSON object and nothing else (no markdown fences, no comment
 
 Rules:
 - "questions": the numbers of the existing questions the request changes or removes ("all" or "every question" \
-means every number). An empty list when it only asks for new questions.
+means every number). A change to the quiz's questions as a whole ("make it harder", "translate the quiz", \
+"all in short answer") also means every number. "the first question" is 1, "the last two" are the last two numbers; \
+a question may also be named by its topic or text. Write a number that is not in the list as it is. An empty list \
+when the request only asks for new questions or only changes quiz details.
 - "add_mcq_count" and "add_short_count": exact counts of new questions requested. These never mean existing \
 question numbers. For example, "2 short ans" means 2 short-answer questions; set "add_short_count" to 2 and \
 "add_mcq_count" to 0. "2 questions" with no type means 2 multiple-choice questions. Use null for both when no \
 number of new questions was requested. In Add questions mode, interpret a number before a question type as a count; \
-only treat it as an existing question number when the lecturer explicitly says "question number 2" or equivalent.
+only treat it as an existing question number when the lecturer explicitly says "question number 2" or equivalent. \
+In Change existing mode, changing questions is never a count of new ones: "make question 1 a short answer" and \
+"turn 2 questions into MCQ" leave both null.
 - "add_origins": the requested origin(s) for new questions only: "extended", "from_material", or both when the \
 lecturer explicitly wants a mix. Use [] when no origin is requested. "Extended" is the question label, not a \
 question type.
+- "extended_questions": the numbers of the existing questions that should become "extended" (go beyond the material, \
+apply it to a new case); "material_questions": those that should become "from_material". For example "make \
+question 1 as extended" gives "questions": [1] and "extended_questions": [1], with "add_origins": []. Empty lists \
+when the request does not say so.
 - "topics": the subject topics of the new questions, or the new topics of changed questions, named in the request, \
 at most 5, each a few words to search the course material with, in English whatever the language of the request. \
 An empty list when it names none.
 - "sections": the parts of the course named in the request (for example "week 5", "chapter 3", a file name). \
 File names as written; a week or chapter in English, so "第5周" is "week 5". An empty list when it names none.
 - "only_material": true when the request says to use only the course material (slides, notes), false when it says \
-the questions may go beyond the material, null when it says neither.
+the quiz's questions in general may go beyond the material, null when it says neither. Asking for some "extended" \
+questions, or for the same topic or knowledge, says neither.
 - Also return the explicitly requested quiz detail changes: title, type, timer_mode, timer_seconds, opens_at, \
 closes_at, clear_opens_at, clear_closes_at, shuffle, release, release_marks, release_answers, speed_bonus and difficulty. Use null for every \
 detail the lecturer did not ask to change. Dates are local time as YYYY-MM-DDTHH:MM:SS; resolve relative dates \
@@ -137,7 +150,8 @@ Reply with a single JSON object and nothing else (no markdown fences, no comment
 Rules:
 - Make only the changes the request asks for. A question you do not list stays exactly as it is, so never list one \
 that does not change. List each number at most once, and never renumber.
-- "replace": the complete new version of the question with that number. Keep its type, and its topic, unless the \
+- "replace": the complete new version of the question with that number. It must really differ from the old one in \
+the way the request asks. Keep its type, and its topic, unless the \
 request says otherwise. "remove": delete it. "add": a new question, different from all the others.
 - If the request asks for no change to the questions (for example it is about the timer or the title), or you \
 cannot do it, reply {"changes": []}.
@@ -155,6 +169,11 @@ requires reasoning beyond what the passage states; ground that reasoning in the 
 _ORIGIN_ONLY = """- The lecturer wants ONLY the material: every question and its answer must be fully contained in \
 its passage. "origin" is always "from_material" and "source" is never null.
 - If the passages do not cover what the request asks for, reply {"questions": []}. Never use other knowledge."""
+
+# Added to _ORIGIN_ANY when a quiz kept to the material gets extended questions on request
+_ORIGIN_KEPT = """
+- Only <<may_extend>> may be "extended". Every other question you write, and its answer, must be fully contained in \
+its passage, with "origin" "from_material"."""
 
 _MODE_CHANGE = """- A request for questions that does not say to change, replace or remove existing ones asks for \
 more questions: use "add" and leave the existing ones as they are."""
@@ -227,15 +246,26 @@ def refine_plan_messages(prompt: str, questions: Sequence[QuestionOut], current_
         {"role": "user", "content": (f"Current time: {now:%A %Y-%m-%d %H:%M}\n\n" if now else "") +
          f"Request mode: {'Add questions' if add_only else 'Change existing'}\n\n"
          f"Current quiz settings:\n{json.dumps(current_settings or {}, ensure_ascii=False, default=str)}\n\n"
-         f"Current questions:\n{_current(questions)}\n\nLecturer's request:\n{prompt}"},
+         f"Current questions:\n{_current(questions, ())}\n\nLecturer's request:\n{prompt}"},
     ]
 
 
 def refine_messages(course: str, prompt: str, questions: Sequence[QuestionOut], passages: list[Passage], *,
                     only_material: bool, add_only: bool = False, difficulty: str = "intermediate",
                     expected_add_counts: dict[str, int] | None = None,
-                    required_add_origins: Sequence[str] = ()) -> list[dict]:
-    origin_rule = _ORIGIN_ONLY.replace('{"questions": []}', '{"changes": []}') if only_material else _ORIGIN_ANY
+                    required_add_origins: Sequence[str] = (),
+                    required_origins: dict[int, str] | None = None, must_add: bool = False,
+                    whole: Collection[int] | None = None) -> list[dict]:
+    turned = {origin: [n for n, o in (required_origins or {}).items() if o == origin]
+              for origin in ("extended", "from_material")}
+    may_extend = (["added questions"] if "extended" in required_add_origins else []) + (
+        [f"the new version of question {_list(turned['extended'])}"] if turned["extended"] else [])
+    if only_material and may_extend:
+        origin_rule = _ORIGIN_ANY + _ORIGIN_KEPT.replace("<<may_extend>>", " and ".join(may_extend))
+    elif only_material:
+        origin_rule = _ORIGIN_ONLY.replace('{"questions": []}', '{"changes": []}')
+    else:
+        origin_rule = _ORIGIN_ANY
     system = _REFINE_SYSTEM
     for key, value in (("<<max_options>>", str(MAX_OPTIONS)), ("<<origin_rule>>", origin_rule),
                        ("<<mode_rule>>", _MODE_ADD if add_only else _MODE_CHANGE),
@@ -245,8 +275,10 @@ def refine_messages(course: str, prompt: str, questions: Sequence[QuestionOut], 
     return [
         {"role": "system", "content": system},
         {"role": "user", "content": f"Course material passages:\n\n{_numbered(passages)}\n\n"
-                                    f"Current questions:\n{_current(questions)}\n\n"
+                                    f"Current questions:\n{_current(questions, whole)}\n\n"
                                     f"Requested difficulty: {difficulty}\n"
+                                    + ("The request asks for new questions, so \"changes\" must not be empty. "
+                                       if must_add else "")
                                     + (f"Add exactly {expected_add_counts['mcq']} multiple-choice and "
                                        f"{expected_add_counts['short']} short-answer questions.\n"
                                        if expected_add_counts is not None else "")
@@ -254,8 +286,17 @@ def refine_messages(course: str, prompt: str, questions: Sequence[QuestionOut], 
                                        if len(required_add_origins) == 1 else
                                        f"Added questions must include each origin: {', '.join(required_add_origins)}.\n"
                                        if required_add_origins else "")
+                                    + (f"Replace question {_list(turned['extended'])} by an \"extended\" question on "
+                                       "the same topic and knowledge: one that applies, analyses or transfers it in a "
+                                       "new situation the passage does not describe.\n" if turned["extended"] else "")
+                                    + (f"Replace question {_list(turned['from_material'])} by a \"from_material\" "
+                                       "question on the same topic.\n" if turned["from_material"] else "")
                                     + f"Lecturer's request:\n{prompt}"},
     ]
+
+
+def _list(numbers: Sequence[int]) -> str:
+    return ", ".join(map(str, numbers))
 
 
 def grade_messages(answers: Sequence[tuple[str, str, str]]) -> list[dict]:
@@ -278,8 +319,41 @@ def _as_json(q: QuestionOut, **extra) -> str:
     return json.dumps({**shown, "topic": q.topic, "origin": q.origin}, ensure_ascii=False)
 
 
-def _current(questions: Sequence[QuestionOut]) -> str:
-    return "\n".join(_as_json(q, number=n) for n, q in enumerate(questions, start=1)) or "(none yet)"
+def _as_line(q: QuestionOut, **extra) -> str:
+    return json.dumps({**extra, "type": q.type, "text": q.text, "topic": q.topic, "origin": q.origin},
+                      ensure_ascii=False)
+
+
+def _current(questions: Sequence[QuestionOut], whole: Collection[int] | None = None) -> str:
+    """The draft's questions, numbered. With `whole`, only those numbers come with their answers."""
+    return "\n".join((_as_json if whole is None or n in whole else _as_line)(q, number=n)
+                     for n, q in enumerate(questions, start=1)) or "(none yet)"
+
+
+_PIECES = re.compile(r"[A-Za-z]+| ?\d{1,3}|[^\sA-Za-z\d]|\n+")
+
+
+def tokens(text: str) -> int:
+    """About how many tokens the text is, rather too many than too few. Characters alone say little: prose
+    has over 4 per token, lists of numbers and mathematical letters under 2."""
+    total = 0.0
+    for piece in _PIECES.findall(text):
+        if piece[0] in " 0123456789":
+            total += 2 if piece[0] == " " else 1
+        elif piece.isascii():
+            total += 1 + (len(piece) - 1) // 8
+        else:
+            total += 4 if ord(piece) > 0xFFFF else 1.5
+    return math.ceil(total)
+
+
+def fit(passages: list[Passage], build: Callable[[list[Passage]], list[dict]], limit: int) -> list[Passage]:
+    """As many of the passages, in their order, as keep the messages `build` makes of them within `limit`
+    tokens; at least one. A limit of 0 keeps them all."""
+    kept = len(passages)
+    while limit and kept > 1 and sum(tokens(m["content"]) for m in build(passages[:kept])) > limit:
+        kept -= 1
+    return passages[:kept]
 
 
 def _numbered(passages: list[Passage]) -> str:

@@ -2,8 +2,8 @@
   "name": "regenerate_question",
   "calls": [
     {
-      "prompt_sha256": "838f485e54d01370a3c52374056fefca79d302874b60ac051fad03bf2e509367",
-      "raw": "{\"questions\": [{\"type\": \"mcq\", \"text\": \"In boundary value analysis, a boundary value is:\", \"options\": [\"A value at, just below, or just above the limits of an input range\", \"Any value that is a multiple of ten within the range\", \"The average of the minimum and maximum allowed values\", \"A value that is randomly selected from the valid class\"], \"answer\": 0, \"answer_text\": \"A value at, just below, or just above the limits of an input range\", \"topic\": \"Boundary value analysis\", \"origin\": \"from_material\", \"source\": 1, \"explanation\": \"Boundary values are the extreme limits and the values immediately inside or outside those limits, where errors are most likely.\"}]}"
+      "prompt_sha256": "b1f6fb2a181681d765eef93420e81448d1e138223c816eaee2331fddc48cfbcd",
+      "raw": "{\"questions\": [{\"type\": \"mcq\", \"text\": \"In boundary value analysis, which option correctly defines a boundary value?\", \"options\": [\"A value far outside the valid range\", \"A typical value from the middle of the range\", \"A value at the edge of the valid range\", \"A value just inside the valid range\"], \"answer\": 2, \"answer_text\": \"A value at the edge of the valid range\", \"topic\": \"Boundary value analysis\", \"origin\": \"from_material\", \"source\": 1, \"explanation\": \"A boundary value is a test input that lies at the minimum or maximum limits of the allowed range, where errors are most likely.\"}]}"
     }
   ]
 }

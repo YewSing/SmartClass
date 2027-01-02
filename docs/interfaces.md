@@ -763,7 +763,7 @@ Tables `quizzes`, `quiz_questions`, `attempts`, `answers` (`app/models/quiz.py`)
   one and PATCH return `QuizDetailOut` = `QuizOut` + `questions` (with answers: lecturers only, NFR-11).
 - `QuizOut`: `{id, course_id, course_code, course_name, title, type, status, timer_mode, timer_seconds,
   opens_at, closes_at, shuffle, release, release_marks, release_answers, speed_bonus, question_count,
-  approved_count, published_at, created_at, updated_at}`. `type` game|graded; `status` draft|published|closed.
+  approved_count, published_at, closed_at, created_at, updated_at}`. `closed_at`: when it closed, by hand or by its closing time. `type` game|graded; `status` draft|published|closed.
 - **Settings:** title ≤ 200; `timer_mode` question (5–600 s) | quiz (60–14400 s), defaults
   `QUIZ_DEFAULT_QUESTION_SECONDS` / `QUIZ_DEFAULT_QUIZ_SECONDS`; a game is always `question`, and a
   whole-quiz time sent with it is replaced by the per-question time it had (or the default);
@@ -835,7 +835,9 @@ By hand: `app/services/quiz_questions.py`; with the AI: `app/services/quiz/refin
   `QUIZ_MAX_QUESTIONS` (50) per quiz (422).
 - AI changes keep to `quizzes.ai_scope` (`AiScope`: only_material, material_ids, sections), saved with the
   draft; a refine prompt that says "only the material" (or that questions may go beyond it) changes that for
-  the quiz. Quizzes made by hand have none.
+  the quiz. Quizzes made by hand have none. `QuizDetailOut.ai_scope` shows it.
+- A request for "extended" questions, new or existing, is followed also when the quiz keeps to the material; the
+  quiz's own choice stays. A changed question may also use the file it came from.
 - AI errors as for a draft (422/502/503, nothing saved), plus 409 when the question (regenerate) or any
   question (refine) was changed while the AI worked. No lock or transaction is held meanwhile.
 
@@ -865,7 +867,7 @@ By hand: `app/services/quiz_questions.py`; with the AI: `app/services/quiz/refin
 - A published quiz has its approved questions only: `quiz_publish.published_questions(db, quiz_id)`.
 - `GET /student/me/quizzes` (students; enrolled courses, own attempt) → `{quizzes: [{id, course_id, course_code,
   course_name, title, type, state, timer_mode, timer_seconds, question_count (published), opens_at, closes_at,
-  published_at, attempt_status, submitted_at}]}`. Never anything of the questions (NFR-11). `state`: upcoming,
+  published_at, closed_at, attempt_status, submitted_at}]}`. Never anything of the questions (NFR-11). `state`: upcoming,
   open (also a game being played, S48), attempted (submitted, or its time or the quiz is over), closed (not attempted). `open` with
   `attempt_status: in_progress` = resume. Order: open (soonest to close first), upcoming (soonest to open), the
   rest newest first.

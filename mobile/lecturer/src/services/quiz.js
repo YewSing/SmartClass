@@ -2,6 +2,8 @@
 // editor. Pure functions, so they're unit-tested (quiz.test.js). Limits mirror the server's
 // (backend/app/models/quiz.py, schemas/quiz.py), which checks everything again.
 
+import { dateLabel } from './attendance.js'
+
 export const TIMER_LIMITS = { question: [5, 600], quiz: [60, 14400] }
 export const MIN_OPTIONS = 2
 export const MAX_OPTIONS = 6
@@ -319,6 +321,46 @@ export function filterQuizzes(quizzes, filter, now = new Date()) {
   return filter === 'all' ? quizzes : quizzes.filter(q => quizPhase(q, now) === filter)
 }
 
+const PHASE_ORDER = { open: 0, scheduled: 1, closed: 2, draft: 3 }
+const ms = (iso) => (iso ? new Date(iso).getTime() : null)
+
+// The list in time order: open quizzes first (the next to close on top), then scheduled ones (the next
+// to open on top), then closed ones (the latest on top).
+export function sortQuizzes(quizzes, now = new Date()) {
+  const key = (q) => {
+    const phase = quizPhase(q, now)
+    if (phase === 'open') return [PHASE_ORDER.open, ms(q.closes_at) ?? Infinity]
+    if (phase === 'scheduled') return [PHASE_ORDER.scheduled, ms(q.opens_at)]
+    return [PHASE_ORDER[phase], -(ms(q.closed_at ?? q.closes_at ?? q.created_at) ?? 0)]
+  }
+  return quizzes.map(q => ({ q, k: key(q) }))
+    .sort((a, b) => a.k[0] - b.k[0] || (a.k[1] === b.k[1] ? b.q.id - a.q.id : a.k[1] - b.k[1]))
+    .map(x => x.q)
+}
+
+// "Today, 11:00", "Tomorrow, 09:00" or "Wed 20 Jan 2027, 01:46"
+export function dayTime(iso, now = new Date()) {
+  const d = new Date(iso)
+  const days = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate())
+    - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000)
+  const day = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : days === -1 ? 'Yesterday' : `${dateLabel(iso)} ${d.getFullYear()}`
+  return `${day}, ${String(iso).slice(11, 16)}`
+}
+
+// The one date of a quiz card: when it opens, closes or closed, with the colour of its state (orange:
+// closes within a day).
+export function quizWhen(q, now = new Date()) {
+  const phase = quizPhase(q, now)
+  if (phase === 'scheduled') return { label: 'Opens', time: dayTime(q.opens_at, now), tone: 'blue' }
+  if (phase === 'open') {
+    if (!q.closes_at) return { label: 'No closing time', time: null, tone: 'green' }
+    const soon = ms(q.closes_at) - now.getTime() <= 86400000
+    return { label: 'Closes', time: dayTime(q.closes_at, now), tone: soon ? 'orange' : 'green' }
+  }
+  const at = q.closed_at ?? q.closes_at
+  return phase === 'closed' && at ? { label: 'Closed', time: dayTime(at, now), tone: 'gray' } : null
+}
+
 // "12 questions · 15 min · WIA2005"
 export function quizMeta(q, code) {
   const n = `${q.question_count} question${q.question_count === 1 ? '' : 's'}`
@@ -388,6 +430,25 @@ export function materialSections(materials) {
 export function toggleMaterials(chosen, ids) {
   return ids.every(id => chosen.includes(id)) ? chosen.filter(id => !ids.includes(id))
     : [...chosen, ...ids.filter(id => !chosen.includes(id))]
+}
+
+// The files the draft was made from that the course still has; none when it was made from all of them
+export function usedMaterials(scope, materials) {
+  const ids = new Set(scope?.material_ids ?? [])
+  return (materials ?? []).filter(m => ids.has(m.id)).map(m => m.id)
+}
+
+// What the draft was made from, said above the files in the "Change the draft with AI" sheet
+export function usedNote(scope, used) {
+  const from = used.length ? 'The ticked files are the ones used before.'
+    : scope?.sections?.length ? `Used before: ${scope.sections.join(', ')}.` : 'Used before: all materials.'
+  return scope?.only_material ? `${from} Questions stay within the material unless you ask for extended ones.` : from
+}
+
+// The materials to send with a change: undefined when they are still the ones used before
+export function materialsChange(chosen, used) {
+  if (chosen == null) return undefined
+  return chosen.length === used.length && chosen.every(id => used.includes(id)) ? undefined : chosen
 }
 
 // What the AI did to the draft's questions, e.g. "2 added, 1 changed"
