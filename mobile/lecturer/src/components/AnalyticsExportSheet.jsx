@@ -11,7 +11,7 @@ import { C } from '../theme'
 // 1. "Export Attendance": M3's per-student, per-class attendance report (FR-309), its title, summary and
 //    "Export CSV" and "Export PDF" (FR-313) buttons; it only calls the context's exportCsv / exportPdf.
 // 2. "Analytics": categories with checkboxes (FR-707), the tab being viewed ticked on opening (Overview = All).
-//    One ticked downloads its CSV, two or more one Excel file with a sheet per category, for the chosen range.
+//    They download as one Excel file with a summary sheet first, for the chosen range.
 // `attendance` is the data M3's export takes ({ scope, id, filename, dateParams, subtitle, sessionCount,
 // studentCount }); `onDownload(plan)` downloads an exportPlan().
 export default function AnalyticsExportSheet({ visible, onClose, attendance, tabKey, code, params, rangeText, onDownload }) {

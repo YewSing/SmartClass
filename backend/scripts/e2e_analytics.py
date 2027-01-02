@@ -140,6 +140,7 @@ def _quiz(api: str, m: dict) -> None:
     lecturer = {"Authorization": f"Bearer {create_access_token(m['lecturer_user_id'], 'lecturer')}"}
     with httpx.Client(base_url=api, timeout=15) as c:
         r = c.post("/lecturer/quizzes", json={
+            "closes_at": "2099-12-31T23:59:00+08:00",
             "course_id": m["course_id"], "title": QUIZ_TITLE, "type": "graded", "timer_mode": "quiz",
             "timer_seconds": 600, "shuffle": False, "release": "manual"}, headers=lecturer)
         r.raise_for_status()

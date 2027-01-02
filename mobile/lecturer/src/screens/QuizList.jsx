@@ -55,7 +55,14 @@ export default function QuizList({ navigation }) {
     else navigation.navigate('QuizResults', { quizId: q.id, title: q.title })
   }
 
+  // A draft without a closing time still to come opens for editing instead: publishing needs one
   const publishDraft = async (q) => {
+    if (!q.closes_at || new Date(q.closes_at) <= new Date()) {
+      showToast('Set a closing time before publishing', 'error')
+      setDraftsOpen(false)
+      open(q)
+      return
+    }
     setPublishing(q.id)
     try {
       await api.publishQuiz(q.id)

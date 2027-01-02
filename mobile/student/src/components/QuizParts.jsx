@@ -9,10 +9,11 @@ import * as api from '../services/api'
 import { cardBadge, cardAction, quizScreen, cardWhen, cardMeta, activeCards, clockLabel, isLowTime } from '../services/quiz'
 import { C } from '../theme'
 
-// Where a card goes: the attempt (start/resume) or the result; null = nothing to open yet
+// Opens a card in the Quiz tab: the attempt (start/resume) or the result; nothing when there is none yet.
+// From another tab, Back returns to the quiz list.
 export function openQuizCard(navigation, card) {
   const target = quizScreen(card)
-  if (target) navigation.navigate(target.screen, target.params)
+  if (target) navigation.navigate('Quiz', { screen: target.screen, params: target.params, initial: false })
 }
 
 // `hideCourse`: on a course's own page the code says nothing new
@@ -68,7 +69,7 @@ export function QuizHomeSection({ navigation }) {
   return (
     <>
       <SectionTitle right={(
-        <TitleLink label="All quizzes" onPress={() => navigation.navigate('Quizzes')} testID="dash-quizzes-all" />
+        <TitleLink label="All quizzes" onPress={() => navigation.navigate('Quiz', { screen: 'QuizzesScreen' })} testID="dash-quizzes-all" />
       )}>Quizzes</SectionTitle>
       <View style={dashStyles.card} testID="dash-quizzes">
         {cards == null && !error ? <EmptyRow text="Loading quizzes…" /> : null}

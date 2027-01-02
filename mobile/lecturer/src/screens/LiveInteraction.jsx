@@ -10,7 +10,7 @@ import Topbar from '../components/Topbar'
 import Badge from '../components/Badge'
 import {
   Card, Muted, Loading, LoadError, Btn, Toggle, QuestionRow, PollResults, ReactionChips,
-  ConfusionTimeline, TopicList, IxSheet, SectionHead, ixStyles,
+  ConfusionTimeline, TopicList, IxSheet, SectionHead, AnswerBy, ixStyles,
 } from '../components/InteractionParts'
 import { useLecturer } from '../context/LecturerContext'
 import { useWideLayout } from '../hooks/useWideLayout'
@@ -246,11 +246,12 @@ function QuickItem({ qq, sessionId, open, act, testID, full }) {
       </Text>
       {all ? [...(qq.answers ?? [])].reverse().map(a => (
         <View key={a.id} style={styles.answer} testID="ix-quick-answer">
+          <AnswerBy answer={a} />
           <Text style={styles.answerText}>{a.text}</Text>
         </View>
       )) : newest ? (
         <View style={styles.answer} testID="ix-quick-newest">
-          <Text style={styles.answerLabel}>Newest answer</Text>
+          <AnswerBy answer={newest} />
           <Text style={styles.answerText} numberOfLines={2}>{newest.text}</Text>
         </View>
       ) : null}
@@ -666,6 +667,5 @@ const styles = StyleSheet.create({
   answer: {
     backgroundColor: C.purpleLt, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, marginTop: 8, gap: 2,
   },
-  answerLabel: { fontSize: 11, fontWeight: '600', color: C.purpleDk },
   answerText: { fontSize: 14, color: C.text },
 })

@@ -213,7 +213,7 @@ Module 5 covers everything that happens live while a class is running. Students 
 5. The lecturer taps "Close poll". Students see the results only if the lecturer shows them, and this can be changed at any time during the class.
 
 **Alternative Flows:**
-- **A1.1:** The lecturer taps "Ask the class" and types a quick question with a length limit. The students are notified in the app. They answer in a few words and the lecturer reads the answers as a list without names.
+- **A1.1:** The lecturer taps "Ask the class" and types a quick question with a length limit. The students are notified in the app. They answer in a few words and the lecturer reads the answers as a list with each student's name. The students are told that the lecturer sees their name, and never see each other's answers.
 - **A2.1:** The lecturer saves the poll as a draft and starts it later.
 
 ---

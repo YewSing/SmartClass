@@ -10,7 +10,7 @@ import { Ionicons } from '@expo/vector-icons'
 import Topbar from '../components/Topbar'
 import Badge from '../components/Badge'
 import { Btn, LoadError, Loading } from '../components/InteractionParts'
-import { QuizSection } from '../components/QuizKit'
+import { Explanation, QuizSection } from '../components/QuizKit'
 import { useLecturer } from '../context/LecturerContext'
 import * as api from '../services/api'
 import { attemptBadge, attemptQuestion, attemptScore, attemptState, gradedByLabel, num } from '../services/quizResults'
@@ -134,7 +134,7 @@ export default function QuizAttemptDetail({ navigation, route }) {
                   ) : null}
                 </>
               )}
-              {q.explanation ? <Text style={s.explain}>{q.explanation}</Text> : null}
+              {q.explanation ? <Explanation testID="attempt-explanation">{q.explanation}</Explanation> : null}
             </QuizSection>
           )
         })}
@@ -177,5 +177,4 @@ const s = StyleSheet.create({
   boxText: { fontSize: 13, color: C.text, lineHeight: 18 },
   reason: { fontSize: 12, color: C.textSub, marginTop: 4, fontStyle: 'italic' },
   feedback: { fontSize: 12, color: C.blueDk, marginTop: 4 },
-  explain: { fontSize: 12, color: C.textHint, marginTop: 8 },
 })

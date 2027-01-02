@@ -146,7 +146,7 @@ function QuickSection({ sessionId, qq, open, act, onTyping }) {
           />
           <View style={[ixStyles.row, styles.gapAboveSm]}>
             <Text style={[ixStyles.meta, styles.flex1]}>
-              {charsLeft(text, qq.max_chars)} left · sent without your name
+              {charsLeft(text, qq.max_chars)} left · your lecturer sees your name
             </Text>
             {editing ? <Btn kind="subtle" label="Cancel" onPress={() => { setEditing(false); setError(null) }} testID="live-quick-cancel" /> : null}
             <Btn kind="primary" tone="purple" icon="send" label={mine ? 'Update' : 'Answer'} busy={busy} onPress={send} testID="live-quick-send" />

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  openNow, byCourse, courseFilter,
+  openNow, byCourse, courseFilter, ofType, firstType,
   whenLabel, clockLabel, timerLabel, deadlineFrom, secondsLeft, isLowTime,
   cardBadge, cardAction, cardWhen, cardMeta, activeCards,
   answersFrom, answerBody, isAnswered, answeredCount, countdownSeconds, isLastQuestion, isTimeUp, saveLabel,
@@ -299,4 +299,10 @@ test('"Why was I wrong?" shows only under a released answer that is not right', 
   assert.equal(canExplain({ correct: true, pending: false }), false)
   assert.equal(canExplain({ correct: null, pending: false }), false)     // marks or answers not out yet
   assert.equal(canExplain({ correct: false, pending: true }), false)     // still being marked
+})
+
+test('a course page shows graded quizzes or live games', () => {
+  const list = [{ id: 1, type: 'game' }, { id: 2, type: 'graded' }]
+  assert.deepEqual([ofType(list, 'graded').map(q => q.id), ofType(list, 'game').map(q => q.id)], [[2], [1]])
+  assert.deepEqual([firstType(list), firstType([list[0]]), firstType([]), firstType(null)], ['graded', 'game', 'graded', 'graded'])
 })

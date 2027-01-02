@@ -1,11 +1,11 @@
 // Create quiz (Module 6, FR-601–FR-606), on one page.
 // One page, top to bottom:
-//   Build questions  — "Draft with AI" (a sheet: class, materials synced from Moodle, the lecturer's
+//   Build questions  — "Draft with AI" (a sheet: class, materials by Moodle section, the lecturer's
 //                       message and a level; once there are questions it asks the AI to add to or change the draft,
 //                       and the last AI change can be undone)
 //                       and "Add question manually", side by side in their own colours.
 //   Review questions — every question with coloured Approve / Edit / Regenerate / move / Delete buttons.
-//   Quiz details     — title, type, timer, open and close (calendar picker), shuffle, what students see.
+//   Quiz details     — title, type, timer, open and close (publishing needs the close time), shuffle, what students see.
 //   Finish           — the classes to publish to, "Save as draft" and "Publish".
 // The quiz is stored as a draft as soon as it has a question (the AI draft or the first one added by
 // hand); leaving a new quiz without saving asks first and deletes it. Publishing to more than one class
@@ -19,10 +19,11 @@ import Badge from '../components/Badge'
 import { IxSheet, LoadError, Loading } from '../components/InteractionParts'
 import { QuestionSheet, RegenerateSheet } from '../components/QuizParts'
 import { ActionPill, DateTimeField, NumberField, QuizSection, kit } from '../components/QuizKit'
+import MaterialPicker from '../components/MaterialPicker'
 import { useLecturer } from '../context/LecturerContext'
 import * as api from '../services/api'
 import {
-  changeSummary, detailsForm, detailsPatch, finishHint, moveId, originLabel, perQuestion, publishPlan, sourceLabel,
+  changeSummary, detailsForm, keepTyped, detailsPatch, finishHint, moveId, originLabel, perQuestion, publishPlan, readDateTime, sourceLabel,
   PROMPT_EXAMPLE, PROMPT_MAX, TIMER_LIMITS,
 } from '../services/quiz'
 import { C } from '../interactionTheme'
@@ -136,6 +137,7 @@ export default function CreateQuiz({ navigation, route }) {
   const [drafted, setDrafted] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(null)
   const [finishError, setFinishError] = useState(null)
+  const [needsClose, setNeedsClose] = useState(false)    // publishing was tried without a closing time
   const [sheet, setSheet] = useState(null)          // { kind: 'ai' | 'question' | 'regenerate', question? }
   // the Draft-with-AI sheet
   const [materials, setMaterials] = useState(null)
@@ -166,12 +168,18 @@ export default function CreateQuiz({ navigation, route }) {
   }, [quizIdParam]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { load() }, [load])
 
+  // The saved list at once, then again if Moodle has renamed or moved a section since (the saved names stay when
+  // Moodle can't be read)
+  const materialsFor = useRef(null)
   const loadMaterials = useCallback(async (id) => {
-    setMaterials(null)
-    try {
+    materialsFor.current = id
+    const show = async () => {
       const list = await api.getMaterials(id)
-      setMaterials(list.filter(m => m.status === 'indexed'))
-    } catch { setMaterials([]) }
+      if (materialsFor.current === id) setMaterials(list.filter(m => m.status === 'indexed'))
+    }
+    setMaterials(null)
+    try { await show() } catch { if (materialsFor.current === id) setMaterials([]) }
+    try { if (await api.refreshMaterialNames(id)) await show() } catch { /* keep the saved names */ }
   }, [])
 
   // Leaving a new quiz without saving or publishing it: ask, then delete it
@@ -261,7 +269,7 @@ export default function CreateQuiz({ navigation, route }) {
     setAiError(null)
     try {
       const next = await aiChange('ai', () => api.refineQuiz(quiz.id, text, aiMode, chosen), 'Draft updated')
-      setForm(detailsForm(next))
+      setForm(f => keepTyped(f, quiz, next))
       setPrompt(''); setSheet(null)
     } catch (e) {
       setAiError(e.message ?? 'The AI could not change the draft')
@@ -294,8 +302,9 @@ export default function CreateQuiz({ navigation, route }) {
   }
 
   // Save the details form onto the stored quiz; false (and the error shown) when it can't be read
-  const saveDetails = async (q) => {
-    const r = detailsPatch(form, q)
+  const saveDetails = async (q, publishing = false) => {
+    const r = detailsPatch(form, q, publishing)
+    setNeedsClose(r.field === 'closes_at')
     if (r.error) { setFinishError(r.error); return false }
     setFinishError(null)
     if (Object.keys(r.body).length) {
@@ -324,7 +333,7 @@ export default function CreateQuiz({ navigation, route }) {
     if (plan.error) { setFinishError(plan.error); return }
     setBusy('publish')
     try {
-      const saved = await saveDetails(quiz)
+      const saved = await saveDetails(quiz, true)
       if (!saved) return
       const published = []
       for (const cid of plan.copies) {
@@ -484,14 +493,16 @@ export default function CreateQuiz({ navigation, route }) {
             </View>
             <View style={styles.detailCol} />
           </View>
-          <View style={styles.detailRow}>
-            <View style={styles.detailCol}>
-              <Text style={kit.subLabel}>Open</Text>
-              <DateTimeField value={form.opens_at} onChange={set('opens_at')} testID="quiz-opens" />
+          <View style={styles.timeRow}>
+            <View style={styles.timeCol}>
+              <Text style={kit.subLabel}>Open (now if empty)</Text>
+              <DateTimeField value={form.opens_at} onChange={set('opens_at')} label="opening time" testID="quiz-opens" />
             </View>
-            <View style={styles.detailCol}>
-              <Text style={kit.subLabel}>Close</Text>
-              <DateTimeField value={form.closes_at} onChange={set('closes_at')} testID="quiz-closes" />
+            <View style={styles.timeCol}>
+              <Text style={kit.subLabel}>Close <Text style={styles.required}>*</Text></Text>
+              <DateTimeField value={form.closes_at} onChange={set('closes_at')} label="closing time" end
+                min={readDateTime(form.opens_at) || undefined} error={needsClose && !form.closes_at ? 'Needed to publish' : null}
+                testID="quiz-closes" />
             </View>
           </View>
           <SwitchRow label="Shuffle questions and options" value={form.shuffle} onChange={set('shuffle')} testID="quiz-shuffle" />
@@ -559,27 +570,12 @@ export default function CreateQuiz({ navigation, route }) {
                 </TouchableOpacity>
               ))}
             </View>
-            <Text style={kit.subLabel}>Materials (same as before if none picked)</Text>
-            {materials == null ? <ActivityIndicator color={C.primary} style={styles.spin} /> : materials.length ? (
-              <>
-                <View style={kit.chips}>
-                  {materials.map(m => {
-                    const on = chosen.includes(m.id)
-                    return (
-                      <TouchableOpacity key={m.id} style={[kit.chip, on && kit.chipOn]} testID="quiz-refine-material"
-                        disabled={busy === 'ai'}
-                        onPress={() => setChosen(cur => cur.includes(m.id) ? cur.filter(x => x !== m.id) : [...cur, m.id])}
-                        accessibilityRole="checkbox" accessibilityState={{ checked: on }}>
-                        <Text style={[kit.chipText, on && kit.chipTextOn]} numberOfLines={1}>{m.title}</Text>
-                      </TouchableOpacity>
-                    )
-                  })}
-                </View>
-              </>
-            ) : <Text style={kit.hint}>No materials yet.</Text>}
+            <Text style={kit.subLabel}>Materials</Text>
+            <MaterialPicker materials={materials} chosen={chosen} onChange={setChosen} disabled={busy === 'ai'}
+              testID="quiz-refine-material" noneText="Same as before" emptyText="No materials yet." />
             <Text style={kit.subLabel}>{aiMode === 'add' ? 'What to add' : 'What to change'}</Text>
             <TextInput style={[kit.input, styles.multi]} multiline value={prompt} onChangeText={setPrompt} maxLength={PROMPT_MAX}
-              placeholder="e.g. Make question 3 harder; set the title and release marks when it closes"
+              placeholder={aiMode === 'add' ? 'e.g. 5 MCQ from week 5 section' : 'e.g. Make question 3 harder'}
               placeholderTextColor={C.textHint}
               editable={busy !== 'ai'} testID="quiz-refine-input" textAlignVertical="top" />
             {aiError ? <Text style={styles.error} testID="quiz-refine-error">{aiError}</Text> : null}
@@ -595,28 +591,14 @@ export default function CreateQuiz({ navigation, route }) {
             <Chips items={courses} isOn={(c) => c.id === courseId} onPress={pickCourse} testIDPrefix="quiz-ai-course"
               disabled={busy === 'ai'} />
             <View style={styles.materialsHead}>
-              <Text style={[kit.subLabel, styles.flex1]}>Materials (all if none picked)</Text>
+              <Text style={[kit.subLabel, styles.flex1]}>Materials</Text>
               <TouchableOpacity style={styles.syncBtn} onPress={sync} disabled={syncing} testID="quiz-sync">
                 {syncing ? <ActivityIndicator size={12} color={C.primary} /> : <Ionicons name="sync" size={13} color={C.primary} />}
                 <Text style={styles.syncText}>{syncing ? 'Syncing…' : 'Sync Moodle'}</Text>
               </TouchableOpacity>
             </View>
-            {materials == null ? <ActivityIndicator color={C.primary} style={styles.spin} /> : materials.length ? (
-              <>
-                <View style={kit.chips}>
-                  {materials.map(m => {
-                    const on = chosen.includes(m.id)
-                    return (
-                      <TouchableOpacity key={m.id} style={[kit.chip, on && kit.chipOn]} testID="quiz-material"
-                        onPress={() => setChosen(cur => cur.includes(m.id) ? cur.filter(x => x !== m.id) : [...cur, m.id])}
-                        accessibilityRole="checkbox" accessibilityState={{ checked: on }}>
-                        <Text style={[kit.chipText, on && kit.chipTextOn]} numberOfLines={1}>{m.title}</Text>
-                      </TouchableOpacity>
-                    )
-                  })}
-                </View>
-              </>
-            ) : <Text style={kit.hint} testID="quiz-no-materials">No materials yet. Sync Moodle to get them.</Text>}
+            <MaterialPicker materials={materials} chosen={chosen} onChange={setChosen} disabled={busy === 'ai'}
+              testID="quiz-material" emptyText="No materials yet. Sync Moodle to get them." emptyTestID="quiz-no-materials" />
             <Text style={kit.subLabel}>Your message</Text>
             <TextInput style={[kit.input, styles.multi]} multiline value={prompt} onChangeText={setPrompt} maxLength={PROMPT_MAX}
               placeholder={PROMPT_EXAMPLE} placeholderTextColor={C.textHint} editable={busy !== 'ai'} testID="quiz-prompt"
@@ -707,6 +689,9 @@ const styles = StyleSheet.create({
   confirm: { fontSize: 12, color: C.redDk, marginTop: 6 },
   detailRow: { flexDirection: 'row', gap: 10 },
   detailCol: { flex: 1, minWidth: 0 },
+  timeRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10 },
+  timeCol: { flexGrow: 1, flexBasis: 220, minWidth: 0 },
+  required: { color: C.red },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, marginBottom: 4 },
   noGap: { marginBottom: 0 },
   error: { fontSize: 12, color: C.redDk, marginBottom: 8 },

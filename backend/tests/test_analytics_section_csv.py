@@ -69,14 +69,16 @@ async def test_quizzes_section_graded_games_and_topics_apart(test_class, clock):
     got = rows(await export(c, "quizzes"))
     kinds = [x["Kind"] for x in got]
     assert kinds == ["Graded quiz"] * 3 + ["Live game", "Graded topic", "Game topic", "Game topic"]
-    assert list(got[0]) == ["Kind", "Name", "Date", "Students", "Results and details"]
-    assert "3 complete scores; average 100%; lowest 100%; highest 100%" in got[0]["Results and details"]
+    assert list(got[0]) == ["Kind", "Name", "Date", "Students", "Average or correct %", "Lowest %", "Highest %",
+                            "Answers", "Level"]
+    for quiz in got[:3]:
+        assert 0 <= float(quiz["Lowest %"]) <= float(quiz["Average or correct %"]) <= float(quiz["Highest %"]) <= 100
     game = got[3]
-    assert game["Students"] == "1" and "correct rate 50%" in game["Results and details"]
+    assert (game["Students"], game["Average or correct %"], game["Answers"], game["Lowest %"]) == ("1", "50.0", "2", "")
     topic = {(x["Kind"], x["Name"]): x for x in got[4:]}
-    assert "correct rate 67%; enough data yes" in topic[("Graded topic", "Topicword")]["Results and details"]
-    assert "enough data no" in topic[("Game topic", "Other")]["Results and details"]
-    assert all(all(value for value in row.values()) for row in got)
+    word = topic[("Graded topic", "Topicword")]
+    assert round(float(word["Average or correct %"])) == 67 and word["Level"] == "Fair"
+    assert topic[("Game topic", "Other")]["Level"] == "Not enough answers yet"
 
 
 async def test_at_risk_section_is_the_working_list(test_class, eval_clock, clock):  # noqa: F811

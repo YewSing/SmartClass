@@ -1,6 +1,6 @@
 // Live results of a graded quiz (Module 6; FR-616, FR-617).
-// The "Live results" card comes first (in progress, submitted, average
-// score; highest/lowest, the quiz's status and Release results / Close now / Back to draft), then the two
+// The "Live results" card comes first (submitted, highest, lowest and average score; the quiz's status and
+// Release results / Close now / Back to draft), then the two
 // tabs under it:
 //   Student attempts — every student's attempt; tapping one opens QuizAttempt (every question of it).
 //   Questions        — the score distribution, the most missed, and each question with its options (the
@@ -14,14 +14,14 @@ import { useFocusEffect } from '@react-navigation/native'
 import Topbar from '../components/Topbar'
 import Badge from '../components/Badge'
 import { Btn, IxSheet, LoadError, Loading, Muted, ixStyles } from '../components/InteractionParts'
-import { QuizSection } from '../components/QuizKit'
+import { Explanation, QuizSection } from '../components/QuizKit'
 import { Choice } from '../components/QuizParts'
 import { useLecturer } from '../context/LecturerContext'
 import * as api from '../services/api'
 import {
   attemptBadge, attemptState, distributionBars,
-  liveCells, marksLabel, mostMissed, progressNote, questionRows,
-  releaseBody, releaseState, scoreBody, scoreForm, summaryStats, FEEDBACK_MAX, RELEASE_CHOICES, SCORE_STEPS,
+  liveCells, markingNote, marksLabel, mostMissed, questionRows,
+  releaseBody, releaseState, scoreBody, scoreForm, FEEDBACK_MAX, RELEASE_CHOICES, SCORE_STEPS,
 } from '../services/quizResults'
 import { quizPhase, phaseBadge, shownTime } from '../services/quiz'
 import { C } from '../interactionTheme'
@@ -154,6 +154,7 @@ function QuestionResult({ q, row, detail }) {
       ) : null}
       <Bar share={row.share} tone={row.missed ? C.orange : C.green} />
       <Text style={s.meta}>{[q.topic, row.counts].filter(Boolean).join(' · ')}</Text>
+      {detail?.explanation ? <Explanation testID="results-explanation">{detail.explanation}</Explanation> : null}
     </QuizSection>
   )
 }
@@ -216,8 +217,7 @@ export default function QuizResults({ navigation, route }) {
   const missed = mostMissed(results)
   const rows = new Map(questionRows(results).map(r => [r.id, r]))
   const details = new Map(quiz.questions.map(q => [q.id, q]))
-  const [, , highest, lowest] = summaryStats(results)
-  const note = progressNote(results)
+  const note = markingNote(results)
   const phase = phaseBadge(quizPhase(quiz))
 
   const saveRelease = async () => {
@@ -255,7 +255,7 @@ export default function QuizResults({ navigation, route }) {
     } catch (e) { showToast(e.message ?? 'Could not take the quiz back', 'error'); setBusy(null) }
   })
 
-  const NUM = { text: C.text, green: C.green, orange: C.orange, sub: C.textSub }
+  const NUM = { text: C.text, green: C.green, orange: C.orangeDk, blue: C.blueDk }
 
   return (
     <View style={s.flex}>
@@ -263,10 +263,7 @@ export default function QuizResults({ navigation, route }) {
 
       <ScrollView style={s.flex} contentContainerStyle={s.pad} keyboardShouldPersistTaps="handled">
         {/* Live results: the numbers first, in sight on both tabs */}
-        <QuizSection tint="blue" badge="Live results" testID="results-summary"
-          right={results.in_progress_count
-            ? <Badge variant="blue" dot>{results.in_progress_count} answering now</Badge>
-            : <Badge variant="green" dot>{results.submitted_count} submitted</Badge>}>
+        <QuizSection tint="blue" badge="Live results" testID="results-summary">
           <View style={s.summaryRow}>
             {liveCells(results).map(c => (
               <View key={c.key} style={s.summaryCell}>
@@ -275,18 +272,14 @@ export default function QuizResults({ navigation, route }) {
               </View>
             ))}
           </View>
-          <Text style={s.hint}>
-            Highest <Text style={s.hintStrong} testID="results-stat-highest">{highest.value}</Text>
-            {'  ·  '}Lowest <Text style={s.hintStrong} testID="results-stat-lowest">{lowest.value}</Text>
-            {note ? `  ·  ${note}` : ''}
-          </Text>
+          {note ? <Text style={s.hint} testID="results-note">{note}</Text> : null}
           <View style={s.statusRow}>
             <View style={s.statusPill} testID="quiz-status">
               <View style={[s.dot, { backgroundColor: phase.dot === 'green' ? C.green : phase.dot === 'blue' ? C.primary : C.gray500 }]} />
               <Text style={s.statusText}>{phase.label}</Text>
             </View>
             <Text style={s.statusMeta} numberOfLines={1}>
-              {quiz.closes_at ? `closes ${shownTime(quiz.closes_at)}` : ''}
+              {quiz.closes_at ? `${phase.label === 'Closed' ? 'closing time' : 'closes'} ${shownTime(quiz.closes_at)}` : ''}
             </Text>
             <View style={s.grow} />
             <Btn kind="soft" tone="green" icon="send-outline" label="Release results" disabled={!!busy}
@@ -381,12 +374,11 @@ const s = StyleSheet.create({
   counter: { fontSize: 11, color: C.textHint, fontWeight: '600' },
   meta: { fontSize: 12, color: C.textSub, marginTop: 2 },
   multi: { minHeight: 72 },
-  summaryRow: { flexDirection: 'row', gap: 10 },
-  summaryCell: { flex: 1, alignItems: 'center' },
-  summaryNum: { fontSize: 22, fontWeight: '800', color: C.text },
+  summaryRow: { flexDirection: 'row', gap: 6 },
+  summaryCell: { flex: 1, minWidth: 0, alignItems: 'center' },
+  summaryNum: { fontSize: 18, fontWeight: '800', color: C.text },
   summaryLbl: { fontSize: 11, color: C.textSub, marginTop: 2, textAlign: 'center' },
   hint: { fontSize: 12, color: C.textHint, marginTop: 10 },
-  hintStrong: { fontWeight: '700', color: C.textSub },
   filterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 6 },
   filterPill: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14, backgroundColor: C.gray100, borderWidth: 1, borderColor: C.border },
   filterPillOn: { backgroundColor: C.primary, borderColor: C.primary },

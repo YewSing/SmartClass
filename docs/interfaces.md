@@ -559,8 +559,9 @@ never returned.
   poll still open (students see only the newest of each).
 - Quick questions: `GET /interaction/{id}/quick-questions` → `{attendance_session_id, status,
   quick_questions: [{id, attendance_session_id, prompt, max_chars, status, answer_count, answers:
-  [{id, text, created_at}], my_answer, created_at, closed_at}]}`, newest first. The lecturer gets
-  every answer with no names; students get `answers`/`answer_count` = null and only their own
+  [{id, text, student_name, matric_no, created_at}], my_answer, created_at, closed_at}]}`, newest first. The lecturer gets
+  every answer with the student's name (both null for answers sent before `quick_answers.named`, migration
+  `c3d4e5f6a7b9`, when students were told it had no name); students get `answers`/`answer_count` = null and only their own
   `my_answer`. Lecturer: `POST /lecturer/interaction/{id}/quick-questions {prompt, max_chars?}`
   (201, open at once; default `INTERACTION_QUICK_ANSWER_DEFAULT_CHARS` = 140), `POST
   .../quick-questions/{qid}/close` (idempotent). Student: `POST
@@ -686,13 +687,14 @@ teaching lecturer (403 otherwise, unknown id 403) and work while the class runs 
   `interaction_<course>_<yyyymmdd>_<id>.csv`, columns `Section, Time, Text, Author, Status, Count`.
   Sections: `Class`, `Questions asked|answered`, `Anonymous questions`, `Question` (Author is the
   name or `Anonymous`; Status `answered|unanswered[, pinned][, hidden]`; Count = upvotes), `Poll` +
-  `Poll option`, `Quick question` + `Quick answer` (no author), `Reaction` (students per kind), `Reaction timeline`,
+  `Poll option`, `Quick question` + `Quick answer` (Author is the student), `Reaction` (students per kind), `Reaction timeline`,
   `Confused students`, `Confusion presses|spikes`,
   `Confusion` (timeline bucket), `Confusion topic`. Text cells starting with `= + - @`, tab or CR get
   a leading `'`.
-- `GET /lecturer/interaction/{id}/summary.xlsx` → a formatted workbook with `Overview`, `Participants`,
-  `Questions`, `Polls`, `Quick questions`, `Reactions`, and `Confusion` sheets. Quick answers and poll choices
-  remain unattributed; anonymous questions and confusion remain aggregate.
+- `GET /lecturer/interaction/{id}/summary.xlsx` → a workbook (`app/services/workbook.py`): `Summary`, then
+  only the sheets that have data: `Students`, `Questions`, `Polls` (one row per choice), `Quick questions` (one row per
+  answer, with the student), `Reactions`, `Timeline`, `Confusing topics`. Poll choices remain unattributed; anonymous
+  questions and confusion remain aggregate.
 
 ### Lecturer Interaction tab: sessions with interaction data (S38d)
 
@@ -732,8 +734,9 @@ S38f (look only, no API change): the student's `live-quick` and `live-poll` card
 lecturer has published one (`live-quick-section`/`live-poll-section` and their empty texts are gone).
 After voting, the options become result rows (`live-poll-result-N` in `live-poll-results`; counts only
 while `show_results`) with "Change vote" (`live-poll-change`) while the poll is open.
-S38d: an "Interaction" tab (`sidenav-Interaction` / bottom tab) with `InteractionSessions` (rows
-`ix-history-row`, "Load more" `ix-history-more`) → `InteractionSummary {sessionId}` (also in HomeStack,
+S38d: an "Interaction" tab (`sidenav-Interaction` / bottom tab) with `InteractionSessions` (one card per
+course `ix-history-card-<code>`, opened with `ix-history-toggle-<code>`, count `ix-history-count`; rows
+`ix-history-row`, five first, then `ix-history-more-<code>` shows all) → `InteractionSummary {sessionId}` (also in HomeStack,
 same screen). The summary shows one category at a time through pills `ix-pill-questions|polls|quick|
 reactions|confusion` (Questions first); CSV and Excel report actions stay above the summary sections.
 
@@ -785,6 +788,9 @@ unapproved. Same access as above.
   `(Source: <file>, slides 3-5)`, or `(Related material: ...)` for an `extended` question. `extended`
   questions may have no source; "only the material" gives none of them. `source_page` is the passage's
   first page or slide.
+- **A section named in the prompt** ("5 MCQ from week 5 section") without a topic: every slide set of that Moodle
+  section is read (`draft.section_materials`), also when the topic search finds nothing in it. In `POST /refine` a
+  named section replaces the draft's earlier materials, unless `material_ids` is sent with that request.
 - Errors (nothing is saved): 422 bad input, settings that don't fit, too many questions, no matching
   material, or "only the material" that doesn't cover the request; 502 the AI's reply stays unusable after
   one corrected try; 503 the AI can't be reached.
@@ -829,7 +835,7 @@ By hand: `app/services/quiz_questions.py`; with the AI: `app/services/quiz/refin
 
 - `POST /lecturer/quizzes/{id}/publish | unpublish | close` → 200 `QuizDetailOut`; same access as above,
   audited `QUIZ_PUBLISH | QUIZ_UNPUBLISH | QUIZ_CLOSE`. All lock the quiz row.
-  - publish: draft only (409); 422 without an approved question or with a `closes_at` that has passed. Sets
+  - publish: draft only (409); 422 without an approved question, without a `closes_at` (games too), or with one that has passed. Sets
     `published_at`. `quiz.published` goes to the active students enrolled in any class of the course after the
     commit (naming the opening time when it is later). Publishing again within 24 h doesn't notify twice.
   - unpublish: published or closed → draft; 409 for a draft or once the quiz has attempts (close it instead).
@@ -946,7 +952,7 @@ and unknown ids); a game is 409; all but the first are 404 before the start. Eve
 
 ### Student app quiz screens (S51)
 
-No API change; the student app (`mobile/student`, HomeStack) uses the S43/S44/S46 endpoints above.
+No API change; the student app (`mobile/student`, QuizStack; Home's cards and notification links open there) uses the S43/S44/S46 endpoints above.
 
 - Home "Quizzes" section (`dash-quizzes`, `dash-quizzes-all`, `dash-quizzes-empty`): open and upcoming cards. `Quizzes`
   (`quizzes-list`): every card in the server's order. A card (`quiz-card`) is labelled `"<title>, <badge>"` (Open, In
@@ -968,23 +974,27 @@ Replaces the S50 `QuizCompose` + `QuizEditor` pages and the S53 two-column resul
   `/classes?full=true` for time, room, students); `quiz-course-<code>` opens/closes it; pills
   `quiz-filter-all|open|closed|scheduled`; `quiz-row` (+ `quiz-row-status`: Draft/Open/Scheduled/Closed from
   `quiz.js::quizPhase`). A draft opens `CreateQuiz {quizId}`, a published game `QuizHost`, a graded quiz `QuizResults`.
+- `POST /lecturer/quizzes/courses/{course_id}/materials/refresh` → `{changed}`: takes over renamed or moved Moodle
+  sections and material names (`app/services/quiz/materials.py`, course outline only, no downloads; teaching lecturer,
+  502 when Moodle can't be read and the saved names stay). The page calls it whenever it loads a course's materials.
 - `CreateQuiz` (one page): `quiz-generate` (Draft with AI sheet `quiz-ai-sheet`: `quiz-ai-course-<code>`, `quiz-sync`,
-  `quiz-material`, `quiz-prompt`, `quiz-level-beginner|intermediate|advanced`, `quiz-ai-go`, `quiz-compose-error`; once
+  `quiz-material` (files grouped by Moodle section in `MaterialPicker`: `quiz-material-section` ticks a whole section,
+  `quiz-material-section-open` unfolds it, `quiz-material-count`, `quiz-material-clear`), `quiz-prompt`, `quiz-level-beginner|intermediate|advanced`, `quiz-ai-go`, `quiz-compose-error`; once
   the quiz has questions the same sheet changes the draft: `quiz-ai-mode-add|change`, `quiz-refine-input`, `quiz-refine-go`, `quiz-refine-error`),
   `quiz-add-question`; review `quiz-ai-done` + `quiz-ai-undo` (after an AI change), `quiz-approved-count`, `quiz-approve-all`, `quiz-question` cards (`quiz-q-text|answer|
   option|suggested|origin|topic|source`, `quiz-q-approve|edit|regenerate|up|down|delete`, `quiz-q-delete-confirm`);
   details `quiz-title`, `quiz-type-graded|game`, `quiz-mode-quiz|question`, `quiz-timelimit` (minutes for a whole-quiz
-  timer, seconds per question), `quiz-opens`/`quiz-closes` (calendar picker), `quiz-shuffle`, `quiz-speed`,
+  timer, seconds per question), `quiz-opens`/`quiz-closes` (typed in any usual form, day before month, shown as `YYYY-MM-DD HH:MM`; `-calendar` opens
+  the device's own picker, on web the input `-native`; `-error`; publishing needs the closing time), `quiz-shuffle`, `quiz-speed`,
   `quiz-release-on_close|manual`, `quiz-release-marks|answers`; finish `quiz-target-<code>`, `quiz-publish-hint`,
   `quiz-finish-error`, `quiz-save-draft`, `quiz-publish`, `quiz-delete`. A new quiz is stored once it gets a question;
   leaving it without saving asks, then deletes it.
-- `CourseQuizzes`: one course's published/scheduled/closed quizzes (`quiz-filter-all|open|closed|scheduled`,
+- `CourseQuizzes`: one course's published/scheduled/closed quizzes: first `quiz-type-graded|game`, then (`quiz-filter-all|open|closed|scheduled`,
   `quiz-row`); drafts are only in the Draft sheet.
-- `QuizResults` ("Live Results"): the `results-summary` card first (`results-stat-in-progress|submitted|average`,
-  `results-stat-highest|lowest`, `quiz-status`, `results-release-open` → sheet `results-release`, `quiz-close`,
+- `QuizResults` ("Live Results"): the `results-summary` card first (`results-stat-submitted|highest|lowest|average`, `quiz-status`, `results-release-open` → sheet `results-release`, `quiz-close`,
   `quiz-unpublish` only without attempts, `results-note`), then tabs `results-tab-attempts|questions`. Attempts: every
   `results-submission` (+ `-marks`), tap → `QuizAttempt` page. Questions: `results-distribution`,
-  `results-missed-row`, `results-question-row` (+ `-rate`, options with "N chose"). Re-reads every 5 s while the quiz
+  `results-missed-row`, `results-question-row` (+ `-rate`, options with "N chose", `results-explanation`). Re-reads every 5 s while the quiz
   is published or answers are pending.
 - `QuizAttempt` (`QuizAttemptDetail`): `attempt-summary` (`attempt-score`, `attempt-marks`), one `attempt-question`
   per question (`attempt-question-verdict`, `attempt-question-score`, `attempt-option-mine`, `attempt-answer-text`,
@@ -1210,21 +1220,21 @@ quiz results included). Optional `?from=&to=` (inclusive dates; 422 if from > to
   I don't understand, Participation, Participation per student` (class level, no identity); `participation_details` = one
   row per student per class with attendance status, polls, named questions, reactions, quick answers and upvotes;
   `quizzes` = `Kind (Graded
-  quiz | Live game | Graded topic | Game topic), Name, Date, Students, Complete scores, Average %, Lowest %, Highest %,
-  Correct rate %, Enough data`; `at_risk` = the working list (active alerts not dismissed, as the S65 default list)
+  quiz | Live game | Graded topic | Game topic), Name, Date, Students, Average or correct %, Lowest %, Highest %,
+  Answers, Level` (a figure a kind doesn't have is empty); `at_risk` = the working list (active alerts not dismissed, as the S65 default list)
   `Matric no, Name, Rule, Evidence, Since, Follow-up, Note, Followed up by, Followed up on`. File name
   `analytics_<course>[_<section>][_<from>_<to>].csv` (no section part for `everything`; `at_risk` ignores the range,
   so its name has no dates). Same access checks. The `quizzes` topics come graded then game, each weakest first
   (topics without enough data last), as the Quizzes tab ranks them.
 - `GET /lecturer/classes/{occurrence_id}/analytics/export.xlsx?sections=attendance,quizzes&from=&to=` (S66, Shino
   2026-12-13) → Excel attachment (`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`) for the Export
-  sheet's two or more ticked categories. `sections` = comma list of `students, attendance, participation,
+  sheet's ticked categories (also for one). `sections` = comma list of `students, attendance, participation,
   participation_details, quizzes, at_risk` (required; repeats ignored; 422 for an empty list or an unknown name,
   `everything` included). Sheets:
-  `About` (Course `<code> — <name>`, Range `Whole semester` | `<from> to <to>`, Exported `YYYY-MM-DD HH:MM` Malaysia
-  time, Sheets, and a Note when At risk is included), then one per category in that order, named `Students summary`,
-  `Attendance`, `Participation`, `Student participation`, `Quizzes`, `At risk`, each with the same header and rows as that section's CSV
-  (numbers and dates as Excel values; formula-like text gets a leading `'`). File name
+  `Summary` (course, period, export time, main figures, what each sheet shows), then per category in that order
+  `Students`, `Attendance`, `Participation`, `Student participation`, `Graded quizzes` + `Live games` + `Topics` (for
+  `quizzes`), `At risk`. Same figures as the CSVs under readable headings; numbers and dates are Excel values and text
+  is always stored as text, never as a formula. File name
   `analytics_<course>[_<categories joined by ->][_<from>_<to>].xlsx` (no category part when all categories; an
   at-risk-only workbook has no dates). Same access checks as the CSV (teaching lecturer; 403 comes before
   any 422). App: `api.exportAnalyticsXlsx`, saved by `services/saveXlsx(.web).js` (browser download, or the Android

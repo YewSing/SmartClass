@@ -4,7 +4,7 @@ import {
   TOPICS, topicsFor, interactionState, questionBadges, askerLabel, pollBars, validatePoll, validateQuick,
   reactionRows, topReaction, timelineBars, confusionRecentLabel, summaryCsvName, connectInteractionLive, classRunning,
   openQuestions, newestUnanswered, latestPoll, latestQuick, newestAnswer, spikeLabel,
-  historyRow, mergeHistory, summaryPills, SUMMARY_PILLS, homeCounts, courseFilterItems,
+  historyRow, mergeHistory, allHistory, historyByCourse, summaryPills, SUMMARY_PILLS, homeCounts, courseFilterItems,
   reactionTimelineRows, confusionNowLabel,
 } from './interaction.js'
 
@@ -48,6 +48,7 @@ test('a history row shows the date, time range and only the non-zero counts', ()
   assert.equal(r.id, 7)
   assert.equal(r.title, 'WIA2005 — Algorithm Design')
   assert.equal(r.sub, 'Lecture · 08:00–10:00')
+  assert.deepEqual([r.type, r.time], ['Lecture', '08:00–10:00'])
   assert.deepEqual([r.day, r.month, r.live], [16, 'Nov', false])
   assert.deepEqual(r.chips, [
     { key: 'questions', label: '3 questions', tone: 'teal' }, { key: 'polls', label: '1 poll', tone: 'blue' },
@@ -72,6 +73,24 @@ test('the next page is appended without repeating a session already shown', () =
   assert.deepEqual(mergeHistory([a, b], [b, c]), [a, b, c])
   assert.deepEqual(mergeHistory(null, [a]), [a])
   assert.deepEqual(mergeHistory([a], undefined), [a])
+})
+
+test('every page is read, and a repeated offset ends it', async () => {
+  const pages = { 0: { sessions: [{ attendance_session_id: 1 }, { attendance_session_id: 2 }], next_offset: 2 },
+    2: { sessions: [{ attendance_session_id: 2 }, { attendance_session_id: 3 }], next_offset: null } }
+  const asked = []
+  const got = await allHistory(async (offset, limit) => { asked.push([offset, limit]); return pages[offset] }, 2)
+  assert.deepEqual(got.map(s => s.attendance_session_id), [1, 2, 3])
+  assert.deepEqual(asked, [[0, 2], [2, 2]])
+  assert.deepEqual(await allHistory(async () => ({ sessions: [], next_offset: 0 })), [])
+})
+
+test('one card per course: newest course first, a running class above all', () => {
+  const s = (id, code, status = 'closed') => ({ attendance_session_id: id, course_code: code, course_name: `${code} name`, class_status: status })
+  const cards = historyByCourse([s(5, 'B'), s(4, 'A'), s(3, 'B'), s(2, 'C', 'open')])
+  assert.deepEqual(cards.map(c => [c.code, c.name, c.live, c.sessions.map(x => x.attendance_session_id)]),
+    [['C', 'C name', true, [2]], ['B', 'B name', false, [5, 3]], ['A', 'A name', false, [4]]])
+  assert.deepEqual(historyByCourse(null), [])
 })
 
 test('summary pills: one per category, in order, with counts', () => {

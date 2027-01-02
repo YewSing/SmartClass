@@ -12,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons'
 import Topbar from '../components/Topbar'
 import Badge from '../components/Badge'
 import { Btn, Card, LoadError, Loading, Muted, SectionHead, Toggle } from '../components/InteractionParts'
+import { Explanation } from '../components/QuizKit'
 import { useLecturer } from '../context/LecturerContext'
 import { useWideLayout } from '../hooks/useWideLayout'
 import * as api from '../services/api'
@@ -114,7 +115,7 @@ function QuestionPanel({ s, left }) {
       {r ? (
         <View style={styles.reveal}>
           <Text style={styles.revealSummary} testID="game-reveal-summary">{revealSummary(r)}</Text>
-          {r.explanation ? <Text style={styles.explanation} testID="game-explanation">{r.explanation}</Text> : null}
+          {r.explanation ? <Explanation testID="game-explanation">{r.explanation}</Explanation> : null}
         </View>
       ) : null}
     </Card>
@@ -156,7 +157,7 @@ function GameReview({ review, error, onRetry }) {
               <Text style={styles.suggestedText}>{q.suggested_answer}</Text>
             </View>
           )}
-          {q.explanation ? <Text style={styles.explanation}>{q.explanation}</Text> : null}
+          {q.explanation ? <Explanation>{q.explanation}</Explanation> : null}
         </View>
       ))}
     </Card>
@@ -436,7 +437,6 @@ const styles = StyleSheet.create({
   paused: { marginTop: 8, fontSize: 13, color: C.orangeDk },
   reveal: { marginTop: 10, borderTopWidth: 1, borderTopColor: C.border, paddingTop: 10, gap: 6 },
   revealSummary: { fontSize: 14, fontWeight: '600', color: C.text },
-  explanation: { fontSize: 14, color: C.textSub, lineHeight: 20 },
   controls: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
   warn: { marginTop: 8, fontSize: 12, color: C.redDk },
   advance: { marginTop: 10, fontSize: 15, fontWeight: '700', color: C.primary },

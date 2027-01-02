@@ -100,6 +100,7 @@ async def _seed_data(code: str) -> dict:
 
 def _publish(c: httpx.Client, lecturer: dict, course_id: int) -> int:
     r = c.post("/lecturer/quizzes", json={
+        "closes_at": "2099-12-31T23:59:00+08:00",
         "course_id": course_id, "title": RESULTS_TITLE, "type": "graded", "timer_mode": "quiz",
         "timer_seconds": 600, "shuffle": False, "release": "manual"}, headers=lecturer)
     r.raise_for_status()

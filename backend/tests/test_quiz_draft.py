@@ -14,6 +14,7 @@ from sqlalchemy import func, select, update
 from app.core.config import settings
 from app.core.database import AsyncSessionLocal
 from app.models.class_ import ClassOccurrence
+from app.models.knowledge import KbMaterial
 from app.models.quiz import Quiz, QuizQuestion
 from app.services import quiz_store
 from app.services.kb import llm
@@ -59,6 +60,9 @@ class FakeSearch:
     async def selected(self, course_id, material_ids):
         return [p for p in self.passages if p.material_id in material_ids]
 
+    async def in_sections(self, course_id, sections):
+        return sorted({p.material_id for p in self.passages if any(draft.in_section(p, s) for s in sections)})
+
 
 @pytest.fixture
 def script(monkeypatch):
@@ -75,6 +79,7 @@ def search(monkeypatch):
         fake = FakeSearch(*passages)
         monkeypatch.setattr(draft.retrieval_api, "search", fake.search)
         monkeypatch.setattr(draft, "selected_passages", fake.selected)
+        monkeypatch.setattr(draft, "section_materials", fake.in_sections)
         return fake
     return use
 
@@ -447,6 +452,45 @@ async def test_a_named_week_is_followed(search):
     assert ids == [3, 4]
 
 
+async def test_a_named_week_without_a_topic_is_read_whole(search, monkeypatch):
+    monkeypatch.setattr(settings, "QUIZ_DRAFT_MAX_PASSAGES", 6)
+    everything = ([passage(i, material_id=1, section="Week 4", title="a.pdf") for i in range(1, 9)]
+                  + [passage(i, material_id=2, title="b.pdf") for i in range(11, 21)]
+                  + [passage(i, material_id=3, title="c.pdf") for i in range(21, 23)])
+    fake, ids = await found(search, everything, plan_over={"topics": [], "sections": ["week 5 section"]},
+                            prompt="5mcq from week 5 section")
+    assert ids == [11, 21, 14, 22, 17] and fake.calls == []      # every file of the week, start to end
+    _, ids = await found(search, everything, plan_over={"topics": [], "sections": ["week 5"]}, material_ids=[1, 3])
+    assert ids == [21, 22]                                      # chosen materials stay a hard limit
+
+
+async def test_a_topic_the_search_misses_in_the_named_week_reads_the_week(search, monkeypatch):
+    fake = search(passage(1, material_id=2, title="b.pdf"))
+
+    async def elsewhere(course_id, query, k=8):
+        return [passage(9, material_id=1, section="Week 4", title="a.pdf")]
+
+    monkeypatch.setattr(draft.retrieval_api, "search", elsewhere)
+    p = checks.check_plan(plan(topics=["boundary values"], sections=["week 5"]))
+    assert [x.chunk_id for x in await draft.find_passages(7, "x", p, None)] == [1] and fake.calls == []
+
+
+@pytest.mark.db
+async def test_the_materials_of_a_section(synthetic_kb, db_session):
+    course, ids = synthetic_kb["course_id"], synthetic_kb["material_ids"]
+    first, second, third = ids.values()
+    for material_id, section in ((first, "Week 05: Testing"), (second, "Week 5 extra"), (third, "Week 50")):
+        await db_session.execute(update(KbMaterial).where(KbMaterial.id == material_id)
+                                 .values(section_name=section, title=f"file {material_id}"))
+    await db_session.commit()
+    assert set(await draft.section_materials(course, ["week 5 section"])) == {first, second}
+    assert await draft.section_materials(course, ["week 9"]) == []
+    assert await draft.section_materials(course + 1, ["week 5"]) == []
+    await db_session.execute(update(KbMaterial).where(KbMaterial.id == first).values(status="error"))
+    await db_session.commit()
+    assert await draft.section_materials(course, ["week 5"]) == [second]
+
+
 async def test_a_week_that_matches_nothing(search):
     everything = [passage(1, section="Week 4", title="Intro.pdf")]
     _, ids = await found(search, everything, plan_over={"sections": ["week 9"]})
@@ -459,7 +503,8 @@ async def test_a_week_that_matches_nothing(search):
 @pytest.mark.parametrize("section,name,expected", [
     ("week 5", "Week 5", True), ("week 5", "Week 15", False), ("Week 5", "week05", True),
     ("chapter 3", "Ch03 Testing.pdf", True), ("chapter 3", "Chapter 13", False),
-    ("lecture 2", "Lect 2", True), ("5", "Week 5", True), ("!!", "Week 5", False),
+    ("week 5 section", "Week 5", True), ("week 5 slides", "Week 5", True), ("lecture notes", "Lecture 2", False),
+    ("lecture notes section", "Lecture notes", True), ("lecture 2", "Lect 2", True), ("5", "Week 5", True), ("!!", "Week 5", False),
 ])
 def test_in_section(section, name, expected):
     assert draft.in_section(passage(1, section=name, title="x"), section) is expected

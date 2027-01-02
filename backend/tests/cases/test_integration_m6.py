@@ -113,6 +113,7 @@ async def test_itc_06_06_publishing_needs_an_approved_question(test_class):
     quiz = await draft_of(c, "First?")
     await lecturer(c, "POST", f"/lecturer/quizzes/{quiz['id']}/publish", 422)
     await approve(c, quiz["id"], ids(quiz))
+    await lecturer(c, "PATCH", f"/lecturer/quizzes/{quiz['id']}", json={"closes_at": "2099-12-31T23:59:00"})
     assert (await lecturer(c, "POST", f"/lecturer/quizzes/{quiz['id']}/publish"))["status"] == "published"
 
 

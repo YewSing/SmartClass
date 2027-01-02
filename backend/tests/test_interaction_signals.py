@@ -12,7 +12,7 @@ import json
 from datetime import timedelta
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.core.config import settings
 from app.core.database import AsyncSessionLocal
@@ -112,13 +112,31 @@ async def test_quick_question_answers_list_for_lecturer_anonymous_to_class(test_
     st3 = (await quick_list(c, s3, "student"))["quick_questions"][0]
     assert st1["my_answer"] == "Stacks" and st1["answers"] is None
     assert st3["my_answer"] is None and st3["answers"] is None
-    for payload in (lec, st1, st3):
+    assert [(a["student_name"], a["matric_no"]) for a in lec["answers"]] == [
+        ("Test Student 2", "SH000002"), ("Test Student 1", "SH000001")]
+    for payload in (st1, st3):
         no_identity(c, payload)
     assert "Trees" not in json.dumps(st1) and "Stacks" not in json.dumps(st3)
 
     async with AsyncSessionLocal() as db:                           # one row per student
         rows = list((await db.execute(select(QuickAnswer).where(QuickAnswer.quick_question_id == q["id"]))).scalars())
     assert sorted(r.student_id for r in rows) == sorted(c.student_ids[:2])
+
+
+async def test_answers_sent_before_names_were_shown_stay_without_a_name(test_class, clock):
+    c = test_class
+    s1, s2 = c.student_user_ids[:2]
+    q = await ask_quick(c, {"prompt": "One word?"})
+    await answer(c, s1, q["id"], "Trees")
+    await answer(c, s2, q["id"], "Heaps")
+    async with AsyncSessionLocal() as db:
+        await db.execute(update(QuickAnswer).where(QuickAnswer.quick_question_id == q["id"]).values(named=False))
+        await db.commit()
+    await answer(c, s2, q["id"], "Stacks")                          # sent again, now with the name
+
+    lec = (await quick_list(c, c.lecturer_user_id, "lecturer"))["quick_questions"][0]
+    assert {a["text"]: (a["student_name"], a["matric_no"]) for a in lec["answers"]} == {
+        "Trees": (None, None), "Stacks": ("Test Student 2", "SH000002")}
 
 
 async def test_quick_answer_length_limit(test_class, clock):

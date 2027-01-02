@@ -585,6 +585,10 @@ export const getMostMissed = async (courseId) =>
 export const getBeforeClass = async (courseId) =>
   apiCall('GET', `/lecturer/assistant/before-class/${courseId}`)
 
+// Renamed or moved Moodle sections, without downloading files; → how many names changed
+export const refreshMaterialNames = async (courseId) =>
+  (await apiCall('POST', `/lecturer/quizzes/courses/${courseId}/materials/refresh`)).changed
+
 // The Quiz tab's courses: the courses taught (with indexed materials), each with its classes' times,
 // rooms and student count from /classes when that can be read
 export const getQuizCourses = async () => {

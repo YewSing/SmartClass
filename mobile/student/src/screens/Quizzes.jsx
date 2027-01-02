@@ -1,7 +1,6 @@
 // The student's quizzes (FR-607): "Open now" at the
 // top, the one closing soonest first; then one card per course (code, name, how many quizzes) that opens
-// CourseQuizzes with all of that course's quizzes. It is the Quiz tab's first page (no back button
-// there) and also opens from Home's "All quizzes".
+// CourseQuizzes with all of that course's quizzes. It is the Quiz tab's first page.
 import { useState } from 'react'
 import { View, Text, ScrollView, StyleSheet, RefreshControl, ActivityIndicator, TouchableOpacity } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
@@ -13,7 +12,7 @@ import CourseTitle from '../components/CourseTitle'
 import { byCourse, openNow } from '../services/quiz'
 import { C } from '../theme'
 
-export default function Quizzes({ navigation, route }) {
+export default function Quizzes({ navigation }) {
   const { cards, error, load } = useQuizCards()
   const [refreshing, setRefreshing] = useState(false)
   const onRefresh = async () => { setRefreshing(true); await load(); setRefreshing(false) }
@@ -22,10 +21,7 @@ export default function Quizzes({ navigation, route }) {
 
   return (
     <View style={styles.flex}>
-      <Topbar
-        title="Quizzes"
-        onBack={route.name === 'Quizzes' ? () => navigation.goBack() : undefined}
-      />
+      <Topbar title="Quizzes" />
       <ScrollView
         contentContainerStyle={styles.body}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.primary} colors={[C.primary]} />}

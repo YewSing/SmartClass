@@ -402,7 +402,7 @@ export function LecturerProvider({ children }) {
     }
     if (!session) { showToast('That class session is no longer available', 'info'); return false }
     dispatch({ type: 'SET_SELECTED_SESSION', payload: session })
-    navigateTo('Home', { screen: 'AttendanceDetail', initial: false })
+    navigateTo('Attendance', { screen: 'AttendanceDetail', initial: false })
     return true
   }, [showToast])
 

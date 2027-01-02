@@ -4,12 +4,13 @@ from datetime import datetime
 
 import pytest
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.core.database import AsyncSessionLocal
 
 
 from app.models.audit import AuditLog
+from app.models.quiz import Quiz
 
 
 
@@ -61,7 +62,14 @@ async def ready(c, body=None, approved=1, unapproved=0) -> dict:
     return quiz
 
 
+CLOSES = datetime(2099, 12, 31, 23, 59)
+
+
 async def act(c, qid, action, expect=200, **kw):
+    if action == "publish" and expect == 200:       # publishing needs a closing time: give one when none is set
+        async with AsyncSessionLocal() as db:
+            await db.execute(update(Quiz).where(Quiz.id == qid, Quiz.closes_at.is_(None)).values(closes_at=CLOSES))
+            await db.commit()
     return await call(c, "POST", f"{URL}/{qid}/{action}", expect, **kw)
 
 

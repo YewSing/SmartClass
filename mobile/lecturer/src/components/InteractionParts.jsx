@@ -111,6 +111,15 @@ export function Muted({ children, testID }) {
   return <Text style={s.muted} testID={testID}>{children}</Text>
 }
 
+// Who wrote a quick answer; answers sent before students were told their name shows have none
+export function AnswerBy({ answer }) {
+  return (
+    <Text style={s.answerBy} testID="ix-answer-by">
+      {answer.student_name ? [answer.student_name, answer.matric_no].filter(Boolean).join(' · ') : 'Name not shown'}
+    </Text>
+  )
+}
+
 export function Loading({ text = 'Loading…' }) {
   return (
     <Card style={s.center}>
@@ -368,6 +377,7 @@ const s = StyleSheet.create({
   dimmed: { opacity: 0.6 },
   heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 6, marginBottom: 4 },
   headingText: { fontSize: 15, fontWeight: '600', color: C.text },
+  answerBy: { fontSize: 12, fontWeight: '600', color: C.purpleDk },
   muted: { fontSize: 13, color: C.textSub, paddingVertical: 4 },
   errorCard: { flexDirection: 'row', alignItems: 'center', gap: 10, borderColor: C.redLt, backgroundColor: C.redLt },
   errorTitle: { fontSize: 13, fontWeight: '600', color: C.redDk },

@@ -2,12 +2,13 @@
 
 - `build` gives the teaching lecturer the summary of one class session's interaction: question
   counts and the questions (the lecturer's view, so anonymous ones have no author), the polls that
-  ran (drafts left out) with their results, the quick questions with their answers (no names),
+  ran (drafts left out) with their results, the quick questions with their answers and who wrote them,
   reaction counts and the confusion timeline/topics/spikes. It reuses the loaders of
   the live screens, so nothing here can show more than the lecturer's live screens. It works while the class
   runs too (a running total), not only after it.
+- `to_xlsx` is the report the lecturer downloads: a summary sheet and one table per activity.
 - `to_csv` turns the summary into one flat table. Anonymous questions are written as "Anonymous"
-  (FR-519), quick answers and confusion have no author column value at all, and every text cell that
+  (FR-519), confusion has no author column value at all, and every text cell that
   a spreadsheet would read as a formula (starting with = + - @, tab or CR) gets a leading `'`.
 
 Read only: no writes, no events, nothing graded (FR-513).
@@ -18,10 +19,6 @@ import csv
 import io
 from datetime import date, datetime
 
-from openpyxl import Workbook
-from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
-from openpyxl.styles import Font, PatternFill
-from openpyxl.utils import get_column_letter
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -35,11 +32,12 @@ from app.schemas.interaction import (
 )
 from app.services.interaction import polls, questions, quick, sessions, signals
 from app.services.interaction.sessions import Member
-from app.services import interaction_read
+from app.services import interaction_read, workbook
+from app.services.workbook import Col
 
 ANONYMOUS_LABEL = "Anonymous"
 CSV_HEADER = ["Section", "Time", "Text", "Author", "Status", "Count"]
-XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+XLSX_MEDIA_TYPE = workbook.MEDIA_TYPE
 _FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
 
 
@@ -151,7 +149,7 @@ def csv_rows(s: InteractionSummaryOut) -> list[list]:
     for q in sorted(s.quick_questions, key=lambda q: (q.created_at, q.id)):
         rows.append(["Quick question", _time(q.created_at), q.prompt, "", q.status, q.answer_count])
         for a in q.answers:
-            rows.append(["Quick answer", _time(a.created_at), a.text, "", "", ""])
+            rows.append(["Quick answer", _time(a.created_at), a.text, a.student_name or "", "", ""])
     for kind, n in s.reaction_people.items():       # different students, not taps
         rows.append(["Reaction", "", kind, "", "", n])
     for b in s.reaction_timeline:
@@ -186,103 +184,102 @@ def csv_filename(s: InteractionSummaryOut) -> str:
     return f"interaction_{code}_{day or s.attendance_session_id}_{s.attendance_session_id}.csv"
 
 
+REACTION_LABELS = {"thumbs_up": "Thumbs up", "clear": "Clear", "too_fast": "Too fast", "too_slow": "Too slow"}
+CONFUSED_LABEL = "I don't understand"
+NO_NAME = "Name not shown"
+_YES_NO = {"Yes": "green", "No": "orange"}
+
+
+def _class_name(s: InteractionSummaryOut) -> str:
+    return s.class_label or (s.class_type or "").capitalize()
+
+
+def _question_notes(q) -> str:
+    return ", ".join(word for word, on in (("Pinned", q.pinned), ("Hidden from the class", q.hidden)) if on)
+
+
+def _timeline(s: InteractionSummaryOut) -> list[tuple]:
+    """One row per time slot with every reaction and "I don't understand" side by side."""
+    slots: dict[datetime, dict[str, int]] = {}
+    for b in s.reaction_timeline:
+        slots.setdefault(b.start, {}).update(b.counts)
+    for b in s.confusion.timeline:
+        slots.setdefault(b.start, {})["confused"] = b.count
+    return [(start, *(slots[start].get(k, 0) for k in (*REACTION_LABELS, "confused"))) for start in sorted(slots)]
+
+
 def to_xlsx(s: InteractionSummaryOut) -> bytes:
-    """A readable session report with an overview, participation roster and one sheet per activity."""
-    wb = Workbook()
-    bold = Font(bold=True, color="FFFFFF")
-    fill = PatternFill("solid", fgColor="183B56")
-
-    def _xlsx_cell(value):
-        safe = safe_cell(value)
-        return ILLEGAL_CHARACTERS_RE.sub("", safe) if isinstance(safe, str) else safe
-
-    def sheet(name: str, header: list[str], rows: list[list]):
-        ws = wb.create_sheet(name)
-        ws.append(header)
-        for cell in ws[1]:
-            cell.font = bold
-            cell.fill = fill
-        for row in rows:
-            ws.append([_xlsx_cell(v) for v in row])
-        ws.freeze_panes = "A2"
-        ws.auto_filter.ref = ws.dimensions
-        for col in range(1, ws.max_column + 1):
-            width = min(48, max(12, max(len(str(ws.cell(r, col).value or "")) for r in range(1, ws.max_row + 1)) + 2))
-            ws.column_dimensions[get_column_letter(col)].width = width
-        return ws
-
-    about = wb.active
-    about.title = "Overview"
-    facts = [
-        ("Course", f"{s.course_code or ''} — {s.course_name or ''}".strip(" —")),
-        ("Class type", s.class_label or s.class_type or ""),
-        ("Date", s.class_date or ""),
+    """The class's interaction report: a summary, then one table per activity that took place."""
+    d, enrolled = s.question_counts, s.enrolled_students
+    book = workbook.Book("Class interaction report")
+    book.facts("Class", [
+        ("Course", f"{s.course_code or ''} {s.course_name or ''}".strip()),
+        ("Class", _class_name(s)),
+        ("Date", date.fromisoformat(s.class_date) if s.class_date else "", "date"),
+        ("Time", workbook.clock_text(s.started_at, s.ended_at)),
         ("Room", s.room or ""),
-        ("Session ID", s.attendance_session_id),
-        ("Session status", s.class_status),
-        ("Interaction status", s.status),
-        ("Started", _time(s.started_at)),
-        ("Ended", _time(s.ended_at)),
-        ("Enrolled students", s.enrolled_students),
-        ("Students who participated", s.participants),
-        ("Students with named participation", len(s.identified_participants)),
-        ("Questions asked", s.question_counts.asked),
-        ("Questions answered", s.question_counts.answered),
-        ("Anonymous questions", s.question_counts.anonymous),
-        ("Polls run", len(s.polls)),
-        ("Quick questions", len(s.quick_questions)),
-        ("Students who reacted", s.reactors),
-        ("Confusion signals", s.confusion.total),
-        ("Confusion spikes", s.confusion.spikes),
-    ]
-    about.append(["Session report", ""])
-    about["A1"].font = Font(bold=True, size=16, color="183B56")
-    about.append(["Metric", "Value"])
-    for cell in about[2]:
-        cell.font = bold
-        cell.fill = fill
-    for row in facts:
-        about.append([_xlsx_cell(row[0]), _xlsx_cell(row[1])])
-    about.freeze_panes = "A3"
-    about.column_dimensions["A"].width = 32
-    about.column_dimensions["B"].width = 58
+    ])
+    book.facts("Participation", [
+        ("Students enrolled", enrolled, "int"),
+        ("Students who took part", s.participants, "int"),
+        ("Share of the class", workbook.percent_of(s.participants, enrolled), "percent"),
+    ])
+    quick_answers = sum(q.answer_count for q in s.quick_questions)
+    top = max(s.confusion.topics, key=lambda t: t.count, default=None)
+    book.facts("Activity", [
+        ("Questions asked", d.asked, "int"),
+        ("Questions answered", d.answered, "int"),
+        ("Questions still to answer", d.asked - d.answered, "int"),
+        ("Polls", len(s.polls), "int"),
+        ("Quick questions", len(s.quick_questions), "int"),
+        ("Quick question answers", quick_answers, "int"),
+        ("Students who reacted", s.reactors, "int"),
+        ("Students who pressed \"I don't understand\"", s.confusion.people, "int"),
+        *([("Most confusing topic", top.topic)] if top and top.topic else []),
+    ])
 
-    sheet("Participants", ["Matric no", "Student", "Polls answered", "Named questions", "Quick answers",
-                           "Reactions", "Question upvotes", "Identified actions"], [
-        [p.matric_no, p.name, p.polls_answered, p.questions, p.quick_answers, p.reactions, p.upvotes,
-         p.polls_answered + p.questions + p.quick_answers + p.reactions + p.upvotes]
-        for p in s.identified_participants
-    ])
-    sheet("Questions", ["Time", "Question", "Student", "Anonymous", "Status", "Upvotes"], [
-        [_time(q.created_at), q.text, "Anonymous" if q.anonymous else (q.author_name or ""), q.anonymous,
-         _question_status(q), q.upvotes] for q in sorted(s.questions, key=lambda q: (q.created_at, q.id))
-    ])
-    poll_rows = []
-    for p in sorted(s.polls, key=lambda p: (p.started_at or p.created_at, p.id)):
-        poll_rows.append([_time(p.started_at or p.created_at), p.question,
-                          "Multiple choice" if p.multiple else "Single choice", p.status, "All choices", p.total_voters or 0])
-        poll_rows.extend(["", "", "", "", o.text, o.votes or 0] for o in p.options)
-    sheet("Polls", ["Time", "Poll", "Type", "Status", "Option", "Votes"], poll_rows)
-    quick_rows = []
-    for q in sorted(s.quick_questions, key=lambda q: (q.created_at, q.id)):
-        quick_rows.append([_time(q.created_at), q.prompt, "", q.status, q.answer_count or 0])
-        quick_rows.extend([_time(a.created_at), q.prompt, a.text, "Answer", ""] for a in q.answers)
-    sheet("Quick questions", ["Time", "Prompt", "Answer", "Status", "Answers"], quick_rows)
-    sheet("Reactions", ["Time", "Reaction", "Students", "Detail"], [
-        *[["", kind, n, "Distinct students"] for kind, n in s.reaction_people.items()],
-        *[[_time(bucket.start), kind, n, "Students reacting in this time bucket"]
-          for bucket in s.reaction_timeline for kind, n in bucket.counts.items() if n],
-    ])
-    sheet("Confusion", ["Time", "Measure", "Topic", "Count"], [
-        ["", "Students who pressed", "", s.confusion.people],
-        ["", "Presses", "", s.confusion.total],
-        ["", "Spikes", "", s.confusion.spikes],
-        *[[_time(bucket.start), "Presses", "", bucket.count] for bucket in s.confusion.timeline],
-        *[["", "Topic", topic.topic, topic.count] for topic in s.confusion.topics],
-    ])
-    out = io.BytesIO()
-    wb.save(out)
-    return out.getvalue()
+    if s.identified_participants:
+        book.table("Students", [
+            Col("Matric no"), Col("Student"), Col("Polls answered", "int"), Col("Questions asked", "int"),
+            Col("Quick questions answered", "int"), Col("Reactions", "int"), Col("Questions upvoted", "int"),
+            Col("Total", "int"),
+        ], [(p.matric_no, p.name, p.polls_answered, p.questions, p.quick_answers, p.reactions, p.upvotes,
+             p.polls_answered + p.questions + p.quick_answers + p.reactions + p.upvotes)
+            for p in s.identified_participants])
+    if s.questions:
+        book.table("Questions", [
+            Col("Time", "time"), Col("Question"), Col("Asked by"), Col("Answered", tones=_YES_NO),
+            Col("Upvotes", "int"), Col("Notes"),
+        ], [(q.created_at, q.text, ANONYMOUS_LABEL if q.anonymous else (q.author_name or ""),
+             "Yes" if q.answered else "No", q.upvotes, _question_notes(q))
+            for q in sorted(s.questions, key=lambda q: (q.created_at, q.id))])
+    if s.polls:
+        book.table("Polls", [
+            Col("Time", "time"), Col("Poll"), Col("Choice"), Col("Votes", "int"), Col("% of voters", "percent"),
+            Col("Students who voted", "int"), Col("Type"),
+        ], [(p.started_at or p.created_at, p.question, o.text, o.votes or 0,
+             workbook.percent_of(o.votes or 0, p.total_voters or 0), p.total_voters or 0,
+             "Several choices allowed" if p.multiple else "One choice")
+            for p in sorted(s.polls, key=lambda p: (p.started_at or p.created_at, p.id)) for o in p.options])
+    if s.quick_questions:
+        rows = []
+        for q in sorted(s.quick_questions, key=lambda q: (q.created_at, q.id)):
+            rows += [(q.prompt, a.student_name or NO_NAME, a.matric_no or "", a.text, a.created_at)
+                     for a in q.answers] or [(q.prompt, "No answers", "", "", None)]
+        book.table("Quick questions", [
+            Col("Quick question"), Col("Student"), Col("Matric no"), Col("Answer"), Col("Answered at", "time"),
+        ], rows)
+    if s.reactors or s.confusion.people:
+        people = [(REACTION_LABELS[k], s.reaction_people.get(k, 0)) for k in REACTION_LABELS]
+        people.append((CONFUSED_LABEL, s.confusion.people))
+        book.table("Reactions", [Col("Reaction"), Col("Students", "int"), Col("% of class", "percent")],
+                   [(label, n, workbook.percent_of(n, enrolled)) for label, n in people])
+        book.table("Timeline", [Col("Time", "time"), *(Col(x, "int") for x in (*REACTION_LABELS.values(), CONFUSED_LABEL))],
+                   _timeline(s))
+    if s.confusion.topics:
+        book.table("Confusing topics", [Col("Topic"), Col("Times pressed", "int")],
+                   [(t.topic or "No topic given", t.count) for t in s.confusion.topics])
+    return book.save()
 
 
 def xlsx_filename(s: InteractionSummaryOut) -> str:

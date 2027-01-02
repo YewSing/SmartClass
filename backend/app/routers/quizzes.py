@@ -8,6 +8,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Optional
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,6 +17,7 @@ from app.core.deps import require_role
 from app.models.user import User
 from app.schemas.quiz import (
     LecturerAttemptOut,
+    MaterialNamesOut,
     QuestionApprovalIn,
     QuestionIn,
     QuestionOrderIn,
@@ -37,7 +39,8 @@ from app.schemas.quiz import (
 )
 from app.services import quiz_grading, quiz_publish, quiz_questions, quiz_release, quiz_results, quiz_store
 from app.services.kb.llm import LLMMalformedOutput, LLMUnavailable
-from app.services.quiz import draft, refine
+from app.services.kb.moodle_client import MoodleError
+from app.services.quiz import draft, materials, refine
 
 log = logging.getLogger(__name__)
 
@@ -84,6 +87,19 @@ async def draft_quiz(body: QuizDraftIn, db: AsyncSession = Depends(get_db), acto
     write questions by hand)."""
     with _llm_errors("a usable quiz. Try again, ask for fewer questions, or write them by hand."):
         return await draft.create_draft(db, actor, body)
+
+
+@router.post("/courses/{course_id}/materials/refresh", response_model=MaterialNamesOut)
+async def refresh_material_names(course_id: int, db: AsyncSession = Depends(get_db),
+                                 actor: User = Depends(_lecturer)):
+    """Take over renamed or moved sections and materials from Moodle. Reads only the course outline, no files.
+    502 when Moodle can't be read; the saved names stay."""
+    await quiz_store.ensure_teaches_course(db, actor, course_id)
+    try:
+        return MaterialNamesOut(changed=await materials.refresh_names(db, course_id))
+    except (MoodleError, httpx.HTTPError) as exc:
+        log.warning("material names of course %s not refreshed: %s", course_id, exc.__class__.__name__)
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, detail="Moodle can't be read right now") from None
 
 
 @router.get("/{quiz_id}", response_model=QuizDetailOut)

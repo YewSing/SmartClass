@@ -160,7 +160,7 @@ export default function Dashboard({ navigation }) {
 
   const openLive = (session) => {
     selectSession(session)
-    navigation.navigate('AttendanceDetail')
+    navigation.navigate('Attendance', { screen: 'AttendanceDetail', initial: false })
   }
 
   // Start the current class; if the schedule opened it since this screen loaded, go to it
@@ -345,7 +345,9 @@ export default function Dashboard({ navigation }) {
             sessionId={activeSession.id} live
             testID="home-interaction" refreshKey={refreshKey}
             participation={participationLine(dash.data?.participation, activeSession.id)}
-            onPress={() => navigation.navigate('LiveInteraction', { sessionId: activeSession.id })}
+            onPress={() => navigation.navigate('Interaction', {
+              screen: 'LiveInteraction', params: { sessionId: activeSession.id }, initial: false,
+            })}
           />
         </>
       )}

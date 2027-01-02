@@ -179,14 +179,17 @@ class QuickAnswerIn(BaseModel):
 
 
 class QuickAnswerOut(BaseModel):
-    """One answer in the lecturer's list. No student identity (anonymous, FR-510)."""
+    """One answer in the lecturer's list, with who wrote it (null for an answer sent when students were told
+    it had no name)."""
     id: int
     text: str
+    student_name: Optional[str] = None
+    matric_no: Optional[str] = None
     created_at: datetime
 
 
 class QuickQuestionOut(BaseModel):
-    """A quick question as one caller sees it: the lecturer gets every answer (no names), a
+    """A quick question as one caller sees it: the lecturer gets every named answer, a
     student only their own `my_answer`; `answers`/`answer_count` are null for students."""
     id: int
     attendance_session_id: int
@@ -299,7 +302,7 @@ class SummaryQuestionCounts(BaseModel):
 
 
 class SummaryQuickQuestion(BaseModel):
-    """A quick question in the summary: answers without names (FR-510)."""
+    """A quick question in the summary: answers with who wrote them (FR-510)."""
     id: int
     prompt: str
     status: Literal["open", "closed"]

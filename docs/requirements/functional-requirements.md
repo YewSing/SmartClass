@@ -155,7 +155,7 @@ Non-graded real-time interaction during a class: questions, polls, quick questio
 | FR-507 | The system shall let a lecturer create, start and close a live poll. | Must Have | Lecturer |
 | FR-508 | The system shall let each student vote once per poll and change the vote until it closes. | Must Have | Student |
 | FR-509 | The system shall show the lecturer live poll results and let them choose whether students see the results. | Must Have | Lecturer |
-| FR-510 | The system shall let a lecturer ask a live quick question and collect short text answers without names. | Should Have | Lecturer, Student |
+| FR-510 | The system shall let a lecturer ask a live quick question and collect short text answers, showing the lecturer which student wrote each one. Other students never see them. | Should Have | Lecturer, Student |
 | FR-511 | The system shall let students send quick reactions during the class. | Should Have | Student |
 | FR-512 | The system shall provide an "I Don't Understand" button that students can turn on and off. | Must Have | Student |
 | FR-513 | The system shall not grade any interaction in this module. | Must Have | System |
@@ -164,7 +164,7 @@ Non-graded real-time interaction during a class: questions, polls, quick questio
 | FR-516 | The system shall update the lecturer's and students' interaction screens in real time. | Must Have | System |
 | FR-517 | The system shall store every interaction event for Module 7. | Must Have | System |
 | FR-518 | The system shall show the lecturer a summary of each interaction session. | Should Have | Lecturer |
-| FR-519 | The system shall let a lecturer export a session summary as CSV. | Could Have | Lecturer |
+| FR-519 | The system shall let a lecturer export a session summary as Excel or CSV. | Could Have | Lecturer |
 
 ---
 

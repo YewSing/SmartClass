@@ -47,7 +47,7 @@ export function RangeBar({ range, onChange, testID = 'analytics-range' }) {
 
   const pickKind = (kind) => {
     if (kind === 'custom') {
-      const start = range.from ? range : makeRange('custom')
+      const start = range.from ? { ...range, kind: 'custom' } : makeRange('custom')
       setFrom(start.from); setTo(start.to); setError(null)
       onChange(start)
     }

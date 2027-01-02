@@ -89,13 +89,12 @@ function Row({ title, sub, right, testID }) {
 }
 
 function Topics({ topics, testID }) {
-  const { judged, waiting } = studentTopics(topics)
-  if (!judged.length && !waiting) return null
+  const { judged } = studentTopics(topics)
+  if (!judged.length) return null
   return (
     <View>
       <Text style={s.subhead}>Topics, weakest first</Text>
-      {judged.length ? <HBars bars={judged} name="Topics, weakest first" itemTestID={testID} /> : null}
-      {waiting ? <Muted>{`${waiting} topic${waiting === 1 ? '' : 's'} without enough answers yet.`}</Muted> : null}
+      <HBars bars={judged} name="Topics, weakest first" itemTestID={testID} />
     </View>
   )
 }

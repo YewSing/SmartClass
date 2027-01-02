@@ -8,7 +8,7 @@ with no row yet counts as open while it runs, so M3 never has to create anything
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, String, UniqueConstraint, text
+from sqlalchemy import CheckConstraint, ForeignKey, Index, String, UniqueConstraint, false, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
@@ -187,6 +187,8 @@ class QuickAnswer(Base):
     student_id: Mapped[int] = mapped_column(ForeignKey("students.id", ondelete="CASCADE"), nullable=False)
     text: Mapped[str] = mapped_column(String(QUICK_ANSWER_MAX_CHARS), nullable=False)
     created_at: Mapped[datetime] = mapped_column(nullable=False)        # naive MYT, last change
+    # the lecturer sees who wrote it; false for answers sent when students were told "without your name"
+    named: Mapped[bool] = mapped_column(nullable=False, default=False, server_default=false())
 
 
 REACTION_KINDS = ("thumbs_up", "clear", "too_fast", "too_slow")

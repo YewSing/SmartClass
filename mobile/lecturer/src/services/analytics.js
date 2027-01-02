@@ -233,7 +233,7 @@ export function csvFilename(code, section, params = {}) {
 }
 
 // ─── Export sheet: categories ───────────────────────────────────────────────
-// The lecturer ticks categories: one downloads its CSV, two or more one Excel file with a sheet per category.
+// The lecturer ticks categories: the download is always one Excel file, a summary first.
 // Keys are the server's section names; the order is the workbook's sheet order.
 
 export const EXPORT_CATEGORIES = [
@@ -273,16 +273,16 @@ export function xlsxFilename(code, sections, params = {}) {
   return `analytics_${safeCode(code)}${part}${span}.xlsx`
 }
 
-// What the Download button does: null with nothing ticked, the CSV of one category, or the workbook of several
+// What the Download button does: null with nothing ticked, else one Excel file of the ticked categories
 export function exportPlan(picked = [], code, params = {}) {
   const keys = ordered(picked)
   if (!keys.length) return null
   if (keys.length === 1) {
     const label = EXPORT_CATEGORIES.find(c => c.key === keys[0]).label
-    return { kind: 'csv', section: keys[0], filename: csvFilename(code, keys[0], params), button: `Download ${label} CSV` }
+    return { sections: keys, filename: xlsxFilename(code, keys, params), button: `Download ${label} (Excel)` }
   }
   return {
-    kind: 'xlsx', sections: keys, filename: xlsxFilename(code, keys, params),
+    sections: keys, filename: xlsxFilename(code, keys, params),
     button: keys.length === CATEGORY_KEYS.length ? 'Download all (Excel)' : `Download ${keys.length} categories (Excel)`,
   }
 }
@@ -462,7 +462,7 @@ export function topicBars(topics = [], type = 'graded') {
     .map(t => {
       const value = t.correct_rate == null ? null : Math.round(t.correct_rate * 1000) / 10
       return { key: `${type}-${t.topic}`, label: t.topic ?? 'No topic', value, text: ratePct(t.correct_rate),
-        enough: t.enough_data, sub: `${t.answered_count} answers from ${t.students} students`,
+        enough: t.enough_data,
         tone: t.enough_data ? toneFor(value, QUIZ_PASS) : 'none' }
     })
     .sort((a, b) => (b.enough - a.enough) || ((a.value ?? 101) - (b.value ?? 101)) || a.label.localeCompare(b.label))

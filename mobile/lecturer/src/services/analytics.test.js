@@ -204,17 +204,17 @@ test('the Export sheet ticks the tab being viewed, Overview ticks All', () => {
   assert.equal(allPicked(['quizzes']), false)
 })
 
-test('one category downloads its CSV, several one Excel file', () => {
+test('any number of categories downloads one Excel file', () => {
   const week = { from: '2026-12-07', to: '2026-12-13' }
   assert.equal(exportPlan([], 'E2E701', week), null)
   assert.deepEqual(exportPlan(['attendance'], 'E2E701', week), {
-    kind: 'csv', section: 'attendance', filename: 'analytics_E2E701_attendance_20261207_20261213.csv',
-    button: 'Download Attendance CSV',
+    sections: ['attendance'], filename: 'analytics_E2E701_attendance_20261207_20261213.xlsx',
+    button: 'Download Attendance (Excel)',
   })
-  assert.equal(exportPlan(['at_risk'], 'E2E701', week).filename, 'analytics_E2E701_at_risk.csv')
-  assert.equal(exportPlan(['students'], 'E2E701').button, 'Download Students summary CSV')
+  assert.equal(exportPlan(['at_risk'], 'E2E701', week).filename, 'analytics_E2E701_at_risk.xlsx')
+  assert.equal(exportPlan(['students'], 'E2E701').button, 'Download Students summary (Excel)')
   assert.deepEqual(exportPlan(['quizzes', 'attendance'], 'E2E701', week), {
-    kind: 'xlsx', sections: ['attendance', 'quizzes'], filename: 'analytics_E2E701_attendance-quizzes_20261207_20261213.xlsx',
+    sections: ['attendance', 'quizzes'], filename: 'analytics_E2E701_attendance-quizzes_20261207_20261213.xlsx',
     button: 'Download 2 categories (Excel)',
   })
   const all = exportPlan(defaultCategories('overview'), 'WIA 2005/x')

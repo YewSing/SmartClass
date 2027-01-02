@@ -1,15 +1,15 @@
 // Interaction summary of one class session (Module 5; FR-518, FR-519):
 // one category at a time — Questions, Polls, Quick questions, Reactions, Confusion — chosen with pill
-// buttons instead of one long page, plus the CSV export. Opened from Home (latest-class card), the
-// live screen and the Interaction tab. No student identity beyond the names of non-anonymous
-// questions.
+// buttons instead of one long page, plus the Excel report. Opened from Home (latest-class card), the
+// live screen and the Interaction tab. Names show on quick answers and on questions
+// that weren't asked anonymously.
 import { useCallback, useEffect, useState } from 'react'
 import { View, Text, ScrollView, StyleSheet, RefreshControl } from 'react-native'
 import Topbar from '../components/Topbar'
 import Badge from '../components/Badge'
 import {
   Card, Heading, Muted, Loading, LoadError, Btn, QuestionRow, PollResults, ReactionGrid,
-  ConfusionTimeline, TopicList, Stat, Pills, ixStyles,
+  ConfusionTimeline, TopicList, Stat, Pills, AnswerBy, ixStyles,
 } from '../components/InteractionParts'
 import { useLecturer } from '../context/LecturerContext'
 import * as api from '../services/api'
@@ -56,6 +56,7 @@ function QuickPart({ summary }) {
           <Text style={styles.meta}>{qq.answer_count} {qq.answer_count === 1 ? 'answer' : 'answers'}</Text>
           {qq.answers.map(a => (
             <View key={a.id} style={styles.answer} testID="ix-summary-quick-answer">
+              <AnswerBy answer={a} />
               <Text style={styles.answerText}>{a.text}</Text>
             </View>
           ))}

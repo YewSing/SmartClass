@@ -221,15 +221,41 @@ export function historyRow(item) {
     id: item?.attendance_session_id,
     title: [item?.course_code, item?.course_name].filter(Boolean).join(' — ') || 'Class',
     sub: [type, time].filter(Boolean).join(' · '),
+    type, time,
     day, month, live, chips,
   }
 }
 
-// Pages of the Interaction tab: append the next page, dropping a session already shown (a new class
+// Pages of the Interaction list: append the next page, dropping a session already shown (a new class
 // may have pushed rows down between pages)
 export function mergeHistory(current, page) {
   const seen = new Set((current ?? []).map(s => s.attendance_session_id))
   return [...(current ?? []), ...(page ?? []).filter(s => !seen.has(s.attendance_session_id))]
+}
+
+// Every session of the chosen filter: reads page after page through `read(offset, limit)`
+export async function allHistory(read, limit = 100) {
+  let items = []
+  for (let offset = 0; offset != null;) {
+    const page = await read(offset, limit)
+    items = mergeHistory(items, page.sessions)
+    offset = page.next_offset > offset ? page.next_offset : null
+  }
+  return items
+}
+
+// The sessions as one card per course, keeping their order (newest first), so the course with the newest
+// class comes first; courses with a class running now go above the others
+export function historyByCourse(items) {
+  const cards = new Map()
+  for (const s of items ?? []) {
+    const code = s.course_code || 'Class'
+    if (!cards.has(code)) cards.set(code, { code, name: s.course_name ?? null, live: false, sessions: [] })
+    const card = cards.get(code)
+    card.sessions.push(s)
+    if (s.class_status === 'open') card.live = true
+  }
+  return [...cards.values()].sort((a, b) => b.live - a.live)
 }
 
 export const SUMMARY_PILLS = ['participants', 'questions', 'polls', 'quick', 'reactions', 'confusion']

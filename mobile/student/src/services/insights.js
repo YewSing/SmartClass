@@ -81,6 +81,7 @@ export function attendanceView(a, bySession = []) {
     ],
     streak: (a?.consecutive_absences ?? 0) >= 2
       ? `Missed the last ${a.consecutive_absences} classes in a row` : null,
+    series: attendanceSeries(bySession),
     sessions: (bySession ?? []).map(s => ({
       id: s.session_id, date: dayLabel(s.date), ...statusInfo(s.status),
     })),
@@ -92,6 +93,7 @@ export function engagementView(e) {
   const sessions = e?.sessions ?? 0
   return {
     enough,
+    series: activitySeries(e?.by_session),
     figure: enough ? `${Number(e.per_session ?? 0).toFixed(1)}` : NOT_ENOUGH,
     note: enough
       ? `actions per class, over ${plural(sessions, 'class', 'classes')}`
@@ -125,6 +127,8 @@ export function gradedView(g) {
       : done ? `${plural(done, 'released result')} so far; the average shows after a few more.`
         : 'No released graded quiz results yet.',
     trend: enough && g.trend ? TREND[g.trend] ?? null : null,
+    series: scoreSeries(g?.scores),
+    counts: scoreFigures(g?.scores),
     scores: (g?.scores ?? []).map(s => ({
       id: s.quiz_id, title: s.quiz_title, date: dayLabel(s.date),
       score: s.complete ? percentText(s.percent, 1) : 'Being marked',
@@ -153,6 +157,7 @@ export function masteryView(topics) {
     return {
       key: `${t.quiz_type}-${t.topic ?? ''}`,
       topic: t.topic ?? 'Other questions',
+      named: !!t.topic,
       enough: !!t.enough_data,
       figure: t.enough_data ? percentText(percent) : NOT_ENOUGH,
       percent: t.enough_data ? percent : null,
@@ -185,10 +190,94 @@ export function newestFirst(list, n, all = false) {
   return { items: all ? items : items.slice(0, n), more: Math.max(0, items.length - n) }
 }
 
+// ─── Lines over time ─────────────────────────────────────────────────────────
+
+export const ATTENDANCE_TARGET = 80          // percent
+
+// The attendance rate after each class: late counts as attended, excused classes don't count
+export function attendanceSeries(bySession) {
+  let attended = 0
+  let counted = 0
+  const points = []
+  for (const s of bySession ?? []) {
+    if (s.status === 'excused') continue
+    counted += 1
+    if (s.status === 'present' || s.status === 'late') attended += 1
+    const value = (attended / counted) * 100
+    points.push({ key: s.session_id, label: dayLabel(s.date), value, text: percentText(value), tone: toneFor(value) })
+  }
+  return { points, max: 100, percent: true, target: ATTENDANCE_TARGET, targetText: `${ATTENDANCE_TARGET}% target` }
+}
+
+// Fully marked quiz scores, oldest first
+export function scoreSeries(scores) {
+  const points = (scores ?? []).filter(s => s.complete).map(s => ({
+    key: s.quiz_id, label: dayLabel(s.date), value: s.percent, text: percentText(s.percent), tone: toneFor(s.percent),
+  }))
+  return { points, max: 100, percent: true }
+}
+
+// How often the student took part in each class
+export function activitySeries(bySession) {
+  const points = (bySession ?? []).map(s => ({
+    key: s.session_id, label: dayLabel(s.date), value: s.participation, text: String(s.participation), tone: 'blue',
+  }))
+  const top = Math.max(2, ...points.map(p => p.value))
+  return { points, max: top + (top % 2), percent: false }          // even, so the middle line is a whole number
+}
+
+// The newest score, the best one and the change since the quiz before; null before the first result
+export function scoreFigures(scores) {
+  const done = (scores ?? []).filter(s => s.complete).map(s => s.percent)
+  if (!done.length) return null
+  const latest = done[done.length - 1]
+  const change = done.length > 1 ? Math.round(latest - done[done.length - 2]) : null
+  return [
+    { key: 'latest', label: 'Latest', value: percentText(latest), tone: toneFor(latest) },
+    { key: 'best', label: 'Best', value: percentText(Math.max(...done)), tone: toneFor(Math.max(...done)) },
+    ...(change == null ? [] : [{
+      key: 'change', label: 'Since last quiz', value: change > 0 ? `+${change}` : String(change),
+      tone: change > 0 ? 'green' : change < 0 ? 'red' : 'gray',
+    }]),
+  ]
+}
+
+// Classes to attend in a row to bring the rate up to the target; 0 when it is there already
+export function classesToTarget(a) {
+  const attended = (a?.present ?? 0) + (a?.late ?? 0)
+  const counted = a?.counted_sessions ?? 0
+  return Math.max(0, Math.ceil((ATTENDANCE_TARGET * counted - 100 * attended) / (100 - ATTENDANCE_TARGET)))
+}
+
+const MAX_CLASSES_AHEAD = 10          // more than this is no longer a goal to count down
+
+// What to do next, most pressing first. `whole`: the figures cover the whole semester, which the attendance
+// target needs. `practise` marks the one that has a Practise button.
+export function nextSteps(ins, whole = true) {
+  const steps = []
+  const a = ins?.attendance
+  const need = classesToTarget(a)
+  if (whole && a?.enough_data && need > 0) {
+    const far = need > MAX_CLASSES_AHEAD
+    steps.push({ key: 'attend', tone: far ? 'red' : 'orange', icon: 'calendar',
+      text: far ? `Attend every class from now: you are well below ${ATTENDANCE_TARGET}%`
+        : `Attend the next ${need === 1 ? 'class' : `${need} classes`} to reach ${ATTENDANCE_TARGET}% attendance` })
+  }
+  const weakest = [...masteryView(ins?.topic_mastery?.graded), ...masteryView(ins?.topic_mastery?.game)]
+    .filter(t => t.enough && t.percent < ATTENDANCE_TARGET && t.named)
+    .sort((x, y) => x.percent - y.percent)[0]
+  if (weakest) {
+    steps.push({ key: 'topic', tone: weakest.tone, icon: 'school', practise: true,
+      text: `Practise ${weakest.topic} (${weakest.figure} right)` })
+  }
+  return steps
+}
+
 // Everything the screen needs for one course's reply
-export function insightsView(ins) {
+export function insightsView(ins, whole = true) {
   if (!ins) return null
   return {
+    steps: nextSteps(ins, whole),
     course: { id: ins.course_id, code: ins.course_code, name: ins.course_name },
     attendance: attendanceView(ins.attendance, ins.attendance_by_session),
     engagement: engagementView(ins.engagement),

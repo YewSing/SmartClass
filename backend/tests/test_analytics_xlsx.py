@@ -1,10 +1,10 @@
 """Several analytics categories as one Excel workbook (`export.xlsx?sections=`), FR-707.
 
-The Export sheet downloads one ticked category as its CSV and two or more as this workbook: an "About" sheet, then
-one sheet per category with the same rows as that category's CSV; same access checks as the CSVs."""
+The Export sheet downloads this workbook: a "Summary" sheet with the main figures, then readable sheets per
+ticked category with the same figures as that category's CSV; same access checks as the CSVs."""
 import csv
 import io
-from datetime import date, datetime
+from datetime import datetime
 
 import pytest
 from openpyxl import load_workbook
@@ -33,52 +33,54 @@ def sheet_rows(ws) -> list[list]:
     return [list(row) for row in ws.iter_rows(values_only=True)]
 
 
-def same(v):
-    """A cell of either file as a comparable value: numbers by value (Excel reads 75.0 back as 75), dates ISO,
-    empty as ""."""
-    if v is None:
-        return ""
-    if isinstance(v, datetime):
-        return v.date().isoformat()
-    if isinstance(v, date):
-        return v.isoformat()
-    if isinstance(v, bool):
-        return str(v)
-    if isinstance(v, (int, float)):
-        return float(v)
-    try:
-        return float(v)
-    except ValueError:
-        return v
+def table(wb, name) -> list[dict]:
+    head, *body = sheet_rows(wb[name])
+    return [dict(zip(head, row, strict=True)) for row in body]
 
 
-async def csv_rows(c, section, **params) -> list[list]:
+async def csv_dicts(c, section, **params) -> list[dict]:
     r = await get(c, url(c, "/export.csv"), 200, section=section, **params)
-    return [[same(v) for v in row] for row in csv.reader(io.StringIO(r.text))]
+    return list(csv.DictReader(io.StringIO(r.text)))
 
 
-def about(wb) -> dict:
-    return {row[0]: row[1] for row in sheet_rows(wb["About"]) if row and row[0] and len(row) > 1}
+def facts(wb) -> dict:
+    """The Summary's label → value; a sheet listed further down never hides a figure."""
+    return {row[0]: row[1] for row in reversed(sheet_rows(wb["Summary"])) if row[0]}
 
 
 @pytest.mark.db
-async def test_several_categories_one_sheet_each_with_the_csv_rows(test_class, eval_clock, clock):  # noqa: F811
+async def test_several_categories_have_the_figures_of_the_csv(test_class, eval_clock, clock):  # noqa: F811
     c = test_class
     await full_term(c)
     await with_alerts(c)
     r = await xlsx(c, "quizzes,attendance")                 # any order: sheets follow the app's order
     assert 'filename="analytics_SH101_attendance-quizzes.xlsx"' in r.headers["content-disposition"]
     wb = book(r)
-    assert wb.sheetnames == ["About", "Attendance", "Quizzes"]
-    for name, section in (("Attendance", "attendance"), ("Quizzes", "quizzes")):
-        got = [[same(v) for v in row] for row in sheet_rows(wb[name])]
-        assert got == await csv_rows(c, section), name
-    info = about(wb)
-    assert info["Course"].startswith("SH101 — ")
-    assert info["Range"] == "Whole semester"
-    assert info["Sheets"] == "Attendance, Quizzes"
-    assert "Note" not in info                                # no at-risk sheet, no at-risk note
-    datetime.strptime(info["Exported"], "%Y-%m-%d %H:%M")
+    assert wb.sheetnames == ["Summary", "Attendance", "Graded quizzes", "Live games", "Topics"]
+    got = [(a["Date"].date().isoformat(), a["Present"], a["Late"], a["Excused"], a["Absent"], a["Attendance %"])
+           for a in table(wb, "Attendance")]
+    assert got == [(x["Date"], int(x["Present"]), int(x["Late"]), int(x["Excused"]), int(x["Absent"]),
+                    float(x["Attendance rate %"])) for x in await csv_dicts(c, "attendance")]
+    kinds: dict[str, list] = {}
+    for x in await csv_dicts(c, "quizzes"):
+        kinds.setdefault(x["Kind"], []).append(x)
+    assert [(q["Quiz"], q["Average %"], q["Lowest %"], q["Highest %"]) for q in table(wb, "Graded quizzes")] == [
+        (x["Name"], float(x["Average or correct %"]), float(x["Lowest %"]), float(x["Highest %"]))
+        for x in kinds["Graded quiz"]]
+    assert [(g["Game"], g["Correct %"], g["Players"]) for g in table(wb, "Live games")] == [
+        (x["Name"], float(x["Average or correct %"]), int(x["Students"])) for x in kinds["Live game"]]
+    assert {(t["Topic"], t["From"], t["Level"]) for t in table(wb, "Topics")} == {
+        ("Topicword", "Graded quizzes", "Fair")} | {(x["Name"], "Live games", x["Level"]) for x in kinds["Game topic"]}
+    info = facts(wb)
+    assert info["Course"].startswith("SH101 ")
+    assert info["Period"] == "Whole semester"
+    assert (info["Students"], info["Classes held"], info["Graded quizzes"]) == (
+        4, len(got), len(kinds["Graded quiz"]))
+    came = sum(a["Present"] + a["Late"] for a in table(wb, "Attendance"))
+    absent = sum(a["Absent"] for a in table(wb, "Attendance"))
+    assert info["Attendance rate"] == round(100 * came / (came + absent), 1)
+    assert "Students at risk today" not in info              # only with the at-risk sheet
+    datetime.strptime(info["Exported"], "%d %b %Y, %H:%M")
 
 
 @pytest.mark.db
@@ -90,22 +92,28 @@ async def test_all_categories_and_the_range(test_class, eval_clock, clock):  # n
     r = await xlsx(c, ALL, **rng)
     assert 'filename="analytics_SH101_20261019_20261026.xlsx"' in r.headers["content-disposition"]
     wb = book(r)
-    assert wb.sheetnames == ["About", "Students summary", "Attendance", "Participation", "Student participation", "Quizzes", "At risk"]
-    for name, section in (("Students summary", "students"), ("Attendance", "attendance"),
-                          ("Participation", "participation"), ("Student participation", "participation_details"),
-                          ("Quizzes", "quizzes"), ("At risk", "at_risk")):
-        got = [[same(v) for v in row] for row in sheet_rows(wb[name])]
-        assert got == await csv_rows(c, section, **rng), name
-    quiz_rows = sheet_rows(wb["Quizzes"])
-    assert quiz_rows[0] == ["Kind", "Name", "Date", "Students", "Results and details"]
-    assert all(all(value is not None and value != "" for value in row) for row in quiz_rows[1:])
-    days = {row[0].date() for row in sheet_rows(wb["Attendance"])[1:]}      # only classes in the range
+    assert wb.sheetnames == ["Summary", "Students", "Attendance", "Participation", "Student participation",
+                             "Graded quizzes", "Live games", "Topics", "At risk"]
+    days = {a["Date"].date() for a in table(wb, "Attendance")}      # only classes in the range
     assert days and week(1) not in days and all(week(3) <= x <= week(4) for x in days)
-    assert len(sheet_rows(wb["Students summary"])) == 5      # header + 4 students
-    assert {row[0] for row in sheet_rows(wb["At risk"])[1:]} == {"SH000001", "SH000002"}
-    info = about(wb)
-    assert info["Range"] == "2026-10-19 to 2026-10-26"
-    assert "whatever the range" in info["Note"]
+    students = {x["Matric no"]: x for x in table(wb, "Students")}
+    assert list(students) == ["SH000001", "SH000002", "SH000003", "SH000004"]
+    for x in await csv_dicts(c, "students", **rng):
+        cell = students[x["Matric no"]]["Attendance %"]
+        assert cell == (float(x["Attendance rate %"]) if x["Attendance rate %"] else None)
+    assert not any("_" in str(v) for x in students.values() for v in x.values())      # words, not rule names
+    assert len(table(wb, "Participation")) == len(await csv_dicts(c, "participation", **rng))
+    assert len(table(wb, "Student participation")) == len(await csv_dicts(c, "participation_details", **rng))
+    risk = table(wb, "At risk")
+    assert {x["Matric no"] for x in risk} == {"SH000001", "SH000002"}
+    assert {x["Reason"] for x in risk} == {"Low attendance", "Participation drop"}
+    assert {x["Follow-up"] for x in risk} == {"Not yet"}
+    info = facts(wb)
+    assert info["Period"] == "19 Oct 2026 to 26 Oct 2026"
+    assert info["Students at risk today"] == 2
+    for ws in wb.worksheets[1:]:
+        assert ws.freeze_panes == "A2", ws.title
+        assert None not in next(ws.iter_rows(values_only=True))
 
 
 def test_quiz_topics_weakest_first():
@@ -129,8 +137,8 @@ async def test_formula_like_text_is_made_safe(test_class, eval_clock, clock):  #
     await mark(c, found[s1].id, {"status": "followed_up", "note": "=HYPERLINK(\"x\")"})
     await mark(c, found[s2].id, {"status": "acknowledged", "note": "rang\x0b twice"})     # Excel can't store \x0b
     wb = book(await xlsx(c, "students,at_risk"))
-    notes = [row[6] for row in sheet_rows(wb["At risk"])[1:]]
-    assert "'=HYPERLINK(\"x\")" in notes
+    notes = [x["Note"] for x in table(wb, "At risk")]
+    assert "=HYPERLINK(\"x\")" in notes                      # as typed, stored as text
     assert "rang twice" in notes
     # no cell anywhere is stored as a formula
     for ws in wb.worksheets:
@@ -142,7 +150,7 @@ async def test_formula_like_text_is_made_safe(test_class, eval_clock, clock):  #
 async def test_one_category_and_repeats(test_class):
     c = test_class
     wb = book(await xlsx(c, "attendance,attendance, attendance"))
-    assert wb.sheetnames == ["About", "Attendance"]
+    assert wb.sheetnames == ["Summary", "Attendance"]
     r = await xlsx(c, "at_risk", **{"from": "2026-10-01", "to": "2026-10-31"})
     assert 'filename="analytics_SH101_at_risk.xlsx"' in r.headers["content-disposition"]
 

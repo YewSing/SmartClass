@@ -33,13 +33,14 @@ export function summaryStats(r) {
   ]
 }
 
-// The "Live results" card: in progress, submitted, average score
+// The "Live results" card: submitted, highest, lowest, average score
 export function liveCells(r) {
-  const [submitted, average] = summaryStats(r)
+  const [submitted, average, highest, lowest] = summaryStats(r)
   return [
-    { key: 'in-progress', label: 'In progress', value: String(r.in_progress_count), tone: 'text' },
-    { ...submitted, tone: 'green' },
-    { ...average, label: 'Avg score', tone: 'sub' },
+    { ...submitted, tone: 'text' },
+    { ...highest, tone: 'green' },
+    { ...lowest, tone: 'orange' },
+    { ...average, label: 'Avg score', tone: 'blue' },
   ]
 }
 
@@ -75,17 +76,10 @@ export function attemptQuestion(q) {
   return { answered, verdict, score: q.score == null ? null : `${num(q.score)} / 1` }
 }
 
-// The line under the numbers: who hasn't finished, what is still to be marked
-export function progressNote(r) {
-  const parts = []
-  if (r.in_progress_count) parts.push(`${r.in_progress_count} still answering`)
-  if (r.not_started_count) parts.push(`${r.not_started_count} not started`)
-  if (r.pending_answer_count) parts.push(`${r.pending_answer_count} short answer${r.pending_answer_count === 1 ? '' : 's'} still being marked`)
-  if (r.submitted_count > r.graded_count) {
-    const n = r.submitted_count - r.graded_count
-    parts.push(`the averages leave out ${n} submission${n === 1 ? '' : 's'} not fully marked`)
-  }
-  return parts.length ? parts.join(' · ') : null
+// The line under the numbers, only while short answers are being marked: the scores can still change
+export function markingNote(r) {
+  const n = r.pending_answer_count
+  return n ? `${n} short answer${n === 1 ? '' : 's'} still being marked` : null
 }
 
 // Bands as bars: label "40–50%", share of the tallest band (0–1) for the bar's height

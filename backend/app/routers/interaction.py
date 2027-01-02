@@ -288,7 +288,7 @@ async def list_quick_questions(
     db: AsyncSession = Depends(get_db),
     actor: User = Depends(require_role("lecturer", "student")),
 ):
-    """Newest first. The lecturer gets every answer (no names); a student only their own."""
+    """Newest first. The lecturer gets every answer with the student's name; a student only their own."""
     session, member = await sessions.authorize(db, actor, attendance_session_id)
     st = await sessions.state(db, session)
     return QuickQuestionListOut(

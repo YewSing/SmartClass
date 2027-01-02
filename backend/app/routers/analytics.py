@@ -73,9 +73,9 @@ async def class_analytics_csv(occurrence_id: int, from_: date | None = Query(Non
 async def class_analytics_xlsx(occurrence_id: int, sections: str = Query(...),
                                from_: date | None = Query(None, alias="from"), to: date | None = Query(None),
                                db: AsyncSession = Depends(get_db), actor: User = Depends(_lecturer)):
-    """Several analytics categories as one Excel workbook (FR-707): an "About" sheet, then one sheet per
-    category in `sections` (comma list of students, attendance, participation, quizzes, at_risk), each with the same
-    rows as that section's CSV. 422 for an empty list or an unknown category."""
+    """Several analytics categories as one Excel workbook (FR-707): a "Summary" sheet, then the sheets of
+    each category in `sections` (comma list of students, attendance, participation, participation_details, quizzes,
+    at_risk). 422 for an empty list or an unknown category."""
     await _class(db, actor, occurrence_id)          # access first: 403 before any 422
     try:
         picked = views.parse_sections(sections)

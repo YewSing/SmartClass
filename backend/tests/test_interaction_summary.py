@@ -1,8 +1,8 @@
 """After class — session summary, CSV export, a student's own questions (FR-518, FR-519).
 
 The class is run through the real endpoints and ended through M3's own service. The
-summary must show what happened without any student identity for anonymous questions, quick
-answers, reactions or confusion; the CSV must keep anonymous questions anonymous and escape
+summary must show what happened without any student identity for anonymous questions,
+reactions or confusion; the CSV must keep anonymous questions anonymous and escape
 formula-like cells; students list only their own questions with the answered status.
 """
 import csv
@@ -138,6 +138,8 @@ async def test_summary_after_class(test_class, clock):
 
     [qq] = s["quick_questions"]
     assert qq["answer_count"] == 2 and sorted(a["text"] for a in qq["answers"]) == ["@self", "loops"]
+    assert {a["text"]: a["student_name"] for a in qq["answers"]} == {
+        "@self": "Test Student 1", "loops": "Test Student 2"}
     assert s["reactions"] == {"thumbs_up": 2, "clear": 0, "too_fast": 1, "too_slow": 0}
     assert s["reactions_total"] == 3
     # different students, and when; nothing is on after the class
@@ -152,7 +154,10 @@ async def test_summary_after_class(test_class, clock):
     # Named participation lists identities for attributable actions; anonymous-only/confusion-only students stay hidden.
     names = {p["name"] for p in s["identified_participants"]}
     assert (await identity(c.student_user_ids[1]))["name"] in names  # separate poll/answer/reaction actions
-    assert (await identity(c.student_user_ids[3]))["name"] not in names  # confusion only
+    # this student upvoted a question and pressed "I don't understand": only the upvote is theirs by name
+    [four] = [p for p in s["identified_participants"] if p["name"] == (await identity(c.student_user_ids[3]))["name"]]
+    assert four["upvotes"] == 1 and "confusion" not in four
+    assert four["polls_answered"] == four["questions"] == four["quick_answers"] == four["reactions"] == 0
     raw = json.dumps(s)
     assert "student_id" not in raw and "user_id" not in raw
 
@@ -225,7 +230,8 @@ async def test_csv_export(test_class, clock):
 
     # Anonymous question authors remain anonymous in the question record. The roster may identify
     # a student from their separate, non-anonymous poll/question/reaction actions.
-    assert all(row[3] == "" for row in sections["Quick answer"] + sections["Reaction"] + sections["Confusion"])
+    assert all(row[3] == "" for row in sections["Reaction"] + sections["Confusion"])
+    assert sorted(row[3] for row in sections["Quick answer"]) == ["Test Student 1", "Test Student 2"]
     assert anon[3] == "Anonymous"
 
     # formula-like cells are escaped (= + - @), safe ones are left alone
@@ -237,22 +243,52 @@ async def test_csv_export(test_class, clock):
             assert not cell.startswith(("=", "+", "-", "@")), row
 
 
-async def test_excel_report_has_overview_participants_and_activity_sheets(test_class, clock):
+async def test_excel_report_has_a_summary_and_one_table_per_activity(test_class, clock):
     c = test_class
     await run_class(c)
     await end_class(c.session_id)
     r = await call(c, c.lecturer_user_id, "lecturer", "get", lurl(c, "summary.xlsx"), expect=200)
     assert r.headers["content-type"].startswith(summary.XLSX_MEDIA_TYPE)
     wb = load_workbook(io.BytesIO(r.content), data_only=True)
-    assert wb.sheetnames == ["Overview", "Participants", "Questions", "Polls", "Quick questions", "Reactions", "Confusion"]
-    overview = {row[0]: row[1] for row in wb["Overview"].iter_rows(min_row=3, values_only=True)}
-    assert overview["Enrolled students"] == len(c.student_user_ids)
-    assert overview["Students who participated"] > 0
-    assert "polls" in " ".join(str(v) for row in wb["Participants"].iter_rows(values_only=True) for v in row).lower()
-    anonymous_questions = [row for row in wb["Questions"].iter_rows(min_row=2, values_only=True) if row[3]]
-    assert anonymous_questions and all(row[2] == "Anonymous" for row in anonymous_questions)
-    assert wb["Questions"].max_row > 1 and wb["Polls"].max_row > 1 and wb["Quick questions"].max_row > 1
+    assert wb.sheetnames == ["Summary", "Students", "Questions", "Polls", "Quick questions", "Reactions", "Timeline",
+                             "Confusing topics"]
+
+    def table(name):
+        head, *body = wb[name].iter_rows(values_only=True)
+        return [dict(zip(head, row, strict=True)) for row in body]
+
+    facts = {row[0]: row[1] for row in wb["Summary"].iter_rows(values_only=True)}
+    assert facts["Students enrolled"] == len(c.student_user_ids)
+    assert facts["Students who took part"] > 0 and facts["Questions still to answer"] == 2
+    assert facts["Most confusing topic"] == "recursion"
+    assert isinstance(facts["Date"], datetime)                       # a real date, not text
+
+    questions = {q["Question"]: q for q in table("Questions")}
+    anon = questions["Can you repeat slide 4?"]
+    assert (anon["Asked by"], anon["Answered"], anon["Upvotes"]) == ("Anonymous", "Yes", 2)
+    named = questions['=HYPERLINK("http://x")']                       # kept as typed, stored as text
+    assert (named["Asked by"], named["Answered"]) == ("Test Student 1", "No")
+    assert questions["off-topic"]["Notes"] == "Hidden from the class"
+    assert [(p["Choice"], p["Votes"], p["% of voters"]) for p in table("Polls")] == [
+        ("+quick", 1, 33.3), ("merge", 2, 66.7)]
+    assert [(a["Student"], a["Matric no"], a["Answer"]) for a in table("Quick questions")] == [
+        ("Test Student 1", "SH000001", "@self"), ("Test Student 2", "SH000002", "loops")]
+    assert {r["Reaction"]: r["Students"] for r in table("Reactions")} == {
+        "Thumbs up": 2, "Clear": 0, "Too fast": 1, "Too slow": 0, "I don't understand": 3}
+    assert sum(r["I don't understand"] for r in table("Timeline")) == 3
+    assert table("Students")[0]["Total"] >= 4
+    for ws in wb.worksheets[1:]:
+        assert ws.freeze_panes == "A2" and ws.auto_filter.ref, ws.title
     assert all(cell.data_type != "f" for ws in wb.worksheets for row in ws.iter_rows() for cell in row)
+
+
+async def test_excel_report_of_a_quiet_class_is_only_the_summary(test_class):
+    c = test_class
+    r = await call(c, c.lecturer_user_id, "lecturer", "get", lurl(c, "summary.xlsx"), expect=200)
+    wb = load_workbook(io.BytesIO(r.content))
+    assert wb.sheetnames == ["Summary"]
+    facts = {row[0]: row[1] for row in wb["Summary"].iter_rows(values_only=True)}
+    assert facts["Questions asked"] == 0 and facts["Students who took part"] == 0
 
 
 def test_safe_cell():

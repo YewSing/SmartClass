@@ -1,5 +1,6 @@
 // One course's quizzes for the lecturer (Module 6): the published, scheduled
-// and closed quizzes of the course tapped on the Quiz page, with All / Open / Closed / Scheduled pills.
+// and closed quizzes of the course tapped on the Quiz page: graded quizzes or live games, each with All /
+// Open / Closed / Scheduled pills.
 // Drafts are not here; they are only under the Quiz page's "Draft" button. A graded quiz opens its live
 // results, a game quiz its host page. Data: GET /lecturer/quizzes?course_id=.
 import { useCallback, useRef, useState } from 'react'
@@ -10,13 +11,14 @@ import Topbar from '../components/Topbar'
 import { LoadError, Loading } from '../components/InteractionParts'
 import { QuizRow } from '../components/QuizKit'
 import * as api from '../services/api'
-import { filterQuizzes, QUIZ_FILTERS } from '../services/quiz'
+import { filterQuizzes, firstType, ofType, QUIZ_FILTERS, QUIZ_TYPES } from '../services/quiz'
 import { C } from '../interactionTheme'
 
 export default function CourseQuizzes({ navigation, route }) {
   const { courseId, code, name } = route.params
   const [quizzes, setQuizzes] = useState(null)
   const [error, setError] = useState(null)
+  const [picked, setPicked] = useState(null)      // graded | game, once chosen by hand
   const [filter, setFilter] = useState('all')
   const [refreshing, setRefreshing] = useState(false)
   const seq = useRef(0)
@@ -36,17 +38,34 @@ export default function CourseQuizzes({ navigation, route }) {
     ? navigation.navigate('QuizHost', { quizId: q.id, title: q.title })
     : navigation.navigate('QuizResults', { quizId: q.id, title: q.title })
 
-  const shown = quizzes ? filterQuizzes(quizzes, filter) : []
+  const type = picked ?? firstType(quizzes)
+  const mine = ofType(quizzes, type)
+  const noun = type === 'game' ? 'live games' : 'graded quizzes'
+  const shown = filterQuizzes(mine, filter)
   return (
     <View style={styles.flex}>
       <Topbar title={code} sub={name} onBack={() => navigation.goBack()} />
       <ScrollView style={styles.flex} contentContainerStyle={styles.pad}
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={C.primary} colors={[C.primary]}
           onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false) }} />}>
+        {/* graded quiz or live game first, then where it stands */}
+        <View style={styles.types} accessibilityRole="tablist">
+          {QUIZ_TYPES.map(t => {
+            const on = t.key === type
+            return (
+              <TouchableOpacity key={t.key} style={[styles.type, on && styles.typeOn]} onPress={() => { setPicked(t.key); setFilter('all') }}
+                testID={`quiz-type-${t.key}`} accessibilityRole="tab" accessibilityState={{ selected: on }}>
+                <Ionicons name={t.key === 'game' ? 'game-controller-outline' : 'document-text-outline'} size={16}
+                  color={on ? C.primary : C.textSub} />
+                <Text style={[styles.typeText, on && styles.typeTextOn]}>{t.label} ({ofType(quizzes, t.key).length})</Text>
+              </TouchableOpacity>
+            )
+          })}
+        </View>
         <View style={styles.filterRow}>
           {QUIZ_FILTERS.map(f => {
             const on = filter === f
-            const n = quizzes ? filterQuizzes(quizzes, f).length : 0
+            const n = filterQuizzes(mine, f).length
             return (
               <TouchableOpacity key={f} onPress={() => setFilter(f)} style={styles.pillTouch}
                 testID={`quiz-filter-${f}`} accessibilityRole="tab" accessibilityState={{ selected: on }}>
@@ -63,7 +82,7 @@ export default function CourseQuizzes({ navigation, route }) {
               <View style={styles.empty} testID="quiz-empty">
                 <Ionicons name="help-circle-outline" size={32} color={C.gray300} />
                 <Text style={styles.emptyText}>
-                  {quizzes.length ? `No ${filter} quizzes.` : 'No published quizzes yet.'}
+                  {mine.length ? `No ${filter} ${noun}.` : `No published ${noun} yet.`}
                 </Text>
               </View>
             )}
@@ -75,6 +94,17 @@ export default function CourseQuizzes({ navigation, route }) {
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: C.bg },
   pad: { padding: 16, paddingBottom: 32 },
+  types: {
+    flexDirection: 'row', backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 12,
+    overflow: 'hidden', marginBottom: 8,
+  },
+  type: {
+    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 48, paddingHorizontal: 4,
+    borderBottomWidth: 2, borderBottomColor: 'transparent',
+  },
+  typeOn: { borderBottomColor: C.primary },
+  typeText: { fontSize: 13, fontWeight: '700', color: C.textSub, flexShrink: 1 },
+  typeTextOn: { color: C.primary },
   filterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
   pillTouch: { minHeight: 48, justifyContent: 'center' },
   pill: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14, backgroundColor: C.gray100, borderWidth: 1, borderColor: C.border },

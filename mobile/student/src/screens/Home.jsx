@@ -93,7 +93,7 @@ function Dashboard({ data, navigation, openSession, onSeen }) {
             <View key={`${c.occurrence_id}`} style={i > 0 && dashStyles.rowBorder}>
               <TouchableOpacity
                 style={dashStyles.row}
-                onPress={() => (c.session_id ? openSession(c.session_id) : navigation.navigate('Attendance'))}
+                onPress={() => (c.session_id ? openSession(c.session_id) : navigation.navigate('Attendance', { screen: 'AttendanceScreen' }))}
                 testID="dash-today-class"
               >
                 <View style={dashStyles.rowMain}>
