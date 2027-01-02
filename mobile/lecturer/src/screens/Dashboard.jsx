@@ -335,7 +335,18 @@ export default function Dashboard({ navigation }) {
             onPress={() => openLive(activeSession)}
           >
             <View style={styles.attendCounts}>
-              <AttendanceCounts counts={sessionCounts(activeSession)} open testIDPrefix="home-count" />
+              <AttendanceCounts
+                counts={sessionCounts(activeSession)}
+                open
+                testIDPrefix="home-count"
+              />
+            </View>
+
+            <View style={styles.cardTapHint}>
+              <Text style={styles.cardTapHintText}>
+                Tap to view full attendance
+              </Text>
+              <Ionicons name="chevron-forward" size={14} color={C.gray400} />
             </View>
           </TouchableOpacity>
 
@@ -414,6 +425,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, backgroundColor: C.orangeLt,
     borderWidth: 1, borderColor: C.orange, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 12,
     marginBottom: 20,
+  },
+  cardTapHint: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingTop: 12,
+    marginTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: C.border,
+  },
+  cardTapHintText: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: C.textSub,
   },
   faceBannerText: { flex: 1, fontSize: 14, fontWeight: '600', color: C.orangeDk },
   appHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
