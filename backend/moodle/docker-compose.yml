@@ -36,7 +36,7 @@ services:
       MOODLE_EMAIL: admin@example.com
       MOODLE_SITE_NAME: "SPeCTRUM (Simulated)"
       MOODLE_SKIP_BOOTSTRAP: "no"
-      MOODLE_HOST: localhost:8080
+      MOODLE_HOST: "${MOODLE_HOST:-localhost:8080}"
       PHP_MEMORY_LIMIT: 512M
     volumes:
       - moodle_data:/bitnami/moodle
