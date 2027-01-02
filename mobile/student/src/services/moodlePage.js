@@ -8,3 +8,10 @@ export function safeMoodlePageUrl(value) {
     return null
   }
 }
+
+export function isMoodleLoginUrl(value) {
+  const safeUrl = safeMoodlePageUrl(value)
+  if (!safeUrl) return false
+  const path = new URL(safeUrl).pathname.replace(/\/+$/, '')
+  return path.endsWith('/login') || path.endsWith('/login/index.php')
+}
