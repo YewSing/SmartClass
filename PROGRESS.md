@@ -830,3 +830,10 @@ Next: show students with no SPeCTRUM account on the admin's SPeCTRUM sync page (
 Changed: FR-411 (camera keeps faces while the server is offline, Could Have, never built) is out of the requirements by decision of Yew Sing; the FR doc notes it as future work, and UC-M3-M4, the device client README and the AP2 report follow. The report now counts 71 requirements: 70 Done, 1 In progress (FR-401, T47). FR-825 to FR-828 went from In progress to Done there, as they have been built, tested and on by default since 2027-01-01. The old monitoring slides and the plan history keep FR-411 as they were.
 Interface/schema: none.
 The FR-411 row is also out of Table 4.3.1.4 in the shared FYP2 Report (Google Doc); its Future Work section already had the idea.
+
+### Merge of `origin/main` (pull requests 28 to 31) into `fyp2-loop` — 2027-01-03
+Changed: Shino's Modules 2, 5, 6 and 7 work is merged with no conflicts, including SPeCTRUM sign-in for the in-app pages (pull request 31; optional, needs `MOODLE_SSO_SECRET` and a Moodle plugin).
+Fixed: the weekly timetable window (`Modals.jsx`) opened without its start and end times, because a comment had swallowed the line that fills them in.
+Interface/schema: none of ours. From `main`: migrations `c3d4e5f6a7b9` and `d4e5f6a7b9c0`, one package per app, classes open 10 minutes early (was 15), a quiz needs a closing time to be published.
+- TEST-CHANGE: test_occurrence_csv_export_with_date_range, test_closed_occurrence_can_be_reopened - starting a second class on the same day now needs the "continue or new" choice, so the tests ask for a new one; the second test also checks the refusal without a choice.
+- TEST-CHANGE: test_newest_first_and_paging - a live class is now listed first, so the third class is ended before the order is checked.

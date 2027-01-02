@@ -127,6 +127,8 @@ async def test_newest_first_and_paging(test_class, clock):
     await call(c, c.student_user_ids[2], "student", "post", iurl(c, "reactions", sid=s3),
                json={"kind": "too_slow"}, expect=201)
 
+    await end_class(s3)     # a live class is always listed first (see the test below)
+
     # Order is by class start, not by id: s1 started last, s3 first
     await set_opened(s1, datetime(2026, 11, 30, 8, 0))
     await set_opened(s2, datetime(2026, 11, 23, 8, 0))

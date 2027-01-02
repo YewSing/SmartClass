@@ -221,7 +221,8 @@ function WeeklyScheduleModal({ visible, onClose, data }) {
 
   useEffect(() => {
     if (!visible || !data) return
-    setDay(WEEK_DAYS.includes(data.day_of_week) ? data.day_of_week : null);   // a weekend slot must be moved to a weekday setStart(data.start_time ?? ''); setEnd(data.end_time ?? '')
+    setDay(WEEK_DAYS.includes(data.day_of_week) ? data.day_of_week : null)   // a weekend slot must be moved to a weekday
+    setStart(data.start_time ?? ''); setEnd(data.end_time ?? '')
     setRoom(data.room ?? ''); setErr(''); setBusy(false)
   }, [visible, data])
 
@@ -243,7 +244,7 @@ function WeeklyScheduleModal({ visible, onClose, data }) {
   return (
     <Sheet visible={visible} onClose={onClose}>
       <ModalTitle>Weekly schedule</ModalTitle>
-      <ModalSub>{data.title} · sessions open {data.earlyMinutes ?? 15} min before the start. SPeCTRUM sync never changes this.</ModalSub>
+      <ModalSub>{data.title} · sessions open {data.earlyMinutes ?? 10} min before the start. SPeCTRUM sync never changes this.</ModalSub>
       {err ? <Text style={styles.errText}>{err}</Text> : null}
       <Text style={styles.inputLabel}>Day</Text>
       <View style={styles.statusGrid}>
