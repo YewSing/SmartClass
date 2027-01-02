@@ -7,6 +7,7 @@ import * as api from '../services/api'
 import { BASE, getToken } from '../services/client'
 import { connectInteractionLive, homeCounts } from '../services/interaction'
 import { C, TONES } from '../interactionTheme'
+import { Ionicons } from '@expo/vector-icons'
 
 const RELOAD_MS = 800   // several events close together read the numbers once
 const ITEMS = [
@@ -74,9 +75,21 @@ export default function InteractionHomeCard({ sessionId, live, onPress, testID, 
         </Text>
       ) : null}
       {failed && !counts ? <Text style={s.failed}>Couldn't load the numbers. Pull down to try again.</Text> : null}
+      <View style={s.tapHint}>
+      <Text style={s.tapHintText}>
+        Tap to view interaction
+      </Text>
+      <Ionicons
+        name="chevron-forward"
+        size={14}
+        color={C.textSub}
+      />
+    </View>
     </TouchableOpacity>
   )
 }
+
+
 
 const s = StyleSheet.create({
   card: {
@@ -89,4 +102,19 @@ const s = StyleSheet.create({
   failed: { fontSize: 12, color: C.redDk },
   part: { fontSize: 12, color: C.textSub, textAlign: 'center' },
   waiting: { fontWeight: '600', color: C.orangeDk },
+  tapHint: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingTop: 12,
+    marginTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: C.border,
+  },
+  tapHintText: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: C.textSub,
+  },
 })
