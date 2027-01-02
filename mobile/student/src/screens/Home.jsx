@@ -161,6 +161,7 @@ export default function Home({ navigation }) {
   useLiveHome(liveClasses(dash.data?.today_classes).map(c => c.session_id), refresh)
 
   useEffect(() => { loadClasses() }, [loadClasses])
+  useEffect(() => { if (state.moodleVersion) refresh() }, [state.moodleVersion, refresh])
 
   const [refreshing, setRefreshing] = useState(false)
   const onRefresh = useCallback(async () => {

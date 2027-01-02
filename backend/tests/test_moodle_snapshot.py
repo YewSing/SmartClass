@@ -482,6 +482,25 @@ async def test_a_notification_failure_never_fails_the_login(monkeypatch):
     assert await moodle_snapshot.refresh_on_login(1, profile) is True
 
 
+@pytest.mark.db
+@respx.mock
+async def test_login_links_deadlines_to_the_activity(client, db_session):
+    async def contents(fn):
+        if fn == "core_course_get_contents":
+            return httpx.Response(200, json=[{"id": 1, "modules": [
+                {"id": 31, "modname": "assign", "instance": 5}]}])
+        return None
+
+    mock_moodle(events=[{**DEFAULT_EVENTS[0], "instance": 5}, {**DEFAULT_EVENTS[1], "instance": 6}],
+                intercept=contents)
+    assert (await _login(client)).status_code == 200
+    (row,) = await _snapshot(db_session)
+    links = {d["id"]: d["link"] for d in row.deadlines}
+    assert links[901].endswith("/mod/assign/view.php?id=31")
+    assert "/calendar/view.php?" in links[902]                  # its page wasn't found
+    assert all("module" not in d for d in row.deadlines)
+
+
 # ── against the local Moodle (SPeCTRUM simulation) ───────────────────────────
 
 @pytest.mark.db

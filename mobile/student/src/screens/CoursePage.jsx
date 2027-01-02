@@ -13,7 +13,7 @@ import { C } from '../theme'
 // A course's SPeCTRUM main page: its sections and what is in them
 export default function CoursePage({ route, navigation }) {
   const { courseId, code, name } = route.params ?? {}
-  const { showToast } = useStudent()
+  const { state: { moodleVersion }, showToast } = useStudent()
   const [state, setState] = useState({ status: 'loading', data: null, error: null })
   const [open, setOpen] = useState(new Set())
   const [refreshing, setRefreshing] = useState(false)
@@ -29,7 +29,7 @@ export default function CoursePage({ route, navigation }) {
     }
   }, [courseId])
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => { load() }, [load, moodleVersion])
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
