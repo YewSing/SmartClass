@@ -195,7 +195,8 @@ Background jobs of these modules (intervals are settings; `<= 0` turns a job off
 
 | Job | Every | Setting |
 |---|---|---|
-| Moodle announcements and deadlines for each student | 5 min | `MOODLE_SNAPSHOT_REFRESH_INTERVAL_SECONDS` |
+| Moodle announcements and deadlines for each student | 1 min | `MOODLE_SNAPSHOT_REFRESH_INTERVAL_SECONDS` |
+| The same for students who have the app open | 10 s | `MOODLE_SNAPSHOT_LIVE_INTERVAL_SECONDS` |
 | Reminders before deadlines and closing quizzes | 5 min | `REMINDER_INTERVAL_SECONDS` |
 | Retry announcements not yet posted to Moodle | 30 s | `ANNOUNCEMENT_MOODLE_INTERVAL_SECONDS` |
 | Submit quiz attempts whose time is up | 1 s | `QUIZ_SWEEP_SECONDS` |

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
-  View, Text, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator, RefreshControl, Linking,
+  View, Text, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator, RefreshControl,
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import Topbar from '../components/Topbar'
@@ -13,7 +13,7 @@ import { C } from '../theme'
 // A course's SPeCTRUM main page: its sections and what is in them
 export default function CoursePage({ route, navigation }) {
   const { courseId, code, name } = route.params ?? {}
-  const { showToast } = useStudent()
+  const { state: { moodleVersion }, showToast } = useStudent()
   const [state, setState] = useState({ status: 'loading', data: null, error: null })
   const [open, setOpen] = useState(new Set())
   const [refreshing, setRefreshing] = useState(false)
@@ -29,7 +29,7 @@ export default function CoursePage({ route, navigation }) {
     }
   }, [courseId])
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => { load() }, [load, moodleVersion])
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
@@ -47,7 +47,7 @@ export default function CoursePage({ route, navigation }) {
   const openModule = async (mod) => {
     const action = moduleAction(mod)
     if (action === 'link') {
-      Linking.openURL(mod.url).catch(() => {})
+      navigation.navigate('MoodlePage', { url: mod.url, title: mod.name })
       return
     }
     if (action !== 'file') return
@@ -78,7 +78,7 @@ export default function CoursePage({ route, navigation }) {
         onBack={() => navigation.goBack()}
         right={data?.moodle_url ? (
           <TouchableOpacity
-            onPress={() => Linking.openURL(data.moodle_url).catch(() => {})}
+            onPress={() => navigation.navigate('MoodlePage', { url: data.moodle_url, title })}
             testID="course-open-moodle"
             accessibilityRole="link"
             accessibilityLabel="Open in SPeCTRUM"

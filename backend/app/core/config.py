@@ -114,8 +114,10 @@ class Settings(BaseSettings):
     DASHBOARD_ANNOUNCEMENTS: int = 3                   # newest SPeCTRUM announcements on the student dashboard
     DASHBOARD_DEADLINES: int = 5                       # soonest upcoming SPeCTRUM deadlines on it
     # Scheduled refresh of every student's snapshot with the service token; <= 0 or no MOODLE_TOKEN disables it
-    MOODLE_SNAPSHOT_REFRESH_INTERVAL_SECONDS: int = 300
-    MOODLE_SNAPSHOT_REFRESH_TIMEOUT_SECONDS: float = 240.0   # whole run, under the interval
+    MOODLE_SNAPSHOT_REFRESH_INTERVAL_SECONDS: int = 60
+    MOODLE_SNAPSHOT_REFRESH_TIMEOUT_SECONDS: float = 240.0   # whole run
+    # The same for the students who have the app open; <= 0 disables it, and so does disabling the one above
+    MOODLE_SNAPSHOT_LIVE_INTERVAL_SECONDS: int = 10
 
     # ── Module 2: push notifications (FR-210) ───────────────────────────────
     EXPO_PUSH_URL: str = "https://exp.host/--/api/v2/push/send"

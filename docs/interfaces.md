@@ -288,6 +288,8 @@ the socket is accepted and closed with **1008**. Messages (server → client; cl
 - `{type:"notification", notification:<feed item>, unread_count}` — each new notification, sent to
   every open connection of the recipient only, after `notify.emit` has committed it.
 - `{type:"unread_count", unread_count}` — after a read / read-all that changed something.
+- `{type:"moodle"}` — the student's SPeCTRUM announcements or deadlines changed (new, edited or removed): re-read the
+  dashboard. The app also re-reads it on `connected`.
 
 Nothing is queued or replayed for closed connections: on (re)connect the client re-reads
 `GET /notifications`. The hub lives in the API process (single uvicorn worker).
@@ -355,7 +357,8 @@ Nothing is queued or replayed for closed connections: on (re)connect the client 
   lists, `refreshed_at` naive MYT). Any error, Moodle warning, bad shape or timeout
   (`MOODLE_SNAPSHOT_TIMEOUT_SECONDS`, default 8) keeps the previous row. Course syncs never refresh it.
 - Item: `{course_id (Moodle id), course_code, course_name, id, title (plain text), date (ISO with
-  +08:00), link}`; deadlines also `type` (e.g. `assign`, may be null). Announcements newest first,
+  +08:00), link}`; deadlines also `type` (e.g. `assign`, may be null). An activity's deadline links to its own page
+  (`/mod/assign/view.php?id=…`, `/mod/quiz/view.php?id=…`, found with `core_course_get_contents`), other events to the calendar. Announcements newest first,
   deadlines soonest first, each capped at `MOODLE_SNAPSHOT_MAX_ITEMS` (30). Links use
   `MOODLE_PUBLIC_URL` (empty = `MOODLE_URL`).
 - Read: `await moodle_snapshot.get_snapshot(db, user_id)` → `{announcements, deadlines, refreshed_at}`
@@ -366,7 +369,7 @@ Nothing is queued or replayed for closed connections: on (re)connect the client 
   the SmartClass course (Moodle id or code == shortname; no link if unmatched). The first snapshot
   only sets the baseline. A failure there is logged and never fails the login.
 - Scheduled refresh: `snapshot_refresh_loop` (started in `main.py`) runs `refresh_all()` every
-  `MOODLE_SNAPSHOT_REFRESH_INTERVAL_SECONDS` (300; ≤ 0 or no `MOODLE_TOKEN` = off; the E2E backends
+  `MOODLE_SNAPSHOT_REFRESH_INTERVAL_SECONDS` (60; ≤ 0 or no `MOODLE_TOKEN` = off; the E2E backends
   set 0), the first run one interval after start. One read with the **service token** for every
   active student's SmartClass courses (Moodle id or code == shortname); each student keeps only
   their courses, capped as above (30 discussions read per news forum). Discussions outside their
@@ -377,6 +380,9 @@ Nothing is queued or replayed for closed connections: on (re)connect the client 
   hidden, in a hidden section or gone → dropped; under an access restriction (activity or
   section) → kept only if the student's login snapshot had it. Same notifications as at login.
   A Moodle failure saves nothing (30 s per call, whole run `MOODLE_SNAPSHOT_REFRESH_TIMEOUT_SECONDS`, 240).
+- Live refresh: `snapshot_live_loop` runs `refresh_all(only)` every `MOODLE_SNAPSHOT_LIVE_INTERVAL_SECONDS` (10; ≤ 0 = off,
+  also off when the scheduled refresh is) for the students with an open notification socket. Every refresh sends
+  `{type:"moodle"}` to a student whose lists changed.
 
 ### A course's SPeCTRUM page (S20, Shino)
 
