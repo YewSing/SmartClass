@@ -205,7 +205,8 @@ async def test_course_reads_join_sessions_filter_dates_and_isolate_courses(test_
         from app.models.user import Lecturer
         occ = await db.get(ClassOccurrence, c.occurrence_id)
         lec = await db.get(Lecturer, c.lecturer_id)
-        second = await session_schedule.start_now(db, occ, lec, second_session_time(), duration_minutes=60)
+        second = await session_schedule.start_now(db, occ, lec, second_session_time(), duration_minutes=60,
+                                                  previous_session="new")
         await db.commit()
         second_id = second.id
     clock.advance(10)

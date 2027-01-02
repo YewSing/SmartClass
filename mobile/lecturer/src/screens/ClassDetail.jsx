@@ -8,6 +8,7 @@ import { getClassStudents } from '../services/api'
 import Topbar from '../components/Topbar'
 import Badge from '../components/Badge'
 import CourseTitle from '../components/CourseTitle'
+import StartSessionDialog from '../components/StartSessionDialog'
 import { C } from '../theme'
 
 function StudentRow({ student }) {
@@ -31,6 +32,7 @@ function StudentRow({ student }) {
 function ClassControls({ cls, navigation }) {
   const { state, openModal, doOpenSession, selectSession, loadSessions } = useLecturer()
   const [busy, setBusy] = useState(false)
+  const [confirmStart, setConfirmStart] = useState(false)
   const live = state.sessions.find(s => s.class_id === cls.id && s.open)
   const title = `${cls.code}${cls.label ? ` ${cls.label}` : ''}`
   const hasSchedule = Boolean(cls.day_of_week && cls.start_time && cls.end_time)
@@ -42,10 +44,12 @@ function ClassControls({ cls, navigation }) {
     navigation.navigate('AttendanceDetail')
   }
 
-  const startNow = async () => {
+  const startNow = async (options) => {
     setBusy(true)
     try {
-      openLive(await doOpenSession(cls.id))
+      const session = await doOpenSession(cls.id, options)
+      setConfirmStart(false)
+      openLive(session)
     } catch { /* toast shown in context */ } finally {
       setBusy(false)
     }
@@ -80,13 +84,15 @@ function ClassControls({ cls, navigation }) {
             style={[styles.ctrlBtn, styles.ctrlStart, busy && styles.disabled]}
             testID="class-start-now"
             disabled={busy}
-            onPress={startNow}
+            onPress={() => setConfirmStart(true)}
           >
             <Ionicons name="play-circle-outline" size={16} color="#fff" />
             <Text style={styles.ctrlBtnTextFilled}>{busy ? 'Starting…' : 'Start now'}</Text>
           </TouchableOpacity>
         )}
       </View>
+      <StartSessionDialog visible={confirmStart} cls={cls} sessions={state.sessions} classes={state.allClasses}
+        busy={busy} onClose={() => setConfirmStart(false)} onStart={startNow} />
     </View>
   )
 }
@@ -133,7 +139,7 @@ export default function ClassDetail({ route, navigation }) {
     return students.filter(s => s.name.toLowerCase().includes(q) || s.matric.toLowerCase().includes(q))
   }, [students, search])
 
-  const typeLabel = cls ? (cls.type === 'LECTURE' ? 'Lecture' : (cls.label ?? 'Tutorial')) : null
+  const typeLabel = cls ? (cls.label || (cls.type === 'LECTURE' ? 'Lecture' : 'Tutorial')) : null
   const count = students.length
 
   const header = (

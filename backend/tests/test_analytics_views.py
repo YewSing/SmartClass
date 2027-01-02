@@ -167,7 +167,7 @@ async def test_csv_export(test_class):
     assert list(by) == ["SH000001", "SH000002", "SH000003", "SH000004"]
     assert (by["SH000001"]["Attendance rate %"], by["SH000001"]["Graded average %"],
             by["SH000001"]["At-risk rules"]) == ("66.7", "66.7", "attendance_rate; participation_drop")
-    assert by["SH000002"]["Questions"] == "0"
+    assert by["SH000002"]["Named questions"] == "0"
     assert by["SH000004"]["Name"].startswith("'=")
     assert by["SH000003"]["Not enough data"] == "graded quizzes"
     # no anonymous or confusion figure per student (FR-713, FR-515)

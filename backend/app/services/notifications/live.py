@@ -42,6 +42,10 @@ class NotificationHub:
     def is_connected(self, user_id: int) -> bool:
         return bool(self._sockets.get(user_id))
 
+    def user_ids(self) -> set[int]:
+        """Users with an open socket: those who have the app open now."""
+        return set(self._sockets)
+
     async def send(self, user_id: int, message: dict) -> None:
         """Send to every open socket of `user_id`; a socket that fails is dropped."""
         for ws in list(self._sockets.get(user_id, ())):

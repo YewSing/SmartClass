@@ -29,7 +29,7 @@ export function QuizzesCard({ quizzes, onHost, onResults, onAll }) {
     <View testID="dash-quizzes">
       <SectionTitle right={<TitleLink label="All quizzes" onPress={onAll} testID="dash-quizzes-all" />}>Quizzes</SectionTitle>
       <View style={dashStyles.card}>
-        {!running.length && !recent.length ? <EmptyRow text="No quiz running or closed in the last two weeks." testID="dash-quizzes-empty" /> : null}
+        {!running.length && !recent.length ? <EmptyRow text="No recent quizzes." testID="dash-quizzes-empty" /> : null}
         {running.map((q, i) => (
           <Row key={`r${q.id}`} first={i === 0} title={q.title} sub={q.sub} testID="dash-quiz-running"
             onPress={() => (q.live ? onHost(q) : onResults(q))}
@@ -49,7 +49,7 @@ export function AtRiskCard({ risk, onOpen }) {
   const v = riskSummary(risk)
   return (
     <View testID="dash-risk">
-      <SectionTitle right={<Text style={s.count}>{v.headline}</Text>}>Students at risk</SectionTitle>
+      <SectionTitle right={v.courses.length > 1 ? <Text style={s.count}>{v.headline}</Text> : null}>Students at risk</SectionTitle>
       <View style={dashStyles.card}>
         {v.courses.map((c, i) => (
           <Row key={c.id} first={i === 0} title={c.title} sub={c.sub} onPress={() => onOpen(c.id)} testID="dash-risk-course"
@@ -61,6 +61,6 @@ export function AtRiskCard({ risk, onOpen }) {
 }
 
 const s = StyleSheet.create({
-  count: { fontSize: 12, fontWeight: '500', color: C.redDk },
+  count: { fontSize: 13, fontWeight: '500', color: C.redDk },
   figure: { fontSize: 14, fontWeight: '600' },
 })

@@ -60,7 +60,14 @@ async def ready(c, body=None, approved=1, unapproved=0) -> dict:
     return quiz
 
 
+CLOSES = datetime(2099, 12, 31, 23, 59)
+
+
 async def act(c, qid, action, expect=200, **kw):
+    if action == "publish" and expect == 200:       # publishing needs a closing time: give one when none is set
+        async with AsyncSessionLocal() as db:
+            await db.execute(update(Quiz).where(Quiz.id == qid, Quiz.closes_at.is_(None)).values(closes_at=CLOSES))
+            await db.commit()
     return await call(c, "POST", f"{URL}/{qid}/{action}", expect, **kw)
 
 
@@ -134,6 +141,18 @@ async def test_only_approved_questions_are_published(test_class):
 
 
 @pytest.mark.db
+@pytest.mark.parametrize("make", [graded, game])
+async def test_publish_needs_a_closing_time(test_class, clock, make):
+    c = test_class
+    quiz = await ready(c, make(c))
+    assert quiz["closes_at"] is None
+    assert "Set a closing time" in (await act(c, quiz["id"], "publish", expect=422))["detail"]
+    assert (await get(c, quiz["id"]))["status"] == "draft"
+    await patch(c, quiz["id"], {"closes_at": (NOW + HOUR).isoformat()})
+    assert (await call(c, "POST", f"{URL}/{quiz['id']}/publish", 200))["status"] == "published"
+
+
+@pytest.mark.db
 async def test_publish_refuses_a_closing_time_in_the_past(test_class, clock):
     c = test_class
     quiz = await ready(c, graded(c, closes_at=(NOW + HOUR).isoformat()))
@@ -171,7 +190,7 @@ async def test_a_published_quiz_cannot_be_edited(test_class):
 @pytest.mark.db
 async def test_publishing_twice_at_once_publishes_and_notifies_once(test_class):
     c = test_class
-    quiz = await ready(c)
+    quiz = await ready(c, graded(c, closes_at=CLOSES.isoformat()))
 
     async def one():
         async with c.client(c.lecturer_user_id, "lecturer") as api:
@@ -186,7 +205,7 @@ async def test_publishing_while_the_last_approval_is_taken_back(test_class):
     """Whichever comes first, no quiz is ever published without an approved question."""
     c = test_class
     for _ in range(3):
-        quiz = await ready(c)
+        quiz = await ready(c, graded(c, closes_at=CLOSES.isoformat()))
         qid = quiz["id"]
         question = ids(await get(c, qid))[0]
         async with c.client(c.lecturer_user_id, "lecturer") as api:

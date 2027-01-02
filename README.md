@@ -170,7 +170,7 @@ ones are off while `MOODLE_TOKEN` is empty):
 
 | Job | Every | Setting |
 |---|---|---|
-| Open and close attendance sessions from the timetable (opens 15 min early) | 1 min | `SESSION_SCHEDULER_INTERVAL_SECONDS` |
+| Open and close attendance sessions from the timetable (opens 10 min early) | 1 min | `SESSION_SCHEDULER_INTERVAL_SECONDS` |
 | Send closed sessions to Moodle Attendance, retrying with backoff | 30 s | `MOODLE_ATTENDANCE_SYNC_INTERVAL_SECONDS` |
 | Check synced sessions still match Moodle | 3 h | `MOODLE_ATTENDANCE_CHECK_INTERVAL_SECONDS` |
 | Courses and enrolments from Moodle | 15 min | `MOODLE_SYNC_INTERVAL_SECONDS` |
@@ -195,7 +195,8 @@ Background jobs of these modules (intervals are settings; `<= 0` turns a job off
 
 | Job | Every | Setting |
 |---|---|---|
-| Moodle announcements and deadlines for each student | 5 min | `MOODLE_SNAPSHOT_REFRESH_INTERVAL_SECONDS` |
+| Moodle announcements and deadlines for each student | 1 min | `MOODLE_SNAPSHOT_REFRESH_INTERVAL_SECONDS` |
+| The same for students who have the app open | 10 s | `MOODLE_SNAPSHOT_LIVE_INTERVAL_SECONDS` |
 | Reminders before deadlines and closing quizzes | 5 min | `REMINDER_INTERVAL_SECONDS` |
 | Retry announcements not yet posted to Moodle | 30 s | `ANNOUNCEMENT_MOODLE_INTERVAL_SECONDS` |
 | Submit quiz attempts whose time is up | 1 s | `QUIZ_SWEEP_SECONDS` |

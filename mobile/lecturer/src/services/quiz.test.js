@@ -4,7 +4,7 @@ import {
   originLabel, sourceLabel, statusBadge, shownTime, timerLabel, quizRow, publishState, moveId,
   settingsForm, settingsPatch, parseTime, emptyQuestion, questionForm, questionBody,
   quizPhase, phaseBadge, filterQuizzes, quizMeta, detailsForm, detailsPatch, publishPlan, finishHint, changeSummary,
-  normalizeTimeInput, NEW_DETAILS,
+  normalizeTimeInput, NEW_DETAILS, keepTyped, readDateTime, dateToText, textToDate, materialSections, toggleMaterials, ofType, firstType,
 } from './quiz.js'
 
 const QUIZ = {
@@ -64,6 +64,59 @@ test('typed dates normalize to the displayed local format', () => {
   assert.equal(normalizeTimeInput('31/12/2030 08:00', true), '2030-12-31 08:00')
   assert.equal(normalizeTimeInput('2030-02-30 09:00'), '2030-02-30 09:00')
   assert.equal(normalizeTimeInput(''), '')
+})
+
+test('a date typed in any usual way is read, day before month', () => {
+  const now = new Date(2026, 11, 20, 10, 0)            // 20 December 2026
+  const read = (text, end) => readDateTime(text, { now, end })
+  for (const [typed, want] of [
+    ['Jan 1', '2027-01-01 00:00'], ['1 jan', '2027-01-01 00:00'], ['1st January 2027', '2027-01-01 00:00'],
+    ['January 1, 2027 9am', '2027-01-01 09:00'], ['Fri, 1 Jan 2027 at 9:30 PM', '2027-01-01 21:30'], ['1Sept', '2027-09-01 00:00'],
+    ['1/4', '2027-04-01 00:00'], ['25/12', '2026-12-25 00:00'], ['20/12', '2026-12-20 00:00'], ['1/31', '2027-01-31 00:00'],
+    ['1-1-2027', '2027-01-01 00:00'], ['1.1.27 8:05', '2027-01-01 08:05'], ['2027/1/2', '2027-01-02 00:00'],
+    ['2027-01-02T09:00', '2027-01-02 09:00'], ['2027-01-02 09:00:30', '2027-01-02 09:00'], ['12/1/2027 12am', '2027-01-12 00:00'],
+    ['12/1/2027 12.15pm', '2027-01-12 12:15'], ['today 5pm', '2026-12-20 17:00'], ['Tomorrow', '2026-12-21 00:00'],
+    ['  ', ''], [null, ''],
+  ]) assert.equal(read(typed), want, String(typed))
+  assert.equal(read('1/4', true), '2027-04-01 23:59', 'a closing day without a time ends that day')
+  assert.equal(read('1/4 08:00', true), '2027-04-01 08:00')
+  for (const bad of ['soon', '31/2', '2026-02-30 09:00', '1/1 25:00', '1/1 13pm', '9:00', 'ma 5', '1/13/13/2', '5']) {
+    assert.equal(read(bad), null, bad)
+  }
+  assert.equal(dateToText(textToDate('2027-01-02 09:05')), '2027-01-02 09:05')
+  assert.equal(textToDate('soon'), null)
+})
+
+test('an AI change keeps settings typed but not saved yet', () => {
+  const typed = { ...detailsForm(QUIZ), title: 'Mine', closes_at: '2030-12-01 10:00' }
+  assert.deepEqual(keepTyped(typed, QUIZ, { ...QUIZ, question_count: 9 }), typed)
+  assert.deepEqual(keepTyped(typed, QUIZ, { ...QUIZ, title: 'From the AI', shuffle: !QUIZ.shuffle }),
+    { ...typed, title: 'From the AI', shuffle: !QUIZ.shuffle })
+})
+
+test('publishing needs a closing time; a draft does not', () => {
+  const form = detailsForm(QUIZ)
+  assert.deepEqual(detailsPatch(form, QUIZ), { body: {} })
+  assert.deepEqual(detailsPatch(form, QUIZ, true), { error: 'Set a closing time before publishing.', field: 'closes_at' })
+  assert.deepEqual(detailsPatch({ ...form, closes_at: '2 dec 2030' }, QUIZ, true), { body: { closes_at: '2030-12-02T23:59:00' } })
+  assert.match(detailsPatch({ ...form, closes_at: '1/12/2030 8am' }, QUIZ, true).error, /after the opening/)
+  assert.match(detailsPatch({ ...form, closes_at: 'later' }, QUIZ).error, /closing time.*YYYY-MM-DD HH:MM/)
+})
+
+test('materials are grouped by Moodle section in natural order; a section is ticked as a whole', () => {
+  const m = (id, title, section) => ({ id, title, section })
+  const got = materialSections([m(1, 'Slides 10', 'Week 10'), m(2, 'Loose', null), m(3, 'Slides 2', 'Week 2'), m(4, 'Slides 1', 'Week 2')])
+  assert.deepEqual(got.map(s => [s.name, s.materials.map(x => x.id)]), [['Week 2', [4, 3]], ['Week 10', [1]], ['Other materials', [2]]])
+  assert.deepEqual(materialSections(null), [])
+  assert.deepEqual(toggleMaterials([1], [3, 4]), [1, 3, 4])
+  assert.deepEqual(toggleMaterials([1, 3], [3, 4]), [1, 3, 4], 'a half-ticked section becomes fully ticked')
+  assert.deepEqual(toggleMaterials([1, 3, 4], [3, 4]), [1])
+})
+
+test('a course page shows graded quizzes or live games', () => {
+  const list = [{ id: 1, type: 'game' }, { id: 2, type: 'graded' }]
+  assert.deepEqual([ofType(list, 'graded').map(q => q.id), ofType(list, 'game').map(q => q.id)], [[2], [1]])
+  assert.deepEqual([firstType(list), firstType([list[0]]), firstType([]), firstType(null)], ['graded', 'game', 'graded', 'graded'])
 })
 
 test('the settings form sends only what changed', () => {

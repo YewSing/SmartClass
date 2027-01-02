@@ -151,7 +151,7 @@ def test_late_after_setting_is_configurable(monkeypatch):
 async def test_recognition_before_cutoff_is_present(
     client, classroom, db_session, fixed_clock
 ):
-    await run_tick(at(7, 45))
+    await run_tick(at(7, 50))
     [row] = await rows_for(db_session, classroom["occurrence_id"])
 
     await recognise(client, db_session, row.id, classroom["student_ids"][0], at(8, 10), fixed_clock)
@@ -164,7 +164,7 @@ async def test_recognition_before_cutoff_is_present(
 async def test_recognition_after_cutoff_is_late(
     client, lecturer_client, classroom, db_session, fixed_clock
 ):
-    await run_tick(at(7, 45))
+    await run_tick(at(7, 50))
     [row] = await rows_for(db_session, classroom["occurrence_id"])
     session_id = row.id
 
@@ -183,7 +183,7 @@ async def test_recognition_after_cutoff_is_late(
 
 
 async def test_only_first_recognition_counts(client, classroom, db_session, fixed_clock):
-    await run_tick(at(7, 45))
+    await run_tick(at(7, 50))
     [row] = await rows_for(db_session, classroom["occurrence_id"])
     session_id = row.id
     first_student, second_student = classroom["student_ids"][:2]
@@ -216,7 +216,7 @@ async def test_late_uses_effective_start_after_time_change(
     ))
     await db_session.commit()
 
-    await run_tick(at(8, 45))
+    await run_tick(at(8, 50))
     [row] = await rows_for(db_session, classroom["occurrence_id"])
     assert row.starts_at == at(9, 0)
 
@@ -245,7 +245,7 @@ async def test_start_now_late_clock_starts_at_start_now(
 
 
 async def test_close_marks_absent_never_excused(client, classroom, db_session, fixed_clock):
-    await run_tick(at(7, 45))
+    await run_tick(at(7, 50))
     [row] = await rows_for(db_session, classroom["occurrence_id"])
     first_student, second_student, third_student = classroom["student_ids"]
 
@@ -408,7 +408,7 @@ async def test_occurrence_export_letters_and_rate(lecturer_client, classroom, db
     assert (await lecturer_client.put(f"/lecturer/sessions/{first}/close")).status_code == 200
 
     second = (await lecturer_client.post(
-        "/lecturer/sessions", json={"occurrence_id": classroom["occurrence_id"]}
+        "/lecturer/sessions", json={"occurrence_id": classroom["occurrence_id"], "previous_session": "new"}
     )).json()["id"]
     await add_records(second, ("present", "present", "absent"))
     assert (await lecturer_client.put(f"/lecturer/sessions/{second}/close")).status_code == 200
@@ -429,7 +429,7 @@ async def test_occurrence_export_letters_and_rate(lecturer_client, classroom, db
 async def test_low_attendance_alert_counts_late(
     client, classroom, db_session, fixed_clock, monkeypatch
 ):
-    await run_tick(at(7, 45))
+    await run_tick(at(7, 50))
     [row] = await rows_for(db_session, classroom["occurrence_id"])
 
     calls = []
@@ -492,10 +492,10 @@ async def test_migration_maps_unidentified_to_absent(lecturer_client, classroom,
 async def test_low_attendance_alert_waits_for_class_start_not_early_open(
     classroom, db_session, fixed_clock, monkeypatch
 ):
-    """A scheduled session opens 15 min early; the alert must not fire before the class starts."""
-    await run_tick(at(7, 45))                      # class 08:00-10:00 opens at 07:45
+    """A scheduled session opens 10 min early; the alert must not fire before the class starts."""
+    await run_tick(at(7, 50))                      # class 08:00-10:00 opens at 07:50
     [row] = await rows_for(db_session, classroom["occurrence_id"])
-    assert row.opened_at == at(7, 45) and row.starts_at == at(8, 0)
+    assert row.opened_at == at(7, 50) and row.starts_at == at(8, 0)
 
     sent = []
 
@@ -505,8 +505,8 @@ async def test_low_attendance_alert_waits_for_class_start_not_early_open(
     monkeypatch.setattr(attendance_service.manager, "broadcast", capture)
     attendance_service._alerted_sessions.discard(row.id)
 
-    # 07:50: 5 min after opening, 10 min before class. Nobody there yet: no alert.
-    monkeypatch.setattr(attendance_service, "now_myt", lambda: at(7, 50))
+    # 07:55: 5 min after opening, 5 min before class. Nobody there yet: no alert.
+    monkeypatch.setattr(attendance_service, "now_myt", lambda: at(7, 55))
     async with AsyncSessionLocal() as db:
         await attendance_service.check_low_attendance_alert(row.id, 0, db)
     assert sent == []

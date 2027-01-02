@@ -107,7 +107,7 @@ async def _make_course(email: str) -> dict:
 
 
 def _publish(c: httpx.Client, lecturer: dict, body: dict, questions: list[dict]) -> int:
-    r = c.post("/lecturer/quizzes", json=body, headers=lecturer)
+    r = c.post("/lecturer/quizzes", json={"closes_at": "2099-12-31T23:59:00+08:00", **body}, headers=lecturer)
     r.raise_for_status()
     qid = r.json()["id"]
     ids = []

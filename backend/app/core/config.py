@@ -87,7 +87,7 @@ class Settings(BaseSettings):
     KB_CHUNK_OVERLAP_TOKENS: int = 50
 
     # Class sessions from the timetable (FR-219–FR-221, FR-317)
-    SESSION_EARLY_OPEN_MINUTES: int = 15          # FR-219: sessions open this long before the scheduled start
+    SESSION_EARLY_OPEN_MINUTES: int = 10          # FR-219: sessions open this long before the scheduled start
     SESSION_SCHEDULER_INTERVAL_SECONDS: int = 60  # 0 disables the schedule job (the E2E backends turn it off)
     SESSION_DEFAULT_MINUTES: int = 120            # length of a "start now" class that has no schedule
     ATTENDANCE_LATE_AFTER_MINUTES: int = 15       # FR-301: a first recognition later than this after the effective start is Late
@@ -114,8 +114,10 @@ class Settings(BaseSettings):
     DASHBOARD_ANNOUNCEMENTS: int = 3                   # newest SPeCTRUM announcements on the student dashboard
     DASHBOARD_DEADLINES: int = 5                       # soonest upcoming SPeCTRUM deadlines on it
     # Scheduled refresh of every student's snapshot with the service token; <= 0 or no MOODLE_TOKEN disables it
-    MOODLE_SNAPSHOT_REFRESH_INTERVAL_SECONDS: int = 300
-    MOODLE_SNAPSHOT_REFRESH_TIMEOUT_SECONDS: float = 240.0   # whole run, under the interval
+    MOODLE_SNAPSHOT_REFRESH_INTERVAL_SECONDS: int = 60
+    MOODLE_SNAPSHOT_REFRESH_TIMEOUT_SECONDS: float = 240.0   # whole run
+    # The same for the students who have the app open; <= 0 disables it, and so does disabling the one above
+    MOODLE_SNAPSHOT_LIVE_INTERVAL_SECONDS: int = 10
 
     # ── Module 2: push notifications (FR-210) ───────────────────────────────
     EXPO_PUSH_URL: str = "https://exp.host/--/api/v2/push/send"
@@ -157,7 +159,9 @@ class Settings(BaseSettings):
     INTERACTION_CONFUSION_COOLDOWN_SECONDS: int = 120     # one "I don't understand" per student (FR-512)
     INTERACTION_CONFUSION_WINDOW_SECONDS: int = 120       # spike window (FR-514)
     INTERACTION_CONFUSION_SPIKE_SHARE: float = 0.25       # share of the class pressing in the window
-    INTERACTION_CONFUSION_BUCKET_SECONDS: int = 60        # timeline bucket for the lecturer
+    INTERACTION_CONFUSION_BUCKET_SECONDS: int = 120       # presses this close together share a timeline bar
+    INTERACTION_TOPIC_AI: bool = True                     # the AI matches topics that mean the same
+    INTERACTION_TOPIC_AI_DELAY_SECONDS: float = 8         # wait before asking, so a busy class is one question
 
     # ── Module 6: quizzes (FR-606) ───────────────────────────────────────────
     QUIZ_DEFAULT_QUESTION_SECONDS: int = 30    # timer of a new quiz, per question (5-600)

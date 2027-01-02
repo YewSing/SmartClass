@@ -15,7 +15,7 @@ MOODLE_SERVICE = "smartclass"
 
 # token.php errors that mean Moodle itself is misconfigured or closed, not that the
 # credentials are wrong. Everything else (invalidlogin, suspended, ...) is a failed login.
-_UNAVAILABLE_ERRORS = {"servicenotavailable", "enablewsdescription", "sitemaintenance"}
+_UNAVAILABLE_ERRORS = {"servicenotavailable", "enablewsdescription", "sitemaintenance", "requirecorrectaccess"}
 
 
 class MoodleLoginRejected(Exception):

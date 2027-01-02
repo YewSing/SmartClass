@@ -179,14 +179,17 @@ class QuickAnswerIn(BaseModel):
 
 
 class QuickAnswerOut(BaseModel):
-    """One answer in the lecturer's list. No student identity (anonymous, FR-510)."""
+    """One answer in the lecturer's list, with who wrote it (null for an answer sent when students were told
+    it had no name)."""
     id: int
     text: str
+    student_name: Optional[str] = None
+    matric_no: Optional[str] = None
     created_at: datetime
 
 
 class QuickQuestionOut(BaseModel):
-    """A quick question as one caller sees it: the lecturer gets every answer (no names), a
+    """A quick question as one caller sees it: the lecturer gets every named answer, a
     student only their own `my_answer`; `answers`/`answer_count` are null for students."""
     id: int
     attendance_session_id: int
@@ -263,13 +266,14 @@ class ConfusionAck(BaseModel):
 
 
 class ConfusionBucket(BaseModel):
-    start: datetime                                 # bucket start (naive MYT)
-    count: int
+    """One bar of the timeline: the students who pressed within two minutes of its first press."""
+    start: datetime                                 # minute of the first press (naive MYT)
+    count: int                                      # different students
 
 
 class ConfusionTopicCount(BaseModel):
-    topic: str
-    count: int
+    topic: str                                      # the wording used most; same-meaning topics are one
+    count: int                                      # different students
 
 
 class ConfusionOut(BaseModel):
@@ -299,7 +303,7 @@ class SummaryQuestionCounts(BaseModel):
 
 
 class SummaryQuickQuestion(BaseModel):
-    """A quick question in the summary: answers without names (FR-510)."""
+    """A quick question in the summary: answers with who wrote them (FR-510)."""
     id: int
     prompt: str
     status: Literal["open", "closed"]
@@ -318,15 +322,33 @@ class SummaryConfusion(BaseModel):
     topics: list[ConfusionTopicCount]
 
 
+class SummaryParticipant(BaseModel):
+    """A participant with at least one attributable interaction; anonymous-only signals stay aggregate."""
+    matric_no: str
+    name: str
+    polls_answered: int
+    questions: int
+    quick_answers: int
+    reactions: int
+    upvotes: int
+
+
 class InteractionSummaryOut(BaseModel):
-    """The lecturer's session summary (FR-518). Questions are the lecturer's view (`author_name`
-    null for anonymous ones); polls exclude drafts; no student id anywhere."""
+    """The lecturer's summary. Anonymous questions and confusion stay aggregate, never tied to a name."""
     attendance_session_id: int
     course_code: Optional[str]
     course_name: Optional[str]
     class_date: Optional[str]                       # ISO MYT date of the class
+    class_type: Optional[str]
+    class_label: Optional[str]
+    room: Optional[str]
+    started_at: Optional[datetime]
+    ended_at: Optional[datetime]
     class_status: str
     status: Literal["open", "closed"]               # effective interaction state
+    enrolled_students: int
+    participants: int                               # all distinct participants, anonymous included
+    identified_participants: list[SummaryParticipant]  # only attributable, non-anonymous interaction
     question_counts: SummaryQuestionCounts
     questions: list[QuestionOut]
     polls: list[PollOut]

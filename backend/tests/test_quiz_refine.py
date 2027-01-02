@@ -41,6 +41,9 @@ def search(monkeypatch):
     def use(*passages) -> FakeSearch:
         fake = FakeSearch(*passages)
         monkeypatch.setattr(draft.retrieval_api, "search", fake.search)
+        monkeypatch.setattr(draft, "selected_passages", fake.selected)
+        monkeypatch.setattr(draft, "section_materials", fake.in_sections)
+        monkeypatch.setattr(refine, "section_materials", fake.in_sections)
         return fake
     return use
 
@@ -491,7 +494,11 @@ async def found(monkeypatch, by_query, request, scope=None, texts=("A?", "B?")):
         calls.append(query)
         return by_query.get(query, [])
 
+    async def no_section(course_id, sections):
+        return []
+
     monkeypatch.setattr(draft.retrieval_api, "search", fake)
+    monkeypatch.setattr(draft, "section_materials", no_section)
     qs = [cases.QuestionOut(id=i, position=i, approved=False, **{**cases.QUESTIONS[0].model_dump(), "text": t,
                                                                  "topic": None}) for i, t in enumerate(texts)]
     p = checks.check_refine_plan(request, len(qs))
@@ -527,6 +534,19 @@ async def test_chosen_materials_stay_a_hard_limit(monkeypatch):
     _, got = await found(monkeypatch, {"x": [passage(1, material_id=1), passage(2, material_id=2)]},
                          about(topics=["x"]), AiScope(material_ids=[2]))
     assert got == [2]
+
+
+async def test_a_named_section_replaces_the_materials_the_draft_was_made_from(search):
+    search(passage(1, material_id=1, section="Week 4", title="a.pdf"),
+           passage(2, material_id=2, section="Week 5", title="b.pdf"))
+    p = checks.check_refine_plan(about(sections=["week 5"], add_mcq_count=5), 0)
+    scope = AiScope(material_ids=[1])
+
+    async def ids(**kw):
+        return [x.chunk_id for x in await refine.request_passages(7, "add 5 mcq from week 5", p, [], scope, **kw)]
+
+    assert await ids(picked=False) == [2]
+    assert await ids(picked=True) == [1]        # materials chosen for this request win
 
 
 @pytest.mark.parametrize("bad", [{"questions": "all"}, {"questions": ["x"]}, {"only_material": "maybe"},

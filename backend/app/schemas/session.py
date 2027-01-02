@@ -68,6 +68,8 @@ class ResolveConflictRequest(BaseModel):
 class OpenSessionRequest(BaseModel):
     occurrence_id: int
     duration_minutes: Optional[int] = Field(None, ge=1, le=600)
+    previous_session: Optional[Literal["continue", "new"]] = None
+    end_other_session: bool = False
 
 
 class ExtendRequest(BaseModel):

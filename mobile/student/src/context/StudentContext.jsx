@@ -21,6 +21,7 @@ const initialState = {
   classes: [],
   attendanceCourses: null,
   attendanceError: null,
+  moodleVersion: 0,   // goes up when SPeCTRUM announcements or deadlines may have changed; screens re-read on it
   flags: {},      // session_id -> the student's flag for it (FR-315)
   banner: null,   // the global "Attendance recorded for …" banner (FR-406)
   modal: null,
@@ -45,6 +46,8 @@ function reducer(state, action) {
       return { ...state, attendanceCourses: action.payload, attendanceError: null }
     case 'SET_ATTENDANCE_ERROR':
       return { ...state, attendanceError: action.payload }
+    case 'MOODLE_CHANGED':
+      return { ...state, moodleVersion: state.moodleVersion + 1 }
     case 'SET_FLAG': {
       const flag = action.payload
       if (!flag) return state
@@ -181,7 +184,7 @@ export function StudentProvider({ children }) {
         const { quizzes } = await api.getMyQuizzes()
         open = quizScreen(quizzes.find(q => q.id === target.quizId))
       } catch (e) { showToast(e.message, 'error') }
-      navigateTo('Home', { screen: open?.screen ?? 'Quizzes', params: open?.params, initial: false })
+      navigateTo('Quiz', open ? { screen: open.screen, params: open.params, initial: false } : { screen: 'QuizzesScreen' })
       return true
     }
     // An attendance session: its screen needs the course it belongs to
@@ -214,7 +217,10 @@ export function StudentProvider({ children }) {
     let active = true            // a reply that lands after sign-out must not refill the feed
     const onMessage = (m) => {
       if (!active) return
-      if (m.type === 'connected') {
+      if (m.type === 'moodle') {
+        dispatch({ type: 'MOODLE_CHANGED' })
+      } else if (m.type === 'connected') {
+        dispatch({ type: 'MOODLE_CHANGED' })     // it may have changed while the app was closed
         feedDispatch({ type: 'count', unread: m.unread_count })
         api.getNotifications().then(page => { if (active) feedDispatch({ type: 'page', page }) }).catch(() => {})
       } else if (m.type === 'notification' && m.notification) {

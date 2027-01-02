@@ -109,15 +109,19 @@ export function homeCounts(summary) {
   }
 }
 
-// Confusion timeline as bars (heights 0–1 of the busiest minute), oldest first
+const GAP_MS = 10 * 60000
+
+// Confusion timeline as bars (heights 0–1 of the busiest one), oldest first. `gap`: a quiet stretch
+// came before this bar
 export function timelineBars(timeline) {
   const list = timeline ?? []
   const max = Math.max(0, ...list.map(b => b.count ?? 0))
-  return list.map(b => ({
+  return list.map((b, i) => ({
     start: b.start,
     label: hhmm(b.start),
     count: b.count ?? 0,
     height: max ? (b.count ?? 0) / max : 0,
+    gap: i > 0 && new Date(b.start) - new Date(list[i - 1].start) > GAP_MS,
   }))
 }
 
@@ -152,7 +156,7 @@ export function openQuestions(questions) {
 
 // The newest `n` open questions, newest first (the server lists by pinned/upvotes)
 export function newestUnanswered(questions, n = 3) {
-  return [...openQuestions(questions)].sort(newestFirst).slice(0, n)
+  return [...openQuestions(questions)].sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || newestFirst(a, b)).slice(0, n)
 }
 
 // The newest item still open, else the newest of all (polls: drafts count, so a saved draft shows)
@@ -221,22 +225,49 @@ export function historyRow(item) {
     id: item?.attendance_session_id,
     title: [item?.course_code, item?.course_name].filter(Boolean).join(' — ') || 'Class',
     sub: [type, time].filter(Boolean).join(' · '),
+    type, time,
     day, month, live, chips,
   }
 }
 
-// Pages of the Interaction tab: append the next page, dropping a session already shown (a new class
+// Pages of the Interaction list: append the next page, dropping a session already shown (a new class
 // may have pushed rows down between pages)
 export function mergeHistory(current, page) {
   const seen = new Set((current ?? []).map(s => s.attendance_session_id))
   return [...(current ?? []), ...(page ?? []).filter(s => !seen.has(s.attendance_session_id))]
 }
 
-export const SUMMARY_PILLS = ['questions', 'polls', 'quick', 'reactions', 'confusion']
+// Every session of the chosen filter: reads page after page through `read(offset, limit)`
+export async function allHistory(read, limit = 100) {
+  let items = []
+  for (let offset = 0; offset != null;) {
+    const page = await read(offset, limit)
+    items = mergeHistory(items, page.sessions)
+    offset = page.next_offset > offset ? page.next_offset : null
+  }
+  return items
+}
+
+// The sessions as one card per course, keeping their order (newest first), so the course with the newest
+// class comes first; courses with a class running now go above the others
+export function historyByCourse(items) {
+  const cards = new Map()
+  for (const s of items ?? []) {
+    const code = s.course_code || 'Class'
+    if (!cards.has(code)) cards.set(code, { code, name: s.course_name ?? null, live: false, sessions: [] })
+    const card = cards.get(code)
+    card.sessions.push(s)
+    if (s.class_status === 'open') card.live = true
+  }
+  return [...cards.values()].sort((a, b) => b.live - a.live)
+}
+
+export const SUMMARY_PILLS = ['participants', 'questions', 'polls', 'quick', 'reactions', 'confusion']
 
 // The summary's category pills with their counts
 export function summaryPills(summary) {
   return [
+    { key: 'participants', label: 'Participants', count: summary?.participants ?? 0 },
     { key: 'questions', label: 'Questions', count: summary?.question_counts?.asked ?? 0 },
     { key: 'polls', label: 'Polls', count: summary?.polls?.length ?? 0 },
     { key: 'quick', label: 'Quick questions', count: summary?.quick_questions?.length ?? 0 },

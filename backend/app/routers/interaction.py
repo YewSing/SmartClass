@@ -288,7 +288,7 @@ async def list_quick_questions(
     db: AsyncSession = Depends(get_db),
     actor: User = Depends(require_role("lecturer", "student")),
 ):
-    """Newest first. The lecturer gets every answer (no names); a student only their own."""
+    """Newest first. The lecturer gets every answer with the student's name; a student only their own."""
     session, member = await sessions.authorize(db, actor, attendance_session_id)
     st = await sessions.state(db, session)
     return QuickQuestionListOut(
@@ -494,3 +494,17 @@ async def interaction_summary_csv(
     s = await summary.build(db, member, session)
     return Response(content=summary.to_csv(s), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": f'attachment; filename="{summary.csv_filename(s)}"'})
+
+
+@router.get("/lecturer/interaction/{attendance_session_id}/summary.xlsx")
+async def interaction_summary_xlsx(
+    attendance_session_id: int,
+    db: AsyncSession = Depends(get_db),
+    actor: User = Depends(require_role("lecturer")),
+):
+    """A formatted workbook with the overview, participant progress and activity details."""
+    session, member = await sessions.authorize(db, actor, attendance_session_id)
+    report = await summary.build(db, member, session)
+    return Response(content=summary.to_xlsx(report), media_type=summary.XLSX_MEDIA_TYPE,
+                    headers={"Content-Disposition":
+                             f'attachment; filename="{summary.xlsx_filename(report)}"'})

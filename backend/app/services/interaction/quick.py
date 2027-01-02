@@ -4,8 +4,8 @@ The lecturer asks a quick question (it is open at once; students get a `quick_qu
 notification after the commit) with an answer length limit
 (`max_chars`, default `INTERACTION_QUICK_ANSWER_DEFAULT_CHARS`, at most 500) and closes it when
 done. Each student has one answer per quick question and may replace it while it is open. The
-lecturer sees every answer as a list with no names; students see only their own answer, never the
-others' (anonymous to the class). Every write goes through `sessions.require_open` (409 once the
+lecturer sees every answer with the student's name (answers sent before students were told so have none);
+students see only their own answer, never the others'. Every write goes through `sessions.require_open` (409 once the
 class or the interaction closed). Not graded (FR-513).
 """
 from __future__ import annotations
@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.models.interaction import QUICK_ANSWER_MAX_CHARS, QuickAnswer, QuickQuestion
-from app.models.user import User
+from app.models.user import Student, User
 from app.schemas.interaction import QuickAnswerOut, QuickQuestionCreate, QuickQuestionOut
 from app.services.interaction import events, live, notices, sessions
 from app.services.interaction.sessions import Member
@@ -46,11 +46,15 @@ async def _load(db: AsyncSession, member: Member, attendance_session_id: int, *,
     answers: dict[int, list[QuickAnswerOut]] = defaultdict(list)
     mine: dict[int, str] = {}
     if lecturer:
-        for a in (await db.execute(
-                select(QuickAnswer).where(QuickAnswer.quick_question_id.in_(ids))
+        for a, name, matric in await db.execute(
+                select(QuickAnswer, User.name, Student.matric_no)
+                .join(Student, Student.id == QuickAnswer.student_id).join(User, User.id == Student.user_id)
+                .where(QuickAnswer.quick_question_id.in_(ids))
                 .order_by(QuickAnswer.created_at, QuickAnswer.id)
-                .execution_options(populate_existing=True))).scalars():
-            answers[a.quick_question_id].append(QuickAnswerOut(id=a.id, text=a.text, created_at=a.created_at))
+                .execution_options(populate_existing=True)):
+            answers[a.quick_question_id].append(QuickAnswerOut(
+                id=a.id, text=a.text, created_at=a.created_at,
+                student_name=name if a.named else None, matric_no=matric if a.named else None))
     elif member.student_id is not None:
         mine = dict((await db.execute(
             select(QuickAnswer.quick_question_id, QuickAnswer.text)
@@ -138,9 +142,9 @@ async def answer(db: AsyncSession, member: Member, attendance_session_id: int, q
     now = sessions.clock()
     await db.execute(
         insert(QuickAnswer)
-        .values(quick_question_id=q.id, student_id=member.student_id, text=text, created_at=now)
+        .values(quick_question_id=q.id, student_id=member.student_id, text=text, created_at=now, named=True)
         .on_conflict_do_update(constraint="uq_m5_quick_answers_question_student",
-                               set_={"text": text, "created_at": now}))
+                               set_={"text": text, "created_at": now, "named": True}))
     events.record(db, events.QUICK_ANSWERED, attendance_session_id, member.student_id, now, ref_id=q.id)
     await db.flush()
     live.changed(db, attendance_session_id, live.QUICK_QUESTIONS, students=False)   # answers: lecturer only

@@ -4,7 +4,7 @@ import {
   TOPICS, topicsFor, interactionState, questionBadges, askerLabel, pollBars, validatePoll, validateQuick,
   reactionRows, topReaction, timelineBars, confusionRecentLabel, summaryCsvName, connectInteractionLive, classRunning,
   openQuestions, newestUnanswered, latestPoll, latestQuick, newestAnswer, spikeLabel,
-  historyRow, mergeHistory, summaryPills, SUMMARY_PILLS, homeCounts, courseFilterItems,
+  historyRow, mergeHistory, allHistory, historyByCourse, summaryPills, SUMMARY_PILLS, homeCounts, courseFilterItems,
   reactionTimelineRows, confusionNowLabel,
 } from './interaction.js'
 
@@ -48,6 +48,7 @@ test('a history row shows the date, time range and only the non-zero counts', ()
   assert.equal(r.id, 7)
   assert.equal(r.title, 'WIA2005 — Algorithm Design')
   assert.equal(r.sub, 'Lecture · 08:00–10:00')
+  assert.deepEqual([r.type, r.time], ['Lecture', '08:00–10:00'])
   assert.deepEqual([r.day, r.month, r.live], [16, 'Nov', false])
   assert.deepEqual(r.chips, [
     { key: 'questions', label: '3 questions', tone: 'teal' }, { key: 'polls', label: '1 poll', tone: 'blue' },
@@ -74,14 +75,32 @@ test('the next page is appended without repeating a session already shown', () =
   assert.deepEqual(mergeHistory([a], undefined), [a])
 })
 
+test('every page is read, and a repeated offset ends it', async () => {
+  const pages = { 0: { sessions: [{ attendance_session_id: 1 }, { attendance_session_id: 2 }], next_offset: 2 },
+    2: { sessions: [{ attendance_session_id: 2 }, { attendance_session_id: 3 }], next_offset: null } }
+  const asked = []
+  const got = await allHistory(async (offset, limit) => { asked.push([offset, limit]); return pages[offset] }, 2)
+  assert.deepEqual(got.map(s => s.attendance_session_id), [1, 2, 3])
+  assert.deepEqual(asked, [[0, 2], [2, 2]])
+  assert.deepEqual(await allHistory(async () => ({ sessions: [], next_offset: 0 })), [])
+})
+
+test('one card per course: newest course first, a running class above all', () => {
+  const s = (id, code, status = 'closed') => ({ attendance_session_id: id, course_code: code, course_name: `${code} name`, class_status: status })
+  const cards = historyByCourse([s(5, 'B'), s(4, 'A'), s(3, 'B'), s(2, 'C', 'open')])
+  assert.deepEqual(cards.map(c => [c.code, c.name, c.live, c.sessions.map(x => x.attendance_session_id)]),
+    [['C', 'C name', true, [2]], ['B', 'B name', false, [5, 3]], ['A', 'A name', false, [4]]])
+  assert.deepEqual(historyByCourse(null), [])
+})
+
 test('summary pills: one per category, in order, with counts', () => {
   const pills = summaryPills({
-    question_counts: { asked: 4 }, polls: [{}, {}], quick_questions: [{}], reactors: 9,
+    participants: 7, question_counts: { asked: 4 }, polls: [{}, {}], quick_questions: [{}], reactors: 9,
     confusion: { people: 3 },
   })
   assert.deepEqual(pills.map(p => p.key), SUMMARY_PILLS)
-  assert.deepEqual(pills.map(p => p.count), [4, 2, 1, 9, 3])
-  assert.deepEqual(summaryPills(null).map(p => p.count), [0, 0, 0, 0, 0])
+  assert.deepEqual(pills.map(p => p.count), [7, 4, 2, 1, 9, 3])
+  assert.deepEqual(summaryPills(null).map(p => p.count), [0, 0, 0, 0, 0, 0])
 })
 
 // ─── what to re-read ─────────────────────────────────────────────────────────
@@ -170,6 +189,10 @@ test('every reaction kind is listed, missing ones as 0', () => {
 test('timeline bars scale to the busiest minute and show the time', () => {
   const bars = timelineBars([{ start: '2026-11-23T09:01:00', count: 2 }, { start: '2026-11-23T09:02:00', count: 4 }])
   assert.deepEqual(bars.map(b => [b.label, b.count, b.height]), [['09:01', 2, 0.5], ['09:02', 4, 1]])
+  const far = timelineBars([
+    { start: '2026-11-23T04:24:00', count: 1 }, { start: '2026-11-23T11:38:00', count: 2 }, { start: '2026-11-23T11:40:00', count: 1 },
+  ])
+  assert.deepEqual(far.map(b => b.gap), [false, true, false], 'hours without a press are marked')
   assert.deepEqual(timelineBars([]), [])
   assert.deepEqual(timelineBars(null), [])
   assert.equal(timelineBars([{ start: '2026-11-23T09:01:00', count: 0 }])[0].height, 0)
@@ -346,7 +369,7 @@ test('a class not running at connect is watched too; close() stops the watch', a
 
 // ─── one-page layout ─────────────────────────────────────────────────────────
 
-test('newest open questions skip answered and hidden ones, newest first, at most n', () => {
+test('newest open questions put pinned questions first, then newest, at most n', () => {
   const qs = [
     { id: 1, created_at: '2026-11-23T01:00:00Z', answered: false, hidden: false, pinned: true },
     { id: 2, created_at: '2026-11-23T01:05:00Z', answered: true, hidden: false },
@@ -355,8 +378,8 @@ test('newest open questions skip answered and hidden ones, newest first, at most
     { id: 5, created_at: '2026-11-23T01:07:00Z', answered: false, hidden: false },
     { id: 6, created_at: '2026-11-23T01:02:00Z', answered: false, hidden: false },
   ]
-  assert.deepEqual(newestUnanswered(qs, 3).map(q => q.id), [5, 4, 6])
-  assert.deepEqual(newestUnanswered(qs, 1).map(q => q.id), [5])
+  assert.deepEqual(newestUnanswered(qs, 3).map(q => q.id), [1, 5, 4])
+  assert.deepEqual(newestUnanswered(qs, 1).map(q => q.id), [1])
   assert.equal(openQuestions(qs).length, 4)
   assert.deepEqual(newestUnanswered([], 3), [])
   assert.deepEqual(newestUnanswered(undefined), [])

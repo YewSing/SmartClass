@@ -139,9 +139,28 @@ async def open_session(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Occurrence not found")
 
     lec = await ensure_teaches_occurrence(db, actor, occ.id)
+    ending_ids = []
+    if body.end_other_session:
+        await db.execute(select(Lecturer.id).where(Lecturer.id == lec.id).with_for_update())
+        ending_ids = list((await db.scalars(select(AttendanceSession.id).where(
+            AttendanceSession.lecturer_id == lec.id,
+            AttendanceSession.occurrence_id != occ.id,
+            AttendanceSession.status == "open",
+        ))).all())
     session = await session_schedule.start_now(
-        db, occ, lec, session_schedule.clock(), body.duration_minutes
+        db, occ, lec, session_schedule.clock(), body.duration_minutes,
+        previous_session=body.previous_session, end_other_session=body.end_other_session,
     )
+    for sid in ending_ids:
+        async def announce_closed(session_id: int = sid) -> None:
+            counts = await session_service.get_session_counts(session_id, db)
+            sync_status = await db.scalar(select(AttendanceSession.moodle_sync_status)
+                                          .where(AttendanceSession.id == session_id))
+            await manager.broadcast(session_id, {
+                "event": "session_closed", "status": "closed", "counts": counts,
+                "final": True, "moodle_sync_status": sync_status,
+            })
+        after_commit(db, announce_closed)
 
     result = await db.execute(
         select(AttendanceSession)

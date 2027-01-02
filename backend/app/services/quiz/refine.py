@@ -34,7 +34,7 @@ from app.services.kb import llm
 from app.services.kb.search import Passage
 from app.services.quiz import prompts
 from app.services.quiz.checks import Changes, PlanReply, RefinePlan, check_changes, check_refine_plan
-from app.services.quiz.draft import ask, find_passages, interleave, write_questions
+from app.services.quiz.draft import ask, find_passages, interleave, section_materials, write_questions
 
 
 # ── the draft, before and after the LLM works ────────────────────────────────
@@ -178,19 +178,23 @@ async def read_request(prompt: str, questions: list[QuestionOut], current_settin
 
 
 async def request_passages(course_id: int, prompt: str, plan: RefinePlan, questions: list[QuestionOut],
-                           scope: AiScope) -> list[Passage]:
+                           scope: AiScope, picked: bool = True) -> list[Passage]:
     """Passages for the questions the request changes and for the topics or weeks it names, taking
-    turns. A week named in the request replaces the quiz's own weeks, but for its topics only."""
-    async def find(topics: list[str], sections: list[str]) -> list[Passage]:
+    turns. A week named in the request replaces the quiz's own weeks, but for its topics only; it also
+    replaces the materials the draft was made from, unless the lecturer `picked` materials for this request."""
+    async def find(topics: list[str], sections: list[str], material_ids: list[int] | None) -> list[Passage]:
         reply = PlanReply(topics=list(dict.fromkeys(topics)), sections=sections, only_material=scope.only_material)
-        return await find_passages(course_id, prompt, reply, scope.material_ids)
+        return await find_passages(course_id, prompt, reply, material_ids)
 
     groups = []
     changed = [_query(questions[n - 1]) for n in plan.questions][:settings.QUIZ_DRAFT_MAX_PASSAGES]
     if changed:
-        groups.append(await find(changed, scope.sections))
+        groups.append(await find(changed, scope.sections, scope.material_ids))
     if plan.topics or plan.sections or not changed:
-        groups.append(await find(plan.topics, plan.sections or scope.sections))
+        material_ids = scope.material_ids
+        if material_ids and plan.sections and not picked:
+            material_ids = await section_materials(course_id, plan.sections) or material_ids
+        groups.append(await find(plan.topics, plan.sections or scope.sections, material_ids))
     group_of: dict[int, int] = {}
     unique: dict[int, Passage] = {}
     for n, group in enumerate(groups):
@@ -260,7 +264,8 @@ async def refine(db: AsyncSession, actor: User, quiz_id: int, body: QuizRefineIn
         quiz.updated_at = quiz_store.clock()
         return await _saved(db, quiz, before)
 
-    passages = await request_passages(draft.course.id, body.prompt, plan, draft.questions, scope)
+    passages = await request_passages(draft.course.id, body.prompt, plan, draft.questions, scope,
+                                      picked="material_ids" in body.model_fields_set)
     expected_add_counts = None
     if plan.add_mcq_count is not None or plan.add_short_count is not None:
         expected_add_counts = {"mcq": plan.add_mcq_count or 0, "short": plan.add_short_count or 0}

@@ -1,7 +1,9 @@
 """AI quiz draft from a lecturer's prompt (FR-601–FR-603).
 
 1. The LLM reads the settings, question counts and topics from the prompt.
-2. Passages come from the course knowledge base, only through `retrieval_api.search` (FR-814).
+2. Passages come from the course knowledge base through `retrieval_api.search` (FR-814). Chosen
+   materials, and a Moodle section named in the prompt ("5 mcq from week 5 section"), are read whole
+   when the prompt names no topic or the search misses them.
 3. The LLM writes the questions; `checks` validates them (one corrected try).
 4. Only then the draft is saved, every question unapproved (FR-604).
 
@@ -15,16 +17,19 @@ from collections.abc import Callable, Hashable, Iterable
 from typing import TypeVar
 
 from fastapi import HTTPException, status
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.core.database import AsyncSessionLocal
 from app.models.class_ import Course
+from app.models.knowledge import MAT_INDEXED, KbMaterial
 from app.models.quiz import TITLE_MAX_CHARS
 from app.models.user import User
 from app.schemas.quiz import AiScope, QuestionIn, QuizCreate, QuizDetailOut, QuizDraftIn
 from app.services import quiz_store
 from app.services.kb import llm, retrieval_api
-from app.services.kb.search import Passage
+from app.services.kb.search import Passage, material_passages
 from app.services.quiz import fake, prompts
 from app.services.quiz.checks import NotCovered, PlanReply, TooFewQuestions, check_plan, check_questions
 
@@ -93,16 +98,28 @@ def quiz_settings(plan: PlanReply, course: Course) -> dict:
 _ALIASES = {"w": "week", "wk": "week", "ch": "chapter", "chap": "chapter", "lec": "lecture", "lect": "lecture"}
 
 
+# said after a numbered section, never part of its name: "week 5 slides" (but "Lecture notes" is a name)
+_FILLER = {"slide", "slides", "material", "materials", "note", "notes", "file", "files"}
+
+
 def _words(text: str) -> list[str]:
     """"Wk05_Testing.pptx" -> week, 5, testing, pptx: so "week 5" finds it and "week 50" doesn't."""
     parts = re.findall(r"\d+|[^\W\d_]+", text.casefold())
     return [_ALIASES.get(p, p) if not p.isdigit() else (p.lstrip("0") or "0") for p in parts]
 
 
-def in_section(passage: Passage, section: str) -> bool:
-    """The passage's Moodle section or file name contains the words of `section` in a row."""
+def _section_words(section: str) -> list[str]:
     want = _words(section)
-    for name in (passage.section_name or "", passage.title):
+    while len(want) > 1 and (want[-1] in ("section", "sections")
+                             or want[-1] in _FILLER and any(w.isdigit() for w in want)):
+        want.pop()
+    return want
+
+
+def in_section(item: Passage | KbMaterial, section: str) -> bool:
+    """The Moodle section or file name of a passage or material contains the words of `section` in a row."""
+    want = _section_words(section)
+    for name in (item.section_name or "", item.title):
         have = _words(name)
         if want and any(have[i:i + len(want)] == want for i in range(len(have) - len(want) + 1)):
             return True
@@ -119,37 +136,88 @@ def interleave(passages: Iterable[Passage], key: Callable[[Passage], Hashable]) 
     return [g[i] for i in range(max(map(len, lists), default=0)) for g in lists if i < len(g)]
 
 
+async def selected_passages(course_id: int, material_ids: list[int]) -> list[Passage]:
+    """Every passage of the chosen materials, in reading order. Ids of another course give nothing."""
+    async with AsyncSessionLocal() as db:
+        ids = (await db.execute(
+            select(KbMaterial.id).where(KbMaterial.course_id == course_id, KbMaterial.id.in_(material_ids))
+            .order_by(KbMaterial.id))).scalars().all()
+        return [p for material_id in ids for p in await material_passages(db, material_id)]
+
+
+async def section_materials(course_id: int, sections: list[str]) -> list[int]:
+    """The indexed materials in the named parts of the course, in the course's order."""
+    async with AsyncSessionLocal() as db:
+        rows = (await db.execute(
+            select(KbMaterial).where(KbMaterial.course_id == course_id, KbMaterial.status == MAT_INDEXED)
+            .order_by(KbMaterial.section_name, KbMaterial.title))).scalars().all()
+    return [m.id for m in rows if any(in_section(m, s) for s in sections)]
+
+
+def spread(passages: list[Passage], limit: int) -> list[Passage]:
+    """At most `limit` passages, shared between the materials and taken evenly from the start to the
+    end of each one."""
+    by_material: dict[int, list[Passage]] = {}
+    for p in passages:
+        by_material.setdefault(p.material_id, []).append(p)
+    picked = []
+    for own in by_material.values():
+        n = min(len(own), -(-limit // len(by_material)))
+        picked += [own[i * len(own) // n] for i in range(n)]
+    return interleave(picked, lambda p: p.material_id)[:limit]
+
+
 async def find_passages(course_id: int, prompt: str, plan: PlanReply,
                         material_ids: list[int] | None) -> list[Passage]:
     """The course passages to draft from; 422 when there are none.
 
-    Chosen materials are a hard limit. Weeks or chapters named in the prompt are followed when a
-    material matches; when none does, the whole course is used, unless the lecturer wants only the
-    material (then drafting from another week would be wrong)."""
+    Chosen materials are a hard limit. The search ranks the whole course, so it can miss them all; then,
+    and when the prompt names no topic to search for ("1 mcq"), passages are spread over them.
+
+    Weeks or chapters named in the prompt are followed when a material matches; when none does, the
+    whole course is used, unless the lecturer wants only the material (then drafting from another week
+    would be wrong). With no topic named, everything in those weeks is read, not just what a search finds."""
+    if plan.sections:
+        named = await section_materials(course_id, plan.sections)
+        if material_ids:
+            named = [i for i in named if i in set(material_ids)]
+        if named and not plan.topics:
+            passages = await selected_passages(course_id, named)
+            if passages:
+                return spread(passages, settings.QUIZ_DRAFT_MAX_PASSAGES)
+    else:
+        named = []
     narrowed = bool(material_ids or plan.sections)
     queries = list(dict.fromkeys(plan.topics + (plan.sections if narrowed else []))) or [prompt]
     found: dict[int, tuple[int, Passage]] = {}
-    for n, query in enumerate(queries):
+    for n, query in enumerate(queries if plan.topics or not material_ids else []):
         for p in await retrieval_api.search(course_id, query, k=SEARCH_WIDE_K if narrowed else SEARCH_K):
             found.setdefault(p.chunk_id, (n, p))
     query_of = {p.chunk_id: n for n, p in found.values()}
     passages = [p for _, p in found.values()]
 
+    whole = False
     if material_ids:
         passages = [p for p in passages if p.material_id in set(material_ids)]
         if not passages:
-            raise _invalid("Nothing in the selected materials matches this request. Check that they are indexed.")
+            passages, whole = await selected_passages(course_id, material_ids), True
+        if not passages:
+            raise _invalid("The selected materials have no text to draft from. Check that they are indexed.")
     if plan.sections:
         matching = [p for p in passages if any(in_section(p, s) for s in plan.sections)]
         if matching:
             passages = matching
+        elif named and (everything := await selected_passages(course_id, named)):
+            passages, whole = everything, True      # the topic is not in that week's best hits
         elif plan.only_material and not material_ids:
             raise _invalid(f"No indexed course material matches \"{', '.join(plan.sections)}\".")
-        else:   # hits for the words "week 5" alone say nothing about the topic
+        elif not whole:   # hits for the words "week 5" alone say nothing about the topic
             passages = [p for p in passages if query_of[p.chunk_id] < len(plan.topics)] or passages
     if not passages:
         raise _invalid("This course has no indexed materials for this request. Sync the course materials, "
                        "or write the questions by hand.")
+    if whole:
+        return spread(passages, settings.QUIZ_DRAFT_MAX_PASSAGES)
     key = (lambda p: p.material_id) if material_ids else (lambda p: query_of[p.chunk_id])
     return interleave(passages, key)[:settings.QUIZ_DRAFT_MAX_PASSAGES]
 

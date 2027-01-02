@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import {
-  View, Text, ScrollView, TouchableOpacity, StyleSheet, RefreshControl, Linking,
+  View, Text, ScrollView, TouchableOpacity, StyleSheet, RefreshControl,
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { LinearGradient } from 'expo-linear-gradient'
@@ -32,11 +32,11 @@ function greeting() {
 
 // A Moodle item (FR-203): "New" while its SPeCTRUM notification is unread; tapping marks that read and
 // opens the item in SPeCTRUM
-function MoodleRow({ item, sub, badge, first, testID, onSeen }) {
+function MoodleRow({ item, sub, badge, first, testID, onSeen, navigation }) {
   const link = moodleLink(item)
   const open = () => {
     if (item.new && item.notification_id) onSeen(item.notification_id)
-    if (link) Linking.openURL(link).catch(() => {})
+    if (link) navigation.navigate('MoodlePage', { url: link, title: item.title })
   }
   return (
     <TouchableOpacity
@@ -93,7 +93,7 @@ function Dashboard({ data, navigation, openSession, onSeen }) {
             <View key={`${c.occurrence_id}`} style={i > 0 && dashStyles.rowBorder}>
               <TouchableOpacity
                 style={dashStyles.row}
-                onPress={() => (c.session_id ? openSession(c.session_id) : navigation.navigate('Attendance'))}
+                onPress={() => (c.session_id ? openSession(c.session_id) : navigation.navigate('Attendance', { screen: 'AttendanceScreen' }))}
                 testID="dash-today-class"
               >
                 <View style={dashStyles.rowMain}>
@@ -138,18 +138,15 @@ function Dashboard({ data, navigation, openSession, onSeen }) {
           ? <EmptyRow text="No upcoming deadlines." testID="dash-deadlines-empty" />
           : moodle.deadlines.map((d, i) => (
             <MoodleRow key={`d${d.id}`} item={d} sub={dueLabel(d.date)} badge={deadlineBadge(d.date)} first={i === 0}
-              testID="dash-deadline" onSeen={onSeen} />
+              testID="dash-deadline" onSeen={onSeen} navigation={navigation} />
           ))}
         <Text style={[styles.subHead, styles.subHeadGap]}>Latest announcements</Text>
         {moodle.announcements.length === 0
           ? <EmptyRow text="No announcements." testID="dash-announcements-empty" />
           : moodle.announcements.map((a, i) => (
             <MoodleRow key={`a${a.id}`} item={a} sub={timeLabel(a.date)} first={i === 0} testID="dash-announcement"
-              onSeen={onSeen} />
+              onSeen={onSeen} navigation={navigation} />
           ))}
-        {moodle.announcements.length > 0
-          ? <Text style={dashStyles.note}>The newest from all your courses. Open a course below for all of its announcements.</Text>
-          : null}
         <Text style={dashStyles.note} testID="dash-moodle-refreshed">{refreshedLabel(moodle.refreshed_at)}</Text>
       </View>
     </>
@@ -164,6 +161,7 @@ export default function Home({ navigation }) {
   useLiveHome(liveClasses(dash.data?.today_classes).map(c => c.session_id), refresh)
 
   useEffect(() => { loadClasses() }, [loadClasses])
+  useEffect(() => { if (state.moodleVersion) refresh() }, [state.moodleVersion, refresh])
 
   const [refreshing, setRefreshing] = useState(false)
   const onRefresh = useCallback(async () => {
@@ -177,8 +175,6 @@ export default function Home({ navigation }) {
     dashDispatch({ type: 'read', id: n.id })
     if (n.link) openNotificationLink(n.link)
   }, [markNotificationRead, openNotificationLink, dashDispatch])
-
-  const todayCount = dash.data?.today_classes?.length
 
   return (
     <View style={styles.flex}>
@@ -199,13 +195,6 @@ export default function Home({ navigation }) {
             <NotificationBell light count={feed.unread} onPress={() => navigation.navigate('Notifications')} />
           </View>
           <Text style={styles.greetingName}>{student?.name ?? '—'}</Text>
-          <Text style={styles.greetingSub}>
-            {todayCount != null
-              ? (todayCount ? `${todayCount} class${todayCount !== 1 ? 'es' : ''} today` : 'No classes today')
-              : classes.length > 0
-                ? `${classes.length} enrolled class${classes.length !== 1 ? 'es' : ''}`
-                : 'Loading classes…'}
-          </Text>
         </LinearGradient>
 
         <View style={styles.dash}>
@@ -227,7 +216,7 @@ export default function Home({ navigation }) {
         </View>
 
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>My Courses</Text>
+          <SectionTitle>My courses</SectionTitle>
         </View>
 
         {courseCards(classes).map(course => (
@@ -275,7 +264,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: C.bg },
   banner: {
     paddingHorizontal: 20,
-    paddingBottom: 28,
+    paddingBottom: 20,
   },
   bannerTop: {
     flexDirection: 'row',
@@ -292,11 +281,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#fff',
     marginTop: 4,
-  },
-  greetingSub: {
-    fontSize: 13,
-    color: '#BFDBFE',
-    marginTop: 6,
   },
   dash: {
     paddingHorizontal: 16,
@@ -358,15 +342,6 @@ const styles = StyleSheet.create({
   },
   sectionHeader: {
     paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 8,
-  },
-  sectionTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: C.textHint,
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
   },
   classCard: {
     flexDirection: 'row',

@@ -86,6 +86,7 @@ async def _course(db, code: str) -> Course:
 
 def _publish(c: httpx.Client, lecturer: dict, course_id: int) -> int:
     r = c.post("/lecturer/quizzes", json={
+        "closes_at": "2099-12-31T23:59:00+08:00",
         "course_id": course_id, "title": GAME_TITLE, "type": "game", "timer_mode": "question",
         "timer_seconds": QUESTION_SECONDS, "shuffle": False, "speed_bonus": True}, headers=lecturer)
     r.raise_for_status()

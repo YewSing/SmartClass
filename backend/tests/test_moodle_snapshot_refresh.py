@@ -379,3 +379,125 @@ async def test_deadlines_of_activities_students_cannot_see_are_hidden(classes):
     assert all("module" not in d and "group_only" not in d for d in mine.deadlines)
     titles = {n.message.split(" (")[0] for n in await notifications(other) if n.event == "moodle.deadline_added"}
     assert titles == {"Open assignment", "Course talk"}
+
+
+# ── links to the activity, and live changes ──────────────────────────────────
+
+@respx.mock
+async def test_deadlines_open_the_activity_page(classes):
+    c = classes
+    quiz = _due(98, "Quiz 1 opens", 7, modulename="quiz")
+    contents = {55: [{"id": 1, "visible": 1, "modules": [
+        {"id": 11, "modname": "assign", "instance": 1, "visible": 1},
+        {"id": 17, "modname": "quiz", "instance": 7, "visible": 1}]}]}
+    mock_moodle(events=[_due(91, "Open assignment", 1), quiz, ACTIVITY_EVENTS[-1]], contents=contents)
+    await moodle_snapshot.refresh_all()
+    links = {d["id"]: d["link"] for d in (await snapshot(c.student_user_ids[0])).deadlines}
+    assert links[91] == f"{MOODLE}/mod/assign/view.php?id=11"
+    assert links[98] == f"{MOODLE}/mod/quiz/view.php?id=17"
+    assert links[97].startswith(f"{MOODLE}/calendar/view.php?")         # not an activity
+
+
+class Socket:
+    def __init__(self):
+        self.sent = []
+
+    async def send_json(self, message):
+        self.sent.append(message)
+
+
+@pytest.fixture
+def connect():
+    """Opens a notification socket for a user; closed again after the test."""
+    opened = []
+
+    def _connect(user_id):
+        ws = Socket()
+        moodle_snapshot.live.hub.add(user_id, ws)
+        opened.append((user_id, ws))
+        return ws
+
+    yield _connect
+    for user_id, ws in opened:
+        moodle_snapshot.live.hub.remove(user_id, ws)
+
+
+@respx.mock
+async def test_open_apps_are_told_about_new_changed_and_removed_items(classes, connect):
+    c = classes
+    mine, other = connect(c.student_user_ids[0]), connect(c.outsider_user_id)
+
+    def told(ws):
+        types = [m["type"] for m in ws.sent]
+        ws.sent.clear()
+        return types
+
+    contents = {55: [{"id": 1, "visible": 1, "modules": [
+        {"id": 11, "modname": "assign", "instance": 1, "visible": 1},
+        {"id": 12, "modname": "assign", "instance": 2, "visible": 1}]}]}
+    first = _due(91, "Report", 1)
+    mock_moodle(events=[first], contents=contents)
+    await moodle_snapshot.refresh_all()
+    assert told(mine) == ["moodle"]
+    told(other)
+    await moodle_snapshot.refresh_all()
+    assert told(mine) == [] and told(other) == []                       # nothing changed
+
+    mock_moodle(events=[{**first, "timestart": NOW_TS + 2 * DAY}], contents=contents)
+    await moodle_snapshot.refresh_all()
+    assert told(mine) == ["moodle"] and told(other) == []               # a new due date: no new notification
+    assert (await snapshot(c.student_user_ids[0])).deadlines[0]["date"].startswith("2026-11-24")
+
+    mock_moodle(events=[first, _due(92, "New report", 2)], contents=contents)
+    await moodle_snapshot.refresh_all()
+    assert told(mine) == ["notification", "moodle"]
+    mock_moodle(events=[], contents=contents)
+    await moodle_snapshot.refresh_all()
+    assert told(mine) == ["moodle"] and told(other) == []
+
+
+@respx.mock
+async def test_a_live_refresh_only_touches_the_students_asked_for(classes):
+    c = classes
+    mock_moodle()
+    assert await moodle_snapshot.refresh_all({c.student_user_ids[0], c.lecturer_user_id}) == 1
+    assert await snapshot(c.student_user_ids[0]) is not None
+    assert await snapshot(c.student_user_ids[1]) is None
+
+
+async def test_live_loop_refreshes_only_while_someone_is_online(monkeypatch, connect):
+    import asyncio
+
+    monkeypatch.setattr(settings, "MOODLE_SNAPSHOT_REFRESH_INTERVAL_SECONDS", 60)
+    monkeypatch.setattr(settings, "MOODLE_SNAPSHOT_LIVE_INTERVAL_SECONDS", 10)
+    slept, runs = [], []
+
+    async def sleep(seconds):
+        slept.append(seconds)
+        if len(slept) == 2:
+            connect(7)
+        if len(slept) > 3:
+            raise asyncio.CancelledError
+
+    async def refresh(only):
+        runs.append(only)
+        raise RuntimeError("moodle down")           # the loop goes on
+
+    monkeypatch.setattr(moodle_snapshot, "_sleep", sleep)
+    monkeypatch.setattr(moodle_snapshot, "refresh_all", refresh)
+    with pytest.raises(asyncio.CancelledError):
+        await moodle_snapshot.snapshot_live_loop()
+    assert slept == [10] * 4 and runs == [{7}, {7}]
+
+
+@pytest.mark.parametrize("name, value", [("MOODLE_SNAPSHOT_LIVE_INTERVAL_SECONDS", 0),
+                                         ("MOODLE_SNAPSHOT_REFRESH_INTERVAL_SECONDS", 0), ("MOODLE_TOKEN", "")])
+async def test_live_loop_is_off(monkeypatch, name, value):
+    async def sleep(seconds):
+        raise AssertionError("must not run")
+
+    monkeypatch.setattr(moodle_snapshot, "_sleep", sleep)
+    monkeypatch.setattr(settings, "MOODLE_SNAPSHOT_REFRESH_INTERVAL_SECONDS", 60)
+    monkeypatch.setattr(settings, "MOODLE_SNAPSHOT_LIVE_INTERVAL_SECONDS", 10)
+    monkeypatch.setattr(settings, name, value)
+    await moodle_snapshot.snapshot_live_loop()
