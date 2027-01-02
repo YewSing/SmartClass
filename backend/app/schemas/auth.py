@@ -15,14 +15,6 @@ class MoodleLoginRequest(BaseModel):
     password: str = Field(min_length=1, max_length=256)
 
 
-class MoodleSsoTicketRequest(BaseModel):
-    url: str = Field(min_length=1, max_length=2048)
-
-
-class MoodleSsoTicketResponse(BaseModel):
-    handoff_url: str
-
-
 class ProfileCourseOut(BaseModel):
     id: int
     code: str

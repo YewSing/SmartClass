@@ -108,7 +108,6 @@ class Settings(BaseSettings):
     MOODLE_SNAPSHOT_DEADLINE_DAYS: int = 30            # deadlines from now to this many days ahead
     MOODLE_SNAPSHOT_MAX_ITEMS: int = 30                # per list (announcements, deadlines)
     MOODLE_PUBLIC_URL: str = ""                        # base for links shown to users; empty = MOODLE_URL
-    MOODLE_SSO_SECRET: str = ""                        # shared HMAC key with the local Moodle SSO plugin; never log
     REMINDER_HOURS: str = "24,1"                     # FR-215: reminders this many hours before a quiz closes / a deadline
     REMINDER_INTERVAL_SECONDS: int = 300               # reminder job; <= 0 turns it off (the E2E backends do)
     DASHBOARD_ATTENTION_DAYS: int = 7                  # unread urgent/important older than this stay in the feed only

@@ -2,56 +2,26 @@ import { useEffect, useState } from 'react'
 import { Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import Topbar from '../components/Topbar'
-import { createMoodleSsoHandoff } from '../services/api'
 import { safeMoodlePageUrl } from '../services/moodlePage'
 import { C } from '../theme'
 
 export default function MoodlePage({ route, navigation }) {
   const { title = 'SPeCTRUM', url: rawUrl } = route.params ?? {}
   const url = safeMoodlePageUrl(rawUrl)
-  const [handoffUrl, setHandoffUrl] = useState(null)
   const [loading, setLoading] = useState(true)
   const [timedOut, setTimedOut] = useState(false)
-  const [error, setError] = useState(null)
 
   useEffect(() => {
-    let active = true
-    setHandoffUrl(null)
-    if (!url) {
-      setLoading(false)
-      setError('This SPeCTRUM link is invalid.')
-      return () => { active = false }
-    }
-    setLoading(true)
-    setError(null)
-    createMoodleSsoHandoff(url).then(({ handoff_url: nextUrl }) => {
-      const safeUrl = safeMoodlePageUrl(nextUrl)
-      if (!safeUrl) throw new Error('The Moodle sign-in handoff returned an invalid URL.')
-      if (active) setHandoffUrl(safeUrl)
-    }).catch((e) => {
-      if (active) {
-        setLoading(false)
-        setError(e.message || 'Could not start Moodle sign-in.')
-      }
-    })
-    return () => { active = false }
-  }, [url])
-
-  useEffect(() => {
-    if (!handoffUrl || !loading) return undefined
+    if (!url || !loading) return undefined
     const timer = setTimeout(() => {
       setLoading(false)
       setTimedOut(true)
     }, 20000)
     return () => clearTimeout(timer)
-  }, [handoffUrl, loading])
+  }, [loading, url])
 
   const openInBrowserTab = () => {
-    if (!handoffUrl) {
-      setError('Moodle sign-in is not ready yet. Please try again.')
-      return
-    }
-    Linking.openURL(handoffUrl).catch(() => setTimedOut(true))
+    if (url) Linking.openURL(url).catch(() => setTimedOut(true))
   }
 
   return (
@@ -63,7 +33,6 @@ export default function MoodlePage({ route, navigation }) {
         right={url ? (
           <TouchableOpacity
             onPress={openInBrowserTab}
-            disabled={!handoffUrl}
             testID="moodle-open-browser-tab"
             accessibilityRole="link"
             accessibilityLabel="Open SPeCTRUM in a new browser tab"
@@ -74,21 +43,19 @@ export default function MoodlePage({ route, navigation }) {
           </TouchableOpacity>
         ) : null}
       />
-      {!url || error ? (
+      {!url ? (
         <View style={styles.center}>
-          <Text style={styles.message}>{error || 'This SPeCTRUM link is invalid.'}</Text>
+          <Text style={styles.message}>This SPeCTRUM link is invalid.</Text>
         </View>
       ) : (
         <View style={styles.frameContainer}>
-          {handoffUrl ? (
-            <iframe
-              title={title}
-              src={handoffUrl}
-              style={styles.frame}
-              onLoad={() => { setLoading(false); setTimedOut(false) }}
-              allowFullScreen
-            />
-          ) : null}
+          <iframe
+            title={title}
+            src={url}
+            style={styles.frame}
+            onLoad={() => { setLoading(false); setTimedOut(false) }}
+            allowFullScreen
+          />
           {loading ? (
             <View style={styles.loading} pointerEvents="none">
               <Text style={styles.message}>Loading SPeCTRUM…</Text>

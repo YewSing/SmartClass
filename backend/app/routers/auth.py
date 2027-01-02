@@ -11,12 +11,11 @@ from app.core.deps import get_current_user
 from app.models.class_ import ClassOccurrence, Course, Enrollment
 from app.models.user import Lecturer, Student, User
 from app.schemas.auth import (
-    LoginRequest, LoginResponse, MoodleLoginRequest, MoodleSsoTicketRequest, MoodleSsoTicketResponse,
-    ProfileCourseOut, UserOut, RefreshRequest,
+    LoginRequest, LoginResponse, MoodleLoginRequest, ProfileCourseOut, UserOut, RefreshRequest,
     ChangePasswordRequest,
 )
 from app.core.security import hash_password
-from app.services import face_enrolment_service, moodle_auth, moodle_sso, moodle_sync
+from app.services import face_enrolment_service, moodle_auth, moodle_sync
 from app.services.audit_service import write_log
 from app.services.dashboard import moodle_snapshot
 
@@ -91,29 +90,6 @@ async def moodle_login(body: MoodleLoginRequest, db: AsyncSession = Depends(get_
         refresh_token=create_refresh_token(user.id),
         user=UserOut.model_validate(user),
     )
-
-
-@router.post("/moodle-sso-ticket", response_model=MoodleSsoTicketResponse)
-async def create_moodle_sso_ticket(
-    body: MoodleSsoTicketRequest,
-    current_user: User = Depends(get_current_user),
-):
-    """Issue a one-use Moodle browser login ticket for the current linked student/lecturer."""
-    if current_user.role not in {"student", "lecturer"} or current_user.moodle_user_id is None:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, detail="This account is not linked to Moodle")
-    try:
-        handoff_url = moodle_sso.create_handoff_url(
-            moodle_user_id=current_user.moodle_user_id,
-            target_url=body.url,
-        )
-    except moodle_sso.MoodleSsoNotConfigured as exc:
-        raise HTTPException(
-            status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Moodle single sign-on is not configured.",
-        ) from exc
-    except moodle_sso.InvalidMoodleTarget as exc:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid Moodle page URL.") from exc
-    return MoodleSsoTicketResponse(handoff_url=handoff_url)
 
 
 async def _upsert_moodle_user(db: AsyncSession, profile: moodle_auth.MoodleProfile) -> User | None:
