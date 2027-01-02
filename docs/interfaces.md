@@ -575,8 +575,12 @@ never returned.
 - Confusion: student `POST /interaction/{id}/confusion {topic?}` turns it on → 201 `{topic,
   created_at}`; `DELETE` takes it back (204). Lecturer `GET /lecturer/interaction/{id}/confusion` →
   `{attendance_session_id, status, active, total, recent, recent_students, class_size, window_seconds, spike_active, spikes, timeline:
-  [{start, count}], topics: [{topic, count}]}` (aggregates only, FR-515; buckets of
-  `INTERACTION_CONFUSION_BUCKET_SECONDS` = 60).
+  [{start, count}], topics: [{topic, count}]}` (aggregates only, FR-515). `count` = different students. A timeline
+  bar starts at a press and takes every press of the next `INTERACTION_CONFUSION_BUCKET_SECONDS` (120); `start` is
+  the minute of that first press. Topics that differ only in case, spaces, punctuation or a plural are one; other
+  words for the same thing are matched by the AI after the press commits (`services/interaction/topics.py`, topic
+  texts only, saved in `confusion_presses.topic_group`, migration `d4e5f6a7b9c0`), then `changed: confusion` is sent.
+  `topic` is the wording used most. Off with `INTERACTION_TOPIC_AI=false`; without the AI only the first rule applies.
 - On/off (S38g, migration `c9d0e1f2a3b5`): a row is on while `ended_at` is null (unique per session and
   student). Turning on is never refused (no 429): within `INTERACTION_REACTION_COOLDOWN_SECONDS` (5) /
   `INTERACTION_CONFUSION_COOLDOWN_SECONDS` (120) of the last start it continues that row, so it is one

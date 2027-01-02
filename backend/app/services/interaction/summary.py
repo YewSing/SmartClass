@@ -277,7 +277,7 @@ def to_xlsx(s: InteractionSummaryOut) -> bytes:
         book.table("Timeline", [Col("Time", "time"), *(Col(x, "int") for x in (*REACTION_LABELS.values(), CONFUSED_LABEL))],
                    _timeline(s))
     if s.confusion.topics:
-        book.table("Confusing topics", [Col("Topic"), Col("Times pressed", "int")],
+        book.table("Confusing topics", [Col("Topic"), Col("Students", "int")],
                    [(t.topic or "No topic given", t.count) for t in s.confusion.topics])
     return book.save()
 

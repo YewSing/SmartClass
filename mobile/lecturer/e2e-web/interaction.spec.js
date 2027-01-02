@@ -159,10 +159,8 @@ test.describe('at 1280 px', () => {
     await poll.getByTestId('ix-poll-close').click()
     await expect(poll).toContainText('Closed')
     expect((await as(request, 1, 'POST', ix(`/polls/${live.id}/vote`), { option_ids: [opt['Heap sort']] })).status()).toBe(409)
-    await expect(visible(page.getByTestId('ix-polls-all'))).toHaveText('See all 1 poll')
-    await visible(page.getByTestId('ix-polls-all')).click()
-    await expect(visible(all(page, 'ix-poll').filter({ hasText: 'E2E which sort is stable?' }))).toContainText('3 voted')
-    await closeSheet(page, 'ix-polls-sheet')
+    // one poll is all on the card already
+    await expect(all(page, 'ix-polls-all')).toHaveCount(0)
 
     // ── Quick question: asked from a pop-up, answers arrive live with who wrote them ──
     await visible(page.getByTestId('ix-quick-new')).click()
@@ -172,26 +170,24 @@ test.describe('at 1280 px', () => {
     await expect(all(page, 'ix-quick-form')).toHaveCount(0)
     const quick = visible(page.getByTestId('ix-quick-latest'))
     await expect(quick).toContainText('E2E one word')
-    await expect(quick).toContainText('0 answers · up to 40 characters')
+    await expect(quick).toContainText('0 answers')
     const qq = (await (await as(request, 0, 'GET', ix('/quick-questions'))).json()).quick_questions[0]
     expect((await as(request, 0, 'POST', ix(`/quick-questions/${qq.id}/answer`), { text: 'E2E order kept' })).status()).toBe(200)
     expect((await as(request, 1, 'POST', ix(`/quick-questions/${qq.id}/answer`), { text: 'E2E ties stay' })).status()).toBe(200)
     await expect(quick.getByTestId('ix-quick-count')).toContainText('2 answers')
     await expect(quick.getByTestId('ix-quick-newest')).toContainText('E2E ties stay')
-    await visible(page.getByTestId('ix-quick-all')).click()
-    const sheetQuick = visible(all(page, 'ix-quick').filter({ hasText: 'E2E one word' }))
+    await expect(all(page, 'ix-quick-all')).toHaveCount(0)
     // answers fold to the newest one until "Show all answers"
-    await expect(sheetQuick.getByTestId('ix-quick-answer')).toHaveCount(0)
-    await expect(sheetQuick.getByTestId('ix-quick-newest')).toContainText('E2E ties stay')
-    await sheetQuick.getByTestId('ix-quick-answers-all').click()
-    await expect(sheetQuick.getByTestId('ix-quick-answer')).toHaveCount(2)
-    await expect(sheetQuick).toContainText('E2E order kept')
+    await expect(quick.getByTestId('ix-quick-answer')).toHaveCount(0)
+    await expect(quick.getByTestId('ix-quick-newest')).toContainText('E2E ties stay')
+    await quick.getByTestId('ix-quick-answers-all').click()
+    await expect(quick.getByTestId('ix-quick-answer')).toHaveCount(2)
+    await expect(quick).toContainText('E2E order kept')
     for (const s of [a, b]) {
-      await expect(sheetQuick.getByTestId('ix-answer-by').filter({ hasText: s.name })).toHaveCount(1)
+      await expect(quick.getByTestId('ix-answer-by').filter({ hasText: s.name })).toHaveCount(1)
     }
-    await sheetQuick.getByTestId('ix-quick-close').click()
-    await expect(sheetQuick).toContainText('Closed')
-    await closeSheet(page, 'ix-quick-sheet')
+    await quick.getByTestId('ix-quick-close').click()
+    await expect(quick).toContainText('Closed')
     await expect(quick).toContainText('Closed')
 
     // ── Reactions and confusion (lecturer only, live, in the status card) ──
@@ -326,6 +322,27 @@ test.describe('at phone width', () => {
 
     expect((await as(request, 2, 'POST', ix('/confusion'), {})).status()).toBe(201)
     await expect(visible(page.getByTestId('ix-confusion-total'))).toHaveText('3')
+
+    // A second quick question and poll: the earlier ones move to their sheets
+    await visible(page.getByTestId('ix-quick-new')).click()
+    await visible(page.getByTestId('ix-quick-prompt')).fill('E2E second quick question')
+    await visible(page.getByTestId('ix-quick-create')).click()
+    await expect(visible(page.getByTestId('ix-quick-all'))).toHaveText('See all 2 questions')
+    await visible(page.getByTestId('ix-quick-all')).click()
+    const earlier = visible(all(page, 'ix-quick').filter({ hasText: 'E2E one word' }))
+    await expect(earlier).toContainText('Closed')
+    await earlier.getByTestId('ix-quick-answers-all').click()
+    await expect(earlier.getByTestId('ix-quick-answer')).toHaveCount(2)
+    await closeSheet(page, 'ix-quick-sheet')
+    await visible(page.getByTestId('ix-poll-new')).click()
+    await visible(page.getByTestId('ix-poll-question')).fill('E2E second poll')
+    await visible(page.getByTestId('ix-poll-option-input-0')).fill('Yes')
+    await visible(page.getByTestId('ix-poll-option-input-1')).fill('No')
+    await visible(page.getByTestId('ix-poll-create-start')).click()
+    await expect(visible(page.getByTestId('ix-polls-all'))).toHaveText('See all 2 polls')
+    await visible(page.getByTestId('ix-polls-all')).click()
+    await expect(visible(all(page, 'ix-poll').filter({ hasText: 'E2E which sort is stable?' }))).toContainText('3 voted')
+    await closeSheet(page, 'ix-polls-sheet')
 
     // "Clear all" lowers everyone's; the class's history stays
     await visible(page.getByTestId('ix-confusion-clear')).click()

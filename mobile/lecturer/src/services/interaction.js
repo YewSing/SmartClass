@@ -109,15 +109,19 @@ export function homeCounts(summary) {
   }
 }
 
-// Confusion timeline as bars (heights 0–1 of the busiest minute), oldest first
+const GAP_MS = 10 * 60000
+
+// Confusion timeline as bars (heights 0–1 of the busiest one), oldest first. `gap`: a quiet stretch
+// came before this bar
 export function timelineBars(timeline) {
   const list = timeline ?? []
   const max = Math.max(0, ...list.map(b => b.count ?? 0))
-  return list.map(b => ({
+  return list.map((b, i) => ({
     start: b.start,
     label: hhmm(b.start),
     count: b.count ?? 0,
     height: max ? (b.count ?? 0) / max : 0,
+    gap: i > 0 && new Date(b.start) - new Date(list[i - 1].start) > GAP_MS,
   }))
 }
 

@@ -157,7 +157,9 @@ class Settings(BaseSettings):
     INTERACTION_CONFUSION_COOLDOWN_SECONDS: int = 120     # one "I don't understand" per student (FR-512)
     INTERACTION_CONFUSION_WINDOW_SECONDS: int = 120       # spike window (FR-514)
     INTERACTION_CONFUSION_SPIKE_SHARE: float = 0.25       # share of the class pressing in the window
-    INTERACTION_CONFUSION_BUCKET_SECONDS: int = 60        # timeline bucket for the lecturer
+    INTERACTION_CONFUSION_BUCKET_SECONDS: int = 120       # presses this close together share a timeline bar
+    INTERACTION_TOPIC_AI: bool = True                     # the AI matches topics that mean the same
+    INTERACTION_TOPIC_AI_DELAY_SECONDS: float = 8         # wait before asking, so a busy class is one question
 
     # ── Module 6: quizzes (FR-606) ───────────────────────────────────────────
     QUIZ_DEFAULT_QUESTION_SECONDS: int = 30    # timer of a new quiz, per question (5-600)

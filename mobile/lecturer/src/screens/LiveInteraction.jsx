@@ -167,9 +167,7 @@ function ConfusionSheet({ visible, onClose, confusion }) {
       <Card>
         <Text style={ixStyles.title}>{confusion?.active ?? 0} right now</Text>
         <Text style={styles.meta}>{confusionRecentLabel(confusion)}</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <View style={styles.timelineWrap}><ConfusionTimeline timeline={confusion?.timeline} /></View>
-        </ScrollView>
+        <ConfusionTimeline timeline={confusion?.timeline} />
         <TopicList topics={confusion?.topics} />
       </Card>
     </IxSheet>
@@ -241,9 +239,7 @@ function QuickItem({ qq, sessionId, open, act, testID, full }) {
           {qq.status === 'open' ? 'Open' : 'Closed'}
         </Badge>
       </View>
-      <Text style={styles.meta} testID="ix-quick-count">
-        {qq.answer_count ?? 0} {qq.answer_count === 1 ? 'answer' : 'answers'} · up to {qq.max_chars} characters
-      </Text>
+      <Text style={styles.meta} testID="ix-quick-count">{count} {count === 1 ? 'answer' : 'answers'}</Text>
       {all ? [...(qq.answers ?? [])].reverse().map(a => (
         <View key={a.id} style={styles.answer} testID="ix-quick-answer">
           <AnswerBy answer={a} />
@@ -255,14 +251,17 @@ function QuickItem({ qq, sessionId, open, act, testID, full }) {
           <Text style={styles.answerText} numberOfLines={2}>{newest.text}</Text>
         </View>
       ) : null}
-      {count > 1 ? (
-        <Btn kind="link" tone="purple" label={all ? 'Show only the newest' : `Show all ${count} answers`}
-          onPress={() => setAll(v => !v)} testID="ix-quick-answers-all" />
-      ) : null}
-      {qq.status === 'open' ? (
-        <View style={[ixStyles.wrap, styles.gapAbove]}>
-          <Btn kind="soft" tone="red" icon="stop-circle-outline" label="Close" disabled={!open} testID="ix-quick-close"
-            onPress={() => act(() => api.closeQuickQuestion(sessionId, qq.id), 'quick_questions')} />
+      {count > 1 || qq.status === 'open' ? (
+        <View style={styles.quickActions}>
+          {count > 1 ? (
+            <Btn kind="soft" tone="purple" icon={all ? 'chevron-up' : 'chevron-down'}
+              label={all ? 'Show only the newest' : `Show all ${count} answers`}
+              onPress={() => setAll(v => !v)} testID="ix-quick-answers-all" />
+          ) : null}
+          {qq.status === 'open' ? (
+            <Btn kind="soft" tone="red" icon="stop-circle-outline" label="Close" disabled={!open} testID="ix-quick-close"
+              onPress={() => act(() => api.closeQuickQuestion(sessionId, qq.id), 'quick_questions')} />
+          ) : null}
         </View>
       ) : null}
     </View>
@@ -276,7 +275,9 @@ function QuickCard({ sessionId, quick, open, act, onSeeAll, onAsk }) {
       {latest
         ? <QuickItem qq={latest} sessionId={sessionId} open={open} act={act} testID="ix-quick-latest" />
         : <Muted testID="ix-quick-empty">No quick questions yet.</Muted>}
-      {quick.length ? <SeeAll tone="purple" label={`See all ${quick.length}`} onPress={onSeeAll} testID="ix-quick-all" /> : null}
+      {quick.length > 1 ? (
+        <SeeAll tone="purple" label={`See all ${quick.length} questions`} onPress={onSeeAll} testID="ix-quick-all" />
+      ) : null}
       <View style={styles.gapAbove}>
         <Btn kind="primary" tone="purple" wide icon="megaphone-outline" label="Ask the class" disabled={!open}
           onPress={onAsk} testID="ix-quick-new" />
@@ -444,8 +445,8 @@ function PollCard({ sessionId, polls, open, act, onSeeAll, onCreate }) {
       {latest
         ? <PollItem p={latest} sessionId={sessionId} open={open} act={act} testID="ix-poll-latest" />
         : <Muted testID="ix-polls-empty">No polls yet.</Muted>}
-      {polls.length ? (
-        <SeeAll tone="blue" label={`See all ${polls.length} ${polls.length === 1 ? 'poll' : 'polls'}`} onPress={onSeeAll} testID="ix-polls-all" />
+      {polls.length > 1 ? (
+        <SeeAll tone="blue" label={`See all ${polls.length} polls`} onPress={onSeeAll} testID="ix-polls-all" />
       ) : null}
       <View style={styles.gapAbove}>
         <Btn kind="primary" wide icon="add-circle-outline" label="Create a poll" disabled={!open} onPress={onCreate} testID="ix-poll-new" />
@@ -663,9 +664,9 @@ const styles = StyleSheet.create({
   gapAboveSm: { marginTop: 6 },
   small: { width: 64, textAlign: 'center' },
   sheetItem: { paddingBottom: 2 },
-  timelineWrap: { minWidth: 280 },
   answer: {
     backgroundColor: C.purpleLt, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, marginTop: 8, gap: 2,
   },
   answerText: { fontSize: 14, color: C.text },
+  quickActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
 })

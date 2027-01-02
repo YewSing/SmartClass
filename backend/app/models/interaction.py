@@ -8,7 +8,7 @@ with no row yet counts as open while it runs, so M3 never has to create anything
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, String, UniqueConstraint, false, text
+from sqlalchemy import CheckConstraint, ForeignKey, Index, String, Text, UniqueConstraint, false, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
@@ -236,6 +236,7 @@ class ConfusionPress(Base):
         ForeignKey("attendance_sessions.id", ondelete="CASCADE"), nullable=False)
     student_id: Mapped[Optional[int]] = mapped_column(ForeignKey("students.id", ondelete="SET NULL"))
     topic: Mapped[Optional[str]] = mapped_column(String(CONFUSION_TOPIC_MAX_CHARS))
+    topic_group: Mapped[Optional[str]] = mapped_column(Text)            # shared by topics that mean the same
     created_at: Mapped[datetime] = mapped_column(nullable=False)        # naive MYT
     ended_at: Mapped[Optional[datetime]] = mapped_column()              # null = on
 

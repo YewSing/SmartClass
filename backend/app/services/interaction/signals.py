@@ -27,7 +27,7 @@ rule, so two presses can't both start a spike). Nothing is graded (FR-513).
 from __future__ import annotations
 
 import math
-from collections import Counter, defaultdict
+from collections import defaultdict
 from datetime import datetime, timedelta
 
 from fastapi import HTTPException, status
@@ -51,7 +51,7 @@ from app.schemas.interaction import (
     ReactionCountsOut,
 )
 from app.services import notify
-from app.services.interaction import events, live, sessions
+from app.services.interaction import events, live, sessions, topics
 from app.services.interaction.sessions import Member
 from app.services.notifications import announcements
 
@@ -316,6 +316,8 @@ async def press(db: AsyncSession, member: Member, attendance_session_id: int,
     session = await db.get(AttendanceSession, attendance_session_id)
     await _check_spike(db, session, now)
     live.changed(db, attendance_session_id, live.CONFUSION)
+    if topic:
+        topics.group_soon(db, attendance_session_id)
     return ConfusionAck(topic=row.topic, created_at=row.created_at)
 
 
@@ -342,18 +344,29 @@ def _bucket_start(t: datetime, seconds: int) -> datetime:
     return midnight + timedelta(seconds=offset)
 
 
+def confusion_bars(presses: list[tuple[datetime, object]], seconds: int) -> list[ConfusionBucket]:
+    """`presses`: (time, who), oldest first. A bar starts at a press and takes every press of the next
+    `seconds`, so students who press together are never split by the clock."""
+    bars: list[tuple[datetime, set]] = []
+    for at, who in presses:
+        if not bars or at >= bars[-1][0] + timedelta(seconds=seconds):
+            bars.append((at, set()))
+        bars[-1][1].add(who)
+    return [ConfusionBucket(start=at.replace(second=0, microsecond=0), count=len(who)) for at, who in bars]
+
+
 async def confusion_view(db: AsyncSession, member: Member, session: AttendanceSession,
                          interaction_status: str) -> ConfusionOut:
     """Aggregates only (FR-515): no student id or name in any field."""
     sessions.require_lecturer(member)
     now = sessions.clock()
     rows = (await db.execute(
-        select(ConfusionPress.created_at, ConfusionPress.topic)
+        select(ConfusionPress.created_at, ConfusionPress.topic, ConfusionPress.topic_group,
+               ConfusionPress.student_id, ConfusionPress.id)
         .where(ConfusionPress.attendance_session_id == session.id)
-        .order_by(ConfusionPress.created_at))).all()
-    bucket = max(settings.INTERACTION_CONFUSION_BUCKET_SECONDS, 1)
-    timeline = Counter(_bucket_start(t, bucket) for t, _ in rows)
-    topics = Counter(tp for _, tp in rows if tp)
+        .order_by(ConfusionPress.created_at, ConfusionPress.id))).all()
+    # a deleted student's presses can't be told apart, so each counts as one student
+    who = [("s", r.student_id) if r.student_id is not None else ("p", r.id) for r in rows]
     since = now - _window()
     latest = await _latest_spike(db, session.id)
     spikes = int(await db.scalar(select(func.count()).where(
@@ -362,12 +375,13 @@ async def confusion_view(db: AsyncSession, member: Member, session: AttendanceSe
     size = await _class_size(db, session)
     return ConfusionOut(
         attendance_session_id=session.id, status=interaction_status, active=active, total=len(rows),
-        recent=sum(1 for t, _ in rows if since < t <= now),
+        recent=sum(1 for r in rows if since < r.created_at <= now),
         recent_students=await _recent_students(db, session.id, now),
         class_size=size, window_seconds=int(_window().total_seconds()),
         # over as soon as enough students take it back, or after a quiet window
         spike_active=interaction_status == "open" and _ongoing(latest, now) and spike_reached(active, size),
         spikes=spikes,
-        timeline=[ConfusionBucket(start=k, count=v) for k, v in sorted(timeline.items())],
-        topics=[ConfusionTopicCount(topic=k, count=v)
-                for k, v in sorted(topics.items(), key=lambda kv: (-kv[1], kv[0].casefold()))])
+        timeline=confusion_bars([(r.created_at, w) for r, w in zip(rows, who)],
+                                max(settings.INTERACTION_CONFUSION_BUCKET_SECONDS, 60)),
+        topics=[ConfusionTopicCount(topic=label, count=n) for label, n in topics.counts(
+            (r.topic, r.topic_group, w) for r, w in zip(rows, who) if r.topic)])

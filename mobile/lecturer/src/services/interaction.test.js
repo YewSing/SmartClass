@@ -189,6 +189,10 @@ test('every reaction kind is listed, missing ones as 0', () => {
 test('timeline bars scale to the busiest minute and show the time', () => {
   const bars = timelineBars([{ start: '2026-11-23T09:01:00', count: 2 }, { start: '2026-11-23T09:02:00', count: 4 }])
   assert.deepEqual(bars.map(b => [b.label, b.count, b.height]), [['09:01', 2, 0.5], ['09:02', 4, 1]])
+  const far = timelineBars([
+    { start: '2026-11-23T04:24:00', count: 1 }, { start: '2026-11-23T11:38:00', count: 2 }, { start: '2026-11-23T11:40:00', count: 1 },
+  ])
+  assert.deepEqual(far.map(b => b.gap), [false, true, false], 'hours without a press are marked')
   assert.deepEqual(timelineBars([]), [])
   assert.deepEqual(timelineBars(null), [])
   assert.equal(timelineBars([{ start: '2026-11-23T09:01:00', count: 0 }])[0].height, 0)

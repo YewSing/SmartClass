@@ -39,6 +39,8 @@ os.environ["DATABASE_URL"] = TEST_DATABASE_URL  # for the alembic subprocess
 # MOODLE_TOKEN in .env that would reach the real Moodle. Tests that exercise it turn it back on
 # (interval > 0) against the respx fake.
 settings.MOODLE_ATTENDANCE_SYNC_INTERVAL_SECONDS = 0
+# A confusion topic asks the AI in the background; tests that exercise it turn it back on with a fake.
+settings.INTERACTION_TOPIC_AI = False
 
 import httpx  # noqa: E402
 from sqlalchemy import text  # noqa: E402

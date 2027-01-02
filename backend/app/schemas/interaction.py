@@ -266,13 +266,14 @@ class ConfusionAck(BaseModel):
 
 
 class ConfusionBucket(BaseModel):
-    start: datetime                                 # bucket start (naive MYT)
-    count: int
+    """One bar of the timeline: the students who pressed within two minutes of its first press."""
+    start: datetime                                 # minute of the first press (naive MYT)
+    count: int                                      # different students
 
 
 class ConfusionTopicCount(BaseModel):
-    topic: str
-    count: int
+    topic: str                                      # the wording used most; same-meaning topics are one
+    count: int                                      # different students
 
 
 class ConfusionOut(BaseModel):
