@@ -15,6 +15,7 @@ from app.core.config import settings
 from app.core.security import hash_password
 from app.models.audit import AuditLog
 from app.models.user import Lecturer, Student, User
+from app.services import moodle_auth
 
 PASSWORD = "S3cret-Moodle-Pass!"
 
@@ -53,6 +54,15 @@ def mock_moodle(*, user_id=42, username="23004001", fullname="Ali Hassan", email
 
 async def _login(client, username="23004001", password=PASSWORD):
     return await client.post("/auth/moodle-login", json={"username": username, "password": password})
+
+
+@respx.mock
+async def test_requirecorrectaccess_is_not_reported_as_bad_credentials():
+    respx.post(_url("/login/token.php")).mock(return_value=httpx.Response(
+        200, json={"error": "Request must use the configured Moodle address",
+                   "errorcode": "requirecorrectaccess"}))
+    with pytest.raises(moodle_auth.MoodleUnavailable):
+        await moodle_auth.get_user_token("student1", PASSWORD)
 
 
 # ── unit tests (respx) ────────────────────────────────────────────────────────
@@ -227,6 +237,8 @@ async def test_suspended_moodle_account_gives_401(client):
     httpx.Response(500, text="Internal Server Error"),
     httpx.Response(200, text="<html>maintenance</html>"),
     httpx.Response(200, json={"error": "Web services are not enabled", "errorcode": "enablewsdescription"}),
+    httpx.Response(200, json={"error": "Request must use the configured Moodle address",
+                              "errorcode": "requirecorrectaccess"}),
 ])
 async def test_moodle_down_gives_503(client, db_session, token_response):
     route = respx.post(_url("/login/token.php"))

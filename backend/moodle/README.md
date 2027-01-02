@@ -13,6 +13,14 @@ docker compose up -d          # first boot installs Moodle: ~3-5 min; wait for H
 ./scripts/seed.sh --dry-run   # users/courses only; does not list files
 ```
 
+For a physical phone on the same Wi-Fi, Moodle must use a host/IP reachable from that phone,
+not `localhost`. Set `MOODLE_HOST` to `<computer-lan-ip>:8080` in the Compose environment before
+the first install. On an existing install, Moodle's `$CFG->wwwroot` in the persisted
+`/bitnami/moodle/config.php` must use the same `http://<computer-lan-ip>:8080` URL. Both the
+SmartClass backend's `MOODLE_URL` and `MOODLE_PUBLIC_URL` must match Moodle's canonical host;
+otherwise Moodle may return `requirecorrectaccess`, which is not a bad-password error. Phone and
+computer must share Wi-Fi, and the computer firewall must allow inbound TCP 8080 on the private network.
+
 Run the scripts from Git Bash. They `docker exec -u daemon` into `smartclass-moodle-moodle-1`.
 Always run PHP as `daemon` (Apache's user). Running as root creates root-owned files in moodledata and Moodle then fails with
 `invaliddatarootpermissions` / HTTP 500. If that happens: `docker exec -u 0 smartclass-moodle-moodle-1 chown -R daemon:daemon /bitnami/moodledata`.
