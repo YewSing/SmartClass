@@ -248,7 +248,7 @@ const s = StyleSheet.create({
   avatarAnon: { backgroundColor: C.gray300 },
   avatarText: { fontSize: 13, fontWeight: '700', color: '#fff' },
   card: {
-    backgroundColor: C.card, borderRadius: 14, borderWidth: 1, borderColor: C.border, padding: 14, marginBottom: 12,
+    backgroundColor: C.card, borderRadius: 14, borderWidth: 1, borderColor: C.border, padding: 16, marginBottom: 12,
   },
   center: { alignItems: 'center', gap: 8 },
   muted: { fontSize: 13, color: C.textSub, paddingVertical: 4 },

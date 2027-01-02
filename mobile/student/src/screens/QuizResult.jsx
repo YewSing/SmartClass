@@ -93,7 +93,7 @@ function ResultQuestion({ q, courseId, quizId, navigation }) {
               </View>
             )
           })}
-          {q.option_index == null ? <Text style={styles.muted}>You didn't answer this question.</Text> : null}
+          {q.option_index == null ? <Text style={styles.muted}>Not answered</Text> : null}
         </View>
       ) : (
         <>
@@ -156,7 +156,6 @@ export default function QuizResult({ navigation, route }) {
         {!result && !error ? <ActivityIndicator style={styles.spinner} color={C.primary} /> : null}
         {result ? (
           <View style={styles.card} testID="result-head">
-            <Text style={styles.title}>{result.title}</Text>
             <Text style={styles.muted}>
               {result.submitted_at ? `Submitted ${whenLabel(result.submitted_at)}` : 'Not submitted yet'}
               {result.auto_submitted ? ' · when time ran out' : ''}
@@ -178,16 +177,16 @@ export default function QuizResult({ navigation, route }) {
                 <Text style={styles.waitingText}>
                   {view.kind === 'in_progress'
                     ? 'This attempt is still running.'
-                    : "Your results aren't out yet. They show here once your lecturer releases them."}
+                    : "Your results aren't out yet."}
                 </Text>
               </View>
             ) : null}
             {view.kind === 'waiting' ? <Btn label="Check again" icon="refresh" onPress={load} testID="result-refresh" /> : null}
             {view.kind === 'released' && !view.marks ? (
-              <Text style={styles.muted} testID="result-no-marks">Your lecturer has released the answers, not the marks.</Text>
+              <Text style={styles.muted} testID="result-no-marks">Marks aren't released yet.</Text>
             ) : null}
             {view.kind === 'released' && !view.answers ? (
-              <Text style={styles.muted} testID="result-no-answers">Your lecturer hasn't released the answers.</Text>
+              <Text style={styles.muted} testID="result-no-answers">Answers aren't released yet.</Text>
             ) : null}
           </View>
         ) : null}
@@ -204,7 +203,6 @@ const styles = StyleSheet.create({
   body: { padding: 16, paddingBottom: 40, gap: 12 },
   spinner: { marginTop: 48 },
   card: { backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 12, padding: 14, gap: 8 },
-  title: { fontSize: 16, fontWeight: '600', color: C.text },
   muted: { fontSize: 13, color: C.textSub, lineHeight: 19 },
   marks: { flexDirection: 'row', alignItems: 'baseline', gap: 10, marginTop: 4 },
   score: { fontSize: 28, fontWeight: '600', color: C.text },

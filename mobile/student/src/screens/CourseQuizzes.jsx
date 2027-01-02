@@ -1,21 +1,25 @@
 // One course's quizzes for the student: every quiz of the course tapped on the
-// Quizzes page (open, upcoming, submitted and closed, in the server's order), with All / Open / Upcoming /
-// Done pills. Data: GET /student/me/quizzes (the course's cards).
+// Quizzes page (open, upcoming, submitted and closed, in the server's order): graded quizzes or live games,
+// each with All / Open / Upcoming / Done pills. Data: GET /student/me/quizzes (the course's cards).
 import { useState } from 'react'
 import { View, Text, ScrollView, StyleSheet, RefreshControl, ActivityIndicator, TouchableOpacity } from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
 import Topbar from '../components/Topbar'
 import { LoadError } from '../components/InteractionParts'
 import { QuizCard, useQuizCards, openQuizCard } from '../components/QuizParts'
-import { dashStyles } from '../components/DashboardParts'
-import { courseFilter, COURSE_FILTERS } from '../services/quiz'
+import { EmptyRow, dashStyles } from '../components/DashboardParts'
+import { courseFilter, firstType, ofType, COURSE_FILTERS, QUIZ_TYPES } from '../services/quiz'
 import { C } from '../theme'
 
 export default function CourseQuizzes({ navigation, route }) {
   const { courseId, code, name } = route.params
   const { cards, error, load } = useQuizCards()
+  const [picked, setPicked] = useState(null)      // graded | game, once chosen by hand
   const [filter, setFilter] = useState('all')
   const [refreshing, setRefreshing] = useState(false)
-  const mine = (cards ?? []).filter(c => c.course_id === courseId)
+  const inCourse = (cards ?? []).filter(c => c.course_id === courseId)
+  const type = picked ?? firstType(inCourse)
+  const mine = ofType(inCourse, type)
   const shown = courseFilter(mine, filter)
 
   return (
@@ -28,6 +32,20 @@ export default function CourseQuizzes({ navigation, route }) {
         {cards == null && !error ? <ActivityIndicator style={styles.spinner} color={C.primary} /> : null}
         {cards != null ? (
           <>
+            {/* graded quiz or live game first, then where it stands */}
+            <View style={styles.types} accessibilityRole="tablist">
+              {QUIZ_TYPES.map(t => {
+                const on = t.key === type
+                return (
+                  <TouchableOpacity key={t.key} style={[styles.type, on && styles.typeOn]} onPress={() => { setPicked(t.key); setFilter('all') }}
+                    testID={`course-quizzes-type-${t.key}`} accessibilityRole="tab" accessibilityState={{ selected: on }}>
+                    <Ionicons name={t.key === 'game' ? 'game-controller-outline' : 'document-text-outline'} size={16}
+                      color={on ? C.primary : C.textSub} />
+                    <Text style={[styles.typeText, on && styles.typeTextOn]}>{t.label} ({ofType(inCourse, t.key).length})</Text>
+                  </TouchableOpacity>
+                )
+              })}
+            </View>
             <View style={styles.pills}>
               {COURSE_FILTERS.map(f => {
                 const on = f.key === filter
@@ -43,8 +61,8 @@ export default function CourseQuizzes({ navigation, route }) {
             </View>
             <View style={dashStyles.card} testID="course-quizzes-list">
               {shown.length ? shown.map((c, i) => (
-                <QuizCard key={c.id} card={c} first={i === 0} onPress={() => openQuizCard(navigation, c)} />
-              )) : <Text style={styles.none}>No quizzes here.</Text>}
+                <QuizCard key={c.id} card={c} first={i === 0} hideCourse onPress={() => openQuizCard(navigation, c)} />
+              )) : <EmptyRow text={type === 'game' ? 'No live games here.' : 'No graded quizzes here.'} />}
             </View>
           </>
         ) : null}
@@ -57,11 +75,21 @@ const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: C.bg },
   body: { padding: 16, paddingBottom: 32 },
   spinner: { marginTop: 48 },
+  types: {
+    flexDirection: 'row', backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 12,
+    overflow: 'hidden', marginBottom: 8,
+  },
+  type: {
+    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 48, paddingHorizontal: 4,
+    borderBottomWidth: 2, borderBottomColor: 'transparent',
+  },
+  typeOn: { borderBottomColor: C.primary },
+  typeText: { fontSize: 13, fontWeight: '700', color: C.textSub, flexShrink: 1 },
+  typeTextOn: { color: C.primary },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
   pillTouch: { minHeight: 48, justifyContent: 'center' },
-  pill: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14, backgroundColor: C.gray100, borderWidth: 1, borderColor: C.border },
+  pill: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 18, backgroundColor: C.gray100, borderWidth: 1, borderColor: C.border },
   pillOn: { backgroundColor: C.primary, borderColor: C.primary },
   pillText: { fontSize: 12, fontWeight: '700', color: C.textSub },
   pillTextOn: { color: '#fff' },
-  none: { fontSize: 13, color: C.textSub, paddingVertical: 6 },
 })

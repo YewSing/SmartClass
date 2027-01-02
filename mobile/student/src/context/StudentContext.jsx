@@ -181,7 +181,7 @@ export function StudentProvider({ children }) {
         const { quizzes } = await api.getMyQuizzes()
         open = quizScreen(quizzes.find(q => q.id === target.quizId))
       } catch (e) { showToast(e.message, 'error') }
-      navigateTo('Home', { screen: open?.screen ?? 'Quizzes', params: open?.params, initial: false })
+      navigateTo('Quiz', open ? { screen: open.screen, params: open.params, initial: false } : { screen: 'QuizzesScreen' })
       return true
     }
     // An attendance session: its screen needs the course it belongs to

@@ -11,7 +11,7 @@ import { C } from '../theme'
 // 1. "Export Attendance": M3's per-student, per-class attendance report (FR-309), its title, summary and
 //    "Export CSV" and "Export PDF" (FR-313) buttons; it only calls the context's exportCsv / exportPdf.
 // 2. "Analytics": categories with checkboxes (FR-707), the tab being viewed ticked on opening (Overview = All).
-//    One ticked downloads its CSV, two or more one Excel file with a sheet per category, for the chosen range.
+//    They download as one Excel file with a summary sheet first, for the chosen range.
 // `attendance` is the data M3's export takes ({ scope, id, filename, dateParams, subtitle, sessionCount,
 // studentCount }); `onDownload(plan)` downloads an exportPlan().
 export default function AnalyticsExportSheet({ visible, onClose, attendance, tabKey, code, params, rangeText, onDownload }) {
@@ -53,7 +53,6 @@ export default function AnalyticsExportSheet({ visible, onClose, attendance, tab
     <IxSheet visible={visible} title="Export" onClose={onClose} testID="analytics-export-sheet">
       <View style={s.block}>
         <Text style={s.title}>Export Attendance</Text>
-        <Text style={s.sub}>The per-student, per-class attendance report</Text>
         <Text style={s.sub}>{attendance ? attendance.subtitle : 'Loading the attendance report…'}</Text>
         <View style={s.summary}>
           <View style={s.row}>
@@ -76,7 +75,7 @@ export default function AnalyticsExportSheet({ visible, onClose, attendance, tab
                 </>
               ) : (
                 <Text style={[s.rowText, s.flex1]}>
-                  Next, choose where to save. Android doesn't allow Download itself, so create a folder inside it, such as SmartClass.
+                  Next, choose where to save. Download itself isn't allowed; create a folder inside it.
                 </Text>
               )}
             </View>
@@ -90,14 +89,12 @@ export default function AnalyticsExportSheet({ visible, onClose, attendance, tab
 
       <View style={[s.block, s.second]}>
         <Text style={s.title}>Analytics</Text>
-        <Text style={s.sub} testID="analytics-export-range">
-          {`${rangeText} · one category downloads a CSV, several one Excel file`}
-        </Text>
+        <Text style={s.sub} testID="analytics-export-range">{rangeText}</Text>
         <View style={s.list}>
           <Check label="All" checked={allPicked(picked)} onPress={() => setPicked(toggleAll)}
             testID="analytics-export-all" strong />
           {EXPORT_CATEGORIES.map(c => (
-            <Check key={c.key} label={c.label} sub={c.sub} checked={picked.includes(c.key)}
+            <Check key={c.key} label={c.label} checked={picked.includes(c.key)}
               onPress={() => setPicked(p => toggleCategory(p, c.key))} testID={`analytics-export-cat-${c.key}`} />
           ))}
         </View>
@@ -109,16 +106,15 @@ export default function AnalyticsExportSheet({ visible, onClose, attendance, tab
   )
 }
 
-function Check({ label, sub, checked, onPress, testID, strong }) {
+function Check({ label, checked, onPress, testID, strong }) {
   return (
     <TouchableOpacity style={s.check} onPress={onPress} testID={testID} accessibilityRole="checkbox"
-      accessibilityState={{ checked }} aria-checked={checked} accessibilityLabel={sub ? `${label}: ${sub}` : label}>
+      accessibilityState={{ checked }} aria-checked={checked} accessibilityLabel={label}>
       <View style={[s.box, checked && s.boxOn]}>
         {checked ? <Ionicons name="checkmark" size={12} color="#fff" /> : null}
       </View>
       <View style={s.flex1}>
         <Text style={[s.checkLabel, strong && s.checkStrong]}>{label}</Text>
-        {sub ? <Text style={s.checkSub}>{sub}</Text> : null}
       </View>
     </TouchableOpacity>
   )
@@ -143,5 +139,4 @@ const s = StyleSheet.create({
   boxOn: { backgroundColor: C.primary, borderColor: C.primary },
   checkLabel: { fontSize: 14, color: C.text },
   checkStrong: { fontWeight: '600' },
-  checkSub: { fontSize: 12, color: C.textSub, marginTop: 1 },
 })

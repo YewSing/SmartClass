@@ -65,8 +65,6 @@ function HomeStack() {
       <Stack.Screen name="FaceVerification" component={FaceVerification} />
       <Stack.Screen name="Notifications" component={Notifications} />
       <Stack.Screen name="NotificationPrefs" component={NotificationPrefs} />
-      <Stack.Screen name="LiveInteraction" component={LiveInteraction} />
-      <Stack.Screen name="InteractionSummary" component={InteractionSummary} />
     </Stack.Navigator>
   )
 }
@@ -80,13 +78,16 @@ function AttendanceStack() {
   )
 }
 
-// Class interaction history (Module 5): sessions with interaction data and their summaries
+const classSession = ({ params }) => String(params?.sessionId)
+
+// Class interaction (Module 5): the sessions of each course, a running one's live page and their summaries.
+// Home's card and notification links open here too.
 function InteractionStack() {
   return (
     <Stack.Navigator screenOptions={useStackOptions()}>
       <Stack.Screen name="InteractionSessions" component={InteractionSessions} />
-      <Stack.Screen name="LiveInteraction" component={LiveInteraction} />
-      <Stack.Screen name="InteractionSummary" component={InteractionSummary} />
+      <Stack.Screen name="LiveInteraction" component={LiveInteraction} getId={classSession} />
+      <Stack.Screen name="InteractionSummary" component={InteractionSummary} getId={classSession} />
     </Stack.Navigator>
   )
 }

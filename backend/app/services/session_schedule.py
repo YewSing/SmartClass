@@ -19,8 +19,8 @@ Rules:
 - R5 – a class without a schedule is never opened by the job; Start now works.
 - R6 – the job never touches `ClassOccurrence` columns.
 - R7 – one class slot = one session. Start now inside today's slot
-  (until the scheduled end, or the extended `ends_at` if later) reopens the slot's ended session
-  (`closed`/`needs_confirmation`) instead of making a new `manual` row; audit `SESSION_REOPEN`.
+  (until the scheduled end, or the extended `ends_at` if later) reopens the slot's ended session;
+  outside it, a same-day ended session requires an explicit continue/new choice. Audit `SESSION_REOPEN`.
   The next close marks Absent again and queues the Moodle sync again.
 - T38b removed changing or cancelling one class (FR-221): a class that didn't happen is
   confirmed "Not held" (FR-317). Old `scheduled`/`cancelled` rows still load and behave as before.
@@ -164,11 +164,12 @@ async def tick(db: AsyncSession, now: datetime | None = None) -> TickReport:
     # R2 – open what has started.
     occurrences = (await db.execute(
         select(ClassOccurrence).where(ClassOccurrence.lecturer_id.is_not(None))
+        .order_by(ClassOccurrence.start_time, ClassOccurrence.id)
     )).scalars().all()
+    due_slots: list[tuple[datetime, ClassOccurrence, date, datetime]] = []
     for occ in occurrences:
         if not occ.has_schedule:
             continue  # R5
-
         for d in (now.date(), now.date() + timedelta(days=1)):
             times = scheduled_times(occ, d)
             if times is None:
@@ -176,16 +177,41 @@ async def tick(db: AsyncSession, now: datetime | None = None) -> TickReport:
             start, end = times
             if not (start - early() <= now < end):
                 continue
-            if await _schedule_row(db, occ.id, d) is not None:
-                continue
-            if await db.scalar(select(AttendanceSession.id).where(
-                AttendanceSession.occurrence_id == occ.id,
-                AttendanceSession.status == "open",
-            )) is not None:
-                continue
-            session = await open_session_for(db, occ, d, start, end, now)
-            report.opened.append(session.id)
+            due_slots.append((start, occ, d, end))
 
+    due_slots.sort(key=lambda row: (row[0], row[1].id))
+    opened_lecturers: set[int] = set()
+    for start, occ, d, end in due_slots:
+        if occ.lecturer_id in opened_lecturers:
+            continue
+        await db.execute(select(Lecturer.id).where(Lecturer.id == occ.lecturer_id).with_for_update())
+        live_rows = (await db.execute(select(AttendanceSession).where(
+            AttendanceSession.lecturer_id == occ.lecturer_id,
+            AttendanceSession.status == "open",
+        ).with_for_update())).scalars().all()
+        same_live = next((s for s in live_rows if s.occurrence_id == occ.id), None)
+        if same_live is not None:
+            opened_lecturers.add(occ.lecturer_id)
+            same_live.ends_at = max(same_live.ends_at or end, end)
+            # The manually opened session is the slot's session from this point onward.
+            old_slot = await _schedule_row(db, occ.id, d)
+            if old_slot is not None and old_slot.id != same_live.id and old_slot.status != "open":
+                old_slot.source = "manual"
+            same_live.source = "schedule"
+            same_live.class_date = d
+            continue
+        if live_rows:
+            # A different live class blocks this slot. Do not inspect another due slot
+            # for the lecturer during this tick, since the first one starts earliest.
+            opened_lecturers.add(occ.lecturer_id)
+            continue
+        if await _schedule_row(db, occ.id, d) is not None:
+            continue
+        session = await open_session_for(db, occ, d, start, end, now)
+        report.opened.append(session.id)
+        opened_lecturers.add(occ.lecturer_id)
+
+    for occ in occurrences:
         pending = (await db.execute(
             select(AttendanceSession).where(
                 AttendanceSession.occurrence_id == occ.id,
@@ -197,15 +223,20 @@ async def tick(db: AsyncSession, now: datetime | None = None) -> TickReport:
         for session in pending:
             if not (session.starts_at - early() <= now < session.ends_at):
                 continue
-            if await db.scalar(select(AttendanceSession.id).where(
-                AttendanceSession.occurrence_id == occ.id,
+            if occ.lecturer_id in opened_lecturers:
+                continue
+            await db.execute(select(Lecturer.id).where(Lecturer.id == occ.lecturer_id).with_for_update())
+            live_rows = (await db.execute(select(AttendanceSession).where(
+                AttendanceSession.lecturer_id == occ.lecturer_id,
                 AttendanceSession.status == "open",
-            )) is not None:
+            ).with_for_update())).scalars().all()
+            if live_rows:
                 continue
             session.status = "open"
             session.opened_at = now
             session.camera_id = await camera_id_for_room(db, occ.room)
             report.opened.append(session.id)
+            opened_lecturers.add(occ.lecturer_id)
 
     await db.flush()
     return report
@@ -317,8 +348,10 @@ async def _reopen(db: AsyncSession, session: AttendanceSession, occ: ClassOccurr
     stay. The Moodle sync state is cleared while the class runs (`moodle_session_id` is kept, so
     the next close updates the same Moodle session instead of adding one)."""
     old = {"status": session.status, "closed_at": _iso(session.closed_at), "ends_at": _iso(session.ends_at)}
-    _, slot_end = scheduled_times(occ, now.date())
-    wanted_end = now + timedelta(minutes=duration_minutes) if duration_minutes else slot_end
+    scheduled_length = _scheduled_length(occ) if occ.has_schedule else None
+    length = (timedelta(minutes=duration_minutes) if duration_minutes else
+              scheduled_length or timedelta(minutes=settings.SESSION_DEFAULT_MINUTES))
+    wanted_end = now + length
     session.ends_at = max(wanted_end, session.ends_at) if session.ends_at else wanted_end
     session.status = "open"
     session.closed_at = None
@@ -343,20 +376,56 @@ async def _reopen(db: AsyncSession, session: AttendanceSession, occ: ClassOccurr
 
 
 async def start_now(db: AsyncSession, occ: ClassOccurrence, lec: Lecturer,
-                    now: datetime, duration_minutes: int | None) -> AttendanceSession:
+                    now: datetime, duration_minutes: int | None,
+                    previous_session: str | None = None, end_other_session: bool = False) -> AttendanceSession:
     """Start the class now (FR-221). Inside today's slot an ended session of that slot is opened
     again; otherwise today's slot row when there is one, else a manual row."""
-    if await db.scalar(select(AttendanceSession.id).where(
-        AttendanceSession.occurrence_id == occ.id,
-        AttendanceSession.status == "open",
-    )) is not None:
+    # Lock the lecturer row so manual starts and scheduler opens serialize across workers.
+    await db.execute(select(Lecturer.id).where(Lecturer.id == lec.id).with_for_update())
+    live = (await db.execute(select(AttendanceSession).where(
+        AttendanceSession.lecturer_id == lec.id, AttendanceSession.status == "open"
+    ).order_by(AttendanceSession.id).with_for_update())).scalars().all()
+    if any(s.occurrence_id == occ.id for s in live):
         raise HTTPException(status_code=http_status.HTTP_409_CONFLICT,
-                            detail="A session is already open for this occurrence")
+                            detail={"code": "already_open", "message": "A session is already open for this class"})
+    if live and not end_other_session:
+        raise HTTPException(status_code=http_status.HTTP_409_CONFLICT, detail={
+            "code": "lecturer_session_live", "sessions": [{"id": s.id, "occurrence_id": s.occurrence_id} for s in live]
+        })
 
     reopen = await _slot_session_to_reopen(db, occ, now)
+    if reopen is None:
+        previous = (await db.execute(select(AttendanceSession).where(
+            AttendanceSession.occurrence_id == occ.id,
+            AttendanceSession.class_date == now.date(),
+            AttendanceSession.status.in_(REOPENABLE_STATUSES),
+        ).order_by(AttendanceSession.id.desc()).with_for_update())).scalars().first()
+        if previous is not None and previous_session is None:
+            raise HTTPException(status_code=http_status.HTTP_409_CONFLICT, detail={
+                "code": "previous_session_choice", "previous_session": {
+                    "id": previous.id, "opened_at": _iso(previous.opened_at),
+                    "closed_at": _iso(previous.closed_at), "starts_at": _iso(previous.starts_at),
+                    "ends_at": _iso(previous.ends_at), "status": previous.status,
+                }
+            })
+        if previous_session == "continue" and previous is not None:
+            reopen = previous
+        elif previous_session == "continue":
+            raise HTTPException(status_code=http_status.HTTP_409_CONFLICT,
+                                detail={"code": "previous_session_missing", "message": "Previous session is no longer available"})
+
+    if live and end_other_session:
+        for old_session in live:
+            old_end = old_session.ends_at
+            await session_service.close_session(old_session.id, db, now)
+            old_session.ends_at = now
+            await write_log(db, lec.user_id, "SESSION_ENDED", "attendance_session", old_session.id,
+                            {"status": "open", "ends_at": _iso(old_end)},
+                            {"status": "closed", "ends_at": _iso(now)})
+
     if reopen is not None:
         return await _reopen(db, reopen, occ, lec, now, duration_minutes)
-    # A concurrent Start now may have reopened the slot's session while we waited for its lock.
+
     if await db.scalar(select(AttendanceSession.id).where(
         AttendanceSession.occurrence_id == occ.id,
         AttendanceSession.status == "open",

@@ -236,19 +236,18 @@ export default function QuizAttempt({ navigation, route }) {
         <ScrollView contentContainerStyle={styles.body}>
           <View style={styles.card} testID="quiz-intro">
             <View style={styles.introIcon}><Ionicons name="document-text-outline" size={26} color={C.primary} /></View>
-            <Text style={styles.introTitle}>{card?.title ?? 'Quiz'}</Text>
             {card ? (
-              <Text style={styles.introMeta}>
+              <Text style={styles.introTitle}>
                 {card.question_count} question{card.question_count === 1 ? '' : 's'} · {timerLabel(card)}
               </Text>
             ) : null}
             <View style={styles.rules}>
-              <Rule icon="time-outline" text="The time runs from when you start and doesn't stop if you leave this screen." />
-              <Rule icon="cloud-done-outline" text="Answers are saved as you go. When time is up, they are submitted for you." />
+              <Rule icon="time-outline" text="The timer keeps running if you leave." />
+              <Rule icon="cloud-done-outline" text="Answers save by themselves and are submitted when time is up." />
               {card?.timer_mode === 'question'
-                ? <Rule icon="arrow-forward-outline" text="Each question has its own time. You can't go back once you move on." />
+                ? <Rule icon="arrow-forward-outline" text="You can't go back to a question." />
                 : null}
-              <Rule icon="lock-closed-outline" text="You have one attempt. Results show once your lecturer releases them." />
+              <Rule icon="lock-closed-outline" text="One attempt only." />
             </View>
             {error ? <Text style={styles.error} testID="quiz-start-error">{error}</Text> : null}
             <Btn kind="primary" wide label={resume ? 'Continue quiz' : 'Start quiz'} onPress={start}
@@ -268,11 +267,7 @@ export default function QuizAttempt({ navigation, route }) {
           <View style={[styles.card, styles.center]} testID="quiz-submitted">
             <View style={[styles.introIcon, styles.doneIcon]}><Ionicons name="checkmark" size={28} color={C.greenDk} /></View>
             <Text style={styles.introTitle}>{attempt?.auto_submitted ? "Time's up" : 'Submitted'}</Text>
-            <Text style={styles.introMeta}>
-              {attempt?.auto_submitted
-                ? 'Your saved answers were submitted when the time ran out.'
-                : 'Your answers were submitted.'}
-            </Text>
+            {attempt?.auto_submitted ? <Text style={styles.introMeta}>Your saved answers were submitted.</Text> : null}
             <Text style={styles.introMeta} testID="quiz-submitted-count">
               {attempt?.answered_count} of {attempt?.question_count} answered
             </Text>

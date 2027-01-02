@@ -1,7 +1,6 @@
 // The student's quizzes (FR-607): "Open now" at the
 // top, the one closing soonest first; then one card per course (code, name, how many quizzes) that opens
-// CourseQuizzes with all of that course's quizzes. It is the Quiz tab's first page (no back button
-// there) and also opens from Home's "All quizzes".
+// CourseQuizzes with all of that course's quizzes. It is the Quiz tab's first page.
 import { useState } from 'react'
 import { View, Text, ScrollView, StyleSheet, RefreshControl, ActivityIndicator, TouchableOpacity } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
@@ -13,7 +12,7 @@ import CourseTitle from '../components/CourseTitle'
 import { byCourse, openNow } from '../services/quiz'
 import { C } from '../theme'
 
-export default function Quizzes({ navigation, route }) {
+export default function Quizzes({ navigation }) {
   const { cards, error, load } = useQuizCards()
   const [refreshing, setRefreshing] = useState(false)
   const onRefresh = async () => { setRefreshing(true); await load(); setRefreshing(false) }
@@ -22,11 +21,7 @@ export default function Quizzes({ navigation, route }) {
 
   return (
     <View style={styles.flex}>
-      <Topbar
-        title="Quizzes"
-        sub="Graded quizzes and live games of your courses"
-        onBack={route.name === 'Quizzes' ? () => navigation.goBack() : undefined}
-      />
+      <Topbar title="Quizzes" />
       <ScrollView
         contentContainerStyle={styles.body}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.primary} colors={[C.primary]} />}
@@ -37,7 +32,6 @@ export default function Quizzes({ navigation, route }) {
           <View style={styles.empty} testID="quizzes-empty">
             <Ionicons name="document-text-outline" size={36} color={C.gray400} />
             <Text style={styles.emptyTitle}>No quizzes yet</Text>
-            <Text style={styles.emptyText}>Quizzes your lecturers publish show up here.</Text>
           </View>
         ) : null}
 
@@ -47,7 +41,6 @@ export default function Quizzes({ navigation, route }) {
               <View style={[styles.chip, { backgroundColor: C.greenLt }]}>
                 <Text style={[styles.chipText, { color: C.greenDk }]}>Open now</Text>
               </View>
-              <Text style={styles.headHint}>closing soonest first</Text>
             </View>
             <View style={dashStyles.card} testID="quizzes-open">
               {open.length ? open.map((c, i) => (
@@ -87,14 +80,12 @@ const styles = StyleSheet.create({
   spinner: { marginTop: 48 },
   empty: { alignItems: 'center', paddingTop: 64, paddingHorizontal: 32, gap: 8 },
   emptyTitle: { fontSize: 15, fontWeight: '600', color: C.text },
-  emptyText: { fontSize: 13, color: C.textSub, textAlign: 'center', lineHeight: 19 },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
-  headHint: { fontSize: 12, color: C.textHint },
   chip: { borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 },
   chipText: { fontSize: 12, fontWeight: '800' },
   none: { fontSize: 13, color: C.textSub, paddingVertical: 6 },
   section: { fontSize: 13, fontWeight: '700', color: C.textSub, marginTop: 6, marginBottom: 8 },
-  course: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  course: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 14, marginBottom: 10 },
   courseMain: { flex: 1, minWidth: 0 },
   count: { fontSize: 12, color: C.textHint, marginTop: 2 },
 })

@@ -149,7 +149,7 @@ def recognition():
     p = Pic("5.3a-activity-recognition", 570)
     p.lanes([("Camera device", 150), ("Server", 208), ("Student, lecturer", 109)])
     p.start("s", 304, 40)
-    p.box("open", 304, 74, 100, 38, "Open the session 15 minutes before the class")
+    p.box("open", 304, 74, 100, 38, "Open the session 10 minutes before the class")
     p.dec("still", 60, 122, 84, 48, "Session open?")
     p.end("e", 138, 122)
     p.box("detect", 60, 176, 92, 28, "Detect faces in the next frame")

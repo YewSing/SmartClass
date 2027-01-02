@@ -34,13 +34,14 @@ test('the page shows only the latest quick question', () => {
   assert.equal(latestQuick(null), null)
 })
 
-test('the page lists the newest 3 questions, newest first, without changing the input', () => {
-  const qs = [1, 2, 3, 4, 5].map(i => ({ id: i, created_at: `2026-11-23T08:0${i}:00Z`, upvotes: 6 - i }))
+test('the page lists pinned questions before newest questions, without changing the input', () => {
+  const qs = [1, 2, 3, 4, 5].map(i => ({ id: i, created_at: `2026-11-23T08:0${i}:00Z`, upvotes: 6 - i,
+    pinned: i === 1 }))
   const before = qs.map(q => q.id)
   assert.equal(QUESTIONS_ON_PAGE, 3)
-  assert.deepEqual(newestQuestions(qs).map(q => q.id), [5, 4, 3])
+  assert.deepEqual(newestQuestions(qs).map(q => q.id), [1, 5, 4])
   assert.deepEqual(qs.map(q => q.id), before)
-  assert.deepEqual(newestQuestions(qs, 1).map(q => q.id), [5])
+  assert.deepEqual(newestQuestions(qs, 1).map(q => q.id), [1])
   assert.deepEqual(newestQuestions(undefined), [])
 })
 

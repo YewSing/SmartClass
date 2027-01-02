@@ -778,6 +778,9 @@ Interface: `course_name` / `class_name` no longer start with the course code. Da
 ### Attendance filter on phones: pills no longer squeezed — 2027-01-01
 Changed (found by Yew Sing on a phone): the course pills and the dates shared a wrapping row, which Android squeezed instead of wrapping, so only "All" showed. Under 640 px wide both apps now put the pills above the dates; wider screens keep one row.
 Checked on the Android emulator with dates picked: student at 393 and 360 dp, lecturer at 393 dp. The browser test did not catch it because browsers wrap the row. Unit tests (198 and 203) and Playwright attendance-filter (2) pass.
+TEST-CHANGE: backend/tests/test_session_reopen.py::test_outside_the_slot_makes_a_new_session - replaced with explicit 409 and continue/new choice coverage required by the same-day session rule.
+TEST-CHANGE: backend/tests/test_session_schedule.py::test_opens_15_minutes_before_start - renamed and updated to verify the 10-minute early-open boundary.
+TEST-CHANGE: backend/tests/cases/test_integration_m2.py::test_itc_02_25_session_opens_15_minutes_before_class - renamed and updated to verify the 10-minute early-open boundary.
 
 ### App help and attendance answers in the AI Assistant (FR-825 to FR-828), switched off — 2027-01-01
 Changed: with `ASSISTANT_APP_ANSWERS_ENABLED=true` the student and lecturer chats also answer app questions (fixed texts, `kb/app_guide.py`) and attendance questions (figures from the Attendance and Analytics services). `kb/app_answers.py`: a word check in code, then one LLM call that only returns labels; names and matric numbers are masked first. Both apps show "App help" or "From your SmartClass data".

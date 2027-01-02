@@ -102,6 +102,7 @@ appId: host.exp.exponent
 # Start now opens the live session screen
 - tapOn:
     id: "class-start-now"
+- tapOn: "Start"
 - extendedWaitUntil:
     visible: "Live — updates as students are recognised"
     timeout: 20000

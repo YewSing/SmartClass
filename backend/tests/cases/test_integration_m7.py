@@ -140,7 +140,8 @@ async def test_itc_07_09_analytics_can_be_exported(test_class):
     assert len(csv_file.text.strip().splitlines()) == 5      # the header and four classes
     excel_file = await as_user(c, c.lecturer_user_id, "lecturer", "GET", analytics(c, "/export.xlsx"),
                                params={"sections": "attendance,quizzes"})
-    assert load_workbook(io.BytesIO(excel_file.content)).sheetnames == ["About", "Attendance", "Quizzes"]
+    assert load_workbook(io.BytesIO(excel_file.content)).sheetnames == [
+        "Summary", "Attendance", "Graded quizzes", "Live games", "Topics"]
 
 
 async def test_itc_07_10_thresholds_can_be_changed_and_a_rule_turned_off(test_class):

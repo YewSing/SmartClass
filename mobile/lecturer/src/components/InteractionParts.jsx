@@ -1,5 +1,5 @@
 // Building blocks of the live interaction and after-class summary screens
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import {
   View, Text, TouchableOpacity, TouchableWithoutFeedback, StyleSheet, ActivityIndicator, Modal, ScrollView,
   Keyboard, KeyboardAvoidingView,
@@ -109,6 +109,15 @@ export function Heading({ children, right }) {
 
 export function Muted({ children, testID }) {
   return <Text style={s.muted} testID={testID}>{children}</Text>
+}
+
+// Who wrote a quick answer; answers sent before students were told their name shows have none
+export function AnswerBy({ answer }) {
+  return (
+    <Text style={s.answerBy} testID="ix-answer-by">
+      {answer.student_name ? [answer.student_name, answer.matric_no].filter(Boolean).join(' · ') : 'Name not shown'}
+    </Text>
+  )
 }
 
 export function Loading({ text = 'Loading…' }) {
@@ -276,25 +285,26 @@ export function ReactionGrid({ counts, testIDPrefix = 'ix-reaction' }) {
   )
 }
 
-// Presses per minute, oldest on the left
+// Students who pressed together share a bar, oldest on the left; "···" stands for a quiet stretch
 export function ConfusionTimeline({ timeline, testID = 'ix-confusion-bar' }) {
   const bars = timelineBars(timeline)
   if (!bars.length) return <Muted testID="ix-confusion-empty">No "I don't understand" presses yet.</Muted>
   return (
-    <View>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false}>
       <View style={s.timeline}>
         {bars.map(b => (
-          <View key={b.start} style={s.tlCol} testID={testID} accessibilityLabel={`${b.label}: ${b.count}`}>
-            <Text style={s.tlCount}>{b.count}</Text>
-            <View style={[s.tlBar, { height: Math.max(4, Math.round(b.height * 60)) }]} />
-          </View>
+          <Fragment key={b.start}>
+            {b.gap ? <Text style={s.tlGap} accessibilityLabel="Quiet time">···</Text> : null}
+            <View style={s.tlCol} testID={testID} accessible
+              accessibilityLabel={`${b.label}: ${b.count} ${b.count === 1 ? 'student' : 'students'}`}>
+              <Text style={s.tlCount}>{b.count}</Text>
+              <View style={[s.tlBar, { height: Math.max(4, Math.round(b.height * 60)) }]} />
+              <Text style={s.tlTime}>{b.label}</Text>
+            </View>
+          </Fragment>
         ))}
       </View>
-      <View style={s.tlAxis}>
-        <Text style={s.meta}>{bars[0].label}</Text>
-        {bars.length > 1 ? <Text style={s.meta}>{bars[bars.length - 1].label}</Text> : null}
-      </View>
-    </View>
+    </ScrollView>
   )
 }
 
@@ -361,12 +371,13 @@ const s = StyleSheet.create({
   emoji: { fontSize: 22, lineHeight: 29 },
   emojiSm: { fontSize: 16, lineHeight: 22 },
   card: {
-    backgroundColor: C.card, borderRadius: 14, borderWidth: 1, borderColor: C.border, padding: 14, marginBottom: 12,
+    backgroundColor: C.card, borderRadius: 14, borderWidth: 1, borderColor: C.border, padding: 16, marginBottom: 12,
   },
   center: { alignItems: 'center', gap: 8 },
   dimmed: { opacity: 0.6 },
   heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 6, marginBottom: 4 },
-  headingText: { fontSize: 11, fontWeight: '600', color: C.textHint, textTransform: 'uppercase', letterSpacing: 0.8 },
+  headingText: { fontSize: 15, fontWeight: '600', color: C.text },
+  answerBy: { fontSize: 12, fontWeight: '600', color: C.purpleDk },
   muted: { fontSize: 13, color: C.textSub, paddingVertical: 4 },
   errorCard: { flexDirection: 'row', alignItems: 'center', gap: 10, borderColor: C.redLt, backgroundColor: C.redLt },
   errorTitle: { fontSize: 13, fontWeight: '600', color: C.redDk },
@@ -440,11 +451,12 @@ const s = StyleSheet.create({
   },
   reactionLabel: { flex: 1, fontSize: 13 },
   reactionCount: { fontSize: 15, fontWeight: '700' },
-  timeline: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 84, marginTop: 8 },
-  tlCol: { flex: 1, maxWidth: 28, alignItems: 'center', justifyContent: 'flex-end', gap: 2 },
-  tlCount: { fontSize: 10, color: C.textSub },
+  timeline: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginTop: 12 },
+  tlCol: { width: 40, alignItems: 'center', gap: 4 },
+  tlCount: { fontSize: 12, fontWeight: '700', color: C.orangeDk },
+  tlTime: { fontSize: 12, color: C.textSub },
+  tlGap: { fontSize: 14, fontWeight: '700', color: C.textSub, marginBottom: 20 },
   tlBar: { width: '100%', borderRadius: 3, backgroundColor: C.orange },
-  tlAxis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
   topics: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
   topic: {
     flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.orangeLt,

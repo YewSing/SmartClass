@@ -71,7 +71,7 @@ export function QuestionSheet({ visible, original, onClose, onSave }) {
           testID="quiz-qe-text" textAlignVertical="top" />
       </Field>
       {form.type === 'mcq' ? (
-        <Field label="Options (tap the circle of the correct one)">
+        <Field label="Options (mark the correct one)">
           {form.options.map((o, i) => (
             <View key={i} style={[ixStyles.row, s.optionEdit]}>
               <TouchableOpacity onPress={() => set('answer')(i)} testID={`quiz-qe-correct-${i}`} accessibilityRole="radio"
@@ -101,9 +101,7 @@ export function QuestionSheet({ visible, original, onClose, onSave }) {
         <TextInput style={[ixStyles.input, s.multi]} multiline value={form.explanation} onChangeText={set('explanation')}
           testID="quiz-qe-explanation" textAlignVertical="top" />
       </Field>
-      {original?.origin === 'from_material' ? (
-        <Text style={s.hint}>It stays labelled "From material" with its source. Approve it again after saving.</Text>
-      ) : null}
+      {original?.approved ? <Text style={s.hint}>Approve it again after saving.</Text> : null}
       {error ? <Text style={[ixStyles.formError, s.top]} testID="quiz-qe-error">{error}</Text> : null}
       <View style={s.sheetActions}>
         <Btn kind="primary" label={original ? 'Save question' : 'Add question'} onPress={save} busy={busy} testID="quiz-qe-save" wide />
@@ -132,7 +130,7 @@ export function RegenerateSheet({ visible, question, onClose, onRegenerate }) {
   return (
     <IxSheet visible={visible} title="Regenerate question" onClose={onClose} testID="quiz-regenerate-sheet">
       {question ? <Text style={s.body} numberOfLines={3}>{question.text}</Text> : null}
-      <Field label="What should the new question be like? (optional)">
+      <Field label="What to change (optional)">
         <TextInput style={ixStyles.input} value={instruction} onChangeText={setInstruction}
           placeholder="e.g. harder, about test oracles" placeholderTextColor={C.textHint} testID="quiz-regenerate-input" />
       </Field>
@@ -149,13 +147,8 @@ const s = StyleSheet.create({
   flex1: { flex: 1 },
   dim: { opacity: 0.5 },
   top: { marginTop: 8 },
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
-  setRow: { flexDirection: 'row', paddingVertical: 5, borderTopWidth: 1, borderTopColor: C.gray100, gap: 12 },
-  setLabel: { width: 96, fontSize: 13, color: C.textSub },
-  setValue: { flex: 1, fontSize: 13, color: C.text },
-  field: { marginBottom: 12, gap: 6 },
+  field: { marginBottom: 16, gap: 6 },
   hint: { fontSize: 12, color: C.textSub },
-  seconds: { width: 90 },
   multi: { minHeight: 64 },
   choice: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   choiceItem: {
@@ -166,25 +159,6 @@ const s = StyleSheet.create({
   choiceText: { fontSize: 13, color: C.textSub, fontWeight: '500' },
   choiceTextOn: { color: C.primary },
   sheetActions: { marginTop: 12, marginBottom: 8 },
-  approved: { borderColor: C.green },
-  qHead: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 8 },
-  qNumber: {
-    width: 24, height: 24, borderRadius: 12, backgroundColor: C.gray100, textAlign: 'center', lineHeight: 24,
-    fontSize: 12, fontWeight: '700', color: C.gray600, overflow: 'hidden',
-  },
-  qText: { fontSize: 15, color: C.text, lineHeight: 21 },
-  options: { gap: 6, marginTop: 10 },
-  option: {
-    flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: C.border, borderRadius: 8,
-    paddingHorizontal: 10, paddingVertical: 7,
-  },
-  optionRight: { borderColor: C.green, backgroundColor: C.greenLt },
-  optionText: { flex: 1, fontSize: 14, color: C.text },
-  optionTextRight: { color: C.greenDk, fontWeight: '600' },
   optionEdit: { marginBottom: 6 },
-  suggested: { marginTop: 10, gap: 4, backgroundColor: C.gray50, borderRadius: 8, padding: 10 },
-  body: { fontSize: 14, color: C.text, lineHeight: 20 },
-  explanation: { fontSize: 13, color: C.textSub, lineHeight: 19, marginTop: 10 },
-  meta: { fontSize: 12, color: C.textSub, flexShrink: 1 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 12 },
+  body: { fontSize: 14, color: C.text, lineHeight: 20, marginBottom: 12 },
 })

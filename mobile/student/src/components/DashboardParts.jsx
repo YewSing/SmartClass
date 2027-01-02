@@ -65,9 +65,8 @@ export function TitleLink({ label, onPress, testID }) {
 
 export function LoadingCard() {
   return (
-    <View style={[styles.card, styles.center]} testID="dash-loading">
-      <ActivityIndicator color={C.primary} />
-      <Text style={styles.muted}>Loading your dashboard…</Text>
+    <View style={styles.loading} testID="dash-loading">
+      <ActivityIndicator color={C.primary} accessibilityLabel="Loading your dashboard" />
     </View>
   )
 }
@@ -123,14 +122,13 @@ export function PriorityNotifications({ items, onOpen, onSeeAll }) {
                   <Text style={styles.time}>{timeLabel(n.created_at)}</Text>
                 </View>
                 <Text style={styles.priorityTitle} numberOfLines={1}>{n.title}</Text>
-                {n.message ? <Text style={styles.priorityMsg} numberOfLines={1}>{n.message}</Text> : null}
+                {n.message ? <Text style={styles.priorityMsg} numberOfLines={2}>{n.message}</Text> : null}
               </View>
             </TouchableOpacity>
           )
         })}
         <TouchableOpacity style={styles.seeAll} onPress={onSeeAll} testID="dash-priority-all" accessibilityRole="button">
-          <Text style={styles.seeAllText}>{more ? `See all (${more} more)` : 'Open notifications'}</Text>
-          <Ionicons name="chevron-forward" size={16} color={C.primary} />
+          <Text style={styles.seeAllText}>{more ? `See all (${more} more)` : 'See all'}</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -143,54 +141,53 @@ export const dashStyles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     borderColor: C.border,
-    padding: 14,
-    marginBottom: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    marginBottom: 20,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
     minHeight: 48,
-    paddingVertical: 10,
+    paddingVertical: 12,
   },
   rowBorder: { borderTopWidth: 1, borderTopColor: C.border },
-  rowMain: { flex: 1, gap: 2 },
+  rowMain: { flex: 1, gap: 3 },
   rowTitle: { fontSize: 14, fontWeight: '600', color: C.text },
   rowSub: { fontSize: 12, color: C.textSub },
   code: { fontSize: 12, fontWeight: '700', color: C.primary },
-  note: { fontSize: 11, color: C.textHint, marginTop: 4 },
+  note: { fontSize: 12, color: C.textHint, paddingVertical: 8 },
 })
 
 const styles = StyleSheet.create({
   ...dashStyles,
   flex1: { flex: 1 },
-  center: { alignItems: 'center', gap: 8, paddingVertical: 22 },
-  muted: { fontSize: 13, color: C.textSub },
+  loading: { alignItems: 'center', paddingVertical: 32 },
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    minHeight: 34,
+    minHeight: 36,
+    marginBottom: 4,
   },
-  titleLink: { minHeight: 48, justifyContent: 'center', paddingLeft: 16 },
+  titleLink: { minHeight: 48, marginVertical: -6, justifyContent: 'center', paddingLeft: 16 },
   titleLinkText: { fontSize: 13, fontWeight: '600', color: C.primary },
   sectionTitle: {
-    fontSize: 11,
+    fontSize: 15,
     fontWeight: '600',
-    color: C.textHint,
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
+    color: C.text,
   },
-  errorCard: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.redLt, borderColor: '#FECACA' },
-  errorInline: { marginTop: 10 },
+  errorCard: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, backgroundColor: C.redLt, borderColor: '#FECACA' },
+  errorInline: { marginTop: 8 },
   errorTitle: { fontSize: 14, fontWeight: '600', color: C.redDk },
   errorText: { fontSize: 12, color: C.redDk, marginTop: 2 },
   retry: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 8, backgroundColor: C.card, borderWidth: 1, borderColor: '#FECACA' },
   retryText: { fontSize: 13, fontWeight: '600', color: C.redDk },
-  empty: { fontSize: 13, color: C.textSub, paddingVertical: 6 },
-  attention: { paddingVertical: 4 },
+  empty: { fontSize: 13, color: C.textSub, paddingVertical: 10 },
+  attention: { paddingTop: 4, paddingBottom: 0 },
   count: { fontSize: 12, fontWeight: '500', color: C.textSub },
-  priority: { flexDirection: 'row', gap: 10, paddingVertical: 10 },
+  priority: { flexDirection: 'row', gap: 12, paddingVertical: 12 },
   bar: { width: 3, borderRadius: 2 },
   urgent: { backgroundColor: C.red },
   important: { backgroundColor: C.orange },
@@ -198,9 +195,9 @@ const styles = StyleSheet.create({
   priorityTitle: { fontSize: 14, fontWeight: '600', color: C.text, marginTop: 4 },
   priorityMsg: { fontSize: 13, color: C.textSub, lineHeight: 18 },
   seeAll: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4,
+    alignItems: 'center', justifyContent: 'center',
     borderTopWidth: 1, borderTopColor: C.border, minHeight: 48,
   },
   seeAllText: { fontSize: 13, fontWeight: '600', color: C.primary },
-  time: { fontSize: 11, color: C.textHint },
+  time: { fontSize: 12, color: C.textHint },
 })

@@ -81,9 +81,11 @@ async function runClass(request, lecturer) {
 
 // The tab, the newest row (this class), its counts, then the summary and every pill
 async function checkListAndSummary(page, width) {
-  await expect(visible(page.getByTestId('ix-history-count'))).toContainText('with interaction')
-  const row = visible(page.getByTestId('ix-history-row'))      // newest first: the class just run
-  await expect(row).toContainText('WIA0000')
+  // one card per course; the course with the newest class is first and open
+  const card = visible(page.getByTestId('ix-history-card-WIA0000'))
+  await expect(card.getByTestId('ix-history-count')).toHaveText(/^\d+ class(es)?$/)
+  const row = card.getByTestId('ix-history-row').filter({ hasNotText: 'Live' }).first()      // newest first: the class just run
+  await expect(row).toBeVisible()
   for (const [key, label] of [['questions', '2 questions'], ['polls', '1 poll'], ['quick', '1 quick question'],
     ['reactions', '3 reacted'], ['confusion', '2 confused']]) {
     await expect(row.getByTestId(`ix-history-chip-${key}`)).toHaveText(label)
@@ -95,7 +97,7 @@ async function checkListAndSummary(page, width) {
   await row.click()
   await expect(visible(page.getByText('Interaction summary', { exact: true }))).toBeVisible()
   await expect(visible(page.getByText('Ended', { exact: true }))).toBeVisible()
-  await expect(visible(page.getByTestId('ix-summary-csv'))).toBeVisible()
+  await expect(visible(page.getByTestId('ix-summary-export'))).toBeVisible()
   for (const key of PILLS) {
     const box = await visible(page.getByTestId(`ix-pill-${key}`)).boundingBox()
     expect(box, key).not.toBeNull()
@@ -124,6 +126,7 @@ async function checkListAndSummary(page, width) {
   await visible(page.getByTestId('ix-pill-quick')).click()
   await only('quick')
   await expect(all(page, 'ix-summary-quick-answer')).toHaveCount(2)
+  await expect(all(page, 'ix-answer-by').filter({ hasText: ctx.students[0].name })).toHaveCount(1)
 
   await visible(page.getByTestId('ix-pill-reactions')).click()
   await only('reactions')

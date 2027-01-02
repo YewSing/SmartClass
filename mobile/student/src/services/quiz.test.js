@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  openNow, byCourse, courseFilter,
+  openNow, byCourse, courseFilter, ofType, firstType,
   whenLabel, clockLabel, timerLabel, deadlineFrom, secondsLeft, isLowTime,
   cardBadge, cardAction, cardWhen, cardMeta, activeCards,
   answersFrom, answerBody, isAnswered, answeredCount, countdownSeconds, isLastQuestion, isTimeUp, saveLabel,
@@ -28,9 +28,9 @@ test('the countdown clock rounds up and never goes below zero', () => {
 })
 
 test('the timer label names the time per question or for the whole quiz', () => {
-  assert.equal(timerLabel({ timer_mode: 'quiz', timer_seconds: 1200 }), '20 min for the quiz')
-  assert.equal(timerLabel({ timer_mode: 'quiz', timer_seconds: 7200 }), '2 h for the quiz')
-  assert.equal(timerLabel({ timer_mode: 'quiz', timer_seconds: 90 }), '1 min 30 s for the quiz')
+  assert.equal(timerLabel({ timer_mode: 'quiz', timer_seconds: 1200 }), '20 min')
+  assert.equal(timerLabel({ timer_mode: 'quiz', timer_seconds: 7200 }), '2 h')
+  assert.equal(timerLabel({ timer_mode: 'quiz', timer_seconds: 90 }), '1 min 30 s')
   assert.equal(timerLabel({ timer_mode: 'question', timer_seconds: 30 }), '30 s per question')
 })
 
@@ -76,7 +76,7 @@ test('cards say when they close, open or were submitted', () => {
   assert.equal(cardWhen(card({ state: 'upcoming', opens_at: '2026-12-02T08:00:00' })), 'Opens 2 Dec, 08:00')
   assert.equal(cardWhen(card({ state: 'attempted', submitted_at: '2026-11-30T10:11:00' })), 'Submitted 30 Nov, 10:11')
   assert.equal(cardWhen(card({ state: 'closed' })), 'Closed 1 Dec, 17:00')
-  assert.equal(cardMeta(card()), 'WIA1002 · 3 questions · 10 min for the quiz')
+  assert.equal(cardMeta(card()), 'WIA1002 · 3 questions · 10 min')
   assert.equal(cardMeta(card({ question_count: 1, type: 'game' })), 'WIA1002 · Live game · 1 question')
 })
 
@@ -299,4 +299,10 @@ test('"Why was I wrong?" shows only under a released answer that is not right', 
   assert.equal(canExplain({ correct: true, pending: false }), false)
   assert.equal(canExplain({ correct: null, pending: false }), false)     // marks or answers not out yet
   assert.equal(canExplain({ correct: false, pending: true }), false)     // still being marked
+})
+
+test('a course page shows graded quizzes or live games', () => {
+  const list = [{ id: 1, type: 'game' }, { id: 2, type: 'graded' }]
+  assert.deepEqual([ofType(list, 'graded').map(q => q.id), ofType(list, 'game').map(q => q.id)], [[2], [1]])
+  assert.deepEqual([firstType(list), firstType([list[0]]), firstType([]), firstType(null)], ['graded', 'game', 'graded', 'graded'])
 })

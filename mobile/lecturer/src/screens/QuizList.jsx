@@ -55,7 +55,14 @@ export default function QuizList({ navigation }) {
     else navigation.navigate('QuizResults', { quizId: q.id, title: q.title })
   }
 
+  // A draft without a closing time still to come opens for editing instead: publishing needs one
   const publishDraft = async (q) => {
+    if (!q.closes_at || new Date(q.closes_at) <= new Date()) {
+      showToast('Set a closing time before publishing', 'error')
+      setDraftsOpen(false)
+      open(q)
+      return
+    }
     setPublishing(q.id)
     try {
       await api.publishQuiz(q.id)
@@ -110,13 +117,8 @@ export default function QuizList({ navigation }) {
               ) : null}
               <Ionicons name="chevron-forward" size={16} color={C.textHint} />
             </View>
-            {course.day_of_week ? (
-              <Text style={styles.courseMeta}>
-                {course.day_of_week} {course.start_time}–{course.end_time}{course.room ? ` · ${course.room}` : ''}
-              </Text>
-            ) : null}
             <Text style={styles.courseHint}>
-              {published.length} quiz{published.length === 1 ? '' : 'zes'}{openCount ? ` · ${openCount} open` : ''} · tap to view quizzes
+              {published.length} quiz{published.length === 1 ? '' : 'zes'}{openCount ? ` · ${openCount} open` : ''}
             </Text>
           </TouchableOpacity>
         </QuizSection>
@@ -126,7 +128,7 @@ export default function QuizList({ navigation }) {
 
   return (
     <View style={styles.flex}>
-      <Topbar title="Quiz" sub="Create, publish and grade quizzes for your courses" right={right} />
+      <Topbar title="Quiz" right={right} />
       <ScrollView style={styles.flex} contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.primary} colors={[C.primary]} />}>
         {error && quizzes != null ? <LoadError message={error} onRetry={load} testID="quiz-list-error" /> : null}
@@ -149,7 +151,7 @@ export default function QuizList({ navigation }) {
             </TouchableOpacity>
           </View>
         )) : (
-          <Muted testID="quiz-drafts-empty">No draft quizzes. In Create quiz, “Save as draft” keeps a quiz here until you publish it.</Muted>
+          <Muted testID="quiz-drafts-empty">No drafts.</Muted>
         )}
       </IxSheet>
     </View>
@@ -173,14 +175,13 @@ const styles = StyleSheet.create({
   courseHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   courseTap: { paddingVertical: 4, minHeight: 48, justifyContent: 'center' },
   courseName: { flex: 1 },
-  courseMeta: { fontSize: 11, color: C.textHint, marginTop: 2 },
-  courseHint: { fontSize: 11, color: C.primary, fontWeight: '600', marginTop: 4 },
+  courseHint: { fontSize: 12, color: C.primary, fontWeight: '600', marginTop: 4 },
   draftRow: {
     flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.gray50, borderRadius: 10, padding: 12,
     marginBottom: 8, borderWidth: 1, borderColor: C.border,
   },
   draftTitle: { fontSize: 14, fontWeight: '700', color: C.text },
-  draftMeta: { fontSize: 11, color: C.textHint, marginTop: 2 },
+  draftMeta: { fontSize: 12, color: C.textSub, marginTop: 2 },
   publishBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: C.green, borderRadius: 8,
     paddingHorizontal: 12, minHeight: 48,

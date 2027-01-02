@@ -155,14 +155,16 @@ async def test_itc_05_11_students_see_poll_results_only_when_allowed(test_class)
     assert shown["options"][0]["votes"] == 1
 
 
-async def test_itc_05_12_quick_question_answers_have_no_names(test_class):
+async def test_itc_05_12_quick_question_answers_name_the_student_to_the_lecturer(test_class):
     c = test_class
     quick = await lecturer(c, "POST", desk(c, "/quick-questions"), 201, json={"prompt": "One word for today?"})
     for n, text in ((1, "trees"), (2, "heaps")):
         await student(c, n, "POST", room(c, f"/quick-questions/{quick['id']}/answer"), json={"text": text})
     [seen] = (await lecturer(c, "GET", room(c, "/quick-questions")))["quick_questions"]
     assert [a["text"] for a in seen["answers"]] == ["trees", "heaps"]
-    assert "Test Student" not in json.dumps(seen)
+    assert [a["student_name"] for a in seen["answers"]] == ["Test Student 1", "Test Student 2"]
+    [theirs] = (await student(c, 3, "GET", room(c, "/quick-questions")))["quick_questions"]
+    assert "Test Student" not in json.dumps(theirs)          # the class never sees who answered
     assert [n.user_id for n in await notifications("quick_question.started")] == sorted(c.student_user_ids)
 
 

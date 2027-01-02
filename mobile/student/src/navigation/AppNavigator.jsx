@@ -49,27 +49,25 @@ function HomeStack() {
       <Stack.Screen name="CoursePage" component={CoursePage} />
       <Stack.Screen name="NotificationPrefs" component={NotificationPrefs} />
       <Stack.Screen name="LiveClass" component={LiveClass} />
-      <Stack.Screen name="Quizzes" component={Quizzes} />
-      <Stack.Screen name="CourseQuizzes" component={CourseQuizzes} />
-      <Stack.Screen name="QuizAttempt" component={QuizAttempt} options={{ gestureEnabled: false }} />
-      <Stack.Screen name="QuizResult" component={QuizResult} />
       <Stack.Screen name="AssistantPdf" component={AssistantPdf} />
-      <Stack.Screen name="QuizGame" component={QuizGame} />
     </Stack.Navigator>
   )
 }
 
-// The Quiz tab (Module 6): every quiz of the student's courses, and taking one from there.
-// Home keeps its own copies of these screens for its quiz cards and notification links.
+// One page per quiz, so opening another quiz from Home never reuses the page of the one left open
+const quizId = ({ params }) => String(params?.quizId)
+
+// The Quiz tab (Module 6): every quiz of the student's courses, and taking one. Home's quiz cards and
+// notification links open here too.
 function QuizStack() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="QuizzesScreen" component={Quizzes} />
       <Stack.Screen name="CourseQuizzes" component={CourseQuizzes} />
-      <Stack.Screen name="QuizAttempt" component={QuizAttempt} options={{ gestureEnabled: false }} />
-      <Stack.Screen name="QuizResult" component={QuizResult} />
+      <Stack.Screen name="QuizAttempt" component={QuizAttempt} getId={quizId} options={{ gestureEnabled: false }} />
+      <Stack.Screen name="QuizResult" component={QuizResult} getId={quizId} />
       <Stack.Screen name="AssistantPdf" component={AssistantPdf} />
-      <Stack.Screen name="QuizGame" component={QuizGame} />
+      <Stack.Screen name="QuizGame" component={QuizGame} getId={quizId} />
     </Stack.Navigator>
   )
 }
@@ -126,10 +124,26 @@ const TAB_ICONS = {
   Profile:       { active: 'person',              inactive: 'person-outline' },
 }
 
+// Each tab's main page. Pressing a tab goes here, rather than back to the page last left open in it.
+const TAB_ROOTS = {
+  Home:       'HomeScreen',
+  Attendance: 'AttendanceScreen',
+  Quiz:       'QuizzesScreen',
+  Assistant:  'AssistantScreen',
+  Insights:   'InsightsScreen',
+  Profile:    'ProfileScreen',
+}
+
 function MainTabs() {
   const { bottom } = useSafeAreaInsets()
   return (
     <Tab.Navigator
+      screenListeners={({ navigation, route }) => ({
+        tabPress: (e) => {
+          e.preventDefault()
+          navigation.navigate(route.name, { screen: TAB_ROOTS[route.name] })
+        },
+      })}
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarLabelPosition: 'below-icon',

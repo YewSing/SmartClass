@@ -14,6 +14,7 @@ import { RangeBar } from '../components/PickerParts'
 import { dashStyles } from '../components/DashboardParts'
 import { getInsightCourses, getMyInsights } from '../services/api'
 import { insightsView, pickCourse, newestFirst, FOLD } from '../services/insights'
+import LineChart from '../components/LineChart'
 import { makeRange, rangeLabel, rangeParams } from '../services/range'
 import { C } from '../theme'
 
@@ -23,7 +24,7 @@ const TONE = {
 
 function Section({ icon, title, right, children, testID }) {
   return (
-    <View style={dashStyles.card} testID={testID}>
+    <View style={[dashStyles.card, s.section]} testID={testID}>
       <View style={s.head}>
         <View style={s.headIcon}><Ionicons name={icon} size={16} color={C.primary} /></View>
         <Text style={s.headTitle}>{title}</Text>
@@ -97,13 +98,8 @@ function TopicRows({ rows }) {
 
 // One list for up to three topics; otherwise the weakest and the strongest three, each under a coloured label
 function Mastery({ groups, empty, testID }) {
-  const { all, weak, strong, waiting } = groups
-  const waitingNote = waiting
-    ? <Text style={s.topicNote} testID={`${testID}-waiting`}>{`${waiting} more topic${waiting === 1 ? ' needs' : 's need'} more answers before ${waiting === 1 ? 'it is' : 'they are'} shown.`}</Text>
-    : null
-  if (!all.length && !weak.length) {
-    return <View><Text style={s.none} testID={`${testID}-empty`}>{empty}</Text>{waitingNote}</View>
-  }
+  const { all, weak, strong } = groups
+  if (!all.length && !weak.length) return <Text style={s.none} testID={`${testID}-empty`}>{empty}</Text>
   return (
     <View testID={testID}>
       {all.length ? <TopicRows rows={all} /> : (
@@ -114,8 +110,27 @@ function Mastery({ groups, empty, testID }) {
           <TopicRows rows={strong} />
         </>
       )}
-      {waitingNote}
     </View>
+  )
+}
+
+// The few things worth doing next, each with its own colour
+function NextSteps({ steps, onPractise }) {
+  if (!steps.length) return null
+  return (
+    <Section icon="flag-outline" title="What to do next" testID="insights-next">
+      {steps.map(x => (
+        <View key={x.key} style={s.step} testID={`insights-next-${x.key}`}>
+          <Ionicons name={x.icon} size={18} color={TONE[x.tone]} />
+          <Text style={s.stepText}>{x.text}</Text>
+          {x.practise ? (
+            <TouchableOpacity style={s.stepBtn} onPress={onPractise} testID="insights-practise" accessibilityRole="button">
+              <Text style={s.stepBtnText}>Practise</Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
+      ))}
+    </Section>
   )
 }
 
@@ -140,7 +155,7 @@ function MasterySection({ mastery }) {
   )
 }
 
-export default function Insights({ route }) {
+export default function Insights({ route, navigation }) {
   const [courses, setCourses] = useState(null)
   const [courseId, setCourseId] = useState(route?.params?.courseId ?? null)
   const [range, setRange] = useState(() => makeRange('semester'))
@@ -203,11 +218,11 @@ export default function Insights({ route }) {
   }
   const retry = () => (courses == null ? loadCourses() : loadInsights(course?.id, range))
 
-  const v = data && course && data.course_id === course.id && data.rangeKey === rangeKey ? insightsView(data) : null
+  const v = data && course && data.course_id === course.id && data.rangeKey === rangeKey ? insightsView(data, range.kind === 'semester') : null
 
   return (
     <View style={s.flex}>
-      <Topbar title="Insights" sub="Your own progress, per course" />
+      <Topbar title="Insights" />
       <ScrollView
         contentContainerStyle={s.body}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.primary} colors={[C.primary]} />}
@@ -243,7 +258,6 @@ export default function Insights({ route }) {
           <View style={s.empty} testID="insights-empty">
             <Ionicons name="stats-chart-outline" size={36} color={C.gray400} />
             <Text style={s.emptyTitle}>No courses yet</Text>
-            <Text style={s.emptyText}>Your progress shows here once you're enrolled in a class.</Text>
           </View>
         ) : null}
 
@@ -253,6 +267,10 @@ export default function Insights({ route }) {
           <View testID={`insights-${v.course.code}`}>
             <CourseTitle code={v.course.code} name={v.course.name} style={s.courseName} nameTestID="insights-course-name" />
 
+            <NextSteps steps={v.steps} onPractise={() => navigation.navigate('Assistant', {
+              screen: 'QuizHelp', params: { courseId: v.course.id, courseCode: v.course.code }, initial: false,
+            })} />
+
             <Section icon="calendar-outline" title="Attendance" testID="insights-attendance">
               <Figure value={v.attendance.figure} note={v.attendance.note} enough={v.attendance.enough}
                 tone={v.attendance.tone} testID="insights-attendance-figure" />
@@ -260,6 +278,7 @@ export default function Insights({ route }) {
               {v.attendance.streak ? (
                 <Badge variant="red" dot style={s.streak}>{v.attendance.streak}</Badge>
               ) : null}
+              <LineChart series={v.attendance.series} name="Attendance over time" testID="insights-attendance-chart" />
               {v.attendance.sessions.length ? (
                 <View style={s.sessions}>
                   <Folded list={v.attendance.sessions} n={FOLD.sessions} noun="classes" testID="insights-attendance-sessions"
@@ -271,14 +290,13 @@ export default function Insights({ route }) {
                     )} />
                 </View>
               ) : null}
-              <Text style={s.hint}>Late counts as attended; excused classes are left out of the rate.</Text>
             </Section>
 
             <Section icon="chatbubbles-outline" title="Engagement in class" testID="insights-engagement">
               <Figure value={v.engagement.figure} note={v.engagement.note} enough={v.engagement.enough}
                 tone="blue" testID="insights-engagement-figure" />
               <Counts items={v.engagement.counts} />
-              <Text style={s.hint}>{v.engagement.hint}</Text>
+              <LineChart series={v.engagement.series} name="Actions in each class" testID="insights-engagement-chart" />
             </Section>
 
             <Section icon="document-text-outline" title="Graded quizzes" testID="insights-graded"
@@ -287,6 +305,8 @@ export default function Insights({ route }) {
               ) : null}>
               <Figure value={v.graded.figure} note={v.graded.note} enough={v.graded.enough}
                 tone={v.graded.tone} testID="insights-graded-figure" />
+              {v.graded.counts ? <Counts items={v.graded.counts} /> : null}
+              <LineChart series={v.graded.series} name="Quiz scores over time" testID="insights-graded-chart" />
               <Folded list={v.graded.scores} n={FOLD.scores} noun="quizzes" testID="insights-graded-scores"
                 render={q => (
                   <View key={q.id} style={s.score}>
@@ -297,7 +317,6 @@ export default function Insights({ route }) {
                     <Text style={[s.scoreValue, { color: TONE[q.tone] }]}>{q.score}</Text>
                   </View>
                 )} />
-              <Text style={s.hint}>Only results your lecturer has released are counted.</Text>
             </Section>
 
             <Section icon="game-controller-outline" title="Class games" testID="insights-games">
@@ -317,7 +336,11 @@ export default function Insights({ route }) {
 }
 
 const s = StyleSheet.create({
-  range: { marginBottom: 10, gap: 4 },
+  step: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 },
+  stepText: { flex: 1, fontSize: 14, fontWeight: '600', color: C.text },
+  stepBtn: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 10, backgroundColor: C.primary },
+  stepBtnText: { fontSize: 13, fontWeight: '700', color: '#fff' },
+  range: { marginBottom: 25, gap: 4 },
   rangeRow: { flexDirection: 'row' },
   groupHead: { flexDirection: 'row', marginBottom: 6 },
   foldBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 48 },
@@ -331,7 +354,7 @@ const s = StyleSheet.create({
   flex: { flex: 1, backgroundColor: C.bg },
   body: { padding: 16, paddingBottom: 32, flexGrow: 1 },
   spinner: { marginTop: 48 },
-  chips: { gap: 8, paddingBottom: 4 },
+  chips: { gap: 15, paddingBottom: 15 },
   chipTouch: { minHeight: 48, justifyContent: 'center' },
   chip: {
     borderRadius: 16, borderWidth: 1, borderColor: C.border, backgroundColor: C.card,
@@ -340,12 +363,12 @@ const s = StyleSheet.create({
   chipOn: { backgroundColor: C.blueLt, borderColor: C.primary },
   chipText: { fontSize: 13, fontWeight: '600', color: C.textSub },
   chipTextOn: { color: C.primary },
-  courseName: { marginBottom: 10 },
+  courseName: { marginBottom: 15},
   empty: { alignItems: 'center', paddingTop: 64, paddingHorizontal: 32, gap: 8 },
   emptyTitle: { fontSize: 15, fontWeight: '600', color: C.text },
-  emptyText: { fontSize: 13, color: C.textSub, textAlign: 'center', lineHeight: 19 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 },
   headIcon: { width: 28, height: 28, borderRadius: 8, backgroundColor: C.blueLt, alignItems: 'center', justifyContent: 'center' },
+  section: { paddingVertical: 16, marginBottom: 50 },
   headTitle: { flex: 1, fontSize: 14, fontWeight: '700', color: C.text },
   figureRow: { marginBottom: 10 },
   figure: { fontSize: 26, fontWeight: '700', color: C.text },
@@ -353,7 +376,7 @@ const s = StyleSheet.create({
   figureNote: { fontSize: 12, color: C.textSub, marginTop: 2 },
   counts: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   count: {
-    minWidth: 92, flexGrow: 1, backgroundColor: C.gray50, borderRadius: 10, borderWidth: 1, borderColor: C.gray100,
+    minWidth: 70, flexGrow: 1, backgroundColor: C.gray50, borderRadius: 10, borderWidth: 1, borderColor: C.gray100,
     paddingVertical: 8, paddingHorizontal: 10,
   },
   countValue: { fontSize: 16, fontWeight: '700', color: C.text },
@@ -362,7 +385,6 @@ const s = StyleSheet.create({
   sessions: { marginTop: 12, borderTopWidth: 1, borderTopColor: C.gray100, paddingTop: 8 },
   session: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 4 },
   sessionDate: { fontSize: 13, color: C.text },
-  hint: { fontSize: 11, color: C.textHint, marginTop: 10 },
   line: { fontSize: 13, color: C.text },
   score: {
     flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7,

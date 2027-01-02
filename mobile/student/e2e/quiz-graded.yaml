@@ -163,8 +163,14 @@ appId: host.exp.exponent
 - assertVisible: "Suggested answer"
 - takeScreenshot: quiz-result
 
-# Back on Home the timed quiz has left the to-do list; its course's quiz page still lists it as submitted
+# The quiz opened in the Quiz tab: Back shows the quiz list. On Home the timed quiz has left the to-do list;
+# its course's quiz page still lists it as submitted
 - back
+- extendedWaitUntil:
+    visible:
+      id: "quizzes-list"
+    timeout: 20000
+- tapOn: "Home.*"
 - extendedWaitUntil:
     visible:
       id: "dash-quizzes"

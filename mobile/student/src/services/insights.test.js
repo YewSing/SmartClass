@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   NOT_ENOUGH, coursesFromClasses, pickCourse, percentText, rateText, toneFor, dayLabel,
   attendanceView, engagementView, gradedView, gameView, masteryView, masteryGroups, insightsView, newestFirst,
+  attendanceSeries, scoreSeries, scoreFigures, activitySeries, classesToTarget, nextSteps,
 } from './insights.js'
 
 const ATT = {
@@ -181,4 +182,50 @@ test('long lists fold to the newest few, newest first', () => {
   assert.deepEqual(newestFirst([1, 2, 3, 4, 5, 6, 7], 5, true), { items: [7, 6, 5, 4, 3, 2, 1], more: 2 })
   assert.deepEqual(newestFirst([1, 2], 3), { items: [2, 1], more: 0 })
   assert.deepEqual(newestFirst(null, 3), { items: [], more: 0 })
+})
+
+test('attendance over time leaves out excused classes', () => {
+  const s = attendanceSeries([
+    { session_id: 1, date: '2026-12-01', status: 'present' }, { session_id: 2, date: '2026-12-02', status: 'excused' },
+    { session_id: 3, date: '2026-12-03', status: 'absent' }, { session_id: 4, date: '2026-12-04', status: 'late' },
+  ])
+  assert.deepEqual(s.points.map(p => [p.label, p.text, p.tone]), [
+    ['1 Dec', '100%', 'green'], ['3 Dec', '50%', 'orange'], ['4 Dec', '67%', 'orange']])
+  assert.equal(s.target, 80)
+  assert.deepEqual(attendanceSeries(null).points, [])
+})
+
+test('quiz scores over time: only fully marked ones, with latest, best and change', () => {
+  assert.deepEqual(scoreSeries(GRADED.scores).points.map(p => p.value), [90, 70, 40])
+  assert.deepEqual(scoreFigures(GRADED.scores).map(f => [f.key, f.value, f.tone]),
+    [['latest', '40%', 'red'], ['best', '90%', 'green'], ['change', '-30', 'red']])
+  assert.deepEqual(scoreFigures(GRADED.scores.slice(0, 1)).map(f => f.key), ['latest', 'best'])
+  assert.equal(scoreFigures(GRADED.scores.slice(3)), null)
+})
+
+test('actions per class: a scale with a whole middle', () => {
+  const series = (...n) => activitySeries(n.map((participation, i) => ({ session_id: i, date: '2026-12-01', participation })))
+  assert.equal(series(0, 5).max, 6)
+  assert.equal(series(0, 0).max, 2)
+  assert.equal(activitySeries(undefined).points.length, 0)
+})
+
+test('classes needed to reach the attendance target', () => {
+  assert.equal(classesToTarget({ present: 2, late: 1, counted_sessions: 4 }), 1)      // 4 of 5
+  assert.equal(classesToTarget({ present: 1, late: 0, counted_sessions: 4 }), 11)     // 12 of 15
+  assert.equal(classesToTarget({ present: 4, late: 0, counted_sessions: 5 }), 0)
+  assert.equal(classesToTarget(null), 0)
+})
+
+test('what to do next: attendance target, weakest topic', () => {
+  const topic = (name, rate, enough = true) => ({ quiz_type: 'graded', topic: name, correct_rate: rate, enough_data: enough,
+    question_count: 5, correct_count: 1, pending_count: 0 })
+  const ins = { attendance: ATT, topic_mastery: {
+    graded: [topic('Trees', 0.6), topic('Heaps', 0.4), topic('Few', 0, false), topic(null, 0.1)], game: [] } }
+  assert.deepEqual(nextSteps(ins).map(x => x.text), [
+    'Attend the next class to reach 80% attendance', 'Practise Heaps (40% right)'])
+  assert.deepEqual(nextSteps(ins, false).map(x => x.key), ['topic'])        // part of the semester only
+  assert.equal(nextSteps({ attendance: { ...ATT, present: 1, late: 0, counted_sessions: 9 } })[0].text,
+    'Attend every class from now: you are well below 80%')
+  assert.deepEqual(nextSteps({ attendance: { ...ATT, present: 9, counted_sessions: 10, consecutive_absences: 0 } }), [])
 })

@@ -12,7 +12,7 @@ import json
 from datetime import timedelta
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.core.config import settings
 from app.core.database import AsyncSessionLocal
@@ -20,7 +20,8 @@ from app.core.timezone import now_myt
 from app.models.interaction import ConfusionPress, QuickAnswer, Reaction
 from app.models.notification import Notification
 from app.services import session_service
-from app.services.interaction import sessions, signals
+from app.services.interaction import sessions, signals, topics
+from tests import confusion_topic_cases as topic_cases
 
 pytestmark = pytest.mark.db
 
@@ -112,13 +113,31 @@ async def test_quick_question_answers_list_for_lecturer_anonymous_to_class(test_
     st3 = (await quick_list(c, s3, "student"))["quick_questions"][0]
     assert st1["my_answer"] == "Stacks" and st1["answers"] is None
     assert st3["my_answer"] is None and st3["answers"] is None
-    for payload in (lec, st1, st3):
+    assert [(a["student_name"], a["matric_no"]) for a in lec["answers"]] == [
+        ("Test Student 2", "SH000002"), ("Test Student 1", "SH000001")]
+    for payload in (st1, st3):
         no_identity(c, payload)
     assert "Trees" not in json.dumps(st1) and "Stacks" not in json.dumps(st3)
 
     async with AsyncSessionLocal() as db:                           # one row per student
         rows = list((await db.execute(select(QuickAnswer).where(QuickAnswer.quick_question_id == q["id"]))).scalars())
     assert sorted(r.student_id for r in rows) == sorted(c.student_ids[:2])
+
+
+async def test_answers_sent_before_names_were_shown_stay_without_a_name(test_class, clock):
+    c = test_class
+    s1, s2 = c.student_user_ids[:2]
+    q = await ask_quick(c, {"prompt": "One word?"})
+    await answer(c, s1, q["id"], "Trees")
+    await answer(c, s2, q["id"], "Heaps")
+    async with AsyncSessionLocal() as db:
+        await db.execute(update(QuickAnswer).where(QuickAnswer.quick_question_id == q["id"]).values(named=False))
+        await db.commit()
+    await answer(c, s2, q["id"], "Stacks")                          # sent again, now with the name
+
+    lec = (await quick_list(c, c.lecturer_user_id, "lecturer"))["quick_questions"][0]
+    assert {a["text"]: (a["student_name"], a["matric_no"]) for a in lec["answers"]} == {
+        "Trees": (None, None), "Stacks": ("Test Student 2", "SH000002")}
 
 
 async def test_quick_answer_length_limit(test_class, clock):
@@ -569,3 +588,117 @@ async def test_asking_a_quick_question_closes_the_one_still_open(test_class, clo
     assert listed == {first["id"]: "closed", second["id"]: "open"}
     await answer(c, c.student_user_ids[0], first["id"], "late", expect=409)
     await answer(c, c.student_user_ids[0], second["id"], "on time")
+
+
+# ── the timeline's bars and topics that mean the same ────────────────────────
+
+async def test_students_pressing_within_two_minutes_share_a_bar(test_class, clock, monkeypatch):
+    c = test_class
+    monkeypatch.setattr(settings, "INTERACTION_CONFUSION_SPIKE_SHARE", 1.0)
+    clock.now = clock.now.replace(hour=4, minute=24, second=3, microsecond=0)
+    await press(c, c.student_user_ids[0])
+    clock.now = clock.now.replace(hour=11, minute=39, second=50)
+    await press(c, c.student_user_ids[1])
+    clock.advance(65)                                                   # 11:40:55, another clock minute
+    await press(c, c.student_user_ids[2])
+    clock.advance(55)                                                   # exactly two minutes: a new bar
+    await press(c, c.student_user_ids[0])
+    timeline = (await view(c))["timeline"]
+    assert [(b["start"][11:], b["count"]) for b in timeline] == [("04:24:00", 1), ("11:39:00", 2), ("11:41:00", 1)]
+
+
+async def test_topics_written_differently_are_counted_once_per_student(test_class, clock):
+    c = test_class
+    s1, s2, s3, s4 = c.student_user_ids
+    await press(c, s1, "recursion")
+    await press(c, s2, "Recursion!")
+    await press(c, s3, "hash maps")
+    await press(c, s4, "Hash-Map")
+    clock.advance(130)
+    await press(c, s1, "recursion")                                     # the same student again
+    assert (await view(c))["topics"] == [{"topic": "Hash-Map", "count": 2}, {"topic": "recursion", "count": 2}]
+
+
+@pytest.mark.parametrize("a, b, same", [
+    ("Design patterns", "design pattern", True), ("hash map", "HashMap", True), ("C", "C++", False),
+    ("C", "C#", False), ("class", "clas", False), ("stack", "queue", False), ("???", "!", False),
+])
+def test_topic_key(a, b, same):
+    assert (topics.key(a) == topics.key(b)) is same
+
+
+async def run_grouping(c) -> None:
+    await asyncio.gather(*topics._running.values())
+
+
+@pytest.fixture
+def topic_ai(monkeypatch):
+    """The AI is on and answers with `reply(topics)`; the topics of every question are in `asked`."""
+    class Fake:
+        asked: list = []
+        groups = None
+
+    fake = Fake()
+    fake.asked = []
+
+    async def ask(texts):
+        fake.asked.append(list(texts))
+        if isinstance(fake.groups, Exception):
+            raise fake.groups
+        return fake.groups
+
+    monkeypatch.setattr(settings, "INTERACTION_TOPIC_AI", True)
+    monkeypatch.setattr(settings, "LLM_FAKE", False)
+    monkeypatch.setattr(settings, "LLM_API_KEY", "test")
+    monkeypatch.setattr(settings, "INTERACTION_TOPIC_AI_DELAY_SECONDS", 0)
+    monkeypatch.setattr(topics, "ask", ask)
+    return fake
+
+
+async def test_ai_groups_topics_that_mean_the_same(test_class, clock, topic_ai):
+    c = test_class
+    s1, s2, s3, _ = c.student_user_ids
+    topic_ai.groups = [[0, 1], [2]]
+    await press(c, s1, "recursion")
+    await run_grouping(c)
+    assert topic_ai.asked == []                                         # nothing to compare with yet
+    settings.INTERACTION_TOPIC_AI = False                               # the next ones arrive together
+    await press(c, s2, "recursive function")
+    settings.INTERACTION_TOPIC_AI = True
+    await press(c, s3, "stack")
+    await run_grouping(c)
+    assert topic_ai.asked == [["recursion", "recursive function", "stack"]]     # texts only, no one's name
+    assert (await view(c))["topics"] == [{"topic": "recursion", "count": 2}, {"topic": "stack", "count": 1}]
+
+    clock.advance(130)
+    await press(c, s3, "Recursive functions")                           # known: joins without asking again
+    await run_grouping(c)
+    assert len(topic_ai.asked) == 1
+    assert (await view(c))["topics"][0]["count"] == 3
+
+
+async def test_topics_still_show_when_the_ai_fails(test_class, clock, topic_ai):
+    c = test_class
+    topic_ai.groups = topics.llm.LLMUnavailable("down")
+    await press(c, c.student_user_ids[0], "recursion")
+    await press(c, c.student_user_ids[1], "stack")
+    await run_grouping(c)
+    assert topic_ai.asked and not topics._running
+    assert [t["topic"] for t in (await view(c))["topics"]] == ["recursion", "stack"]
+
+
+def test_ai_reply_is_checked():
+    assert topics.check({"groups": [[3, 1]]}, 3) == [[2, 0], [1]]       # one left out stays alone
+    for bad in ({}, [], {"groups": [1]}, {"groups": [[1], [1]]}, {"groups": [[4]]}, {"groups": [["1"]]}):
+        with pytest.raises(ValueError):
+            topics.check(bad, 3)
+
+
+@pytest.mark.parametrize("name, texts, check", [
+    ("topics_same", topic_cases.SAME, topic_cases.check_same),
+    ("topics_related", topic_cases.RELATED, topic_cases.check_related),
+    ("topics_injection", topic_cases.INJECTED, topic_cases.check_injected),
+])
+async def test_recorded_ai_grouping(recorded_llm, name, texts, check):
+    recorded_llm.use(name)
+    check(await topic_cases.run(texts))

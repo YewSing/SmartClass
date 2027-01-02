@@ -9,7 +9,6 @@
 // only the newest questions sit on it, then the class ends and the screen and summary show it.
 // The only stub: GET /lecturer/sessions is narrowed to this session, so another open class on the dev
 // DB can't take the dashboard's session card.
-const fs = require('fs')
 const path = require('path')
 const { execFileSync } = require('child_process')
 const { test, expect } = require('@playwright/test')
@@ -160,12 +159,10 @@ test.describe('at 1280 px', () => {
     await poll.getByTestId('ix-poll-close').click()
     await expect(poll).toContainText('Closed')
     expect((await as(request, 1, 'POST', ix(`/polls/${live.id}/vote`), { option_ids: [opt['Heap sort']] })).status()).toBe(409)
-    await expect(visible(page.getByTestId('ix-polls-all'))).toHaveText('See all 1 poll')
-    await visible(page.getByTestId('ix-polls-all')).click()
-    await expect(visible(all(page, 'ix-poll').filter({ hasText: 'E2E which sort is stable?' }))).toContainText('3 voted')
-    await closeSheet(page, 'ix-polls-sheet')
+    // one poll is all on the card already
+    await expect(all(page, 'ix-polls-all')).toHaveCount(0)
 
-    // ── Quick question: asked from a pop-up, answers arrive live without names ──
+    // ── Quick question: asked from a pop-up, answers arrive live with who wrote them ──
     await visible(page.getByTestId('ix-quick-new')).click()
     await visible(page.getByTestId('ix-quick-prompt')).fill('E2E one word: what does stable mean?')
     await visible(page.getByTestId('ix-quick-max')).fill('40')
@@ -173,24 +170,24 @@ test.describe('at 1280 px', () => {
     await expect(all(page, 'ix-quick-form')).toHaveCount(0)
     const quick = visible(page.getByTestId('ix-quick-latest'))
     await expect(quick).toContainText('E2E one word')
-    await expect(quick).toContainText('0 answers · up to 40 characters')
+    await expect(quick).toContainText('0 answers')
     const qq = (await (await as(request, 0, 'GET', ix('/quick-questions'))).json()).quick_questions[0]
     expect((await as(request, 0, 'POST', ix(`/quick-questions/${qq.id}/answer`), { text: 'E2E order kept' })).status()).toBe(200)
     expect((await as(request, 1, 'POST', ix(`/quick-questions/${qq.id}/answer`), { text: 'E2E ties stay' })).status()).toBe(200)
     await expect(quick.getByTestId('ix-quick-count')).toContainText('2 answers')
     await expect(quick.getByTestId('ix-quick-newest')).toContainText('E2E ties stay')
-    await visible(page.getByTestId('ix-quick-all')).click()
-    const sheetQuick = visible(all(page, 'ix-quick').filter({ hasText: 'E2E one word' }))
+    await expect(all(page, 'ix-quick-all')).toHaveCount(0)
     // answers fold to the newest one until "Show all answers"
-    await expect(sheetQuick.getByTestId('ix-quick-answer')).toHaveCount(0)
-    await expect(sheetQuick.getByTestId('ix-quick-newest')).toContainText('E2E ties stay')
-    await sheetQuick.getByTestId('ix-quick-answers-all').click()
-    await expect(sheetQuick.getByTestId('ix-quick-answer')).toHaveCount(2)
-    await expect(sheetQuick).toContainText('E2E order kept')
-    for (const s of [a, b]) await expect(sheetQuick).not.toContainText(s.name)
-    await sheetQuick.getByTestId('ix-quick-close').click()
-    await expect(sheetQuick).toContainText('Closed')
-    await closeSheet(page, 'ix-quick-sheet')
+    await expect(quick.getByTestId('ix-quick-answer')).toHaveCount(0)
+    await expect(quick.getByTestId('ix-quick-newest')).toContainText('E2E ties stay')
+    await quick.getByTestId('ix-quick-answers-all').click()
+    await expect(quick.getByTestId('ix-quick-answer')).toHaveCount(2)
+    await expect(quick).toContainText('E2E order kept')
+    for (const s of [a, b]) {
+      await expect(quick.getByTestId('ix-answer-by').filter({ hasText: s.name })).toHaveCount(1)
+    }
+    await quick.getByTestId('ix-quick-close').click()
+    await expect(quick).toContainText('Closed')
     await expect(quick).toContainText('Closed')
 
     // ── Reactions and confusion (lecturer only, live, in the status card) ──
@@ -236,7 +233,10 @@ test.describe('at 1280 px', () => {
     await expectOnePage(page)
 
     // ── Home shows the live numbers under attendance; the tab opens a live class's live screen ──
+    // the live screen belongs to the Interaction tab, so Back shows its list
     await visible(page.getByLabel('Back')).click()
+    await expect(visible(page.getByTestId('ix-history-row'))).toBeVisible()
+    await page.getByTestId('sidenav-Home').click()
     await expect(visible(page.getByTestId('home-interaction-questions'))).toHaveText('2')
     await expect(visible(page.getByTestId('home-interaction-polls'))).toHaveText('1')
     await expect(visible(page.getByTestId('home-interaction-answers'))).toHaveText('2')
@@ -248,7 +248,7 @@ test.describe('at 1280 px', () => {
     await expect(visible(page.getByText('Class interaction', { exact: true }))).toBeVisible()
     await expectOnePage(page)
 
-    // ── Summary and CSV (works while the class runs) ──
+    // ── Summary and Excel report (works while the class runs) ──
     await visible(page.getByTestId('ix-summary')).click()
     await expect(visible(page.getByText('Interaction summary', { exact: true }))).toBeVisible()
     await expect(visible(page.getByTestId('ix-summary-asked'))).toHaveText('2')
@@ -271,16 +271,17 @@ test.describe('at 1280 px', () => {
 
     const [download] = await Promise.all([
       page.waitForEvent('download'),
-      visible(page.getByTestId('ix-summary-csv')).click(),
+      visible(page.getByTestId('ix-summary-export')).click(),
     ])
-    expect(download.suggestedFilename()).toMatch(new RegExp(`^interaction_WIA0000_\\d{8}_${ctx.session_id}\\.csv$`))
-    const csv = fs.readFileSync(await download.path(), 'utf-8')
-    expect(csv).toContain('Section,Time,Text,Author,Status,Count')
-    expect(csv).toContain('E2E what makes a sort stable?')
-    expect(csv).toContain(a.name)
-    expect(csv).toMatch(/E2E anonymous: is quicksort stable\?,Anonymous/)
-    expect(csv).not.toContain(b.name)
-    expect(csv).not.toContain(c.name)
+    expect(download.suggestedFilename()).toMatch(new RegExp(`^interaction_WIA0000_\\d{8}_${ctx.session_id}\\.xlsx$`))
+    const read = 'import io,json,sys,openpyxl\nwb=openpyxl.load_workbook(io.BytesIO(open(sys.argv[1],"rb").read()))\n' +
+      'print(json.dumps({ws.title:[[None if v is None else str(v) for v in r] for r in ws.iter_rows(values_only=True)] for ws in wb.worksheets}))'
+    const book = JSON.parse(execFileSync('python', ['-c', read, await download.path()], { stdio: 'pipe' }).toString())
+    expect(Object.keys(book).slice(0, 5)).toEqual(['Summary', 'Students', 'Questions', 'Polls', 'Quick questions'])
+    const asker = (text) => book.Questions.find(r => r[1].includes(text))[2]
+    expect(asker('E2E what makes a sort stable?')).toBe(a.name)
+    expect(asker('E2E anonymous: is quicksort stable?')).toBe('Anonymous')
+    expect(book['Quick questions'].slice(1).map(r => r[1]).sort()).toEqual([a.name, b.name].sort())
     await expect(visible(page.getByText(/Downloaded interaction_WIA0000/))).toBeVisible()
     expect(errors).toEqual([])
   })
@@ -322,6 +323,27 @@ test.describe('at phone width', () => {
     expect((await as(request, 2, 'POST', ix('/confusion'), {})).status()).toBe(201)
     await expect(visible(page.getByTestId('ix-confusion-total'))).toHaveText('3')
 
+    // A second quick question and poll: the earlier ones move to their sheets
+    await visible(page.getByTestId('ix-quick-new')).click()
+    await visible(page.getByTestId('ix-quick-prompt')).fill('E2E second quick question')
+    await visible(page.getByTestId('ix-quick-create')).click()
+    await expect(visible(page.getByTestId('ix-quick-all'))).toHaveText('See all 2 questions')
+    await visible(page.getByTestId('ix-quick-all')).click()
+    const earlier = visible(all(page, 'ix-quick').filter({ hasText: 'E2E one word' }))
+    await expect(earlier).toContainText('Closed')
+    await earlier.getByTestId('ix-quick-answers-all').click()
+    await expect(earlier.getByTestId('ix-quick-answer')).toHaveCount(2)
+    await closeSheet(page, 'ix-quick-sheet')
+    await visible(page.getByTestId('ix-poll-new')).click()
+    await visible(page.getByTestId('ix-poll-question')).fill('E2E second poll')
+    await visible(page.getByTestId('ix-poll-option-input-0')).fill('Yes')
+    await visible(page.getByTestId('ix-poll-option-input-1')).fill('No')
+    await visible(page.getByTestId('ix-poll-create-start')).click()
+    await expect(visible(page.getByTestId('ix-polls-all'))).toHaveText('See all 2 polls')
+    await visible(page.getByTestId('ix-polls-all')).click()
+    await expect(visible(all(page, 'ix-poll').filter({ hasText: 'E2E which sort is stable?' }))).toContainText('3 voted')
+    await closeSheet(page, 'ix-polls-sheet')
+
     // "Clear all" lowers everyone's; the class's history stays
     await visible(page.getByTestId('ix-confusion-clear')).click()
     await expect(visible(page.getByTestId('ix-confusion-total'))).toHaveText('0')
@@ -351,7 +373,7 @@ test.describe('at phone width', () => {
     await expect(visible(page.getByTestId('home-class-card'))).toBeVisible()
     await expect(page.getByTestId('dash-overview-summary')).toHaveCount(0)
     await visible(page.getByRole('tab', { name: 'Interaction' }).or(page.getByRole('link', { name: 'Interaction' }))).click()
-    await visible(all(page, 'ix-history-row').filter({ hasText: 'WIA0000' }).filter({ hasNotText: 'Live' })).click()
+    await visible(page.getByTestId('ix-history-card-WIA0000').getByTestId('ix-history-row').filter({ hasNotText: 'Live' })).click()
     await expect(visible(page.getByTestId('ix-summary-asked'))).toHaveText('6')
     await visible(page.getByTestId('ix-pill-confusion')).click()
     await expect(visible(page.getByTestId('ix-summary-confusion-total'))).toHaveText('3')

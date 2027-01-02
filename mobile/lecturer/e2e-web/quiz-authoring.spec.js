@@ -213,6 +213,14 @@ test.describe('at 1280 px', () => {
       await visible(page.getByTestId('quiz-timelimit')).fill('30')
       await noSidewaysScroll(page, 1280)
 
+      // No closing time yet: publishing is refused; a day alone means the end of that day
+      await visible(page.getByTestId('quiz-publish')).click()
+      await expect(visible(page.getByTestId('quiz-finish-error'))).toHaveText('Set a closing time before publishing.')
+      await expect(visible(page.getByTestId('quiz-closes-error'))).toHaveText('Needed to publish')
+      await visible(page.getByTestId('quiz-closes')).fill('1 Jan 2031')
+      await visible(page.getByTestId('quiz-title')).click()
+      await expect(visible(page.getByTestId('quiz-closes'))).toHaveValue('2031-01-01 23:59')
+
       // Publish: the game opens on its host page
       await visible(page.getByTestId('quiz-publish')).click()
       await expect(visible(page.getByText('Quiz published to 1 class. Students were notified.'))).toBeVisible()
@@ -221,9 +229,10 @@ test.describe('at 1280 px', () => {
       // The course's list shows it open, with the saved timer; it is no longer a draft
       await visible(page.getByLabel('Back')).click()
       await openCourse(page)
+      await visible(page.getByTestId('quiz-type-game')).click()
       const row = visible(all(page, 'quiz-row').filter({ hasText: 'E2E updated boundary quiz' }))
       await expect(row.getByTestId('quiz-row-status')).toHaveText('Open')
-      await expect(row).toContainText('5 questions · 30 s each · live game · WIA0000')
+      await expect(row).toContainText('5 questions · 30 s each · live game')
       const quiz = await (await page.request.get(`${API}/lecturer/quizzes?course_id=${await courseId(page)}`, {
         headers: { Authorization: `Bearer ${await token(page)}` } })).json()
       const saved = quiz.quizzes.find(q => q.title === 'E2E updated boundary quiz')
@@ -249,6 +258,7 @@ test.describe('at phone width', () => {
     await expect(visible(page.getByTestId('quiz-release-marks'))).toBeVisible()
     await expect(all(page, 'quiz-q-origin')).toHaveText(['From material', 'From material'])
     const opens = visible(page.getByTestId('quiz-opens'))
+    await expect(all(page, 'quiz-ai-sheet')).toHaveCount(0)      // closing, the sheet still holds the focus
     await opens.pressSequentially('31/12/2030')
     await expect(opens).toHaveValue('31/12/2030')
     await opens.pressSequentially(' 08:00')
@@ -256,17 +266,20 @@ test.describe('at phone width', () => {
     await visible(page.getByTestId('quiz-closes')).pressSequentially('2030-12-31T09:00')
     await expect(visible(page.getByTestId('quiz-closes'))).toHaveValue('2030-12-31 09:00')
     await opens.fill('2027-05-01 08:00')                   // a six-row month
-    await page.setViewportSize({ width: 390, height: 560 })
+    // The calendar button opens the browser's own picker, which holds the field's time and writes back to it
     await visible(page.getByTestId('quiz-opens-calendar')).click()
-    const picker = visible(page.getByTestId('quiz-opens-picker'))
-    const pickerBox = await picker.boundingBox()
-    expect(pickerBox.y).toBeGreaterThanOrEqual(0)
-    expect(pickerBox.y + pickerBox.height).toBeLessThanOrEqual(560)
-    await visible(page.getByTestId('quiz-opens-hour')).fill('9')
-    await visible(page.getByTestId('quiz-opens-minute')).fill('35')
-    await visible(page.getByTestId('quiz-opens-set')).click()
+    const native = page.getByTestId('quiz-opens-native')
+    await expect(native).toHaveValue('2027-05-01T08:00')
+    await native.fill('2027-05-01T09:35')
     await expect(opens).toHaveValue('2027-05-01 09:35')
-    await page.setViewportSize({ width: 390, height: 844 })
+    // Other ways of writing a date become that format; an unreadable one says which to use
+    await opens.fill('2/5/2027 9am')
+    await visible(page.getByTestId('quiz-title')).click()
+    await expect(opens).toHaveValue('2027-05-02 09:00')
+    await opens.fill('whenever')
+    await visible(page.getByTestId('quiz-title')).click()
+    await expect(visible(page.getByTestId('quiz-opens-error'))).toHaveText('Use YYYY-MM-DD HH:MM')
+    await opens.fill('2027-05-01 09:35')
     await noSidewaysScroll(page, 390)
     for (const card of await all(page, 'quiz-question').all()) {
       const box = await card.boundingBox()

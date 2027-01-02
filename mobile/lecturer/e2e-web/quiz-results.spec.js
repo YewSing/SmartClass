@@ -79,7 +79,7 @@ test.describe('at 1280 px', () => {
     const halfRow = visible(all(page, 'results-submission').filter({ hasText: half.name }))
     await expect(halfRow).toContainText('Graded', { timeout: 90_000 })
     await expect(byId(page, 'results-stat-submitted')).toHaveText(/^3 of \d+$/)
-    await expect(byId(page, 'results-stat-in-progress')).toHaveText('0')
+    await expect(all(page, 'results-stat-in-progress')).toHaveCount(0)
     await expect(byId(page, 'results-stat-average')).toHaveText('50%')
     await expect(byId(page, 'results-stat-highest')).toHaveText('3 / 3')
     await expect(byId(page, 'results-stat-lowest')).toHaveText('0 / 3')

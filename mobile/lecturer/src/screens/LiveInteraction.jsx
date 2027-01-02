@@ -10,7 +10,7 @@ import Topbar from '../components/Topbar'
 import Badge from '../components/Badge'
 import {
   Card, Muted, Loading, LoadError, Btn, Toggle, QuestionRow, PollResults, ReactionChips,
-  ConfusionTimeline, TopicList, IxSheet, SectionHead, ixStyles,
+  ConfusionTimeline, TopicList, IxSheet, SectionHead, AnswerBy, ixStyles,
 } from '../components/InteractionParts'
 import { useLecturer } from '../context/LecturerContext'
 import { useWideLayout } from '../hooks/useWideLayout'
@@ -19,7 +19,7 @@ import { BASE, getToken } from '../services/client'
 import {
   TOPICS, topicsFor, interactionState, validatePoll, validateQuick, confusionRecentLabel, confusionNowLabel,
   connectInteractionLive, POLL_MAX_OPTIONS, POLL_MIN_OPTIONS, openQuestions, newestUnanswered,
-  latestPoll, latestQuick, newestAnswer, spikeLabel, topReaction,
+  latestPoll, latestQuick, newestAnswer, spikeLabel,
 } from '../services/interaction'
 import { C, TONES } from '../interactionTheme'
 
@@ -91,17 +91,17 @@ function StatusCard({ st, busy, togglePause, openSummary, questions, polls, quic
   const waiting = openQuestions(questions).length
   const answers = latestQuick(quick)?.answer_count ?? 0
   const voters = latestPoll(polls)?.total_voters ?? 0
-  const top = topReaction(reactions?.active)
   const wide = useWideLayout()
   const state = TONES[st.open ? 'green' : st.canReopen ? 'orange' : 'gray']
   return (
     <Section icon="pulse" title="Live status" tone="green" testID="ix-status">
+      {!st.ended ? (
       <View style={[styles.stateBar, wide && styles.stateBarWide, { backgroundColor: state.lt, borderColor: state.bd }]}>
-        <Text style={[styles.stateText, wide && styles.flex1, { color: state.dk }]} testID="ix-state-text">
-          {st.ended ? 'The class has ended.'
-            : st.open ? 'Students can ask, vote, answer and react.'
-              : st.canReopen ? 'Paused: students can read but not post.' : 'Interaction opens when the class starts.'}
-        </Text>
+        {!st.open ? (
+          <Text style={[styles.stateText, wide && styles.flex1, { color: state.dk }]} testID="ix-state-text">
+            {st.canReopen ? 'Students can read but not post.' : 'Interaction opens when the class starts.'}
+          </Text>
+        ) : null}
         <View style={ixStyles.wrap}>
           {st.open || st.canReopen ? (
             <Btn kind={st.open ? 'outline' : 'primary'} tone="green" icon={st.open ? 'pause' : 'play'}
@@ -111,6 +111,7 @@ function StatusCard({ st, busy, togglePause, openSummary, questions, polls, quic
           <Btn icon="document-text-outline" label="Summary" onPress={openSummary} testID="ix-summary" />
         </View>
       </View>
+      ) : null}
 
       <View style={styles.tiles}>
         <Tile icon="chatbubbles-outline" tone="teal" value={waiting}
@@ -123,7 +124,7 @@ function StatusCard({ st, busy, togglePause, openSummary, questions, polls, quic
       {!st.ended ? (
         <>
           <View style={styles.reactionRow}>
-            <Text style={ixStyles.label}>Reactions{top ? ` · mostly ${top.label.toLowerCase()}` : ''}</Text>
+            <Text style={ixStyles.label}>Reactions</Text>
             <View style={ixStyles.row}>
               <Text style={styles.metaFlat} testID="ix-reactions-total">{reactions?.active_total ?? 0} right now</Text>
               {reactions?.active_total ? (
@@ -149,16 +150,13 @@ function ConfusionCard({ confusion, open, onDetails, onClear }) {
       <View style={[styles.confusion, { backgroundColor: t.lt, borderColor: t.bd }]}>
         <Text style={[styles.confusionNum, { color: t.dk }]} testID="ix-confusion-total">{confusion?.active ?? 0}</Text>
         <View style={styles.flex1}>
-          <Text style={[styles.confusionLabel, { color: t.dk }]}>
-            {confusion?.active === 1 ? "doesn't understand right now" : "don't understand right now"}
-          </Text>
-          <Text style={styles.metaFlat} testID="ix-confusion-recent">{confusionNowLabel(confusion)}</Text>
+          <Text style={[styles.confusionLabel, { color: t.dk }]} testID="ix-confusion-recent">{confusionNowLabel(confusion)}</Text>
         </View>
         {confusion?.active ? (
           <Btn label="Clear all" onPress={onClear} disabled={!open} testID="ix-confusion-clear" />
         ) : null}
       </View>
-      <SeeAll tone="orange" label="See timeline and topics" onPress={onDetails} testID="ix-confusion-details" />
+      <SeeAll tone="orange" label="Timeline and topics" onPress={onDetails} testID="ix-confusion-details" />
     </Section>
   )
 }
@@ -169,10 +167,7 @@ function ConfusionSheet({ visible, onClose, confusion }) {
       <Card>
         <Text style={ixStyles.title}>{confusion?.active ?? 0} right now</Text>
         <Text style={styles.meta}>{confusionRecentLabel(confusion)}</Text>
-        <Text style={[ixStyles.label, styles.gapAbove]}>When students pressed it</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <View style={styles.timelineWrap}><ConfusionTimeline timeline={confusion?.timeline} /></View>
-        </ScrollView>
+        <ConfusionTimeline timeline={confusion?.timeline} />
         <TopicList topics={confusion?.topics} />
       </Card>
     </IxSheet>
@@ -207,7 +202,7 @@ function QuestionsCard({ questions, open, act, onSeeAll }) {
         </View>
       )}>
       {!questions.length ? <Muted testID="ix-questions-empty">No questions yet.</Muted> : null}
-      {questions.length > 0 && !inline.length ? <Muted testID="ix-questions-clear">Every question is answered or hidden.</Muted> : null}
+      {questions.length > 0 && !inline.length ? <Muted testID="ix-questions-clear">All answered or hidden.</Muted> : null}
       {inline.map(q => (
         <QuestionRow key={q.id} q={q} actions={<QuestionActions q={q} open={open} act={act} />} />
       ))}
@@ -244,27 +239,29 @@ function QuickItem({ qq, sessionId, open, act, testID, full }) {
           {qq.status === 'open' ? 'Open' : 'Closed'}
         </Badge>
       </View>
-      <Text style={styles.meta} testID="ix-quick-count">
-        {qq.answer_count ?? 0} {qq.answer_count === 1 ? 'answer' : 'answers'} · up to {qq.max_chars} characters
-      </Text>
+      <Text style={styles.meta} testID="ix-quick-count">{count} {count === 1 ? 'answer' : 'answers'}</Text>
       {all ? [...(qq.answers ?? [])].reverse().map(a => (
         <View key={a.id} style={styles.answer} testID="ix-quick-answer">
+          <AnswerBy answer={a} />
           <Text style={styles.answerText}>{a.text}</Text>
         </View>
       )) : newest ? (
         <View style={styles.answer} testID="ix-quick-newest">
-          <Text style={styles.answerLabel}>Newest answer</Text>
+          <AnswerBy answer={newest} />
           <Text style={styles.answerText} numberOfLines={2}>{newest.text}</Text>
         </View>
       ) : null}
-      {count > 1 ? (
-        <Btn kind="link" tone="purple" label={all ? 'Show only the newest' : `Show all ${count} answers`}
-          onPress={() => setAll(v => !v)} testID="ix-quick-answers-all" />
-      ) : null}
-      {qq.status === 'open' ? (
-        <View style={[ixStyles.wrap, styles.gapAbove]}>
-          <Btn kind="soft" tone="red" icon="stop-circle-outline" label="Close" disabled={!open} testID="ix-quick-close"
-            onPress={() => act(() => api.closeQuickQuestion(sessionId, qq.id), 'quick_questions')} />
+      {count > 1 || qq.status === 'open' ? (
+        <View style={styles.quickActions}>
+          {count > 1 ? (
+            <Btn kind="soft" tone="purple" icon={all ? 'chevron-up' : 'chevron-down'}
+              label={all ? 'Show only the newest' : `Show all ${count} answers`}
+              onPress={() => setAll(v => !v)} testID="ix-quick-answers-all" />
+          ) : null}
+          {qq.status === 'open' ? (
+            <Btn kind="soft" tone="red" icon="stop-circle-outline" label="Close" disabled={!open} testID="ix-quick-close"
+              onPress={() => act(() => api.closeQuickQuestion(sessionId, qq.id), 'quick_questions')} />
+          ) : null}
         </View>
       ) : null}
     </View>
@@ -277,8 +274,10 @@ function QuickCard({ sessionId, quick, open, act, onSeeAll, onAsk }) {
     <Section icon="flash" title="Quick question" tone="purple" testID="ix-quick-section">
       {latest
         ? <QuickItem qq={latest} sessionId={sessionId} open={open} act={act} testID="ix-quick-latest" />
-        : <Muted testID="ix-quick-empty">Nothing asked yet. Students answer in a few words, without names.</Muted>}
-      {quick.length ? <SeeAll tone="purple" label={`See all ${quick.length}`} onPress={onSeeAll} testID="ix-quick-all" /> : null}
+        : <Muted testID="ix-quick-empty">No quick questions yet.</Muted>}
+      {quick.length > 1 ? (
+        <SeeAll tone="purple" label={`See all ${quick.length} questions`} onPress={onSeeAll} testID="ix-quick-all" />
+      ) : null}
       <View style={styles.gapAbove}>
         <Btn kind="primary" tone="purple" wide icon="megaphone-outline" label="Ask the class" disabled={!open}
           onPress={onAsk} testID="ix-quick-new" />
@@ -315,7 +314,7 @@ function QuickCompose({ visible, onClose, sessionId, open, act }) {
   return (
     <IxSheet visible={visible} onClose={onClose} title="Ask the class" testID="ix-quick-form">
       <Card>
-        <Text style={ixStyles.label}>A short question; students answer in a few words, without names</Text>
+        <Text style={ixStyles.label}>Question</Text>
         <TextInput style={[ixStyles.input, styles.gapBelow, styles.gapAboveSm]} value={prompt} maxLength={300}
           placeholder="e.g. In one word, what does a hash map trade for speed?" placeholderTextColor={C.textHint}
           onChangeText={t => { setPrompt(t); setError(null) }} editable={open} testID="ix-quick-prompt" />
@@ -445,9 +444,9 @@ function PollCard({ sessionId, polls, open, act, onSeeAll, onCreate }) {
     <Section icon="stats-chart" title="Poll" tone="blue" testID="ix-poll-section">
       {latest
         ? <PollItem p={latest} sessionId={sessionId} open={open} act={act} testID="ix-poll-latest" />
-        : <Muted testID="ix-polls-empty">No polls yet. Results show here live as students vote.</Muted>}
-      {polls.length ? (
-        <SeeAll tone="blue" label={`See all ${polls.length} ${polls.length === 1 ? 'poll' : 'polls'}`} onPress={onSeeAll} testID="ix-polls-all" />
+        : <Muted testID="ix-polls-empty">No polls yet.</Muted>}
+      {polls.length > 1 ? (
+        <SeeAll tone="blue" label={`See all ${polls.length} polls`} onPress={onSeeAll} testID="ix-polls-all" />
       ) : null}
       <View style={styles.gapAbove}>
         <Btn kind="primary" wide icon="add-circle-outline" label="Create a poll" disabled={!open} onPress={onCreate} testID="ix-poll-new" />
@@ -597,8 +596,7 @@ export default function LiveInteraction({ route, navigation }) {
           {st.ended ? (
             <Card style={styles.banner} testID="ix-ended">
               <Text style={ixStyles.title}>The class has ended</Text>
-              <Muted>Interaction is closed. Everything students posted is in the summary.</Muted>
-              <View style={styles.gapAboveSm}>
+              <View style={styles.gapAbove}>
                 <Btn kind="primary" icon="document-text-outline" label="View summary" onPress={openSummary} testID="ix-ended-summary" />
               </View>
             </Card>
@@ -666,10 +664,9 @@ const styles = StyleSheet.create({
   gapAboveSm: { marginTop: 6 },
   small: { width: 64, textAlign: 'center' },
   sheetItem: { paddingBottom: 2 },
-  timelineWrap: { minWidth: 280 },
   answer: {
     backgroundColor: C.purpleLt, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, marginTop: 8, gap: 2,
   },
-  answerLabel: { fontSize: 11, fontWeight: '600', color: C.purpleDk },
   answerText: { fontSize: 14, color: C.text },
+  quickActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
 })

@@ -109,7 +109,7 @@ Module 2 is the front door of both apps and the messenger for every other module
 - **Postconditions:** The session is open, closed, or waiting for the lecturer to confirm whether an empty session was held.
 
 **Main Flow:**
-1. At the configured time before the scheduled class (default 15 minutes), the system opens the class session and links it to the room's camera device.
+1. At the configured time before the scheduled class (default 10 minutes), the system opens the class session and links it to the room's camera device.
 2. The lecturer can open the live session view from the dashboard and monitor that the session is running.
 3. At the scheduled end, or when the lecturer ends the class early, the system closes the session and hands finalisation to Module 3.
 4. The system stops the interaction, the room's capture path and prevents new attendance recognition once the session is closed.
@@ -213,7 +213,7 @@ Module 5 covers everything that happens live while a class is running. Students 
 5. The lecturer taps "Close poll". Students see the results only if the lecturer shows them, and this can be changed at any time during the class.
 
 **Alternative Flows:**
-- **A1.1:** The lecturer taps "Ask the class" and types a quick question with a length limit. The students are notified in the app. They answer in a few words and the lecturer reads the answers as a list without names.
+- **A1.1:** The lecturer taps "Ask the class" and types a quick question with a length limit. The students are notified in the app. They answer in a few words and the lecturer reads the answers as a list with each student's name. The students are told that the lecturer sees their name, and never see each other's answers.
 - **A2.1:** The lecturer saves the poll as a draft and starts it later.
 
 ---

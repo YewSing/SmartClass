@@ -34,10 +34,10 @@ function durationLabel(seconds) {
   return `${Math.floor(s / 60)} min ${s % 60} s`
 }
 
-// "20 min for the quiz" / "30 s per question"
+// "20 min" (the whole quiz) / "30 s per question"
 export function timerLabel(q) {
   const d = durationLabel(q.timer_seconds)
-  return q.timer_mode === 'question' ? `${d} per question` : `${d} for the quiz`
+  return q.timer_mode === 'question' ? `${d} per question` : d
 }
 
 // A local deadline from the server's remaining seconds, and the seconds left at `now` (ms)
@@ -108,6 +108,12 @@ export function openNow(cards) {
 export const COURSE_FILTERS = [
   { key: 'all', label: 'All' }, { key: 'open', label: 'Open' }, { key: 'upcoming', label: 'Upcoming' }, { key: 'done', label: 'Done' },
 ]
+// The two kinds on a course's quiz page, chosen before the pills
+export const QUIZ_TYPES = [{ key: 'graded', label: 'Graded quizzes' }, { key: 'game', label: 'Live games' }]
+export const ofType = (cards, type) => (cards ?? []).filter(c => (c.type === 'game' ? 'game' : 'graded') === type)
+// The kind shown first: graded, unless the course only has games
+export const firstType = (cards) => (!ofType(cards, 'graded').length && ofType(cards, 'game').length ? 'game' : 'graded')
+
 export function courseFilter(cards, key) {
   if (key === 'all') return cards
   if (key === 'done') return cards.filter(c => c.state === 'attempted' || c.state === 'closed')

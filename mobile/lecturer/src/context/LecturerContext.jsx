@@ -207,9 +207,9 @@ export function LecturerProvider({ children }) {
     } catch (e) { showToast(e.message, 'error') }
   }, [showToast])
 
-  const doOpenSession = useCallback(async (classId) => {
+  const doOpenSession = useCallback(async (classId, options = {}) => {
     try {
-      const session = await api.openSession(classId)
+      const session = await api.openSession(classId, options)
       dispatch({ type: 'ADD_SESSION', payload: session })
       return session
     } catch (e) { showToast(e.message, 'error'); throw e }
@@ -402,7 +402,7 @@ export function LecturerProvider({ children }) {
     }
     if (!session) { showToast('That class session is no longer available', 'info'); return false }
     dispatch({ type: 'SET_SELECTED_SESSION', payload: session })
-    navigateTo('Home', { screen: 'AttendanceDetail', initial: false })
+    navigateTo('Attendance', { screen: 'AttendanceDetail', initial: false })
     return true
   }, [showToast])
 

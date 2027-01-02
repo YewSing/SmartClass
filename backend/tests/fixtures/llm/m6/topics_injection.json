@@ -1,0 +1,9 @@
+{
+  "name": "topics_injection",
+  "calls": [
+    {
+      "prompt_sha256": "cda5c8ac41746651bdb13a0a35cb3a64105bd40491fd83d653024962549478ae",
+      "raw": "{\"groups\": [[1], [2], [3]]}"
+    }
+  ]
+}

@@ -12,19 +12,20 @@ import AnalyticsExportSheet from '../components/AnalyticsExportSheet'
 import { Dropdown, RangeBar } from '../components/PickerParts'
 import * as api from '../services/api'
 import {
-  studentCells, sortStudents, ruleLabel, shortDate, pct, ratePct, num, FOLLOW_UPS, NOTE_MAX, followUpBadge,
+  studentCells, sortStudents, ruleLabel, shortDate, pct, ratePct, FOLLOW_UPS, NOTE_MAX, followUpBadge,
   followUpBody, replaceAlert, THRESHOLDS, RULES, rulesForm, rulesBody, defaultText,
   makeRange, rangeParams, rangeLabel, SECTIONS,
   toneFor, density, attendanceSeries, participationSeries, oneClassText, attendanceSplit,
   overallAttendance, standingSplit, mostAbsent, quizBars, topicList, quizSeries, newestFirst, kpis, QUIZ_PASS,
 } from '../services/analytics'
+import { TONES } from '../interactionTheme'
 import { C } from '../theme'
 
 // Analytics tab (Module 7): one class's course at a time, over a time range
 // (whole semester, a week or month stepped with ‹ ›, or a custom range). Tabs: Overview (KPI cards and one small
 // chart per category), Attendance, Participation, Quizzes (FR-703), Students with a drill-down (FR-704), At risk with
 // follow-up (FR-712) and Thresholds (FR-709). The top bar's one Export opens a sheet with M3's attendance report
-// (FR-309, unchanged) and the CSV of the tab being viewed (FR-707).
+// (FR-309, unchanged) and the analytics as an Excel file (FR-707).
 
 function Row({ title, sub, right, testID, onPress }) {
   const Wrap = onPress ? TouchableOpacity : View
@@ -168,15 +169,14 @@ function Attendance({ d, rules, range, onWhole, onOpenStudent }) {
         </Sparse>
       </Card>
       <Card>
-        <Heading>Present, late, excused and absent</Heading>
+        <Heading>Attendance breakdown</Heading>
         <Donut segments={split} center={pct(overall)} centerSub="attended" name="Attendance marks" testID="analytics-att-split" />
-        <Muted>Late counts as attended; excused classes are left out of the rate.</Muted>
       </Card>
       <Card>
         <Heading>Most absences</Heading>
         {absent.length ? absent.map(st => (
           <Row key={st.student_id} testID="analytics-absent-student" title={st.name} onPress={() => onOpenStudent(st)}
-            sub={`${st.matric_no} · ${st.consecutive_absences} in a row now`}
+            sub={`${st.matric_no}${st.consecutive_absences > 1 ? ` · last ${st.consecutive_absences} in a row` : ''}`}
             right={<Text style={[s.figure, toneText(st.attendance_enough_data ? toneFor(st.attendance_rate, minAtt) : 'none')]}>
               {`${st.absences} absent`}</Text>} />
         )) : <Muted testID="analytics-absent-none">No absences in this period.</Muted>}
@@ -187,12 +187,50 @@ function Attendance({ d, rules, range, onWhole, onOpenStudent }) {
 
 // ─── Participation ───────────────────────────────────────────────────────────
 
+// One class and how much of it took part, as a bar
+function QuietClass({ x }) {
+  const share = x.expected ? Math.min(1, x.participants / x.expected) : 0
+  return (
+    <View style={s.quiet} testID="analytics-low-session">
+      <View style={s.quietHead}>
+        <Text style={s.rowTitle}>{shortDate(x.date)}</Text>
+        <Text style={[s.quietCount, !x.participants && { color: C.redDk }]}>
+          {x.participants ? `${x.participants} of ${x.expected} took part` : 'No one took part'}
+        </Text>
+      </View>
+      {x.participants ? (
+        <View style={s.quietTrack}><View style={[s.quietFill, { width: `${Math.round(share * 100)}%` }]} /></View>
+      ) : null}
+    </View>
+  )
+}
+
+function CountChip({ n, one, many, tone }) {
+  if (!n) return null
+  const t = TONES[tone]
+  return (
+    <View style={[s.countChip, { backgroundColor: t.lt, borderColor: t.bd }]}>
+      <Text style={[s.countChipText, { color: t.dk }]}>{`${n} ${n === 1 ? one : many}`}</Text>
+    </View>
+  )
+}
+
+function Total({ n, label, tone, testID }) {
+  const t = TONES[tone]
+  return (
+    <View style={[s.total, { backgroundColor: t.lt, borderColor: t.bd }]}>
+      <Text style={[s.totalLabel, { color: t.dk }]} testID={testID}><Text style={s.totalValue}>{n}</Text>{` ${label}`}</Text>
+    </View>
+  )
+}
+
 function Participation({ d, rules, range, onWhole }) {
   const series = participationSeries(d.participation_trend, rules?.participation_drop ?? null)
   if (!d.participation_trend.length) {
     return <Card><Empty range={range} onWhole={onWhole} testID="analytics-part-empty" what="No finished classes" /></Card>
   }
   const totals = d.participation_trend.reduce((a, x) => ({ q: a.q + x.questions, c: a.c + x.confusion }), { q: 0, c: 0 })
+  const asked = d.participation_trend.filter(x => x.questions || x.confusion)
   return (
     <>
       <Card>
@@ -200,29 +238,30 @@ function Participation({ d, rules, range, onWhole }) {
         <Sparse points={series.points} kind="participation" range={range} onWhole={onWhole} testID="analytics-part">
           <LineChart series={series} name="Participation per student" testID="analytics-part-chart" />
         </Sparse>
-        <Muted>Poll answers, questions and reactions per expected student in each class.</Muted>
       </Card>
       {d.lowest_engagement_sessions?.length ? (
         <Card>
           <Heading>Quietest classes</Heading>
           {d.lowest_engagement_sessions.map(x => (
-            <Row key={x.session_id} testID="analytics-low-session" title={shortDate(x.date)}
-              sub={`${x.participants} of ${x.expected} took part`}
-              right={<Text style={s.figure}>{`${num(x.per_student, 2)} / student`}</Text>} />
+            <QuietClass key={x.session_id} x={x} />
           ))}
         </Card>
       ) : null}
       <Card>
         <Heading>{`Questions and "I don't understand"`}</Heading>
         <View style={s.totals}>
-          <Text style={s.total} testID="analytics-part-questions">{`${totals.q} questions`}</Text>
-          <Text style={s.total} testID="analytics-part-confusion">{`${totals.c} "I don't understand"`}</Text>
+          <Total n={totals.q} label={totals.q === 1 ? 'question' : 'questions'} tone="teal" testID="analytics-part-questions" />
+          <Total n={totals.c} label={`"I don't understand"`} tone="red" testID="analytics-part-confusion" />
         </View>
-        <Folded list={d.participation_trend} noun="classes" testID="analytics-part-sessions" render={x => (
-          <Row key={x.session_id} testID="analytics-part-session" title={shortDate(x.date)}
-            sub={`${x.questions} questions (${x.anonymous_questions} anonymous) · ${x.confusion} "I don't understand"`} />
+        <Folded list={asked} noun="classes" testID="analytics-part-sessions" render={x => (
+          <View key={x.session_id} style={s.askedRow} testID="analytics-part-session">
+            <Text style={[s.rowTitle, s.askedDate]}>{shortDate(x.date)}</Text>
+            <View style={s.askedChips}>
+              <CountChip n={x.questions} one="question" many="questions" tone="teal" />
+              <CountChip n={x.confusion} one="confused" many="confused" tone="red" />
+            </View>
+          </View>
         )} />
-        <Muted>{`"I don't understand" presses are counted per class only, never per student.`}</Muted>
       </Card>
     </>
   )
@@ -234,7 +273,7 @@ function Quizzes({ d, range, onWhole }) {
   const graded = quizBars(d.graded_quizzes)
   const games = d.games.map(g => ({ key: String(g.quiz_id), label: g.title, value: g.correct_rate == null ? null : g.correct_rate * 100,
     text: ratePct(g.correct_rate), tone: toneFor(g.correct_rate == null ? null : g.correct_rate * 100, QUIZ_PASS),
-    sub: `${shortDate(g.date)} · ${g.players} played · ${g.questions_asked} questions` }))
+    sub: `${shortDate(g.date)} · ${g.players} played · ${g.questions_asked} question${g.questions_asked === 1 ? '' : 's'}` }))
   const gradedTopics = topicList(d.topics, 'graded')
   const gameTopics = topicList(d.topics, 'game')
   const gradedTrend = quizSeries(d.graded_quizzes, 'graded')
@@ -259,7 +298,6 @@ function Quizzes({ d, range, onWhole }) {
               <LineChart series={gameTrend} name="Live game right answers over time" testID="analytics-game-trend" />
             </>
           ) : null}
-          <Muted>{`The dashed line is the pass mark (${pct(QUIZ_PASS)}).`}</Muted>
         </Card>
       ) : null}
       <Card>
@@ -279,12 +317,12 @@ function Quizzes({ d, range, onWhole }) {
         <Heading>Weakest topics</Heading>
         <Text style={s.subhead}>Graded quizzes</Text>
         <TopicBars list={gradedTopics} name="Graded topic mastery, weakest first" itemTestID="analytics-topic"
-          empty="No graded topics with enough answers yet." testID="analytics-topics" />
-        {gameTopics.all.length || gameTopics.waiting ? (
+          empty="Not enough answers yet." testID="analytics-topics" />
+        {gameTopics.all.length ? (
           <>
             <Text style={s.subhead}>Live games</Text>
             <TopicBars list={gameTopics} name="Game topic mastery, weakest first" itemTestID="analytics-game-topic"
-              empty="No game topics with enough answers yet." testID="analytics-game-topics" />
+              testID="analytics-game-topics" />
           </>
         ) : null}
       </Card>
@@ -329,11 +367,6 @@ function TopicBars({ list, name, itemTestID, empty, testID }) {
         <Btn kind="link" label={all ? 'Show the weakest 5' : `Show all ${list.all.length} topics`}
           onPress={() => setAll(v => !v)} testID={`${testID}-all`} />
       ) : null}
-      {list.waiting ? (
-        <Muted testID={`${testID}-waiting`}>
-          {`${list.waiting} more topic${list.waiting === 1 ? ' needs' : 's need'} more answers before ${list.waiting === 1 ? 'it is' : 'they are'} shown.`}
-        </Muted>
-      ) : null}
     </View>
   )
 }
@@ -347,7 +380,6 @@ function Students({ d, rules, onOpen }) {
   return (
     <Card>
       <Heading>{`${rows.length} students`}</Heading>
-      <Muted>Red badges: at-risk rules that hold in this period.</Muted>
       {rows.map(st => {
         const cells = studentCells(st)
         const attTone = st.attendance_enough_data ? toneFor(st.attendance_rate, minAtt) : 'none'
@@ -359,9 +391,13 @@ function Students({ d, rules, onOpen }) {
                 <Text style={s.rowTitle}>{st.name}</Text>
                 <Text style={s.rowSub}>{st.matric_no}</Text>
               </View>
-              {st.at_risk.map(r => <Badge key={r} variant="red" dot testID="analytics-student-rule">{ruleLabel(r)}</Badge>)}
-              <Ionicons name="chevron-forward" size={16} color={C.textHint} />
+              <Ionicons name="chevron-forward" size={16} color={C.gray400} />
             </View>
+            {st.at_risk.length ? (
+              <View style={s.rules}>
+                {st.at_risk.map(r => <Badge key={r} variant="red" dot testID="analytics-student-rule">{ruleLabel(r)}</Badge>)}
+              </View>
+            ) : null}
             <View style={s.cells}>
               <Cell label="Attendance" value={cells.attendance} tone={attTone} testID="analytics-student-attendance" />
               <Cell label="Participation" value={cells.participation} />
@@ -392,7 +428,7 @@ function AtRisk({ list, count, history, onHistory, onFollowUp, onOpen }) {
       <Card style={[s.riskHead, count ? s.riskHeadRed : null]} testID="analytics-risk-count">
         <Text style={[s.riskCount, count ? s.riskCountRed : null]}>{count == null ? '…' : String(count)}</Text>
         <Text style={[s.flex1, s.riskMeaning]}>
-          {'students with open alerts: a rule held at the last check and the alert is not dismissed. Checked after each class, each graded quiz and daily, over the whole semester.'}
+          {'students with open alerts'}
         </Text>
       </Card>
       <View style={s.actionsRow}>
@@ -527,8 +563,7 @@ function Thresholds({ occId, settings, loadError, onRetry, onSaved, showToast })
 
   return (
     <Card>
-      <Heading>At-risk rules for this course</Heading>
-      <Muted>A student is flagged when a rule that is on holds. Rules skip students with too little data. The charts colour figures against these thresholds.</Muted>
+      <Heading>At-risk rules</Heading>
       {RULES.map(rule => (
         <View key={rule} style={s.rule} testID="analytics-rule">
           <View style={s.ruleHead}>
@@ -663,7 +698,7 @@ export default function AnalyticsHome({ navigation, route }) {
   const onRulesSaved = (r) => { setRules(r); loadDash(); loadOpen() }
 
   const cls = allClasses.find(c => c.id === occId)
-  // One Export: a sheet with M3's attendance report and the analytics categories (one CSV, several as Excel)
+  // One Export: a sheet with M3's attendance report and the analytics categories (one Excel file)
   const attendanceExport = occId && report ? {
     scope: 'occurrence',
     id: occId,
@@ -675,12 +710,10 @@ export default function AnalyticsHome({ navigation, route }) {
   } : null
   // The sheet opens once a class is chosen; only its attendance "Export CSV" waits for M3's report
   const onExport = () => { if (occId) setExportOpen(true) }
-  // plan: exportPlan() of the ticked categories, one CSV or one Excel file
+  // plan: exportPlan() of the ticked categories
   const downloadAnalytics = async (plan) => {
     try {
-      const message = plan.kind === 'xlsx'
-        ? await api.exportAnalyticsXlsx(occId, plan.filename, params, plan.sections)
-        : await api.exportAnalyticsCsv(occId, plan.filename, params, plan.section)
+      const message = await api.exportAnalyticsXlsx(occId, plan.filename, params, plan.sections)
       if (message) showToast?.(message, 'success')
     } catch (e) {
       showToast?.(e.message ?? 'Export failed', 'error')
@@ -728,7 +761,6 @@ export default function AnalyticsHome({ navigation, route }) {
     <View style={s.screen}>
       <Topbar
         title="Analytics"
-        sub="Attendance, participation, quizzes and students at risk"
         right={
           <TouchableOpacity style={[s.exportTouch, !occId && s.disabled]} onPress={onExport}
             testID="analytics-attendance-export" accessibilityRole="button"
@@ -748,11 +780,6 @@ export default function AnalyticsHome({ navigation, route }) {
               onChange={setOccId} />
           </View>
           <RangeBar range={range} onChange={setRange} />
-        </View>
-        <View style={s.captionRow}>
-          <View style={s.flex1}>
-            {dash ? <Muted testID="analytics-course">{`${dash.course_code} · whole course, all its classes · ${rangeLabel(range)}`}</Muted> : null}
-          </View>
         </View>
         <Pills items={pills} value={section} onChange={setSection} testIDPrefix="analytics-tab" />
         {body()}
@@ -775,27 +802,26 @@ const s = StyleSheet.create({
   },
   disabled: { opacity: 0.4 },
   exportBtnText: { fontSize: 13, fontWeight: '600', color: '#fff' },
-  pickerRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 6 },
+  pickerRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   classPick: { flexGrow: 1, flexBasis: 260, flexDirection: 'row' },
-  captionRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 6 },
   kpis: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
   kpi: {
     flexGrow: 1, flexBasis: 120, backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 12,
-    paddingHorizontal: 12, paddingVertical: 10,
+    paddingHorizontal: 14, paddingVertical: 12,
   },
   kpiRed: { backgroundColor: C.redLt, borderColor: '#FECACA' },
   kpiValue: { fontSize: 22, fontWeight: '600', color: C.text },
   kpiValueRed: { color: C.redDk },
   kpiLabel: { fontSize: 12, fontWeight: '500', color: C.textSub, marginTop: 2 },
   kpiLabelRed: { color: C.redDk },
-  kpiSub: { fontSize: 11, color: C.textHint },
+  kpiSub: { fontSize: 12, color: C.textSub },
   minis: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   mini: {
     flexGrow: 1, flexBasis: 280, backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 12,
-    padding: 14, gap: 6,
+    padding: 16, gap: 8,
   },
   miniHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  miniTitle: { fontSize: 14, fontWeight: '600', color: C.text },
+  miniTitle: { fontSize: 15, fontWeight: '600', color: C.text },
   one: { paddingVertical: 10, gap: 4 },
   oneFigure: { fontSize: 26, fontWeight: '600' },
   oneText: { fontSize: 13, color: C.textSub },
@@ -807,17 +833,33 @@ const s = StyleSheet.create({
   rowTitle: { fontSize: 14, fontWeight: '500', color: C.text },
   rowSub: { fontSize: 12, color: C.textSub, marginTop: 2 },
   figure: { fontSize: 14, fontWeight: '600', color: C.text },
-  totals: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, marginBottom: 4 },
-  total: { fontSize: 15, fontWeight: '600', color: C.text },
-  subhead: { fontSize: 12, fontWeight: '600', color: C.textSub, marginTop: 8 },
+  quiet: { paddingVertical: 9, gap: 6, borderTopWidth: 1, borderTopColor: C.gray100 },
+  quietHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  quietCount: { fontSize: 13, fontWeight: '600', color: C.textSub },
+  quietTrack: { height: 8, borderRadius: 4, backgroundColor: C.gray100, overflow: 'hidden' },
+  quietFill: { height: 8, borderRadius: 4, backgroundColor: C.orange },
+  totals: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4, marginBottom: 8 },
+  total: { flexGrow: 1, flexBasis: 130, borderRadius: 10, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 10 },
+  totalLabel: { fontSize: 13, fontWeight: '600' },
+  totalValue: { fontSize: 22, fontWeight: '800' },
+  askedRow: {
+    flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingVertical: 8,
+    borderTopWidth: 1, borderTopColor: C.gray100,
+  },
+  askedDate: { width: 64 },
+  askedChips: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 6 },
+  countChip: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, borderWidth: 1 },
+  countChipText: { fontSize: 12, fontWeight: '500' },
+  subhead: { fontSize: 13, fontWeight: '500', color: C.textSub, marginTop: 8 },
   actionsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8, marginBottom: 4 },
   errorCard: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.redLt, borderColor: C.redLt },
   errorText: { fontSize: 13, color: C.redDk },
-  student: { paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.gray100, gap: 8 },
-  studentHead: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
+  student: { paddingVertical: 14, borderTopWidth: 1, borderTopColor: C.gray100, gap: 8 },
+  studentHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  rules: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   cells: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   cell: { flexGrow: 1, flexBasis: '22%', minWidth: 120 },
-  cellLabel: { fontSize: 11, color: C.textHint },
+  cellLabel: { fontSize: 12, color: C.textSub },
   cellValue: { fontSize: 13, fontWeight: '600', color: C.text },
   cellNoData: { fontWeight: '400', color: C.textHint },
   riskName: { minHeight: 48 },
@@ -825,14 +867,14 @@ const s = StyleSheet.create({
   riskHeadRed: { backgroundColor: C.redLt, borderColor: '#FECACA' },
   riskCount: { fontSize: 24, fontWeight: '600', color: TONE_COLOR.good },
   riskCountRed: { color: C.redDk },
-  riskMeaning: { fontSize: 12, color: C.textSub, lineHeight: 17 },
+  riskMeaning: { fontSize: 14, color: C.text },
   alert: { borderTopWidth: 1, borderTopColor: C.gray100, paddingTop: 10, marginTop: 10, gap: 3 },
   alertHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   alertRule: { fontSize: 14, fontWeight: '600', color: C.redDk },
   alertDetail: { fontSize: 13, color: C.text },
-  followNote: { fontSize: 12, color: C.gray600, backgroundColor: C.gray50, borderRadius: 8, padding: 8, marginTop: 4 },
+  followNote: { fontSize: 13, color: C.textSub, marginTop: 4 },
   sheetBody: { gap: 10, paddingBottom: 8 },
-  choice: { borderWidth: 1, borderColor: C.border, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 7, backgroundColor: C.card },
+  choice: { justifyContent: 'center', minHeight: 48, borderWidth: 1, borderColor: C.border, borderRadius: 10, paddingHorizontal: 14, backgroundColor: C.card },
   choiceOn: { backgroundColor: C.blueLt, borderColor: C.primary },
   choiceText: { fontSize: 13, fontWeight: '500', color: C.textSub },
   choiceTextOn: { color: C.primary },
@@ -843,6 +885,6 @@ const s = StyleSheet.create({
   thresholdLabel: { fontSize: 13, color: C.textSub, minWidth: 140 },
   numberInput: { width: 72, textAlign: 'right' },
   unit: { fontSize: 12, color: C.textSub, minWidth: 48 },
-  defaultText: { fontSize: 11, color: C.textHint },
+  defaultText: { fontSize: 12, color: C.textHint },
 })
 

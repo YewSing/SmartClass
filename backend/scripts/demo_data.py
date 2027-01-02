@@ -191,7 +191,7 @@ async def _past_interaction(db, s: AttendanceSession, lec_user_id: int | None, p
         if rng.random() < .2 + .7 * active:
             at = quick.created_at + timedelta(seconds=rng.randint(10, 240))
             db.add(QuickAnswer(quick_question_id=quick.id, student_id=sid, text=rng.choice(QUICK_ANSWERS),
-                               created_at=at))
+                               created_at=at, named=True))
             events.append(_event(s.id, sid, "quick_answered", at, quick.id))
         if rng.random() < active:
             at = start + timedelta(minutes=rng.randint(5, 100))

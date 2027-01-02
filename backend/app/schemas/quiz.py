@@ -248,6 +248,10 @@ class QuizDetailOut(QuizOut):
     can_undo_ai: bool                               # the last AI change can be taken back
 
 
+class MaterialNamesOut(BaseModel):
+    changed: int                                    # materials whose title or section name was updated
+
+
 class QuizListOut(BaseModel):
     quizzes: list[QuizOut]
 

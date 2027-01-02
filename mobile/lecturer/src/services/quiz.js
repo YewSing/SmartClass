@@ -135,8 +135,79 @@ export function normalizeTimeInput(text, whileTyping = false) {
   return parseTime(result) ? result : raw
 }
 
-// The PATCH body with only what changed, or { error }. A game always times each question.
-export function settingsPatch(form, quiz) {
+const pad2 = (n) => String(n).padStart(2, '0')
+// "YYYY-MM-DD HH:MM" <-> a Date on this device
+export const dateToText = (d) =>
+  `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`
+export function textToDate(text) {
+  const iso = parseTime(text)
+  return iso ? new Date(iso) : null
+}
+
+export const TIME_FORMAT = 'YYYY-MM-DD HH:MM'
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
+const FULL_MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october',
+  'november', 'december']
+// "jan", "sept", "january" -> 1..12; 0 when it is no month
+const monthNumber = (word) => (word.length < 3 ? 0 : FULL_MONTHS.findIndex((m, i) => m.startsWith(word) || word === `${MONTHS[i]}t`) + 1)
+
+// The time at the end of what was typed: { rest, time: [hour, minute] | null }, or null for an impossible one
+function splitTime(text) {
+  const m = /(?:^|\s)(\d{1,2}):(\d{1,2})(?::\d{1,2})?\s*([ap]m)?$/.exec(text) ?? /(?:^|\s)(\d{1,2})(?:\.(\d{2}))?\s*([ap]m)$/.exec(text)
+  if (!m) return { rest: text, time: null }
+  let hour = Number(m[1])
+  const minute = Number(m[2] ?? 0)
+  if (m[3]) {
+    if (hour < 1 || hour > 12) return null
+    hour = (hour % 12) + (m[3] === 'pm' ? 12 : 0)
+  }
+  return hour > 23 || minute > 59 ? null : { rest: text.slice(0, m.index), time: [hour, minute] }
+}
+
+// [year | null, month, day] of "1/4", "1-1-2027", "2027-01-01", "Jan 1", "1 January 2027"; day before month
+function splitDate(text) {
+  let m = /^(\d{4})[-/. ](\d{1,2})[-/. ](\d{1,2})$/.exec(text)
+  if (m) return [Number(m[1]), Number(m[2]), Number(m[3])]
+  m = /^(\d{1,2})[-/. ](\d{1,2})(?:[-/. ](\d{4}|\d{2}))?$/.exec(text)
+  if (m) {
+    const year = m[3] ? Number(m[3].length === 2 ? `20${m[3]}` : m[3]) : null
+    const [a, b] = [Number(m[1]), Number(m[2])]
+    return b > 12 && a <= 12 ? [year, a, b] : [year, b, a]      // "1/31" can only be 31 January
+  }
+  m = /^(\d{1,2})(?:st|nd|rd|th)?[-/. ]*([a-z]+)[-/. ]*(\d{4})?$/.exec(text)
+  if (m) return [m[3] ? Number(m[3]) : null, monthNumber(m[2]), Number(m[1])]
+  m = /^([a-z]+)[-/. ]*(\d{1,2})(?:st|nd|rd|th)?(?:[-/. ]+(\d{4}))?$/.exec(text)
+  if (m) return [m[3] ? Number(m[3]) : null, monthNumber(m[1]), Number(m[2])]
+  return null
+}
+
+// What a lecturer typed as a date and time -> "YYYY-MM-DD HH:MM"; '' for nothing, null when it can't be read.
+// Without a year it is the next such day. Without a time it is the start of the day, or its end (`end`) for
+// a closing time.
+export function readDateTime(text, { end = false, now = new Date() } = {}) {
+  const typed = String(text ?? '').toLowerCase().replace(/(\d)t(\d)/, '$1 $2').replace(/,/g, ' ').replace(/\bat\b/, ' ')
+    .replace(/\s+/g, ' ').trim()
+  if (!typed) return ''
+  const split = splitTime(typed)
+  if (!split) return null
+  const rest = split.rest.trim().replace(/^(mon|tue|wed|thu|fri|sat|sun)[a-z]*\.? /, '')
+  const [hour, minute] = split.time ?? (end ? [23, 59] : [0, 0])
+  let ymd
+  if (rest === 'today' || rest === 'tomorrow') {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (rest === 'tomorrow' ? 1 : 0))
+    ymd = [d.getFullYear(), d.getMonth() + 1, d.getDate()]
+  } else ymd = splitDate(rest)
+  if (!ymd || !ymd[1]) return null
+  const [, month, day] = ymd
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const year = ymd[0] ?? now.getFullYear() + (new Date(now.getFullYear(), month - 1, day) < today ? 1 : 0)
+  const out = `${String(year).padStart(4, '0')}-${pad2(month)}-${pad2(day)} ${pad2(hour)}:${pad2(minute)}`
+  return parseTime(out) ? out : null
+}
+
+// The PATCH body with only what changed, or { error }. A game always times each question. Publishing
+// (`publishing`) also needs a closing time.
+export function settingsPatch(form, quiz, publishing = false) {
   const title = form.title.trim()
   if (!title) return { error: 'Give the quiz a title.' }
   if (title.length > TITLE_MAX) return { error: `The title can have at most ${TITLE_MAX} characters.` }
@@ -146,9 +217,11 @@ export function settingsPatch(form, quiz) {
   if (!/^\d+$/.test(String(form.timer_seconds).trim()) || seconds < lo || seconds > hi) {
     return { error: `The timer must be ${lo} to ${hi} seconds ${timerMode === 'question' ? 'per question' : 'for the whole quiz'}.` }
   }
-  const opens = parseTime(form.opens_at)
-  const closes = parseTime(form.closes_at)
-  if (opens === undefined || closes === undefined) return { error: 'Write times as YYYY-MM-DD HH:MM, or leave them empty.' }
+  const [openText, closeText] = [readDateTime(form.opens_at), readDateTime(form.closes_at, { end: true })]
+  const unread = openText == null ? 'opening' : closeText == null ? 'closing' : null
+  if (unread) return { error: `Can't read the ${unread} time. Write it as ${TIME_FORMAT}, e.g. 2027-01-31 09:00.` }
+  if (publishing && !closeText) return { error: 'Set a closing time before publishing.', field: 'closes_at' }
+  const [opens, closes] = [parseTime(openText), parseTime(closeText)]
   if (opens && closes && closes <= opens) return { error: 'The closing time must be after the opening time.' }
   if (closes && new Date(closes) <= new Date()) {
     return { error: opens ? 'The closing time must be after now and the opening time.' : 'The closing time must be in the future.' }
@@ -236,6 +309,12 @@ export const phaseBadge = (phase) => PHASE[phase] ?? PHASE.draft
 // The pills inside a course card (drafts show under All and in the Drafts list)
 export const QUIZ_FILTERS = ['all', 'open', 'closed', 'scheduled']
 
+// The two kinds on a course's quiz page, chosen before the pills
+export const QUIZ_TYPES = [{ key: 'graded', label: 'Graded quizzes' }, { key: 'game', label: 'Live games' }]
+export const ofType = (quizzes, type) => (quizzes ?? []).filter(q => (q.type === 'game' ? 'game' : 'graded') === type)
+// The kind shown first: graded, unless the course only has games
+export const firstType = (quizzes) => (!ofType(quizzes, 'graded').length && ofType(quizzes, 'game').length ? 'game' : 'graded')
+
 export function filterQuizzes(quizzes, filter, now = new Date()) {
   return filter === 'all' ? quizzes : quizzes.filter(q => quizPhase(q, now) === filter)
 }
@@ -269,8 +348,14 @@ export function detailsForm(quiz) {
   return { ...rest, timer_mode: 'quiz', amount: String(Math.max(1, Math.round(total / 60))) }
 }
 
+// The settings after an AI change: what the AI changed is taken over, everything else typed stays
+export function keepTyped(form, before, after) {
+  const old = detailsForm(before), next = detailsForm(after)
+  return Object.fromEntries(Object.entries(form).map(([k, v]) => [k, next[k] === old[k] ? v : next[k]]))
+}
+
 // The PATCH body for the quiz (only what changed), or { error }
-export function detailsPatch(form, quiz) {
+export function detailsPatch(form, quiz, publishing = false) {
   const raw = String(form.amount).trim()
   const n = Number(raw)
   const game = perQuestion(form)
@@ -278,7 +363,31 @@ export function detailsPatch(form, quiz) {
   if (!/^\d+$/.test(raw) || n < lo || n > hi) {
     return { error: game ? `The time per question must be ${lo} to ${hi} seconds.` : `The time limit must be ${lo} to ${hi} minutes.` }
   }
-  return settingsPatch({ ...form, timer_mode: game ? 'question' : 'quiz', timer_seconds: String(game ? n : n * 60) }, quiz)
+  return settingsPatch({ ...form, timer_mode: game ? 'question' : 'quiz', timer_seconds: String(game ? n : n * 60) }, quiz, publishing)
+}
+
+// ── materials of the AI draft, by Moodle section ─────────────────────────────
+
+export const OTHER_SECTION = 'Other materials'
+
+// [{ name, materials }] in natural order ("Week 2" before "Week 10"); files outside any section come last
+export function materialSections(materials) {
+  const sections = new Map()
+  for (const m of materials ?? []) {
+    const name = m.section?.trim() || OTHER_SECTION
+    if (!sections.has(name)) sections.set(name, { name, materials: [] })
+    sections.get(name).materials.push(m)
+  }
+  const byName = (a, b) => a.localeCompare(b, 'en', { numeric: true, sensitivity: 'base' })
+  return [...sections.values()]
+    .map(s => ({ ...s, materials: [...s.materials].sort((a, b) => byName(a.title ?? '', b.title ?? '')) }))
+    .sort((a, b) => (a.name === OTHER_SECTION) - (b.name === OTHER_SECTION) || byName(a.name, b.name))
+}
+
+// Tick `ids`, or untick them when they are all ticked already
+export function toggleMaterials(chosen, ids) {
+  return ids.every(id => chosen.includes(id)) ? chosen.filter(id => !ids.includes(id))
+    : [...chosen, ...ids.filter(id => !chosen.includes(id))]
 }
 
 // What the AI did to the draft's questions, e.g. "2 added, 1 changed"

@@ -10,7 +10,7 @@ import { Ionicons } from '@expo/vector-icons'
 import Topbar from '../components/Topbar'
 import Badge from '../components/Badge'
 import { Btn, LoadError, Loading } from '../components/InteractionParts'
-import { QuizSection } from '../components/QuizKit'
+import { Explanation, QuizSection } from '../components/QuizKit'
 import { useLecturer } from '../context/LecturerContext'
 import * as api from '../services/api'
 import { attemptBadge, attemptQuestion, attemptScore, attemptState, gradedByLabel, num } from '../services/quizResults'
@@ -87,7 +87,7 @@ export default function QuizAttemptDetail({ navigation, route }) {
           <Text style={s.meta}>
             Started {shownTime(attempt.started_at)}
             {attempt.submitted_at ? ` · submitted ${shownTime(attempt.submitted_at)}` : ' · still answering'}
-            {attempt.auto_submitted ? ' · auto-submitted when time ran out' : ''}
+            {attempt.auto_submitted ? ' · time ran out' : ''}
           </Text>
         </QuizSection>
 
@@ -108,16 +108,16 @@ export default function QuizAttemptDetail({ navigation, route }) {
                   {q.options.map(o => (
                     <Option key={o.index} o={o} mine={o.index === q.option_index} right={o.index === q.correct_option_index} />
                   ))}
-                  {!v.answered ? <Text style={s.meta}>The student didn't answer this question.</Text> : null}
+                  {!v.answered ? <Text style={s.meta}>No answer</Text> : null}
                 </View>
               ) : (
                 <>
                   <View style={s.box}>
                     <Text style={s.boxLabel}>Student's answer</Text>
-                    <Text style={s.boxText} testID="attempt-answer-text">{q.answer_text || '(no answer)'}</Text>
+                    <Text style={s.boxText} testID="attempt-answer-text">{q.answer_text || 'No answer'}</Text>
                   </View>
                   <View style={[s.box, s.ideal]}>
-                    <Text style={[s.boxLabel, { color: C.purpleDk }]}>Ideal answer (grading reference)</Text>
+                    <Text style={[s.boxLabel, { color: C.purpleDk }]}>Ideal answer</Text>
                     <Text style={s.boxText}>{q.suggested_answer}</Text>
                   </View>
                   {q.state ? <Text style={s.meta}>{gradedByLabel(q)}</Text> : null}
@@ -134,7 +134,7 @@ export default function QuizAttemptDetail({ navigation, route }) {
                   ) : null}
                 </>
               )}
-              {q.explanation ? <Text style={s.explain}>{q.explanation}</Text> : null}
+              {q.explanation ? <Explanation testID="attempt-explanation">{q.explanation}</Explanation> : null}
             </QuizSection>
           )
         })}
@@ -177,5 +177,4 @@ const s = StyleSheet.create({
   boxText: { fontSize: 13, color: C.text, lineHeight: 18 },
   reason: { fontSize: 12, color: C.textSub, marginTop: 4, fontStyle: 'italic' },
   feedback: { fontSize: 12, color: C.blueDk, marginTop: 4 },
-  explain: { fontSize: 12, color: C.textHint, marginTop: 8 },
 })

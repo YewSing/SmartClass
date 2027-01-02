@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   liveCells, attemptState, attemptBadge, attemptScore, attemptQuestion,
-  pct, num, marksLabel, summaryStats, progressNote, distributionBars, questionRows, mostMissed,
+  pct, num, marksLabel, summaryStats, markingNote, distributionBars, questionRows, mostMissed,
   releaseKey, releaseState, releaseBody, answerBadge, gradedByLabel, scoreLabel, scoreForm, scoreBody,
   answerFilters, FEEDBACK_MAX,
 } from './quizResults.js'
@@ -37,14 +37,14 @@ test('numbers and marks', () => {
   assert.equal(marksLabel({ score: 1, max_score: 3, percent: 33.3, pending_count: 1 }), '1 / 3 · 1 to mark')
 })
 
-test('summary and progress note', () => {
+test('summary and marking note', () => {
   assert.deepEqual(summaryStats(RESULTS).map(s => s.value), ['3 of 4', '58%', '2.5 / 3', '1 / 3'])
-  assert.equal(progressNote(RESULTS),
-    '1 not started · 1 short answer still being marked · the averages leave out 1 submission not fully marked')
+  assert.equal(markingNote(RESULTS), '1 short answer still being marked')
+  assert.equal(markingNote({ ...RESULTS, pending_answer_count: 2 }), '2 short answers still being marked')
   const empty = { ...RESULTS, submitted_count: 0, graded_count: 0, not_started_count: 0, pending_answer_count: 0,
     average_percent: null, highest_score: null, lowest_score: null }
   assert.deepEqual(summaryStats(empty).map(s => s.value), ['0 of 4', '–', '–', '–'])
-  assert.equal(progressNote(empty), null)
+  assert.equal(markingNote(empty), null)
 })
 
 test('distribution bars are scaled to the tallest band', () => {
@@ -109,8 +109,9 @@ test('re-score form: nearest step, required feedback, limits', () => {
 
 test('live results card, attempt states and one question of an attempt', () => {
   const cells = liveCells(RESULTS)
-  assert.deepEqual(cells.map(c => [c.key, c.value]), [['in-progress', '0'], ['submitted', '3 of 4'], ['average', '58%']])
-  assert.equal(cells[2].label, 'Avg score')
+  assert.deepEqual(cells.map(c => [c.key, c.value]), [['submitted', '3 of 4'], ['highest', '2.5 / 3'], ['lowest', '1 / 3'],
+    ['average', '58%']])
+  assert.equal(cells[3].label, 'Avg score')
   const subs = [
     { status: 'submitted', marks: { score: 3, max_score: 3, percent: 100, pending_count: 0 } },
     { status: 'submitted', marks: { score: 1, max_score: 3, percent: 33, pending_count: 1 } },

@@ -79,7 +79,8 @@ async def _move(db: AsyncSession, actor: User, quiz: Quiz, to: str, action: str,
 
 
 async def publish(db: AsyncSession, actor: User, quiz_id: int) -> QuizDetailOut:
-    """Draft → published, and `quiz.published` to the course's students after the commit."""
+    """Draft → published, and `quiz.published` to the course's students after the commit. It needs an
+    approved question and a closing time still to come."""
     quiz = await quiz_store.get_quiz(db, actor, quiz_id, lock=True)
     if quiz.status != "draft":
         raise _conflict("Only a draft quiz can be published")
@@ -87,7 +88,9 @@ async def publish(db: AsyncSession, actor: User, quiz_id: int) -> QuizDetailOut:
     if not questions:
         raise _invalid("Approve at least one question before publishing")
     now = quiz_store.clock()
-    if quiz.closes_at is not None and quiz.closes_at <= now:
+    if quiz.closes_at is None:
+        raise _invalid("Set a closing time before publishing")
+    if quiz.closes_at <= now:
         raise _invalid("The closing time has passed. Change it before publishing.")
     quiz.published_at = now
     out = await _move(db, actor, quiz, "published", "QUIZ_PUBLISH", questions=len(questions))

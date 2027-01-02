@@ -1,0 +1,9 @@
+{
+  "name": "topics_same",
+  "calls": [
+    {
+      "prompt_sha256": "fb64429938e71eaa78aa7f8e50c315007c6e3027e828b4dce04fdcee4f300af8",
+      "raw": "{\"groups\": [[1, 3, 6, 7], [2, 4], [5]]}"
+    }
+  ]
+}
