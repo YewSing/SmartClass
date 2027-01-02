@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {
   originLabel, sourceLabel, statusBadge, shownTime, timerLabel, quizRow, publishState, moveId,
   settingsForm, settingsPatch, parseTime, emptyQuestion, questionForm, questionBody,
-  quizPhase, phaseBadge, filterQuizzes, quizMeta, detailsForm, detailsPatch, publishPlan, finishHint, changeSummary,
+  quizPhase, phaseBadge, filterQuizzes, sortQuizzes, quizWhen, usedMaterials, usedNote, materialsChange, quizMeta, detailsForm, detailsPatch, publishPlan, finishHint, changeSummary,
   normalizeTimeInput, NEW_DETAILS, keepTyped, readDateTime, dateToText, textToDate, materialSections, toggleMaterials, ofType, firstType,
 } from './quiz.js'
 
@@ -186,6 +186,46 @@ test('quiz phase: draft, scheduled, open, closed by hand or by time', () => {
   assert.deepEqual(filterQuizzes(quizzes, 'closed', now).map(q => q.id), [3])
   assert.equal(quizMeta({ ...QUIZ, question_count: 1 }, 'WIA2005'), '1 question · 10 min · WIA2005')
   assert.equal(quizMeta({ ...QUIZ, type: 'game', timer_mode: 'question', timer_seconds: 20 }), '3 questions · 20 s each · live game')
+})
+
+test('a course list is in time order: next to close, next to open, then latest closed', () => {
+  const now = new Date('2026-12-10T12:00:00')
+  const q = (id, status, opens_at, closes_at, closed_at = null) => ({ id, status, opens_at, closes_at, closed_at })
+  const list = [
+    q(1, 'published', null, '2026-12-01T09:00:00'), q(2, 'published', null, null), q(3, 'published', '2026-12-20T09:00:00', null),
+    q(4, 'published', null, '2026-12-15T09:00:00'), q(5, 'closed', null, '2026-12-30T09:00:00', '2026-12-05T09:00:00'),
+    q(6, 'published', '2026-12-12T09:00:00', null), q(7, 'published', null, '2026-12-11T09:00:00'), q(8, 'published', null, null),
+    q(9, 'published', null, '2026-12-09T09:00:00'),
+  ]
+  assert.deepEqual(sortQuizzes(list, now).map(x => x.id), [7, 4, 8, 2, 6, 3, 9, 5, 1])
+  assert.equal(list[0].id, 1, 'the given list is not changed')
+})
+
+test('the date label of a quiz card', () => {
+  const now = new Date('2026-12-10T12:00:00')
+  const when = (q) => quizWhen({ status: 'published', opens_at: null, closes_at: null, closed_at: null, ...q }, now)
+  assert.deepEqual(when({ closes_at: '2026-12-10T18:00:00' }), { label: 'Closes', time: 'Today, 18:00', tone: 'orange' })
+  assert.deepEqual(when({ closes_at: '2027-01-20T01:46:00' }), { label: 'Closes', time: 'Wed 20 Jan 2027, 01:46', tone: 'green' })
+  assert.deepEqual(when({ opens_at: '2026-12-11T09:00:00' }), { label: 'Opens', time: 'Tomorrow, 09:00', tone: 'blue' })
+  assert.deepEqual(when({ closes_at: '2026-12-09T09:00:00' }), { label: 'Closed', time: 'Yesterday, 09:00', tone: 'gray' })
+  assert.deepEqual(when({}), { label: 'No closing time', time: null, tone: 'green' })
+  assert.deepEqual(when({ status: 'closed', closes_at: '2027-01-20T01:46:00', closed_at: '2026-12-09T08:00:00' }),
+    { label: 'Closed', time: 'Yesterday, 08:00', tone: 'gray' }, 'closed by hand before its closing time')
+  assert.equal(when({ status: 'closed' }), null)
+})
+
+test('changing a draft starts from the materials it was made from', () => {
+  const list = [{ id: 1 }, { id: 2 }, { id: 3 }]
+  const used = usedMaterials({ material_ids: [3, 1, 99] }, list)
+  assert.deepEqual(used, [1, 3], 'a file the course no longer has is left out')
+  assert.deepEqual([usedMaterials(null, list), usedMaterials({ material_ids: [1] }, null)], [[], []])
+  assert.equal(materialsChange(null, used), undefined)
+  assert.equal(materialsChange([3, 1], used), undefined, 'the same files: nothing to send')
+  assert.deepEqual([materialsChange([1], used), materialsChange([], used)], [[1], []])
+  assert.match(usedNote({ material_ids: [1] }, [1]), /ticked files/)
+  assert.equal(usedNote({ sections: ['week 5'] }, []), 'Used before: week 5.')
+  assert.equal(usedNote(null, []), 'Used before: all materials.')
+  assert.match(usedNote({ only_material: true }, []), /extended/)
 })
 
 test('quiz details: minutes for a whole-quiz timer, seconds per question, only changes sent', () => {

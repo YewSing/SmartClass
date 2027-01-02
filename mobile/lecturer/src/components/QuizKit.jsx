@@ -6,7 +6,7 @@ import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-nativ
 import { Ionicons } from '@expo/vector-icons'
 import { C } from '../interactionTheme'
 import SystemDateTime from './SystemDateTime'
-import { normalizeTimeInput, phaseBadge, quizMeta, quizPhase, readDateTime, shownTime, TIME_FORMAT } from '../services/quiz'
+import { normalizeTimeInput, phaseBadge, quizMeta, quizPhase, quizWhen, readDateTime, TIME_FORMAT } from '../services/quiz'
 
 const TINT = {
   blue: [C.blueLt, C.blueDk], green: [C.greenLt, C.greenDk], red: [C.redLt, C.redDk],
@@ -14,17 +14,24 @@ const TINT = {
   yellow: [C.yellowLt, C.yellowDk], teal: [C.tealLt, C.tealDk],
 }
 
-/** A white card with a coloured title chip on the left and `right` on the right. */
-export function QuizSection({ tint = 'blue', badge, right, children, style, testID }) {
+/** A white card with a coloured title chip on the left and `right` on the right. `topic`: the question's
+ * topic, in its own colour beside the title chip (under it when there is no room). */
+export function QuizSection({ tint = 'blue', badge, topic, right, children, style, testID }) {
   const [bg, fg] = TINT[tint] ?? TINT.blue
   return (
     <View style={[s.section, style]} testID={testID}>
       {badge != null ? (
         <View style={s.sectionHead}>
-          <View style={[s.sectionBadge, { backgroundColor: bg }]}>
-            <Text style={[s.sectionBadgeText, { color: fg }]}>{badge}</Text>
+          <View style={s.sectionChips}>
+            <View style={[s.sectionBadge, { backgroundColor: bg }]}>
+              <Text style={[s.sectionBadgeText, { color: fg }]}>{badge}</Text>
+            </View>
+            {topic ? (
+              <View style={[s.sectionBadge, s.topicBadge]} testID="question-topic">
+                <Text style={[s.sectionBadgeText, { color: C.tealDk }]}>{topic}</Text>
+              </View>
+            ) : null}
           </View>
-          <View style={s.flex1} />
           {right}
         </View>
       ) : null}
@@ -115,52 +122,52 @@ export function DateTimeField({ value, onChange, label = 'date and time', end = 
 }
 
 const DOT = { green: C.green, blue: C.blueDk, orange: C.orange, gray: C.gray500 }
-const TEXT = { green: C.greenDk, blue: C.blueDk, orange: C.orangeDk, gray: C.textHint }
+const TEXT = { green: C.greenDk, blue: C.blueDk, orange: C.orangeDk, gray: C.textSub }
 
 function StatusPill({ quiz }) {
   const p = phaseBadge(quizPhase(quiz))
   return (
-    <View style={rs.pill} testID="quiz-row-status">
+    <View style={[rs.pill, { backgroundColor: TINT[p.dot][0] }]} testID="quiz-row-status">
       <View style={[rs.pillDot, { backgroundColor: DOT[p.dot] }]} />
       <Text style={[rs.pillText, { color: TEXT[p.dot] }]}>{p.label}</Text>
     </View>
   )
 }
 
+/** A quiz in a course's list, always laid out the same: title and state, then its one date, then its size. */
 export function QuizRow({ quiz, onPress }) {
+  const when = quizWhen(quiz)
   return (
-    <TouchableOpacity style={rs.quizCard} onPress={onPress} testID="quiz-row">
-      <View style={rs.flex1}>
-        <View style={rs.quizTitleRow}>
-          <Text style={rs.quizTitle} numberOfLines={2}>{quiz.title || 'Untitled quiz'}</Text>
-          <StatusPill quiz={quiz} />
-        </View>
-        <Text style={rs.quizMeta}>{quizMeta(quiz)}</Text>
-        {quiz.closes_at && quiz.status !== 'draft' ? (
-          <Text style={rs.quizMeta}>until {shownTime(quiz.closes_at)}</Text>
-        ) : null}
+    <TouchableOpacity style={rs.quizCard} onPress={onPress} testID="quiz-row" accessibilityRole="button">
+      <View style={rs.quizTitleRow}>
+        <Text style={rs.quizTitle} numberOfLines={2}>{quiz.title || 'Untitled quiz'}</Text>
+        <StatusPill quiz={quiz} />
       </View>
-      <Ionicons name={quiz.status === 'draft' ? 'document-text-outline' : quiz.type === 'game' ? 'game-controller-outline' : 'bar-chart-outline'}
-        size={18} color={C.textHint} />
+      {when ? (
+        <View style={rs.when} testID="quiz-row-when">
+          <Ionicons name="time-outline" size={15} color={TEXT[when.tone]} />
+          <Text style={[rs.whenText, { color: TEXT[when.tone] }]}>{[when.label, when.time].filter(Boolean).join(' ')}</Text>
+        </View>
+      ) : null}
+      <Text style={rs.quizMeta}>{quizMeta(quiz)}</Text>
     </TouchableOpacity>
   )
 }
 
 const rs = StyleSheet.create({
-  flex1: { flex: 1, minWidth: 0 },
   quizCard: {
-    flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.card, borderRadius: 10,
-    padding: 12, marginBottom: 8, borderWidth: 1, borderColor: C.border,
+    gap: 6, backgroundColor: C.card, borderRadius: 10, padding: 14, marginBottom: 8, borderWidth: 1, borderColor: C.border,
   },
-  quizTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  quizTitle: { fontSize: 14, fontWeight: '700', color: C.text, flexShrink: 1 },
-  quizMeta: { fontSize: 12, color: C.textSub, marginTop: 2 },
+  quizTitleRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
+  quizTitle: { fontSize: 15, fontWeight: '700', color: C.text, flexShrink: 1 },
+  when: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  whenText: { fontSize: 13, fontWeight: '700', flexShrink: 1 },
+  quizMeta: { fontSize: 12, color: C.textSub },
   pill: {
-    flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: C.gray50, borderRadius: 8,
-    paddingHorizontal: 6, paddingVertical: 2,
+    flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3,
   },
   pillDot: { width: 6, height: 6, borderRadius: 3 },
-  pillText: { fontSize: 10, fontWeight: '700' },
+  pillText: { fontSize: 11, fontWeight: '700' },
 })
 
 export const kit = StyleSheet.create({
@@ -198,11 +205,12 @@ export const kit = StyleSheet.create({
 
 const s = StyleSheet.create({
   ...kit,
-  flex1: { flex: 1 },
   dim: { opacity: 0.45 },
   section: { backgroundColor: C.card, borderRadius: 12, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: C.border },
   sectionHead: { flexDirection: 'row', alignItems: 'center', marginBottom: 10, gap: 8 },
   sectionBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
+  sectionChips: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
+  topicBadge: { backgroundColor: C.tealLt, maxWidth: '100%' },
   sectionBadgeText: { fontSize: 12, fontWeight: '800' },
   explain: {
     marginTop: 10, borderRadius: 8, borderLeftWidth: 3, borderLeftColor: C.gray400, backgroundColor: C.gray50,

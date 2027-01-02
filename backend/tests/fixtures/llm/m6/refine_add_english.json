@@ -2,12 +2,12 @@
   "name": "refine_add_english",
   "calls": [
     {
-      "prompt_sha256": "8227f023b8d8a6f089c8105333825d3d68111bcd7253bc4b0f07ada3fbed9f32",
-      "raw": "{\"questions\": [], \"topics\": [\"branch coverage\"], \"sections\": [], \"only_material\": null}"
+      "prompt_sha256": "de8a8701a744f4d581610f1299efa7bbce5040b1ccd5452c2061507b6b5ffcef",
+      "raw": "{\"questions\":[],\"topics\":[\"branch coverage\"],\"sections\":[],\"add_mcq_count\":2,\"add_short_count\":null,\"add_origins\":[],\"extended_questions\":[],\"material_questions\":[],\"only_material\":null,\"title\":null,\"type\":null,\"timer_mode\":null,\"timer_seconds\":null,\"opens_at\":null,\"closes_at\":null,\"clear_opens_at\":null,\"clear_closes_at\":null,\"shuffle\":null,\"release\":null,\"release_marks\":null,\"release_answers\":null,\"speed_bonus\":null,\"difficulty\":null}"
     },
     {
-      "prompt_sha256": "a73cff0a037b57d06ed454c606c5927165a43d58e8a0c88f7e2f0ba16224152a",
-      "raw": "{\"changes\": [{\"action\": \"add\", \"question\": {\"type\": \"mcq\", \"text\": \"What does branch coverage aim to achieve in testing?\", \"options\": [\"Execute every statement at least once\", \"Execute each possible outcome of every decision\", \"Execute every loop iteration\", \"Execute every function call\"], \"answer\": 1, \"answer_text\": \"Execute each possible outcome of every decision\", \"topic\": \"Branch coverage\", \"origin\": \"from_material\", \"source\": 1, \"explanation\": \"Branch coverage requires that both true and false outcomes of each decision are exercised.\"}}, {\"action\": \"add\", \"question\": {\"type\": \"mcq\", \"text\": \"For an if statement without an else clause, how many test cases are needed to achieve full branch coverage?\", \"options\": [\"One\", \"Two\", \"Three\", \"Four\"], \"answer\": 1, \"answer_text\": \"Two\", \"topic\": \"Branch coverage\", \"origin\": \"from_material\", \"source\": 1, \"explanation\": \"Both the case that skips the body and the case that enters it must be tested.\"}}]}"
+      "prompt_sha256": "8b71caf087567361b2156530e207bda6763efaf7631ad5ebf4f86f680fb86d33",
+      "raw": "{\"changes\": [{\"action\": \"add\", \"question\": {\"type\": \"mcq\", \"text\": \"Achieving full branch coverage in a test suite guarantees which other coverage criterion?\", \"options\": [\"Full statement coverage\", \"Full condition coverage\", \"Zero defects\", \"All input combinations\"], \"answer\": 0, \"answer_text\": \"Full statement coverage\", \"topic\": \"Branch coverage\", \"origin\": \"from_material\", \"source\": 1, \"explanation\": \"Branch coverage includes all statements, so full branch coverage implies full statement coverage.\"}}, {\"action\": \"add\", \"question\": {\"type\": \"mcq\", \"text\": \"Consider the code: if (x > 0) { doA(); } else { doB(); } Which set of test inputs ensures branch coverage?\", \"options\": [\"x = 1\", \"x = -1\", \"x = 0\", \"x = 1 and x = -1\"], \"answer\": 3, \"answer_text\": \"x = 1 and x = -1\", \"topic\": \"Branch coverage\", \"origin\": \"from_material\", \"source\": 1, \"explanation\": \"Both the true and false outcomes of the condition must be exercised, requiring a positive and a non‑positive value.\"}}]}"
     }
   ]
 }

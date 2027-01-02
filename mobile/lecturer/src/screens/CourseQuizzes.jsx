@@ -1,9 +1,9 @@
 // One course's quizzes for the lecturer (Module 6): the published, scheduled
 // and closed quizzes of the course tapped on the Quiz page: graded quizzes or live games, each with All /
-// Open / Closed / Scheduled pills.
+// Open / Closed / Scheduled pills, in time order; All has a heading over each state.
 // Drafts are not here; they are only under the Quiz page's "Draft" button. A graded quiz opens its live
 // results, a game quiz its host page. Data: GET /lecturer/quizzes?course_id=.
-import { useCallback, useRef, useState } from 'react'
+import { Fragment, useCallback, useRef, useState } from 'react'
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, RefreshControl } from 'react-native'
 import { useFocusEffect } from '@react-navigation/native'
 import { Ionicons } from '@expo/vector-icons'
@@ -11,7 +11,7 @@ import Topbar from '../components/Topbar'
 import { LoadError, Loading } from '../components/InteractionParts'
 import { QuizRow } from '../components/QuizKit'
 import * as api from '../services/api'
-import { filterQuizzes, firstType, ofType, QUIZ_FILTERS, QUIZ_TYPES } from '../services/quiz'
+import { filterQuizzes, firstType, ofType, phaseBadge, quizPhase, sortQuizzes, QUIZ_FILTERS, QUIZ_TYPES } from '../services/quiz'
 import { C } from '../interactionTheme'
 
 export default function CourseQuizzes({ navigation, route }) {
@@ -41,7 +41,7 @@ export default function CourseQuizzes({ navigation, route }) {
   const type = picked ?? firstType(quizzes)
   const mine = ofType(quizzes, type)
   const noun = type === 'game' ? 'live games' : 'graded quizzes'
-  const shown = filterQuizzes(mine, filter)
+  const shown = sortQuizzes(filterQuizzes(mine, filter))
   return (
     <View style={styles.flex}>
       <Topbar title={code} sub={name} onBack={() => navigation.goBack()} />
@@ -78,7 +78,16 @@ export default function CourseQuizzes({ navigation, route }) {
         </View>
         {error && quizzes == null ? <LoadError message={error} onRetry={load} testID="quiz-list-error" />
           : quizzes == null ? <Loading text="Loading quizzes…" />
-            : shown.length ? shown.map(q => <QuizRow key={q.id} quiz={q} onPress={() => open(q)} />) : (
+            : shown.length ? shown.map((q, i) => {
+              const phase = quizPhase(q)
+              const first = filter === 'all' && (i === 0 || quizPhase(shown[i - 1]) !== phase)
+              return (
+                <Fragment key={q.id}>
+                  {first ? <Text style={[styles.group, i > 0 && styles.groupNext]} testID={`quiz-group-${phase}`}>{phaseBadge(phase).label}</Text> : null}
+                  <QuizRow quiz={q} onPress={() => open(q)} />
+                </Fragment>
+              )
+            }) : (
               <View style={styles.empty} testID="quiz-empty">
                 <Ionicons name="help-circle-outline" size={32} color={C.gray300} />
                 <Text style={styles.emptyText}>
@@ -111,6 +120,8 @@ const styles = StyleSheet.create({
   pillOn: { backgroundColor: C.primary, borderColor: C.primary },
   pillText: { fontSize: 12, fontWeight: '700', color: C.textSub },
   pillTextOn: { color: '#fff' },
+  group: { fontSize: 13, fontWeight: '800', color: C.textSub, marginBottom: 6 },
+  groupNext: { marginTop: 10 },
   empty: { alignItems: 'center', gap: 8, padding: 24 },
   emptyText: { fontSize: 13, color: C.textSub, textAlign: 'center' },
 })

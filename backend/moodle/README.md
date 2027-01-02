@@ -66,6 +66,42 @@ curl -s http://localhost:8080/webservice/rest/server.php -d wstoken=$TOK -d wsfu
 curl -L "<fileurl>&token=$TOK" -o file     # download a course file
 ```
 
+## SmartClass browser sign-in handoff (local development only)
+
+The browser's Moodle session is separate from the SmartClass login. The local `local_smartclass_sso`
+plugin switches it to the Moodle user linked to the current SmartClass student/lecturer using a
+60-second, signed, one-use ticket. It never sends Moodle passwords or the Moodle service token to
+the browser.
+
+1. Recreate the Moodle service so the plugin bind mount is present, then install it with Moodle's
+   upgrade CLI:
+
+   ```bash
+   docker compose up -d moodle
+   docker exec -u daemon smartclass-moodle-moodle-1 php /bitnami/moodle/admin/cli/upgrade.php --non-interactive
+   ```
+
+2. Generate one random key locally with `python -c "import secrets; print(secrets.token_hex(32))"`.
+   Put it in `backend/.env` as `MOODLE_SSO_SECRET` and keep it private.
+3. In Moodle, open **Site administration → Plugins → Local plugins → SmartClass SSO** and enter
+   the exact same key in **SmartClass SSO signing secret**. If the browser field won't accept paste,
+   set it from Git Bash instead; this reads the key without echoing it and sends it to Moodle over
+   stdin rather than putting it in the command history:
+
+   ```bash
+   read -s -p "SmartClass SSO secret: " MOODLE_SSO_SECRET
+   printf '\n'
+   printf '%s' "$MOODLE_SSO_SECRET" | docker exec -i -u daemon smartclass-moodle-moodle-1 php -r 'define("CLI_SCRIPT", true); require "/bitnami/moodle/config.php"; set_config("secret", trim(stream_get_contents(STDIN)), "local_smartclass_sso");'
+   unset MOODLE_SSO_SECRET
+   ```
+
+4. Restart the SmartClass backend and reload the app. A student/lecturer's Moodle link should now
+   switch the browser's Moodle session to that user's linked Moodle account.
+
+Use this only with the local simulated Moodle. The shared key must be stored outside source control.
+Do not configure this plugin or its development key on real SPeCTRUM; production identity must use
+UM-approved Microsoft 365 SSO.
+
 ## Attendance plugin
 
 The [mod_attendance](https://github.com/danmarsden/moodle-mod_attendance) plugin is pinned to

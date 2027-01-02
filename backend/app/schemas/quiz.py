@@ -239,6 +239,7 @@ class QuizOut(BaseModel):
     approved_count: int
     published_at: Optional[datetime]
     released_at: Optional[datetime]                 # results out since; null = not out
+    closed_at: Optional[datetime]                   # when it closed, by hand or by its closing time; null = it hasn't
     created_at: datetime
     updated_at: datetime
 
@@ -246,6 +247,7 @@ class QuizOut(BaseModel):
 class QuizDetailOut(QuizOut):
     questions: list[QuestionOut]
     can_undo_ai: bool                               # the last AI change can be taken back
+    ai_scope: Optional[AiScope]                     # what the AI drafts from; null = the whole course
 
 
 class MaterialNamesOut(BaseModel):
@@ -275,6 +277,7 @@ class QuizCardOut(BaseModel):
     opens_at: Optional[datetime]
     closes_at: Optional[datetime]
     published_at: Optional[datetime]
+    closed_at: Optional[datetime]                   # when it closed, by hand or by its closing time; null = it hasn't
     attempt_status: Optional[Literal["in_progress", "submitted"]]   # the student's own; null = none
     submitted_at: Optional[datetime]
 
@@ -565,6 +568,7 @@ class StudentResultQuestionOut(BaseModel):
     number: int                                     # 1-based; questions and options in the attempt's order
     type: Literal["mcq", "short"]
     text: str
+    topic: Optional[str]
     options: Optional[list[AttemptOptionOut]]
     option_index: Optional[int]                     # the student's own answer
     answer_text: Optional[str]

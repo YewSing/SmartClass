@@ -39,6 +39,10 @@ export const login = async (username, password) => {
   return { user: data.user }
 }
 
+// A one-use ticket switches the Moodle browser session to this SmartClass user's linked account.
+export const createMoodleSsoHandoff = (url) =>
+  apiCall('POST', '/auth/moodle-sso-ticket', { url })
+
 export const getStudent = async () => {
   const u = await apiCall('GET', '/auth/me')
   return {

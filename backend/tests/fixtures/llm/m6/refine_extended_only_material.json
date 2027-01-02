@@ -1,0 +1,13 @@
+{
+  "name": "refine_extended_only_material",
+  "calls": [
+    {
+      "prompt_sha256": "b8e3b96b7c16251fe789e79344f443292b215adb12834ac748bf0d9d32165e90",
+      "raw": "{\"questions\": [], \"topics\": [\"boundary value analysis\"], \"sections\": [], \"add_mcq_count\": null, \"add_short_count\": 2, \"add_origins\": [\"extended\"], \"only_material\": null, \"title\": null, \"type\": null, \"timer_mode\": null, \"timer_seconds\": null, \"opens_at\": null, \"closes_at\": null, \"clear_opens_at\": null, \"clear_closes_at\": null, \"shuffle\": null, \"release\": null, \"release_marks\": null, \"release_answers\": null, \"speed_bonus\": null, \"difficulty\": null}"
+    },
+    {
+      "prompt_sha256": "fe3f48235a1e45f7a80968898470c755c9f4851e619247fc511f34c909b66602",
+      "raw": "{\"changes\": [{\"action\": \"add\", \"question\": {\"type\": \"short\", \"text\": \"Using boundary value analysis, which test cases would you choose for a field that accepts integers from 1 to 100 inclusive?\", \"suggested_answer\": \"The test cases are 0, 1, 2, 99, 100, and 101, covering the minimum, just below, just above, maximum, and just outside the range.\", \"topic\": \"Boundary value analysis\", \"origin\": \"extended\", \"source\": 1, \"explanation\": \"These values target the edges where off‑by‑one errors are most likely.\"}}, {\"action\": \"add\", \"question\": {\"type\": \"short\", \"text\": \"If the valid input range is changed to 0–50, how does the set of boundary test cases change?\", \"suggested_answer\": \"The new boundary test cases become –1, 0, 1, 49, 50, and 51, reflecting the minimum‑1, minimum, minimum+1, maximum‑1, maximum, and maximum+1 values for the updated range.\", \"topic\": \"Boundary value analysis\", \"origin\": \"extended\", \"source\": 1, \"explanation\": \"Adjusting the boundaries ensures the same off‑by‑one coverage for the new limits.\"}}]}"
+    }
+  ]
+}

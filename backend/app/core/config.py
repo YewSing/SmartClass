@@ -108,6 +108,7 @@ class Settings(BaseSettings):
     MOODLE_SNAPSHOT_DEADLINE_DAYS: int = 30            # deadlines from now to this many days ahead
     MOODLE_SNAPSHOT_MAX_ITEMS: int = 30                # per list (announcements, deadlines)
     MOODLE_PUBLIC_URL: str = ""                        # base for links shown to users; empty = MOODLE_URL
+    MOODLE_SSO_SECRET: str = ""                        # shared HMAC key with the local Moodle SSO plugin; never log
     REMINDER_HOURS: str = "24,1"                     # FR-215: reminders this many hours before a quiz closes / a deadline
     REMINDER_INTERVAL_SECONDS: int = 300               # reminder job; <= 0 turns it off (the E2E backends do)
     DASHBOARD_ATTENTION_DAYS: int = 7                  # unread urgent/important older than this stay in the feed only
@@ -178,6 +179,8 @@ class Settings(BaseSettings):
     QUIZ_DRAFT_DEFAULT_QUESTIONS: int = 10     # multiple-choice questions when the prompt gives no number
     QUIZ_DRAFT_MAX_QUESTIONS: int = 20         # per draft
     QUIZ_DRAFT_MAX_PASSAGES: int = 16          # course passages sent to the LLM
+    QUIZ_DRAFT_PROMPT_TOKENS: int = 5500       # estimated, per request (a free tier may allow 8,000 a minute); 0 = no limit
+    QUIZ_DRAFT_RATE_WAIT_SECONDS: float = 60   # longest wait for the provider's per-minute limit; 0 = don't wait
     QUIZ_DRAFT_PLAN_TOKENS: int = 2000         # output budgets (thinking models reason inside them)
     QUIZ_DRAFT_OUTPUT_TOKENS: int = 9000
     # AI grading of short answers (FR-615, NFR-20)

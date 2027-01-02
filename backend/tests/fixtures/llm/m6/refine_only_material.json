@@ -2,12 +2,12 @@
   "name": "refine_only_material",
   "calls": [
     {
-      "prompt_sha256": "0c40b697fa8add526c7b48c9fdcc847151fa34243d5c932bf590213c98021d8c",
-      "raw": "{\"questions\": [1], \"topics\": [\"Equivalence partitioning\"], \"sections\": [], \"only_material\": true}"
+      "prompt_sha256": "f0f2e65de49fc8fd90cfe806541f4aba92e6e84e651de5301d33f82495a49291",
+      "raw": "{\"questions\":[1],\"topics\":[\"Equivalence partitioning\"],\"sections\":[],\"add_mcq_count\":null,\"add_short_count\":null,\"add_origins\":[],\"extended_questions\":[],\"material_questions\":[1],\"only_material\":true,\"title\":null,\"type\":null,\"timer_mode\":null,\"timer_seconds\":null,\"opens_at\":null,\"closes_at\":null,\"clear_opens_at\":null,\"clear_closes_at\":null,\"shuffle\":null,\"release\":null,\"release_marks\":null,\"release_answers\":null,\"speed_bonus\":null,\"difficulty\":null}"
     },
     {
-      "prompt_sha256": "34a16f921541f288ccc123671d1881e038f1030f16fec4b5404dea0e049ec599",
-      "raw": "{\"changes\": [{\"action\": \"replace\", \"number\": 1, \"question\": {\"type\": \"mcq\", \"text\": \"Which of the following is a valid equivalence class for an age field that accepts values from 0 to 120?\", \"options\": [\"Negative values\", \"Values between 0 and 120\", \"Values above 120\", \"Zero only\"], \"answer\": 1, \"answer_text\": \"Values between 0 and 120\", \"topic\": \"Equivalence partitioning\", \"origin\": \"from_material\", \"source\": 2, \"explanation\": \"The valid class for the age field is the range 0 to 120, making that option correct.\"}}]}"
+      "prompt_sha256": "f97c0d9e3c58612ce2f59403038c898c9c494ae708ef02efcd467adcc8ec31ec",
+      "raw": "{\"changes\":[{\"action\":\"replace\",\"number\":1,\"question\":{\"type\":\"mcq\",\"text\":\"Which of the following is an invalid equivalence class for an age field that accepts values 0 to 120?\",\"options\":[\"Negative values\",\"Values between 0 and 120\",\"Zero\",\"Values exactly 120\"],\"answer\":0,\"answer_text\":\"Negative values\",\"topic\":\"Equivalence partitioning\",\"origin\":\"from_material\",\"source\":2,\"explanation\":\"Negative values lie outside the allowed range, forming an invalid equivalence class.\"}}]}"
     }
   ]
 }

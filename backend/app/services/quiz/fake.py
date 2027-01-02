@@ -162,8 +162,12 @@ def refine_plan(messages: list[dict]) -> dict:
     question_numbers = [] if add_only and (mcq_count is not None or short_count is not None) \
         else _named(request, len(_current(messages)))
     origins = _requested_origins(request)
+    counted = mcq_count is not None or short_count is not None
+    turn = question_numbers if origins and not counted and not add_only else []
     return {"questions": question_numbers, "topics": [], "sections": [],
-            "add_mcq_count": mcq_count, "add_short_count": short_count, "add_origins": origins,
+            "add_mcq_count": mcq_count, "add_short_count": short_count, "add_origins": [] if turn else origins,
+            "extended_questions": turn if "extended" in origins else [],
+            "material_questions": turn if origins == ["from_material"] else [],
             "only_material": None, **_settings(request)}
 
 
@@ -193,8 +197,10 @@ def changes(messages: list[dict]) -> dict:
     request = _request(messages)
     current = _current(messages)
     add_only = 'chose "Add questions"' in messages[0]["content"]
+    turned = re.search(r'Replace question [\d, ]+ by an? "(\w+)"', messages[1]["content"])
     out: list[dict] = [{"action": "replace", "number": n,
-                        "question": _question(current[n - 1]["type"], topic=current[n - 1].get("topic") or "Course basics")}
+                        "question": _question(current[n - 1]["type"], origin=turned.group(1) if turned else "from_material",
+                                              topic=current[n - 1].get("topic") or "Course basics")}
                        for n in _named(request, len(current)) if not add_only]
     mcq_count, short_count = _requested_add_counts(request)
     if mcq_count is None and short_count is None:

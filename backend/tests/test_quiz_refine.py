@@ -5,6 +5,8 @@ except in the replay tests, which search the synthetic course. Access and 409s b
 called are in test_quiz_questions.py.
 """
 import json
+from dataclasses import replace as replace_
+from types import SimpleNamespace
 
 import pytest
 from fastapi import HTTPException
@@ -222,6 +224,157 @@ async def test_add_mode_retries_until_the_requested_count_type_and_origin_match(
     assert "exactly 0 multiple-choice and 2 short-answer questions to be added" in fake.calls[2][-1]["content"]
 
 
+@pytest.mark.db
+async def test_extended_questions_can_be_added_to_a_quiz_kept_to_the_material(test_class, script, search):
+    c = test_class
+    quiz = await approved_quiz(c)
+    await set_scope(quiz, only_material=True)
+    search(passage(1))
+    fake = script(about(add_mcq_count=0, add_short_count=1, add_origins=["extended"]),
+                  changes(new(short("Apply it?", origin="extended"))))
+    after = await refine_(c, quiz, mode="add", prompt="Add 1 extended short answer")
+    assert [q["origin"] for q in after["questions"][3:]] == ["extended"]
+    assert "ONLY the material" not in fake.calls[1][0]["content"]
+    assert (await scope_of(quiz))["only_material"] is True      # the quiz itself stays kept to the material
+
+
+@pytest.mark.db
+async def test_an_existing_question_can_be_made_extended_in_a_quiz_kept_to_the_material(test_class, script, search):
+    c = test_class
+    quiz = await approved_quiz(c)
+    await set_scope(quiz, only_material=True)
+    search(passage(1))
+    extended = changes(replace(1, mcq("Apply it?", origin="extended")))
+    # nothing, then a question with the wrong origin, is not what was asked for
+    for bad in (changes(), changes(replace(1, mcq("Apply it?")))):
+        fake = script(about(extended_questions=[1]), bad, extended)
+        after = await refine_(c, quiz, prompt="make question 1 as extended")
+        assert [q["origin"] for q in after["questions"]] == ["extended", *(q["origin"] for q in quiz["questions"][1:])]
+        assert texts(after) == ["Apply it?", "B?", "C?"] and fake.replies == []
+        assert "the new version of question 1 may be" in fake.calls[1][0]["content"]
+        assert 'Replace question 1 by an "extended" question' in fake.calls[1][1]["content"]
+        assert (await scope_of(quiz))["only_material"] is True
+        await undo(c, quiz)
+
+
+@pytest.mark.db
+async def test_a_question_number_that_is_not_in_the_draft_is_said(test_class, script, search):
+    c = test_class
+    quiz = await approved_quiz(c)
+    search(passage(1))
+    fake = script(about(12))
+    assert (await refine_(c, quiz, expect=422, prompt="make question 12 harder"))["detail"] == \
+        "There is no question 12: this draft has 3 questions."
+    assert len(fake.calls) == 1
+
+
+@pytest.mark.db
+async def test_new_questions_the_material_does_not_cover_are_422(test_class, script, search):
+    c = test_class
+    quiz = await approved_quiz(c)
+    await set_scope(quiz, only_material=True)
+    search(passage(1))
+    script(about(add_mcq_count=2), changes())
+    assert "doesn't cover" in (await refine_(c, quiz, expect=422, mode="add", prompt="Add 2 MCQ on plants"))["detail"]
+
+
+@pytest.mark.db
+async def test_a_title_that_reads_like_a_topic_is_still_saved(test_class, script, search):
+    c = test_class
+    quiz = await approved_quiz(c)
+    search(passage(1))
+    script(about(title="Software testing", topics=["software testing"]), changes())
+    after = await refine_(c, quiz, prompt="Change the title to Software testing")
+    assert after["title"] == "Software testing" and after["questions"] == quiz["questions"]
+
+
+@pytest.mark.db
+async def test_regenerating_may_go_beyond_the_material_when_asked(test_class, script, search):
+    c = test_class
+    quiz = await approved_quiz(c)
+    await set_scope(quiz, only_material=True)
+    search(passage(1))
+    script(about(extended_questions=[1]), questions(mcq("Apply it?", origin="extended")))
+    after = await regenerate(c, quiz, 2, instruction="make it extended")
+    assert after["questions"][1]["origin"] == "extended" and after["ai_scope"]["only_material"] is True
+
+
+@pytest.mark.db
+async def test_a_long_request_is_cut_to_what_the_provider_takes(test_class, script, search, monkeypatch):
+    c = test_class
+    quiz = await approved_quiz(c)
+    monkeypatch.setattr(settings, "QUIZ_DRAFT_PROMPT_TOKENS", 5500)
+    found = search(*(passage(n) for n in range(1, 17)))
+    found.passages = [replace_(p, text=f"Passage {p.chunk_id}. " + "4, 10, 9, " * 60) for p in found.passages]
+    fake = script(about(1), changes(replace(1, mcq("Harder?"))))
+    assert texts(await refine_(c, quiz))[0] == "Harder?"
+    system, user = (m["content"] for m in fake.calls[1])
+    assert prompts.tokens(system) + prompts.tokens(user) <= 5500
+    assert "Passage 1." in user and "Passage 16." not in user
+    a, b = (next(line for line in user.splitlines() if f'"text": "{t}"' in line) for t in ("A?", "B?"))
+    assert '"options"' in a and '"options"' not in b        # only the question to change comes whole
+
+
+def test_the_token_estimate_follows_the_kind_of_text():
+    prose, numbers = "The requirement is elicited from the stakeholders. ", "8, 4, 10, 9, 11, 2, 5, "
+    assert len(prose) / prompts.tokens(prose) > 3 and len(numbers) / prompts.tokens(numbers) < 2
+    assert prompts.tokens("\U0001d434") == 4 and prompts.tokens("") == 0
+
+
+class _ProviderError(Exception):
+    def __init__(self, status_code, wait=None):
+        self.status_code = status_code
+        self.response = SimpleNamespace(headers={"retry-after": wait} if wait else {})
+
+
+def unavailable(status_code, wait=None):
+    exc = llm.LLMUnavailable("AI provider error")
+    exc.__cause__ = _ProviderError(status_code, wait)
+    return exc
+
+
+@pytest.mark.db
+async def test_the_per_minute_limit_is_waited_for_once(test_class, script, search, monkeypatch):
+    c = test_class
+    quiz = await approved_quiz(c)
+    search(passage(1))
+    waits = []
+
+    async def sleep(seconds):
+        waits.append(seconds)
+
+    monkeypatch.setattr(draft, "_sleep", sleep)
+    script(about(1), unavailable(429, "7"), changes(replace(1, mcq("Harder?"))))
+    assert texts(await refine_(c, quiz))[0] == "Harder?" and waits == [8]
+
+    script(about(1), unavailable(429, "7"), unavailable(429, "7"))
+    assert "Wait a minute" in (await refine_(c, quiz, expect=503))["detail"]
+    script(unavailable(429, "3600"))                        # too long to keep the lecturer waiting
+    assert "Wait a minute" in (await refine_(c, quiz, expect=503))["detail"] and waits == [8, 8]
+    script(unavailable(413))
+    assert "too long" in (await refine_(c, quiz, expect=503))["detail"]
+    script(llm.LLMQuotaExhausted("used up"))
+    assert "usage limit" in (await refine_(c, quiz, expect=503))["detail"]
+
+
+def test_the_plan_keeps_the_numbers_of_the_draft():
+    p = checks.check_refine_plan(about(9, 1, extended_questions=[2, 9], material_questions=[2, 1],
+                                       add_mcq_count=0, add_short_count=0), 3)
+    assert (p.questions, p.extended_questions, p.material_questions, p.missing_questions) == ([1, 2], [2], [1], [9])
+    assert (p.add_mcq_count, p.add_short_count) == (None, None)
+
+
+def test_only_added_questions_may_go_beyond_the_material():
+    def check(*items):
+        return checks.check_changes(changes(*items), [passage(1)], ["A?", "B?"], only_material=True,
+                                    required_add_origins=["extended"])
+
+    extended = short("Apply it?", origin="extended")
+    assert check(new(extended)).added[0].origin == "extended"
+    with pytest.raises(ValueError, match="only the material"):
+        check(replace(1, short("Other?", origin="extended")), new(extended))
+
+
 def test_e2e_fake_understands_two_extended_short_answers():
     qs = [cases.QuestionOut(id=1, position=0, approved=False, **cases.QUESTIONS[0].model_dump())]
     request = cases.TWO_EXTENDED_SHORT
@@ -275,6 +428,7 @@ async def test_nothing_to_change_is_422(test_class, script, search, only):
     c = test_class
     quiz = await approved_quiz(c)
     await set_scope(quiz, only_material=only)
+    quiz = await get(c, quiz["id"])
     search(passage(1))
     script(about(), changes())
     detail = (await refine_(c, quiz, expect=422, prompt="20 seconds each"))["detail"]
@@ -534,6 +688,23 @@ async def test_chosen_materials_stay_a_hard_limit(monkeypatch):
     _, got = await found(monkeypatch, {"x": [passage(1, material_id=1), passage(2, material_id=2)]},
                          about(topics=["x"]), AiScope(material_ids=[2]))
     assert got == [2]
+
+
+async def test_a_changed_question_may_use_the_file_it_came_from(monkeypatch, search):
+    search(passage(1, material_id=1), passage(2, material_id=2))
+
+    async def titled(course_id, titles):
+        return [1] if titles == {cases.BVA} else []
+
+    monkeypatch.setattr(refine, "titled_materials", titled)
+    qs = [cases.QuestionOut(id=1, position=0, approved=False, **cases.QUESTIONS[0].model_dump())]
+    p, scope = checks.check_refine_plan(about(1), 1), AiScope(material_ids=[2])
+
+    async def ids(**kw):
+        return sorted(x.chunk_id for x in await refine.request_passages(7, "make 1 extended", p, qs, scope, **kw))
+
+    assert await ids(picked=False) == [1, 2]
+    assert await ids(picked=True) == [2]        # materials chosen for this request are a hard limit
 
 
 async def test_a_named_section_replaces_the_materials_the_draft_was_made_from(search):
@@ -838,6 +1009,21 @@ async def test_replay_refine_with_only_the_material(synthetic_kb, users, db_sess
     recorded_llm.use("refine_only_material")
     quiz = await cases.make_quiz(db_session, users, synthetic_kb)
     cases.check_only_material(quiz, await cases.run_refine(db_session, users, quiz, cases.ONLY_MATERIAL))
+
+
+@pytest.mark.db
+async def test_replay_extended_questions_on_a_quiz_kept_to_the_material(synthetic_kb, users, db_session, recorded_llm):
+    recorded_llm.use("refine_extended_only_material")
+    quiz = await cases.make_quiz(db_session, users, synthetic_kb, scope=AiScope(only_material=True))
+    after = await cases.run_refine(db_session, users, quiz, cases.TWO_EXTENDED_SHORT, "add")
+    cases.check_two_extended_short(quiz, after)
+
+
+@pytest.mark.db
+async def test_replay_a_question_made_extended(synthetic_kb, users, db_session, recorded_llm):
+    recorded_llm.use("refine_make_extended")
+    quiz = await cases.make_quiz(db_session, users, synthetic_kb, scope=AiScope(only_material=True))
+    cases.check_made_extended(quiz, await cases.run_refine(db_session, users, quiz, cases.MAKE_EXTENDED))
 
 
 @pytest.mark.db

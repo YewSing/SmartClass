@@ -28,6 +28,7 @@ EASIER = "An easier one, about what a boundary value is"
 HARDER = "Make question 2 harder, remove question 3 and add one short-answer question on branch coverage."
 ONLY_MATERIAL = "Replace question 1 with a question on equivalence partitioning, using only the notes."
 NOT_COVERED = "Add two questions about photosynthesis in plants."
+MAKE_EXTENDED = "make question 1 as extended from the same current topic and knowledge"
 TWO_EXTENDED_SHORT = "extended question 2 short ans about boundary value analysis"
 # Requests for more questions that don't say "add", in the languages lecturers use (fixture name: prompt)
 ADD = {
@@ -129,6 +130,12 @@ def check_two_extended_short(before: QuizDetailOut, after: QuizDetailOut) -> Non
     for q in added:
         assert q.type == "short" and q.origin == "extended" and not q.approved
         assert q.suggested_answer and q.source_file in TITLES.values() and q.source_page is not None
+
+
+def check_made_extended(before: QuizDetailOut, after: QuizDetailOut) -> None:
+    assert after.questions[1:] == before.questions[1:]
+    check_new(after.questions[0], kind="mcq", terms=("boundar", "minimum", "maximum", "edge"), old=before.questions[0])
+    assert after.questions[0].origin == "extended"
 
 
 def check_chinese_plan(plan: PlanReply) -> None:

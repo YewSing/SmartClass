@@ -95,7 +95,7 @@ export default function QuizAttemptDetail({ navigation, route }) {
           const v = attemptQuestion(q)
           return (
             <QuizSection key={q.id} tint={q.type === 'mcq' ? 'blue' : 'purple'} testID="attempt-question"
-              badge={`Q${q.number} · ${q.type === 'mcq' ? 'MCQ' : 'Short answer'}`}
+              badge={`Q${q.number} · ${q.type === 'mcq' ? 'MCQ' : 'Short answer'}`} topic={q.topic}
               right={
                 <View style={s.right}>
                   {v.score ? <Text style={s.score} testID="attempt-question-score">{v.score}</Text> : null}

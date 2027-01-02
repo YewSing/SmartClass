@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.timezone import now_myt
+from app.models.audit import AuditLog
 from app.models.class_ import ClassOccurrence, Course
 from app.models.quiz import TIMER_LIMITS, Quiz, QuizAttempt, QuizQuestion
 from app.models.user import Lecturer, User
@@ -149,6 +150,23 @@ async def editable(db: AsyncSession, actor: User, quiz_id: int) -> Quiz:
 
 # ── reads ────────────────────────────────────────────────────────────────────
 
+async def closed_times(db: AsyncSession, quizzes: list[Quiz]) -> dict[int, datetime]:
+    """When each closed quiz closed: the lecturer's own closing (kept in the audit log) or its closing time."""
+    now = clock()
+    out = {q.id: q.closes_at if q.closes_at is not None and q.closes_at <= now else q.updated_at
+           for q in quizzes if q.status == "closed" or (q.status == "published" and q.closes_at and q.closes_at <= now)}
+    by_hand = [str(q.id) for q in quizzes if q.status == "closed"]
+    if by_hand:
+        rows = await db.execute(
+            select(AuditLog.target_id, func.max(AuditLog.ts)).group_by(AuditLog.target_id)
+            .where(AuditLog.action == "QUIZ_CLOSE", AuditLog.target_type == "m6_quiz", AuditLog.target_id.in_(by_hand)))
+        past_due = {q.id for q in quizzes if q.closes_at is not None and q.closes_at <= now}
+        for target, ts in rows.all():
+            quiz_id = int(target)
+            out[quiz_id] = min(ts, out[quiz_id]) if quiz_id in past_due else ts
+    return out
+
+
 async def _out(db: AsyncSession, quizzes: list[Quiz]) -> list[QuizOut]:
     if not quizzes:
         return []
@@ -157,6 +175,7 @@ async def _out(db: AsyncSession, quizzes: list[Quiz]) -> list[QuizOut]:
     counts = {row[0]: (row[1], row[2]) for row in (await db.execute(
         select(QuizQuestion.quiz_id, func.count(), func.count().filter(QuizQuestion.approved))
         .where(QuizQuestion.quiz_id.in_([q.id for q in quizzes])).group_by(QuizQuestion.quiz_id))).all()}
+    closed = await closed_times(db, quizzes)
     out = []
     for q in quizzes:
         total, approved = counts.get(q.id, (0, 0))
@@ -164,6 +183,7 @@ async def _out(db: AsyncSession, quizzes: list[Quiz]) -> list[QuizOut]:
         out.append(QuizOut(
             id=q.id, course_id=q.course_id, course_code=course.code, course_name=course.name, status=q.status,
             question_count=total, approved_count=approved, published_at=q.published_at, released_at=q.released_at,
+            closed_at=closed.get(q.id),
             created_at=q.created_at, updated_at=q.updated_at,
             **{name: getattr(q, name) for name in SETTINGS}))
     return out
@@ -220,7 +240,7 @@ async def detail(db: AsyncSession, quiz: Quiz) -> QuizDetailOut:
     [base] = await _out(db, [quiz])
     questions = await questions_of(db, quiz.id)
     return QuizDetailOut(**base.model_dump(), questions=[QuestionOut.model_validate(q) for q in questions],
-                         can_undo_ai=can_undo_ai(quiz, questions))
+                         can_undo_ai=can_undo_ai(quiz, questions), ai_scope=quiz.ai_scope)
 
 
 # ── writes ───────────────────────────────────────────────────────────────────

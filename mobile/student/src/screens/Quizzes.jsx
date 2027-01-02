@@ -42,10 +42,13 @@ export default function Quizzes({ navigation }) {
                 <Text style={[styles.chipText, { color: C.greenDk }]}>Open now</Text>
               </View>
             </View>
-            <View style={dashStyles.card} testID="quizzes-open">
-              {open.length ? open.map((c, i) => (
-                <QuizCard key={c.id} card={c} first={i === 0} onPress={() => openQuizCard(navigation, c)} />
-              )) : <Text style={styles.none} testID="quizzes-open-empty">Nothing open right now.</Text>}
+            <View testID="quizzes-open">
+              {open.map(c => <QuizCard key={c.id} card={c} boxed onPress={() => openQuizCard(navigation, c)} />)}
+              {open.length ? null : (
+                <View style={dashStyles.card}>
+                  <Text style={styles.none} testID="quizzes-open-empty">Nothing open right now.</Text>
+                </View>
+              )}
             </View>
 
             <Text style={styles.section}>Your courses</Text>
@@ -84,7 +87,7 @@ const styles = StyleSheet.create({
   chip: { borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 },
   chipText: { fontSize: 12, fontWeight: '800' },
   none: { fontSize: 13, color: C.textSub, paddingVertical: 6 },
-  section: { fontSize: 13, fontWeight: '700', color: C.textSub, marginTop: 6, marginBottom: 8 },
+  section: { fontSize: 13, fontWeight: '700', color: C.textSub, marginTop: 35, marginBottom: 15 },
   course: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 14, marginBottom: 10 },
   courseMain: { flex: 1, minWidth: 0 },
   count: { fontSize: 12, color: C.textHint, marginTop: 2 },

@@ -240,9 +240,9 @@ export const approveQuizQuestions = (id, ids, approved) =>
 export const regenerateQuizQuestion = (id, qid, instruction) =>
   apiCall('POST', `${qz(id)}/questions/${qid}/regenerate`, { instruction: instruction?.trim() || null })
 // mode: 'add' (the AI may only add questions) or 'change'.
-// materialIds: the materials the AI may use from now on (left out: keep the draft's choice)
+// materialIds: the materials the AI may use from now on ([]: all of them; left out: keep the draft's choice)
 export const refineQuiz = (id, prompt, mode, materialIds) =>
-  apiCall('POST', `${qz(id)}/refine`, materialIds?.length ? { prompt, mode, material_ids: materialIds } : { prompt, mode })
+  apiCall('POST', `${qz(id)}/refine`, materialIds ? { prompt, mode, material_ids: materialIds } : { prompt, mode })
 // Take back the last AI change (while the quiz's can_undo_ai is true)
 export const undoQuizAi = (id) => apiCall('POST', `${qz(id)}/ai-undo`)
 

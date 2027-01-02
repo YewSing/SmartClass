@@ -23,7 +23,14 @@ export function Sheet({ visible, onClose, children }) {
   const { bottom } = useSafeAreaInsets()
   const wide = useWideLayout()
   return (
-    <Modal transparent animationType={wide ? 'fade' : 'slide'} visible={visible} onRequestClose={onClose}>
+    <Modal
+      transparent
+      statusBarTranslucent
+      navigationBarTranslucent
+      animationType={wide ? 'fade' : 'slide'}
+      visible={visible}
+      onRequestClose={onClose}
+    >
       <View style={[styles.overlay, wide && styles.overlayWide]}>
         <TouchableWithoutFeedback onPress={onClose}>
           <View style={StyleSheet.absoluteFillObject} />

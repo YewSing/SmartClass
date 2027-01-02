@@ -11,6 +11,7 @@
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 from collections.abc import Callable, Hashable, Iterable
@@ -47,18 +48,47 @@ def _invalid(detail: str) -> HTTPException:
 
 # ── LLM with a corrected try ─────────────────────────────────────────────────
 
+_sleep = asyncio.sleep      # replaced in tests
+
+
+def _rate_wait(exc: Exception) -> float | None:
+    """Seconds until the provider's per-minute limit frees up; None for any other error."""
+    cause = exc.__cause__
+    if isinstance(exc, llm.LLMQuotaExhausted) or getattr(cause, "status_code", None) != 429:
+        return None
+    try:
+        wait = float(cause.response.headers["retry-after"]) + 1
+    except (AttributeError, KeyError, ValueError):
+        wait = 30.0
+    return wait if wait <= settings.QUIZ_DRAFT_RATE_WAIT_SECONDS else None
+
+
+async def _chat(messages: list[dict], **options) -> dict:
+    """`llm.chat_json`, tried once more after the wait the provider's per-minute limit asks for."""
+    try:
+        return await llm.chat_json(messages, **options)
+    except llm.LLMMalformedOutput:
+        raise
+    except llm.LLMUnavailable as exc:
+        wait = _rate_wait(exc)
+        if wait is None:
+            raise
+    await _sleep(wait)
+    return await llm.chat_json(messages, **options)
+
+
 async def ask(messages: list[dict], check: Callable[[dict], T], *, max_tokens: int) -> T:
     """The checked reply. When `check` raises a ValueError the model gets one more try, told what was
     wrong; a second ValueError is raised as it is. With `LLM_FAKE` (E2E runs) the reply is canned."""
     if settings.LLM_FAKE:
         return check(fake.reply(messages))
-    data = await llm.chat_json(messages, max_tokens=max_tokens)
+    data = await _chat(messages, max_tokens=max_tokens)
     try:
         return check(data)
     except ValueError as exc:
         problem = str(exc)
     again = prompts.correction_messages(messages, json.dumps(data, ensure_ascii=False), problem)
-    return check(await llm.chat_json(again, max_tokens=max_tokens, retries=0))
+    return check(await _chat(again, max_tokens=max_tokens, retries=0))
 
 
 # ── settings (FR-601) ────────────────────────────────────────────────────────
@@ -154,6 +184,14 @@ async def section_materials(course_id: int, sections: list[str]) -> list[int]:
     return [m.id for m in rows if any(in_section(m, s) for s in sections)]
 
 
+async def titled_materials(course_id: int, titles: Iterable[str]) -> list[int]:
+    """The indexed materials with these titles, as questions name their source."""
+    async with AsyncSessionLocal() as db:
+        return list((await db.execute(
+            select(KbMaterial.id).where(KbMaterial.course_id == course_id, KbMaterial.status == MAT_INDEXED,
+                                        KbMaterial.title.in_(set(titles))).order_by(KbMaterial.id))).scalars())
+
+
 def spread(passages: list[Passage], limit: int) -> list[Passage]:
     """At most `limit` passages, shared between the materials and taken evenly from the start to the
     end of each one."""
@@ -227,8 +265,12 @@ async def find_passages(course_id: int, prompt: str, plan: PlanReply,
 async def write_questions(course: Course, prompt: str, passages: list[Passage], counts: dict[str, int],
                           only_material: bool, taken: Iterable[str] = (),
                           difficulty: str = "intermediate") -> list[QuestionIn]:
-    messages = prompts.draft_messages(f"{course.code} {course.name}", prompt, passages, mcq=counts["mcq"],
+    def build(some: list[Passage]) -> list[dict]:
+        return prompts.draft_messages(f"{course.code} {course.name}", prompt, some, mcq=counts["mcq"],
                                       short=counts["short"], only_material=only_material, difficulty=difficulty)
+
+    passages = prompts.fit(passages, build, settings.QUIZ_DRAFT_PROMPT_TOKENS)
+    messages = build(passages)
 
     def check(data: dict) -> list[QuestionIn]:
         return check_questions(data, passages, counts=counts, only_material=only_material, taken=taken)
