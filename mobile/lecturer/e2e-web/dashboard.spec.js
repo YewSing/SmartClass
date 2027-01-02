@@ -69,7 +69,7 @@ test('Start now confirms the next upcoming class and stays enabled without a cur
   await expect(visible(page.getByText('Group A'))).toBeVisible()
   await expect(visible(page.getByText(new RegExp(`${day} · 23:50–23:59 · DK1`)))).toBeVisible()
   await visible(page.getByText('Start', { exact: true })).click()
-  await expect.poll(() => posted).toEqual({ occurrence_id: cls.id })
+  await expect.poll(() => posted).toEqual({ occurrence_id: cls.id, end_other_session: false })
 })
 
 test.describe('at 1280 px', () => {

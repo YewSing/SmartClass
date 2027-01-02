@@ -1,7 +1,7 @@
 # Use Cases: Modules 3 & 4 — Attendance Management and Facial Recognition Verification
 
 **Modules:** 3 (Attendance Management), 4 (Facial Recognition Attendance Verification) | **Owner:** Yew Sing
-**Requirements:** FR-301–FR-317, FR-401–FR-411, NFR-02, NFR-06, NFR-07, NFR-13–NFR-16, NFR-23, NFR-32, NFR-34–NFR-42
+**Requirements:** FR-301–FR-317, FR-401–FR-410, NFR-02, NFR-06, NFR-07, NFR-13–NFR-16, NFR-23, NFR-32, NFR-34–NFR-42
 
 The class session lifecycle — opening, closing, scheduling and manual start/extend/end controls — belongs to Module 2 (UC-205).
 
@@ -27,7 +27,7 @@ The class session lifecycle — opening, closing, scheduling and manual start/ex
 - *Below threshold for several frames:* UC-404.
 
 **Exception Flows:**
-- *Backend unreachable:* the Pi buffers crops and resends them with original timestamps (FR-411, Could Have); otherwise crops are dropped and the lecturer sees the device warning.
+- *Backend unreachable:* the Pi keeps retrying; crops in that gap are dropped and the lecturer sees the device warning. The lecturer can mark attendance by hand.
 - *Invalid device key:* backend rejects the request (401).
 
 ---

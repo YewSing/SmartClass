@@ -16,7 +16,7 @@ th { background: #e8eef7; }
 <h1>SmartClass - AP2 Progress Report</h1>
 <p><b>Smart Classroom Management System, Universiti Malaya FYP</b><br>
 Student: Yong Yew Sing (Modules 1, 3, 4, 8) · Partner: Chow Shino (Modules 2, 5, 6, 7)<br>
-Report date: 14 November 2026, updated 30 December 2026 · Branch: fyp2-loop · Source of this document: <code>docs/report/ap2-report.html</code> in the repository</p>
+Report date: 14 November 2026, updated 2 January 2027 · Branch: fyp2-loop · Source of this document: <code>docs/report/ap2-report.html</code> in the repository</p>
 
 <p>This report covers my four modules. Shino reports Modules 2, 5, 6 and 7 herself. Screenshots and diagrams are marked <span class="fig">[Figure: ...]</span> where they are inserted.</p>
 
@@ -82,7 +82,6 @@ Report date: 14 November 2026, updated 30 December 2026 · Branch: fyp2-loop · 
 <tr><td>FR-408</td><td>Admin registers devices, rooms, keys; heartbeat status</td><td>Should</td><td>Done</td><td>Admin Devices screen; Playwright devices.spec.js</td></tr>
 <tr><td>FR-409</td><td>USB webcam on a laptop as backup device</td><td>Should</td><td>Done</td><td>python -m device_client --camera 0</td></tr>
 <tr><td>FR-410</td><td>Unrecognised crops deleted when resolved or after retention</td><td>Should</td><td>Done</td><td>test_retention_job_deletes_old_and_finished_sessions_crops</td></tr>
-<tr><td>FR-411</td><td>Pi buffers crops while offline</td><td>Could</td><td>Not done</td><td>Device retries when the server is unreachable, but does not keep the original capture time</td></tr>
 <tr><td>FR-801</td><td>Materials read straight from the course's Moodle page; changes detected</td><td>Must</td><td>Done</td><td>test_plan_sync_detects_new_changed_and_deleted</td></tr>
 <tr><td>FR-802</td><td>Text extracted, split into passages with file and page, embedded</td><td>Must</td><td>Done</td><td>pgvector knowledge base</td></tr>
 <tr><td>FR-803</td><td>Lecturer sync button and scheduled sync</td><td>Must</td><td>Done</td><td>Lecturer assistant screen</td></tr>
@@ -104,12 +103,12 @@ Report date: 14 November 2026, updated 30 December 2026 · Branch: fyp2-loop · 
 <tr><td>FR-822</td><td>Personalised material recommendations per weak topic</td><td>Must</td><td>Done</td><td>test_weak_topics_are_per_student, test_weak_topics_with_sections; Maestro quiz-feedback.yaml</td></tr>
 <tr><td>FR-823</td><td>Explain why a quiz answer was wrong</td><td>Should</td><td>Done</td><td>test_explain_a_wrong_answer; live LLM suite; Maestro quiz-feedback.yaml</td></tr>
 <tr><td>FR-824</td><td>Class-wide weak topics for the lecturer</td><td>Should</td><td>Done</td><td>Lecturer BeforeClass screen; Playwright most-missed.spec.js</td></tr>
-<tr><td>FR-825</td><td>App help from a fixed guide in the assistant</td><td>Could</td><td>In progress</td><td>test_app_help_is_the_guide_text_word_for_word</td></tr>
-<tr><td>FR-826</td><td>Student asks about own attendance in the assistant</td><td>Could</td><td>In progress</td><td>test_student_figures_equal_the_attendance_endpoint</td></tr>
-<tr><td>FR-827</td><td>Lecturer asks about class attendance in the assistant</td><td>Could</td><td>In progress</td><td>test_lecturer_figures_equal_the_attendance_and_analytics_endpoints</td></tr>
-<tr><td>FR-828</td><td>Labels, privacy, trends and quiz lock for these answers</td><td>Could</td><td>In progress</td><td>test_no_names_or_figures_ever_reach_the_llm, test_quiz_lock_allows_app_answers_but_no_course_help</td></tr>
+<tr><td>FR-825</td><td>App help from a fixed guide in the assistant</td><td>Could</td><td>Done</td><td>test_app_help_is_the_guide_text_word_for_word</td></tr>
+<tr><td>FR-826</td><td>Student asks about own attendance in the assistant</td><td>Could</td><td>Done</td><td>test_student_figures_equal_the_attendance_endpoint</td></tr>
+<tr><td>FR-827</td><td>Lecturer asks about class attendance in the assistant</td><td>Could</td><td>Done</td><td>test_lecturer_figures_equal_the_attendance_and_analytics_endpoints</td></tr>
+<tr><td>FR-828</td><td>Labels, privacy, trends and quiz lock for these answers</td><td>Could</td><td>Done</td><td>test_no_names_or_figures_ever_reach_the_llm, test_quiz_lock_allows_app_answers_but_no_course_help</td></tr>
 </table>
-<p><b>Summary:</b> 72 functional requirements in my modules. 66 Done, 5 In progress (FR-401, FR-825 to FR-828), 0 Partly built, 1 Not done (FR-411, Could Have). Every Must Have is built; FR-401 still needs its run at a classroom door (T47).</p>
+<p><b>Summary:</b> 71 functional requirements in my modules. 70 Done, 1 In progress (FR-401), 0 Partly built, 0 Not done. Every Must Have is built; FR-401 still needs its run at a classroom door (T47). Saving faces while the camera is offline (former FR-411, Could Have) was moved to future work on 2 January 2027.</p>
 
 <h3>2.2 Non-functional requirements</h3>
 <table>

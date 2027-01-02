@@ -7,8 +7,8 @@ from app.models.attendance import AttendanceRecord
 pytestmark = pytest.mark.db
 
 
-async def _open(c, occurrence_id):
-    return await c.post("/lecturer/sessions", json={"occurrence_id": occurrence_id})
+async def _open(c, occurrence_id, **body):
+    return await c.post("/lecturer/sessions", json={"occurrence_id": occurrence_id, **body})
 
 
 async def test_open_session(lecturer_client, classroom):
@@ -80,7 +80,11 @@ async def test_closed_occurrence_can_be_reopened(lecturer_client, classroom, mon
     monkeypatch.setattr(session_schedule, "clock", lambda: late)
     first = (await _open(lecturer_client, classroom["occurrence_id"])).json()["id"]
     await lecturer_client.put(f"/lecturer/sessions/{first}/close")
+    # Without a choice the app is asked: continue the ended session, or start a new one
     resp = await _open(lecturer_client, classroom["occurrence_id"])
+    assert resp.status_code == 409
+    assert resp.json()["detail"]["code"] == "previous_session_choice"
+    resp = await _open(lecturer_client, classroom["occurrence_id"], previous_session="new")
     assert resp.status_code == 201
     assert resp.json()["id"] != first
 

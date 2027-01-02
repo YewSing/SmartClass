@@ -372,7 +372,8 @@ async def export_occurrence(
             counts.late,
             counts.excused,
             counts.absent,
-            f"{counts.attended}/{counts.counted_sessions}",
+            # not "1/5": Excel opens that as the date 1 May
+            f"{counts.attended} of {counts.counted_sessions}",
             f"{counts.rate}%" if counts.rate is not None else "",
         ])
 

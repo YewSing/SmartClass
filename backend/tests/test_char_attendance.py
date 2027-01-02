@@ -13,8 +13,8 @@ from app.models.audit import AuditLog
 pytestmark = pytest.mark.db
 
 
-async def _open_session(c, classroom) -> int:
-    resp = await c.post("/lecturer/sessions", json={"occurrence_id": classroom["occurrence_id"]})
+async def _open_session(c, classroom, **body) -> int:
+    resp = await c.post("/lecturer/sessions", json={"occurrence_id": classroom["occurrence_id"], **body})
     assert resp.status_code == 201, resp.text
     return resp.json()["id"]
 
@@ -147,7 +147,7 @@ async def test_session_csv_export(lecturer_client, classroom, db_session):
 
 async def test_occurrence_csv_export_with_date_range(lecturer_client, classroom, db_session, monkeypatch):
     # One slot = one session: inside the class's Mon 08:00-10:00 slot Start now reopens the
-    # ended session, so start outside any slot (23:00 today) to get separate sessions.
+    # ended session, so start outside any slot (23:00 today) and ask for new ones to get separate sessions.
     from app.core.timezone import now_myt
     from app.services import session_schedule
     late = now_myt().replace(hour=23, minute=0, second=0, microsecond=0)
@@ -155,11 +155,11 @@ async def test_occurrence_csv_export_with_date_range(lecturer_client, classroom,
     first = await _open_session(lecturer_client, classroom)
     await _add_record(db_session, first, classroom["student_ids"][0], "present")
     await lecturer_client.put(f"/lecturer/sessions/{first}/close")
-    second = await _open_session(lecturer_client, classroom)
+    second = await _open_session(lecturer_client, classroom, previous_session="new")
     await _add_record(db_session, second, classroom["student_ids"][0], "present")
     await _add_record(db_session, second, classroom["student_ids"][1], "present")
     await lecturer_client.put(f"/lecturer/sessions/{second}/close")
-    await _open_session(lecturer_client, classroom)  # open sessions are not exported
+    await _open_session(lecturer_client, classroom, previous_session="new")  # open sessions are not exported
 
     url = f"/lecturer/occurrences/{classroom['occurrence_id']}/attendance/export"
     resp = await lecturer_client.get(url)
@@ -170,9 +170,9 @@ async def test_occurrence_csv_export_with_date_range(lecturer_client, classroom,
         "Present", "Late", "Excused", "Absent", "Total", "Rate",
     ]
     assert len(rows[0]) == 2 + 2 + 6  # two closed sessions
-    assert rows[1][2:] == ["P", "P", "2", "0", "0", "0", "2/2", "100.0%"]
-    assert rows[2][2:] == ["A", "P", "1", "0", "0", "1", "1/2", "50.0%"]
-    assert rows[3][2:] == ["A", "A", "0", "0", "0", "2", "0/2", "0.0%"]
+    assert rows[1][2:] == ["P", "P", "2", "0", "0", "0", "2 of 2", "100.0%"]
+    assert rows[2][2:] == ["A", "P", "1", "0", "0", "1", "1 of 2", "50.0%"]
+    assert rows[3][2:] == ["A", "A", "0", "0", "0", "2", "0 of 2", "0.0%"]
 
     # A date range that excludes today leaves only the header + students with 0 sessions.
     future = (date.today() + timedelta(days=30)).isoformat()
@@ -180,6 +180,6 @@ async def test_occurrence_csv_export_with_date_range(lecturer_client, classroom,
     assert rows[0] == [
         "Matric No", "Name", "Present", "Late", "Excused", "Absent", "Total", "Rate",
     ]
-    assert rows[1][2:] == ["0", "0", "0", "0", "0/0", ""]
+    assert rows[1][2:] == ["0", "0", "0", "0", "0 of 0", ""]
 
     assert (await lecturer_client.get("/lecturer/occurrences/999999/attendance/export")).status_code == 404
