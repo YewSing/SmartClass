@@ -13,7 +13,7 @@ import { useStudent } from '../context/StudentContext'
 import * as api from '../services/api'
 import { openCitation } from '../services/openSource'
 import { marksLabel, percentLabel, resultView, questionVerdict, canExplain, optionMark, whenLabel, sourceLabel } from '../services/quiz'
-import { C } from '../theme'
+import { C } from '../interactionTheme'
 
 const OPTION_LOOK = {
   'mine-right': { icon: 'checkmark-circle', color: C.greenDk, box: 'right', note: 'Your answer' },
@@ -72,8 +72,14 @@ function ResultQuestion({ q, courseId, quizId, navigation }) {
   return (
     <View style={styles.card} testID={`result-question-${q.number}`}>
       <View style={styles.qTop}>
-        <View style={styles.qChip}><Text style={styles.qNum}>Question {q.number}</Text></View>
-        <View style={styles.grow} />
+        <View style={styles.qChips}>
+          <View style={styles.qChip}><Text style={styles.qNum}>Question {q.number}</Text></View>
+          {q.topic ? (
+            <View style={[styles.qChip, styles.topicChip]} testID="result-question-topic">
+              <Text style={[styles.qNum, styles.topicText]}>{q.topic}</Text>
+            </View>
+          ) : null}
+        </View>
         {q.score != null ? <Text style={styles.qScore}>{Math.round(q.score * 100) / 100} / 1</Text> : null}
         {v ? <Badge variant={v.variant}>{v.label}</Badge> : null}
       </View>
@@ -214,8 +220,10 @@ const styles = StyleSheet.create({
   qChip: { backgroundColor: C.blueLt, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
   qNum: { fontSize: 12, fontWeight: '700', color: C.primary },
   qScore: { fontSize: 13, fontWeight: '700', color: C.text },
-  grow: { flex: 1 },
   qText: { fontSize: 15, fontWeight: '600', color: C.text, lineHeight: 22 },
+  qChips: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
+  topicChip: { backgroundColor: C.tealLt, maxWidth: '100%' },
+  topicText: { color: C.tealDk },
   divider: { height: 1, backgroundColor: C.border, marginVertical: 2 },
   options: { gap: 6 },
   option: {

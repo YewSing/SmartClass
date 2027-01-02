@@ -78,7 +78,7 @@ def marks_of(answers: list[QuizAnswer], question_count: int) -> MarksOut:
 def _question_out(question: QuizQuestion, item: dict, number: int, answer: QuizAnswer | None,
                   with_marks: bool) -> StudentResultQuestionOut:
     out = StudentResultQuestionOut(
-        id=question.id, number=number, type=question.type, text=question.text,
+        id=question.id, number=number, type=question.type, text=question.text, topic=question.topic,
         options=([AttemptOptionOut(index=i, text=question.options[i]) for i in item["options"]]
                  if question.type == "mcq" else None),
         option_index=answer.option_index if answer else None, answer_text=answer.text if answer else None,
@@ -242,7 +242,7 @@ async def lecturer_attempt(db: AsyncSession, actor: User, quiz_id: int, student_
     def one(question: QuizQuestion, number: int) -> LecturerAttemptQuestionOut:
         a = answers.get(question.id)
         out = LecturerAttemptQuestionOut(
-            id=question.id, number=number, type=question.type, text=question.text,
+            id=question.id, number=number, type=question.type, text=question.text, topic=question.topic,
             options=([AttemptOptionOut(index=i, text=t) for i, t in enumerate(question.options)]
                      if question.type == "mcq" else None),
             option_index=a.option_index if a else None, answer_text=a.text if a else None,

@@ -292,6 +292,7 @@ async def test_close(test_class):
     await act(c, quiz["id"], "close", expect=409)
     [row] = await audits("QUIZ_CLOSE")
     assert json.loads(row.old_val) == {"status": "published"} and json.loads(row.new_val)["status"] == "closed"
+    assert quiz["closed_at"] is None and out["closed_at"] == row.ts.isoformat()
 
 
 @pytest.mark.db
@@ -374,7 +375,7 @@ async def test_a_card_shows_the_quiz_and_never_its_questions(test_class, clock):
         "id": quiz["id"], "course_id": c.course_id, "course_code": "SH101", "course_name": "Test Course",
         "title": "Week 5", "type": "graded", "state": "open", "timer_mode": "question", "timer_seconds": 45,
         "question_count": 2, "opens_at": "2026-11-30T09:00:00", "closes_at": "2026-12-02T09:00:00",
-        "published_at": NOW.isoformat(), "attempt_status": None, "submitted_at": None}
+        "published_at": NOW.isoformat(), "closed_at": None, "attempt_status": None, "submitted_at": None}
     assert "secret" not in json.dumps(card).lower()
     # in every state
     for status in ("published", "closed"):
@@ -385,7 +386,7 @@ async def test_a_card_shows_the_quiz_and_never_its_questions(test_class, clock):
 def test_the_card_schema_has_no_question_content():
     assert set(QuizCardOut.model_fields) == {
         "id", "course_id", "course_code", "course_name", "title", "type", "state", "timer_mode", "timer_seconds",
-        "question_count", "opens_at", "closes_at", "published_at", "attempt_status", "submitted_at"}
+        "question_count", "opens_at", "closes_at", "published_at", "closed_at", "attempt_status", "submitted_at"}
 
 
 @pytest.mark.db

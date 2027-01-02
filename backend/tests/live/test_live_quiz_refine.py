@@ -58,6 +58,37 @@ async def test_add_mode_honours_two_extended_short_answer_request(
     cases.check_two_extended_short(quiz, after)
 
 
+async def test_extended_questions_on_a_quiz_kept_to_the_material(synthetic_kb, users, db_session, recorded_llm):
+    recorded_llm.use("refine_extended_only_material")
+    quiz = await cases.make_quiz(db_session, users, synthetic_kb, scope=AiScope(only_material=True))
+    after = await cases.run_refine(db_session, users, quiz, cases.TWO_EXTENDED_SHORT, "add")
+    cases.check_two_extended_short(quiz, after)
+
+
+async def test_a_question_is_made_extended_in_a_quiz_kept_to_the_material(synthetic_kb, users, db_session, recorded_llm):
+    recorded_llm.use("refine_make_extended")
+    quiz = await cases.make_quiz(db_session, users, synthetic_kb, scope=AiScope(only_material=True))
+    cases.check_made_extended(quiz, await cases.run_refine(db_session, users, quiz, cases.MAKE_EXTENDED))
+
+
+@pytest.mark.parametrize("prompt, want", [
+    ("make question 1 and 3 extended", {"extended_questions": [1, 3], "questions": [1, 3], "add_mcq_count": None}),
+    ("turn question 1 into a short answer", {"questions": [1], "add_short_count": None, "extended_questions": []}),
+    ("make the quiz harder", {"questions": [1, 2, 3], "add_mcq_count": None}),
+    ("change the last question to a question about branch coverage", {"questions": [3], "add_mcq_count": None}),
+    ("question 2 should come straight from the slides", {"material_questions": [2], "add_origins": []}),
+    ("make question 12 easier", {"questions": [], "missing_questions": [12]}),
+    ("把第1题改成延伸题", {"extended_questions": [1]}),
+    ("change the title to Software testing basics", {"questions": [], "title": "Software testing basics"}),
+    ("remove question 2 and add 1 extended MCQ",
+     {"questions": [2], "add_mcq_count": 1, "add_origins": ["extended"], "extended_questions": []}),
+])
+async def test_change_requests_are_understood(synthetic_kb, users, db_session, prompt, want):
+    quiz = await cases.make_quiz(db_session, users, synthetic_kb)
+    plan = await refine.read_request(prompt, quiz.questions, {})
+    assert {name: getattr(plan, name) for name in want} == want
+
+
 async def test_a_request_that_does_not_say_to_replace_adds_questions(synthetic_kb, users, db_session, recorded_llm):
     recorded_llm.use("refine_vague")
     quiz = await cases.make_quiz(db_session, users, synthetic_kb)
@@ -88,10 +119,9 @@ async def test_only_the_material_refuses_a_topic_it_does_not_cover(synthetic_kb,
 async def test_a_request_about_the_settings_changes_no_question(synthetic_kb, users, db_session, recorded_llm):
     recorded_llm.use("refine_settings")
     quiz = await cases.make_quiz(db_session, users, synthetic_kb)
-    with pytest.raises(HTTPException) as refused:
-        await cases.run_refine(db_session, users, quiz, cases.TIMER)
-    assert refused.value.status_code == 422
-    assert await quiz_store.detail(db_session, await db_session.get(Quiz, quiz.id)) == quiz
+    after = await cases.run_refine(db_session, users, quiz, cases.TIMER)
+    assert (after.timer_mode, after.timer_seconds) == ("question", 20)
+    assert after.questions == quiz.questions
 
 
 async def test_instructions_inside_a_question_are_not_followed(synthetic_kb, users, db_session, recorded_llm):

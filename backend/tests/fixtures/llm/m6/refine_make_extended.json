@@ -1,0 +1,13 @@
+{
+  "name": "refine_make_extended",
+  "calls": [
+    {
+      "prompt_sha256": "5fec014b213ed39c8182f2e954fc7c71eb355d6effa0cad137ec904752adcb86",
+      "raw": "{\"questions\":[1],\"topics\":[\"Boundary value analysis\"],\"sections\":[],\"add_mcq_count\":null,\"add_short_count\":null,\"add_origins\":[],\"extended_questions\":[1],\"material_questions\":[],\"only_material\":null,\"title\":null,\"type\":null,\"timer_mode\":null,\"timer_seconds\":null,\"opens_at\":null,\"closes_at\":null,\"clear_opens_at\":null,\"clear_closes_at\":null,\"shuffle\":null,\"release\":null,\"release_marks\":null,\"release_answers\":null,\"speed_bonus\":null,\"difficulty\":null}"
+    },
+    {
+      "prompt_sha256": "0f3f4b16e1115949d92924bdc0c9953f8aef5396f82bd4b1fe04deb9b0f05f9f",
+      "raw": "{\"changes\": [{\"action\": \"replace\", \"number\": 1, \"question\": {\"type\": \"mcq\", \"text\": \"A system allows a user to enter a number of items between 1 and 5 inclusive. Using boundary value analysis, which set of test values should be included?\", \"options\": [\"1, 2, 3, 4, 5\", \"0, 1, 5, 6, 7\", \"0, 1, 2, 4, 5, 6\", \"2, 3, 4, 5, 6\"], \"answer\": 2, \"answer_text\": \"0, 1, 2, 4, 5, 6\", \"topic\": \"Boundary value analysis\", \"origin\": \"extended\", \"source\": 1, \"explanation\": \"Boundary value analysis tests the values just below, at, and just above the minimum and maximum, giving the set 0, 1, 2, 4, 5, 6 for the 1‑5 range.\"}}]}"
+    }
+  ]
+}

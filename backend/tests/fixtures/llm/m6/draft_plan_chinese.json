@@ -2,8 +2,8 @@
   "name": "draft_plan_chinese",
   "calls": [
     {
-      "prompt_sha256": "b51db99182acd25be9d4f263bbbe8fbb9c253cf43fd7030a118f0202fc1663b9",
-      "raw": "{\"title\":\"Unit Testing Quiz\",\"type\":null,\"mcq_count\":2,\"short_count\":0,\"timer_mode\":null,\"timer_seconds\":null,\"opens_at\":null,\"closes_at\":null,\"shuffle\":null,\"only_material\":false,\"topics\":[\"unit testing\"],\"sections\":[\"week 5\"]}"
+      "prompt_sha256": "96c5823ebb5b8bfddc9e820725db32186e230d56d33b94782598c21304214d9c",
+      "raw": "{\"title\":\"Unit Testing MCQ\",\"type\":null,\"mcq_count\":2,\"short_count\":0,\"timer_mode\":null,\"timer_seconds\":null,\"opens_at\":null,\"closes_at\":null,\"shuffle\":null,\"release\":null,\"release_marks\":null,\"release_answers\":null,\"speed_bonus\":null,\"difficulty\":null,\"only_material\":false,\"topics\":[\"unit testing\"],\"sections\":[\"week 5\"]}"
     }
   ]
 }

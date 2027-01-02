@@ -24,7 +24,7 @@ import { useLecturer } from '../context/LecturerContext'
 import * as api from '../services/api'
 import {
   changeSummary, detailsForm, keepTyped, detailsPatch, finishHint, moveId, originLabel, perQuestion, publishPlan, readDateTime, sourceLabel,
-  PROMPT_EXAMPLE, PROMPT_MAX, TIMER_LIMITS,
+  materialsChange, usedMaterials, usedNote, PROMPT_EXAMPLE, PROMPT_MAX, TIMER_LIMITS,
 } from '../services/quiz'
 import { C } from '../interactionTheme'
 
@@ -141,7 +141,8 @@ export default function CreateQuiz({ navigation, route }) {
   const [sheet, setSheet] = useState(null)          // { kind: 'ai' | 'question' | 'regenerate', question? }
   // the Draft-with-AI sheet
   const [materials, setMaterials] = useState(null)
-  const [chosen, setChosen] = useState([])
+  const [chosen, setChosen] = useState([])          // null: the ones the draft was made from
+  const used = usedMaterials(quiz?.ai_scope, materials)
   const [prompt, setPrompt] = useState('')
   const [level, setLevel] = useState('beginner')
   const [aiMode, setAiMode] = useState('add')
@@ -236,7 +237,7 @@ export default function CreateQuiz({ navigation, route }) {
 
   const openAi = () => {
     setAiError(null)
-    setChosen([])
+    setChosen(quiz ? null : [])
     setAiMode('add')
     const id = quiz?.course_id ?? courseId
     if (id != null) loadMaterials(id)
@@ -268,7 +269,7 @@ export default function CreateQuiz({ navigation, route }) {
     if (!text) { setAiError('Write what the AI should do, like the example above.'); return }
     setAiError(null)
     try {
-      const next = await aiChange('ai', () => api.refineQuiz(quiz.id, text, aiMode, chosen), 'Draft updated')
+      const next = await aiChange('ai', () => api.refineQuiz(quiz.id, text, aiMode, materialsChange(chosen, used)), 'Draft updated')
       setForm(f => keepTyped(f, quiz, next))
       setPrompt(''); setSheet(null)
     } catch (e) {
@@ -571,11 +572,13 @@ export default function CreateQuiz({ navigation, route }) {
               ))}
             </View>
             <Text style={kit.subLabel}>Materials</Text>
-            <MaterialPicker materials={materials} chosen={chosen} onChange={setChosen} disabled={busy === 'ai'}
-              testID="quiz-refine-material" noneText="Same as before" emptyText="No materials yet." />
+            {materials?.length ? <Text style={kit.hint} testID="quiz-refine-used">{usedNote(quiz.ai_scope, used)}</Text> : null}
+            <MaterialPicker materials={materials} chosen={chosen ?? used} onChange={setChosen} disabled={busy === 'ai'}
+              testID="quiz-refine-material"
+              noneText={chosen == null && quiz.ai_scope?.sections?.length ? 'Same as before' : undefined} emptyText="No materials yet." />
             <Text style={kit.subLabel}>{aiMode === 'add' ? 'What to add' : 'What to change'}</Text>
             <TextInput style={[kit.input, styles.multi]} multiline value={prompt} onChangeText={setPrompt} maxLength={PROMPT_MAX}
-              placeholder={aiMode === 'add' ? 'e.g. 5 MCQ from week 5 section' : 'e.g. Make question 3 harder'}
+              placeholder={aiMode === 'add' ? 'e.g. 5 MCQ from week 5 section' : 'e.g. Make question 3 harder, or question 1 extended'}
               placeholderTextColor={C.textHint}
               editable={busy !== 'ai'} testID="quiz-refine-input" textAlignVertical="top" />
             {aiError ? <Text style={styles.error} testID="quiz-refine-error">{aiError}</Text> : null}

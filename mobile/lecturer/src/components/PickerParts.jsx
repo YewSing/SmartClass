@@ -2,6 +2,7 @@
 // month stepped with ‹ ›, or a custom range).
 import { useState } from 'react'
 import { View, Text, TouchableOpacity, Modal, FlatList, StyleSheet } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { RANGE_KINDS, makeRange, stepRange, canStep, isLatest, customRange, rangeLabel } from '../services/range'
 import DateField from './DateField'
@@ -9,6 +10,7 @@ import { C } from '../theme'
 
 export function Dropdown({ value, items, onChange, testID }) {
   const [open, setOpen] = useState(false)
+  const { bottom } = useSafeAreaInsets()
   const selected = items.find(i => i.value === value)
   return (
     <>
@@ -17,9 +19,10 @@ export function Dropdown({ value, items, onChange, testID }) {
         <Text style={dd.label} numberOfLines={1}>{selected?.label ?? '—'}</Text>
         <Ionicons name="chevron-down" size={14} color={C.text} />
       </TouchableOpacity>
-      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+      <Modal visible={open} transparent statusBarTranslucent navigationBarTranslucent animationType="fade"
+        onRequestClose={() => setOpen(false)}>
         <TouchableOpacity style={dd.overlay} onPress={() => setOpen(false)} activeOpacity={1}>
-          <View style={dd.sheet}>
+          <View style={[dd.sheet, { paddingBottom: bottom }]}>
             <FlatList
               data={items}
               keyExtractor={i => String(i.value)}

@@ -205,6 +205,8 @@ class RefinePlan(BaseModel):
     add_mcq_count: Optional[Count] = None
     add_short_count: Optional[Count] = None
     add_origins: list[Literal["from_material", "extended"]] = []
+    extended_questions: list[int] = []      # existing questions to turn into this origin
+    material_questions: list[int] = []
     only_material: Optional[bool] = None
     title: Optional[str] = None
     type: Optional[QuizType] = None
@@ -220,6 +222,8 @@ class RefinePlan(BaseModel):
     release_answers: Optional[bool] = None
     speed_bonus: Optional[bool] = None
     difficulty: Optional[Literal["beginner", "intermediate", "advanced"]] = None
+
+    missing_questions: list[int] = []       # named in the request, but not in the draft
 
     def settings(self) -> dict:
         names = ("title", "type", "timer_mode", "timer_seconds", "opens_at", "closes_at", "shuffle",
@@ -237,19 +241,26 @@ class RefinePlan(BaseModel):
 
 
 def check_refine_plan(data: dict, total: int) -> RefinePlan:
-    """The plan; numbers of questions that don't exist are left out (they only steer the search)."""
+    """The plan; numbers of questions that don't exist are left out (see `missing_questions`)."""
     given = {k: v for k, v in data.items() if v is not None} if isinstance(data, dict) else data
     try:
         plan = RefinePlan.model_validate(given)
     except ValidationError as exc:
         raise ValueError(describe(exc)) from None
-    plan.questions = [n for n in dict.fromkeys(plan.questions) if 1 <= n <= total]
+    plan.material_questions = [n for n in plan.material_questions if n not in plan.extended_questions]
+    named = dict.fromkeys(plan.questions + plan.extended_questions + plan.material_questions)
+    plan.missing_questions = [n for n in named if not 1 <= n <= total]
+    plan.questions = [n for n in named if 1 <= n <= total]
+    plan.extended_questions = [n for n in plan.questions if n in plan.extended_questions]
+    plan.material_questions = [n for n in plan.questions if n in plan.material_questions]
     plan.topics = _clean(plan.topics, MAX_TOPICS)
     plan.sections = _clean(plan.sections, MAX_SECTIONS)
     plan.add_origins = list(dict.fromkeys(plan.add_origins))
     if plan.add_mcq_count is not None or plan.add_short_count is not None:
         plan.add_mcq_count = plan.add_mcq_count or 0
         plan.add_short_count = plan.add_short_count or 0
+        if plan.add_mcq_count + plan.add_short_count == 0:      # "no new questions", the same as no number
+            plan.add_mcq_count = plan.add_short_count = None
     return plan
 
 
@@ -271,18 +282,31 @@ class Changes:
     added: list[QuestionIn] = field(default_factory=list)
 
 
+class NothingChanged(ValueError):
+    """No changes at all, for a request that names questions to change or add."""
+
+
 def check_changes(data: dict, passages: list[Passage], texts: list[str], *, only_material: bool,
                   add_only: bool = False, expected_add_counts: dict[str, int] | None = None,
-                  required_add_origins: list[str] | None = None) -> Changes:
+                  required_add_origins: list[str] | None = None,
+                  required_origins: dict[int, str] | None = None, must_change: bool = False) -> Changes:
     """The changes to a draft whose questions have these `texts`; every new question is checked like
-    a drafted one. With `add_only` the existing questions may not be touched. Empty when the model says
-    there is nothing to change."""
+    a drafted one. With `add_only` the existing questions may not be touched. `required_origins`: the
+    origin some existing questions must get. Extended questions the lecturer asked for are allowed even
+    with `only_material`. Empty when the model says there is nothing to change; with `must_change` that
+    raises `NothingChanged`."""
+    origins = required_add_origins or []
+    turned = required_origins or {}
     try:
         reply = _Changes.model_validate(data)
     except ValidationError as exc:
         raise ValueError(describe(exc)) from None
-    problems: list[str] = []
     out = Changes()
+    if not reply.changes:
+        if must_change:
+            raise NothingChanged('"changes" is empty, but the request asks to change or add questions. Do what it asks')
+        return out
+    problems: list[str] = []
     new: list[tuple[int, QuestionIn]] = []      # (its place in the reply, question)
     for n, change in enumerate(reply.changes, start=1):
         try:
@@ -298,7 +322,8 @@ def check_changes(data: dict, passages: list[Passage], texts: list[str], *, only
                 continue
             if change.question is None:
                 raise ValueError('"question" is missing')
-            question = check_question(change.question, passages, only_material=only_material)
+            may_extend = "extended" in origins if change.action == "add" else turned.get(change.number) == "extended"
+            question = check_question(change.question, passages, only_material=only_material and not may_extend)
         except ValueError as exc:
             problems.append(f"Change {n}: {exc}")
             continue
@@ -321,14 +346,17 @@ def check_changes(data: dict, passages: list[Passage], texts: list[str], *, only
                 f"{expected_add_counts['short']} short-answer questions to be added; "
                 f"the response added {actual['mcq']} multiple-choice and {actual['short']} short-answer questions"
             )
-    origins = required_add_origins or []
     if len(origins) == 1 and any(q.origin != origins[0] for q in out.added):
         problems.append(f"Every added question must be {origins[0]!r} as requested")
     elif len(origins) > 1:
         missing = [origin for origin in origins if not any(q.origin == origin for q in out.added)]
         if missing:
             problems.append(f"The added questions must include each requested origin: {', '.join(missing)}")
-    if reply.changes and not problems and not seen:
+    for number, origin in turned.items():
+        got = out.replaced.get(number)
+        if got is None or got.origin != origin:
+            problems.append(f'Question {number} must be replaced by a question with "origin" "{origin}"')
+    if not problems and not seen:
         problems.append("The quiz must keep at least one question")
     if problems:
         raise ValueError("\n".join(problems))

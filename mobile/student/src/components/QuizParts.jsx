@@ -16,26 +16,32 @@ export function openQuizCard(navigation, card) {
   if (target) navigation.navigate('Quiz', { screen: target.screen, params: target.params, initial: false })
 }
 
-// `hideCourse`: on a course's own page the code says nothing new
-export function QuizCard({ card, onPress, first, hideCourse }) {
+const WHEN = { green: C.greenDk, orange: C.orangeDk, blue: C.blueDk, gray: C.textSub }
+
+// A quiz, always laid out the same: title and state, then its one date, then its size. `boxed`: a card of
+// its own, else a row of the card it is in. `hideCourse`: on a course's own page the code says nothing new.
+export function QuizCard({ card, onPress, first, boxed, hideCourse }) {
   const b = cardBadge(card)
   const action = cardAction(card)
+  const when = cardWhen(card)
   return (
     <TouchableOpacity
-      style={[dashStyles.row, !first && dashStyles.rowBorder]}
+      style={boxed ? styles.boxed : [styles.row, !first && dashStyles.rowBorder]}
       onPress={onPress}
       disabled={!action}
       testID="quiz-card"
       accessibilityRole="button"
       accessibilityLabel={`${card.title}, ${b.label}`}
     >
-      <View style={dashStyles.rowMain}>
-        <Text style={dashStyles.rowTitle} numberOfLines={2}>{card.title}</Text>
-        <Text style={dashStyles.rowSub}>{hideCourse ? cardMeta(card).replace(`${card.course_code} · `, '') : cardMeta(card)}</Text>
-        <Text style={dashStyles.rowSub}>{cardWhen(card)}</Text>
+      <View style={styles.titleRow}>
+        <Text style={styles.title} numberOfLines={2}>{card.title}</Text>
+        <Badge variant={b.variant} dot>{b.label}</Badge>
       </View>
-      <Badge variant={b.variant}>{b.label}</Badge>
-      {action ? <Ionicons name="chevron-forward" size={16} color={C.gray400} /> : null}
+      <View style={styles.when} testID="quiz-card-when">
+        <Ionicons name="time-outline" size={15} color={WHEN[when.tone]} />
+        <Text style={[styles.whenText, { color: WHEN[when.tone] }]}>{when.text}</Text>
+      </View>
+      <Text style={styles.meta}>{hideCourse ? cardMeta(card).replace(`${card.course_code} · `, '') : cardMeta(card)}</Text>
     </TouchableOpacity>
   )
 }
@@ -100,6 +106,15 @@ export function ClockPill({ seconds, label = 'Time left', testID = 'quiz-clock' 
 }
 
 const styles = StyleSheet.create({
+  boxed: {
+    gap: 6, backgroundColor: C.card, borderRadius: 12, borderWidth: 1, borderColor: C.border, padding: 14, marginBottom: 8,
+  },
+  row: { gap: 6, paddingVertical: 12 },
+  titleRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
+  title: { flexShrink: 1, fontSize: 15, fontWeight: '700', color: C.text },
+  when: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  whenText: { flexShrink: 1, fontSize: 13, fontWeight: '700' },
+  meta: { fontSize: 12, color: C.textSub },
   clock: {
     flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5,
     borderRadius: 16, backgroundColor: C.blueLt,

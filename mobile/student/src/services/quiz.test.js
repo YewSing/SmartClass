@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {
   openNow, byCourse, courseFilter, ofType, firstType,
   whenLabel, clockLabel, timerLabel, deadlineFrom, secondsLeft, isLowTime,
-  cardBadge, cardAction, cardWhen, cardMeta, activeCards,
+  cardBadge, cardAction, cardWhen, cardGroups, dayTime, cardMeta, activeCards,
   answersFrom, answerBody, isAnswered, answeredCount, countdownSeconds, isLastQuestion, isTimeUp, saveLabel,
   createAutosaver, marksLabel, percentLabel, resultView, questionVerdict, canExplain, optionMark, quizScreen, sourceLabel,
 } from './quiz.js'
@@ -71,11 +71,17 @@ test('card badges and actions follow the state and the student own attempt', () 
 })
 
 test('cards say when they close, open or were submitted', () => {
-  assert.equal(cardWhen(card()), 'Closes 1 Dec, 17:00')
-  assert.equal(cardWhen(card({ closes_at: null })), 'Open now')
-  assert.equal(cardWhen(card({ state: 'upcoming', opens_at: '2026-12-02T08:00:00' })), 'Opens 2 Dec, 08:00')
-  assert.equal(cardWhen(card({ state: 'attempted', submitted_at: '2026-11-30T10:11:00' })), 'Submitted 30 Nov, 10:11')
-  assert.equal(cardWhen(card({ state: 'closed' })), 'Closed 1 Dec, 17:00')
+  const now = Date.parse('2026-11-29T12:00:00+08:00')
+  const when = (over) => cardWhen(card(over), now)
+  assert.deepEqual(when(), { text: 'Closes Tue 1 Dec 2026, 17:00', tone: 'green' })
+  assert.deepEqual(when({ closes_at: '2026-11-29T18:00:00' }), { text: 'Closes Today, 18:00', tone: 'orange' })
+  assert.deepEqual(when({ closes_at: null }), { text: 'No closing time', tone: 'green' })
+  assert.deepEqual(when({ state: 'upcoming', opens_at: '2026-11-30T08:00:00' }), { text: 'Opens Tomorrow, 08:00', tone: 'blue' })
+  assert.deepEqual(when({ state: 'attempted', submitted_at: '2026-11-28T10:11:00' }), { text: 'Submitted Yesterday, 10:11', tone: 'gray' })
+  assert.deepEqual(when({ state: 'closed' }), { text: 'Closed Tue 1 Dec 2026, 17:00', tone: 'gray' })
+  assert.equal(when({ state: 'closed', closed_at: '2026-11-20T09:00:00' }).text, 'Closed Fri 20 Nov 2026, 09:00', 'closed by hand')
+  assert.equal(dayTime('2026-11-30T00:30:00', Date.parse('2026-11-29T16:10:00Z')), 'Today, 00:30', 'days are Malaysian days')
+  assert.equal(dayTime(null, now), '')
   assert.equal(cardMeta(card()), 'WIA1002 · 3 questions · 10 min')
   assert.equal(cardMeta(card({ question_count: 1, type: 'game' })), 'WIA1002 · Live game · 1 question')
 })
@@ -278,6 +284,16 @@ test('Quizzes page: open ones by nearest closing time, then grouped by course', 
   assert.deepEqual(courseFilter(cards, 'done').map(c => c.id), [4])
   assert.deepEqual(courseFilter(cards, 'upcoming').map(c => c.id), [5])
   assert.equal(courseFilter(cards, 'all').length, 5)
+})
+
+test("a course's quizzes are grouped, the latest done on top", () => {
+  const cards = [
+    { id: 1, state: 'open' }, { id: 2, state: 'upcoming' },
+    { id: 3, state: 'closed', closes_at: '2027-01-20T09:00:00', closed_at: '2026-12-01T09:00:00' },
+    { id: 4, state: 'attempted', submitted_at: '2026-12-05T09:00:00', closed_at: '2026-12-30T09:00:00' },
+  ]
+  assert.deepEqual(cardGroups(cards).map(g => [g.label, g.cards.map(c => c.id)]), [['Open', [1]], ['Upcoming', [2]], ['Done', [4, 3]]])
+  assert.deepEqual(cardGroups([]), [])
 })
 
 test('what a quiz card (or its notification) opens follows the quiz state', () => {

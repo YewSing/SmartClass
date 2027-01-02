@@ -116,7 +116,7 @@ async def test_answers_alone_carry_no_marks(test_class, grader):     # noqa: F81
     a, b, d, e = await quiz_ids(quiz["id"])
     hidden = {"pending": None, "score": None, "correct": None, "reason": None, "feedback": None}
     source = {"title": "filename.pdf", "location_type": "slide", "open_page": 3, "material_id": None, "file_url": None}
-    choice = {"type": "mcq", "options": [{"index": i, "text": t} for i, t in enumerate("WXYZ")], "answer_text": None,
+    choice = {"type": "mcq", "topic": "Topicword", "options": [{"index": i, "text": t} for i, t in enumerate("WXYZ")], "answer_text": None,
               "correct_option_index": 2, "suggested_answer": None, "explanation": "Secret explanation", "source": source,
               **hidden}
     assert out["questions"] == [
@@ -124,7 +124,7 @@ async def test_answers_alone_carry_no_marks(test_class, grader):     # noqa: F81
         {"id": b, "number": 2, "text": "Question 1?", "option_index": 0, **choice},
         {"id": d, "number": 3, "text": "Question 2?", "option_index": None, **choice},
         {"id": e, "number": 4, "type": "short", "text": "Why 0?", "options": None, "option_index": None,
-         "answer_text": "0.25 partly", "correct_option_index": None, "suggested_answer": "SHA-answer",
+         "topic": "Topicword", "answer_text": "0.25 partly", "correct_option_index": None, "suggested_answer": "SHA-answer",
          "explanation": "Secret explanation", "source": source, **hidden}]
     assert not any(w in json.dumps(out).lower() for w in MARK_WORDS)
 
@@ -139,8 +139,9 @@ async def test_marks_and_answers_show_everything(test_class, grader):     # noqa
         (1, True, False, None, None), (0, False, False, None, None), (0, False, False, None, None),
         (0.5, True, False, "Because.", "Wellspotted")]
     assert [q["correct_option_index"] for q in out["questions"]] == [2, 2, 2, None]
+    assert [q["topic"] for q in out["questions"]] == ["Topicword"] * 4
     # what only the lecturer sees stays with them
-    assert not any(w in json.dumps(out) for w in ("confidence", "flagged", "graded_by", "topic", "Topicword"))
+    assert not any(w in json.dumps(out) for w in ("confidence", "flagged", "graded_by"))
 
 
 def test_the_student_schemas_hold_nothing_else():
@@ -150,7 +151,7 @@ def test_the_student_schemas_hold_nothing_else():
         "quiz_id", "title", "course_id", "course_code", "status", "submitted_at", "auto_submitted", "released_at",
         "marks_released", "answers_released", "marks", "questions"}
     assert set(StudentResultQuestionOut.model_fields) == {
-        "id", "number", "type", "text", "options", "option_index", "answer_text", "correct_option_index",
+        "id", "number", "type", "text", "topic", "options", "option_index", "answer_text", "correct_option_index",
         "suggested_answer", "explanation", "pending", "score", "correct", "reason", "feedback", "source"}
 
 
@@ -591,6 +592,7 @@ async def test_lecturer_sees_every_question_of_a_students_attempt(test_class, gr
     assert out["marks"] == {"score": 1.5, "max_score": 4, "percent": 37.5, "pending_count": 0}
     qs = out["questions"]
     assert [q["number"] for q in qs] == [1, 2, 3, 4]
+    assert [q["topic"] for q in qs] == ["Topicword"] * 4
     assert [(q["type"], q["option_index"], q["correct_option_index"]) for q in qs[:3]] == [
         ("mcq", 2, 2), ("mcq", 0, 2), ("mcq", None, 2)]
     assert qs[0]["options"] == [{"index": i, "text": t} for i, t in enumerate("WXYZ")]

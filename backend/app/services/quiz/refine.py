@@ -33,8 +33,12 @@ from app.services import quiz_questions, quiz_store
 from app.services.kb import llm
 from app.services.kb.search import Passage
 from app.services.quiz import prompts
-from app.services.quiz.checks import Changes, PlanReply, RefinePlan, check_changes, check_refine_plan
-from app.services.quiz.draft import ask, find_passages, interleave, section_materials, write_questions
+from app.services.quiz.checks import (
+    Changes, NothingChanged, PlanReply, RefinePlan, check_changes, check_refine_plan,
+)
+from app.services.quiz.draft import (
+    ask, find_passages, interleave, section_materials, titled_materials, write_questions,
+)
 
 
 # ── the draft, before and after the LLM works ────────────────────────────────
@@ -82,6 +86,15 @@ def _query(q: QuestionOut) -> str:
     if q.topic and _OTHER_SCRIPT.search(q.text):
         return q.topic
     return f"{q.topic} {q.text}" if q.topic else q.text
+
+
+async def _with_own_source(course_id: int, questions: list[QuestionOut], material_ids: list[int] | None) -> list[int] | None:
+    """The materials to use for a change to these questions: the draft's, and the files the questions came
+    from, which a later choice of materials may have left out."""
+    titles = {q.source_file for q in questions if q.source_file}
+    if not material_ids or not titles:
+        return material_ids
+    return list(dict.fromkeys([*material_ids, *await titled_materials(course_id, titles)]))
 
 
 # ── undo ─────────────────────────────────────────────────────────────────────
@@ -144,15 +157,22 @@ async def regenerate(db: AsyncSession, actor: User, quiz_id: int, question_id: i
 
     scope = draft.scope
     about = [body.instruction] if body.instruction else []
-    if body.instruction and _OTHER_SCRIPT.search(body.instruction):
-        about = (await read_request(body.instruction, [old])).topics       # in English, to search with
+    only_material = scope.only_material
+    other_script = bool(_OTHER_SCRIPT.search(body.instruction or ""))
+    if body.instruction and (only_material or other_script):
+        asked = await read_request(body.instruction, [old])
+        if other_script:
+            about = asked.topics        # in English, to search with
+        if asked.extended_questions or asked.add_origins == ["extended"] or asked.only_material is False:
+            only_material = False       # this question may go beyond the material; the quiz stays as it is
     topics = list(dict.fromkeys([_query(old), *about]))
-    plan = PlanReply(topics=topics, sections=scope.sections, only_material=scope.only_material)
-    passages = await find_passages(draft.course.id, old.text, plan, scope.material_ids)
+    plan = PlanReply(topics=topics, sections=scope.sections, only_material=only_material)
+    passages = await find_passages(draft.course.id, old.text, plan,
+                                   await _with_own_source(draft.course.id, [old], scope.material_ids))
     others = [q.text for q in draft.questions if q.id != old.id]
     counts = {"mcq": 0, "short": 0, old.type: 1}
     [new] = await write_questions(draft.course, prompts.regenerate_request(old, others, body.instruction), passages,
-                                  counts, scope.only_material, taken=[old.text, *others],
+                                  counts, only_material, taken=[old.text, *others],
                                   difficulty=scope.difficulty)
 
     quiz, rows = await _lock(db, actor, quiz_id)
@@ -189,7 +209,9 @@ async def request_passages(course_id: int, prompt: str, plan: RefinePlan, questi
     groups = []
     changed = [_query(questions[n - 1]) for n in plan.questions][:settings.QUIZ_DRAFT_MAX_PASSAGES]
     if changed:
-        groups.append(await find(changed, scope.sections, scope.material_ids))
+        own = scope.material_ids if picked else await _with_own_source(
+            course_id, [questions[n - 1] for n in plan.questions], scope.material_ids)
+        groups.append(await find(changed, scope.sections, own))
     if plan.topics or plan.sections or not changed:
         material_ids = scope.material_ids
         if material_ids and plan.sections and not picked:
@@ -204,30 +226,54 @@ async def request_passages(course_id: int, prompt: str, plan: RefinePlan, questi
     return interleave(unique.values(), lambda p: group_of[p.chunk_id])[:settings.QUIZ_DRAFT_MAX_PASSAGES]
 
 
-async def write_changes(draft: Draft, prompt: str, passages: list[Passage], only_material: bool,
-                        add_only: bool = False, difficulty: str | None = None,
-                        expected_add_counts: dict[str, int] | None = None,
-                        required_add_origins: list[str] | None = None) -> Changes:
-    messages = prompts.refine_messages(f"{draft.course.code} {draft.course.name}", prompt, draft.questions, passages,
-                                       only_material=only_material, add_only=add_only,
-                                       difficulty=difficulty or draft.scope.difficulty,
-                                       expected_add_counts=expected_add_counts,
-                                       required_add_origins=required_add_origins or [])
+def _nothing(draft: Draft, plan: RefinePlan, add_only: bool, only_material: bool) -> HTTPException:
+    """422 that says why nothing was changed and what to write instead."""
+    if plan.missing_questions and not plan.questions:
+        numbers, total = plan.missing_questions, len(draft.questions)
+        detail = (f"There is no question {', '.join(map(str, numbers))}: this draft has {total} "
+                  f"question{'' if total == 1 else 's'}.")
+    else:
+        detail = (f"The AI found nothing to {'add' if add_only else 'change'} for this request" +
+                  (", or the course material doesn't cover it" if only_material else "") +
+                  (". To change the questions you have, choose “Change existing”." if add_only
+                   else ". Say which questions to change, or edit them by hand."))
+    return HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail=detail)
+
+
+async def write_changes(draft: Draft, prompt: str, passages: list[Passage], plan: RefinePlan, scope: AiScope,
+                        add_only: bool = False) -> Changes:
+    """The checked changes; empty when the AI finds nothing to do."""
+    counts = None
+    if plan.add_mcq_count is not None or plan.add_short_count is not None:
+        counts = {"mcq": plan.add_mcq_count or 0, "short": plan.add_short_count or 0}
+    turned = {} if add_only else {**dict.fromkeys(plan.extended_questions, "extended"),
+                                  **dict.fromkeys(plan.material_questions, "from_material")}
+    # "Nothing" is a fair answer when the new questions have to come from material that may not cover them
+    may_lack_material = scope.only_material and "extended" not in plan.add_origins
+    must_add = bool((counts or plan.add_origins) and not may_lack_material)
+    must_change = must_add or bool(plan.questions and not add_only)
+    # the answers of questions that stay as they are aren't needed
+    whole = plan.questions if plan.questions or add_only else None
+
+    def build(some: list[Passage]) -> list[dict]:
+        return prompts.refine_messages(f"{draft.course.code} {draft.course.name}", prompt, draft.questions, some,
+                                       only_material=scope.only_material, add_only=add_only,
+                                       difficulty=scope.difficulty, expected_add_counts=counts,
+                                       required_add_origins=plan.add_origins, required_origins=turned,
+                                       must_add=must_add, whole=whole)
+
+    passages = prompts.fit(passages, build, settings.QUIZ_DRAFT_PROMPT_TOKENS)
+    messages = build(passages)
     texts = [q.text for q in draft.questions]
     try:
-        changes = await ask(messages, lambda data: check_changes(data, passages, texts, only_material=only_material,
-                                                             add_only=add_only, expected_add_counts=expected_add_counts,
-                                                             required_add_origins=required_add_origins),
-                            max_tokens=settings.QUIZ_DRAFT_OUTPUT_TOKENS)
+        return await ask(messages, lambda data: check_changes(
+            data, passages, texts, only_material=scope.only_material, add_only=add_only, expected_add_counts=counts,
+            required_add_origins=plan.add_origins, required_origins=turned, must_change=must_change),
+            max_tokens=settings.QUIZ_DRAFT_OUTPUT_TOKENS)
+    except NothingChanged:
+        return Changes()
     except ValueError as exc:
         raise llm.LLMMalformedOutput(f"changes: {exc}") from None
-    if not (changes.replaced or changes.removed or changes.added):
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail=(
-            f"The AI found nothing to {'add' if add_only else 'change'} for this request" +
-            (", or the course material doesn't cover it" if only_material else "") +
-            (". To change the questions you have, choose “Change existing”." if add_only
-             else ". Say which questions to change, or edit them by hand.")))
-    return changes
 
 
 async def refine(db: AsyncSession, actor: User, quiz_id: int, body: QuizRefineIn) -> QuizDetailOut:
@@ -235,6 +281,8 @@ async def refine(db: AsyncSession, actor: User, quiz_id: int, body: QuizRefineIn
     await db.commit()
 
     plan = await read_request(body.prompt, draft.questions, draft.settings, add_only=body.mode == "add")
+    if plan.missing_questions and not plan.questions and body.mode == "change" and plan.add_mcq_count is None:
+        raise _nothing(draft, plan, False, False)
     settings_changes = QuizUpdate.model_validate(plan.settings()).model_dump(exclude_unset=True)
     resolved_settings = quiz_store.resolve_settings(draft.settings, settings_changes) if settings_changes else None
     if resolved_settings is not None:
@@ -266,11 +314,12 @@ async def refine(db: AsyncSession, actor: User, quiz_id: int, body: QuizRefineIn
 
     passages = await request_passages(draft.course.id, body.prompt, plan, draft.questions, scope,
                                       picked="material_ids" in body.model_fields_set)
-    expected_add_counts = None
-    if plan.add_mcq_count is not None or plan.add_short_count is not None:
-        expected_add_counts = {"mcq": plan.add_mcq_count or 0, "short": plan.add_short_count or 0}
-    changes = await write_changes(draft, body.prompt, passages, scope.only_material, body.mode == "add",
-                                  scope.difficulty, expected_add_counts, plan.add_origins)
+    changes = await write_changes(draft, body.prompt, passages, plan, scope, body.mode == "add")
+    if not (changes.replaced or changes.removed or changes.added):
+        # a new title alone may look like a topic to write about: its details are still saved
+        asked = plan.questions or plan.add_origins or plan.add_mcq_count is not None
+        if asked or not settings_changes:
+            raise _nothing(draft, plan, body.mode == "add", scope.only_material)
 
     quiz, rows = await _lock(db, actor, quiz_id)
     if len(rows) != len(draft.questions) or not all(map(_same, rows, draft.questions)):

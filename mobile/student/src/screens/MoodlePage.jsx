@@ -3,17 +3,43 @@ import { ActivityIndicator, BackHandler, Linking, Platform, StyleSheet, Text, To
 import { WebView } from 'react-native-webview'
 import { Ionicons } from '@expo/vector-icons'
 import Topbar from '../components/Topbar'
-import { safeMoodlePageUrl } from '../services/moodlePage'
+import { createMoodleSsoHandoff } from '../services/api'
+import { isMoodleLoginUrl, safeMoodlePageUrl } from '../services/moodlePage'
 import { C } from '../theme'
 
 export default function MoodlePage({ route, navigation }) {
   const { title = 'SPeCTRUM', url: rawUrl } = route.params ?? {}
   const url = safeMoodlePageUrl(rawUrl)
   const webView = useRef(null)
+  const [handoffUrl, setHandoffUrl] = useState(null)
   const [canGoBack, setCanGoBack] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    let active = true
+    setHandoffUrl(null)
+    if (!url) {
+      setLoading(false)
+      setError('This SPeCTRUM link is invalid.')
+      return () => { active = false }
+    }
+
+    setLoading(true)
+    setError(null)
+    createMoodleSsoHandoff(url).then(({ handoff_url: nextUrl }) => {
+      const safeUrl = safeMoodlePageUrl(nextUrl)
+      if (!safeUrl) throw new Error('The Moodle sign-in handoff returned an invalid URL.')
+      if (active) setHandoffUrl(safeUrl)
+    }).catch((e) => {
+      if (active) {
+        setLoading(false)
+        setError(e.message || 'Could not start Moodle sign-in.')
+      }
+    })
+    return () => { active = false }
+  }, [url, attempt])
 
   useEffect(() => {
     if (!loading || !url) return undefined
@@ -48,10 +74,19 @@ export default function MoodlePage({ route, navigation }) {
     : ''
 
   const openInBrowserTab = () => {
-    if (!url) return
     Linking.openURL(url).catch(() => {
       setError('The browser could not open this SPeCTRUM link.')
     })
+  }
+
+  const shouldStartMoodleNavigation = ({ url: nextUrl }) => {
+    if (!safeMoodlePageUrl(nextUrl)) return false
+    if (isMoodleLoginUrl(nextUrl)) {
+      setLoading(false)
+      setError('SPeCTRUM did not sign in with the Moodle account linked to SmartClass. Manual Moodle login is blocked here to prevent using a different account. Try again or check the SSO setup.')
+      return false
+    }
+    return true
   }
 
   return (
@@ -89,35 +124,37 @@ export default function MoodlePage({ route, navigation }) {
         </View>
       ) : (
         <View style={styles.viewer}>
-          <WebView
-            key={attempt}
-            ref={webView}
-            testID="moodle-webview"
-            source={{ uri: url }}
-            originWhitelist={['http://*', 'https://*']}
-            onShouldStartLoadWithRequest={({ url: nextUrl }) => !!safeMoodlePageUrl(nextUrl)}
-            onNavigationStateChange={({ canGoBack: canReturn }) => setCanGoBack(canReturn)}
-            onLoadStart={() => { setLoading(true); setError(null) }}
-            onLoadEnd={() => setLoading(false)}
-            onError={({ nativeEvent }) => {
-              setLoading(false)
-              setError(nativeEvent.description || 'SPeCTRUM could not be loaded.')
-            }}
-            onHttpError={({ nativeEvent }) => {
-              setLoading(false)
-              setError(`SPeCTRUM returned HTTP ${nativeEvent.statusCode}.`)
-            }}
-            onRenderProcessGone={() => {
-              setLoading(false)
-              setError('The browser view stopped unexpectedly. Please try again.')
-            }}
-            javaScriptEnabled
-            domStorageEnabled
-            sharedCookiesEnabled
-            thirdPartyCookiesEnabled
-            setSupportMultipleWindows={false}
-            allowsBackForwardNavigationGestures
-          />
+          {handoffUrl ? (
+            <WebView
+              key={attempt}
+              ref={webView}
+              testID="moodle-webview"
+              source={{ uri: handoffUrl }}
+              originWhitelist={['http://*', 'https://*']}
+              onShouldStartLoadWithRequest={shouldStartMoodleNavigation}
+              onNavigationStateChange={({ canGoBack: canReturn }) => setCanGoBack(canReturn)}
+              onLoadStart={() => { setLoading(true); setError(null) }}
+              onLoadEnd={() => setLoading(false)}
+              onError={({ nativeEvent }) => {
+                setLoading(false)
+                setError(nativeEvent.description || 'SPeCTRUM could not be loaded.')
+              }}
+              onHttpError={({ nativeEvent }) => {
+                setLoading(false)
+                setError(`SPeCTRUM returned HTTP ${nativeEvent.statusCode}.`)
+              }}
+              onRenderProcessGone={() => {
+                setLoading(false)
+                setError('The browser view stopped unexpectedly. Please try again.')
+              }}
+              javaScriptEnabled
+              domStorageEnabled
+              sharedCookiesEnabled
+              thirdPartyCookiesEnabled
+              setSupportMultipleWindows={false}
+              allowsBackForwardNavigationGestures
+            />
+          ) : null}
           {loading && !error ? (
             <View style={styles.loading} pointerEvents="none">
               <ActivityIndicator size="large" color={C.primary} />

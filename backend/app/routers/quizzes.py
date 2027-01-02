@@ -38,7 +38,7 @@ from app.schemas.quiz import (
     ShortAnswerState,
 )
 from app.services import quiz_grading, quiz_publish, quiz_questions, quiz_release, quiz_results, quiz_store
-from app.services.kb.llm import LLMMalformedOutput, LLMUnavailable
+from app.services.kb.llm import LLMMalformedOutput, LLMQuotaExhausted, LLMUnavailable
 from app.services.kb.moodle_client import MoodleError
 from app.services.quiz import draft, materials, refine
 
@@ -58,9 +58,17 @@ def _llm_errors(expected: str) -> Iterator[None]:
         log.warning("quiz AI: unusable LLM reply (%s)", exc)
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, detail=f"The AI didn't return {expected}") from exc
     except LLMUnavailable as exc:
-        log.warning("quiz AI: LLM unavailable (%s)", exc)
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, detail=(
-            "AI drafting is unavailable right now. Try again later, or write the questions by hand.")) from exc
+        code = getattr(exc.__cause__, "status_code", None)
+        log.warning("quiz AI: LLM unavailable (%s, status %s)", exc, code)
+        if isinstance(exc, LLMQuotaExhausted):
+            detail = "AI drafting is unavailable: the usage limit is reached. Try again later, or write the questions by hand."
+        elif code == 429:
+            detail = "The AI is busy. Wait a minute and try again."
+        elif code == 413:
+            detail = "This request is too long for the AI. Ask for less at a time, or shorten your message."
+        else:
+            detail = "AI drafting is unavailable right now. Try again later, or write the questions by hand."
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, detail=detail) from exc
 
 
 @router.get("", response_model=QuizListOut)

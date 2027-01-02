@@ -127,7 +127,7 @@ function QuestionResult({ q, row, detail }) {
   const counts = q.option_counts ?? []
   return (
     <QuizSection tint={q.type === 'mcq' ? 'blue' : 'purple'} testID="results-question-row"
-      badge={`Q${q.number} · ${q.type === 'mcq' ? 'MCQ' : 'Short answer'}`}
+      badge={`Q${q.number} · ${q.type === 'mcq' ? 'MCQ' : 'Short answer'}`} topic={q.topic}
       right={<Text style={[s.qRate, row.missed && s.qRateMissed]} testID="results-question-row-rate">{row.rate}</Text>}>
       <Text style={s.questionText}>{q.text}</Text>
       {q.type === 'mcq' && detail?.options ? (
@@ -153,7 +153,7 @@ function QuestionResult({ q, row, detail }) {
         </View>
       ) : null}
       <Bar share={row.share} tone={row.missed ? C.orange : C.green} />
-      <Text style={s.meta}>{[q.topic, row.counts].filter(Boolean).join(' · ')}</Text>
+      {row.counts ? <Text style={s.meta}>{row.counts}</Text> : null}
       {detail?.explanation ? <Explanation testID="results-explanation">{detail.explanation}</Explanation> : null}
     </QuizSection>
   )
